@@ -11,6 +11,7 @@ import '../sensors/health_kit_channel.dart';
 import '../workout/fit_reader.dart';
 import '../workout/fit_writer.dart';
 import '../workout/past_workout.dart';
+import '../workout/ride_upload_record.dart';
 import '../workout/trainer_metrics.dart';
 import '../workout/workout_recorder.dart';
 import '../workout/workout_repository.dart';
@@ -204,6 +205,14 @@ class RideService {
 
     if (savesToHealth) await _writeToHealth(ride, result, announce: false);
 
+    for (final listener in List.of(_savedListeners)) {
+      try {
+        listener(_summaryRide.value ?? ride);
+      } catch (e, s) {
+        onError(e, s, 'RideService.onSaved');
+      }
+    }
+
     if (!isForeground()) {
       try {
         await feedback.onRideFinishedInBackground(_summaryRide.value ?? ride);
@@ -235,6 +244,12 @@ class RideService {
     return PastWorkout(file: file, startedAt: result.startedAt.toUtc(), sizeBytes: bytes.length, summary: summary);
   }
 
+  final List<void Function(PastWorkout ride)> _savedListeners = [];
+
+  /// Told about every ride once it is saved (and in Health, when it goes
+  /// there): the automatic uploads to Strava / intervals.icu start here.
+  void addRideSavedListener(void Function(PastWorkout ride) listener) => _savedListeners.add(listener);
+
   /// Hides the summary card.
   Future<void> dismissSummary() async {
     _summaryRide.value = null;
@@ -264,6 +279,14 @@ class RideService {
     final summary = ride.summary;
     if (summary == null || summary.fitExported) return ride;
     return _replace(ride, summary.copyWith(fitExported: true));
+  }
+
+  /// The ride went to [serviceId] (or failed to): kept on the ride for its
+  /// export rows and the history. Rides without a summary keep nothing.
+  Future<PastWorkout> recordUpload(PastWorkout ride, String serviceId, RideUploadRecord record) async {
+    final summary = ride.summary;
+    if (summary == null || summary.uploads[serviceId] == record) return ride;
+    return _replace(ride, summary.copyWith(uploads: {...summary.uploads, serviceId: record}));
   }
 
   Future<PastWorkout> _replace(PastWorkout ride, WorkoutSummary summary) async {

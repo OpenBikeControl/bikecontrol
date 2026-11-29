@@ -21,6 +21,7 @@ import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/rate_app.dart';
+import 'package:bike_control/widgets/activity_sync/activity_sync_section.dart';
 import 'package:bike_control/widgets/app_version_line.dart';
 import 'package:bike_control/widgets/logviewer.dart';
 import 'package:bike_control/widgets/plan/vs_trial_meter.dart';
@@ -141,6 +142,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ],
         ),
         DuringRideSection(onOpen: _open),
+        const ActivitySyncSection(),
         BkGroupedSection(
           key: const ValueKey('settings-help'),
           header: l10n.troubleshootingGuide,

@@ -28,6 +28,7 @@ import 'package:bike_control/widgets/ui/launch_mark.dart';
 import 'package:multi_window_native/multi_window_native.dart';
 import 'package:prop/mdns/service_advertiser.dart';
 import 'package:prop/utils/shared.dart' show Logger;
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthState;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:universal_ble/universal_ble.dart';
 import 'package:window_manager/window_manager.dart' as wm;
@@ -912,6 +913,7 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
   final _appLinks = AppLinks();
 
   StreamSubscription<Uri>? _deeplinkSubscription;
+  StreamSubscription<AuthState>? _authSubscription;
 
   @override
   void initState() {
@@ -921,6 +923,12 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
     core.feedbackPromptService.start();
     unawaited(core.shiftFeedback.prepare());
     unawaited(core.rides.start());
+    core.rides.addRideSavedListener((ride) => unawaited(core.activitySync.onRideSaved(ride)));
+    unawaited(core.activitySync.refresh());
+    _authSubscription = core.supabase.auth.onAuthStateChange.listen(
+      (_) => unawaited(core.activitySync.refresh()),
+      onError: (Object e, StackTrace s) => recordError(e, s, context: 'ActivitySync.auth'),
+    );
     WindowsProtocolHandler().registerForOutsideStoreBuild('bikecontrol');
     WidgetsBinding.instance.addObserver(this);
     if (!kIsWeb && !screenshotMode) {
@@ -931,6 +939,8 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
           if (uri != null) {
             if (uri.scheme == "bikecontrol") {
               IAPManager.instance.refreshEntitlementsOnAppStart();
+              // bikecontrol://connected: back from bikecontrol.app/connect/<service>.
+              if (uri.host == 'connected') unawaited(core.activitySync.refresh());
             }
           }
         },
@@ -967,6 +977,7 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _deeplinkSubscription?.cancel();
+    _authSubscription?.cancel();
     super.dispose();
   }
 
@@ -974,6 +985,8 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(IAPManager.instance.refreshEntitlementsOnResume());
+      // Back from connecting Strava / intervals.icu in the browser.
+      unawaited(core.activitySync.refresh());
     }
     NetworkRecovery.instance.onLifecycleState(state);
     // The process can outlive this engine on Android (foreground service);

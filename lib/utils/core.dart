@@ -22,6 +22,8 @@ import 'package:bike_control/utils/demo_mode.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/services/feedback_prompt_service.dart';
 import 'package:bike_control/services/health/health_workout_channel.dart';
+import 'package:bike_control/services/activity_sync/activity_sync_api.dart';
+import 'package:bike_control/services/activity_sync/activity_sync_service.dart';
 import 'package:bike_control/services/rides/ride_feedback.dart';
 import 'package:bike_control/services/rides/ride_preferences.dart';
 import 'package:bike_control/services/rides/ride_service.dart';
@@ -52,7 +54,10 @@ import 'package:bike_control/utils/settings/settings.dart';
 import 'package:bike_control/widgets/apps/local_tile.dart';
 import 'package:dartx/dartx.dart';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:bike_control/utils/auth/account_session.dart';
+import 'package:bike_control/utils/auth/fresh_access_token.dart';
 import 'package:flutter/foundation.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:prop/prop.dart';
 import 'package:prop/services/bridge_usage_tracker.dart';
@@ -185,6 +190,35 @@ class Core {
     isForeground: () => WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
     onError: (e, s, context) => recordError(e, s, context: context),
     log: (message) => connection.signalNotification(LogNotification('Rides: $message')),
+  );
+
+  /// Strava / intervals.icu: the connected accounts and the uploads to them.
+  late final ActivitySyncService activitySync = ActivitySyncService(
+    api: ActivitySyncApi(
+      baseUrl: 'https://pikrcyynovdvogrldfnw.supabase.co/functions/v1/activity-sync',
+      anonKey: const String.fromEnvironment('SUPABASE_ANON_KEY'),
+      accessToken: () => freshAccessToken(supabase.auth),
+    ),
+    prefs: settings.prefs,
+    isSignedIn: () {
+      // Signed out when Supabase never initialised (tests, a build without it).
+      try {
+        return hasAccount(supabase.auth.currentUser);
+      } catch (_) {
+        return false;
+      }
+    },
+    openUrl: (url) => launchUrl(url, mode: LaunchMode.externalApplication),
+    platform: switch (defaultTargetPlatform) {
+      TargetPlatform.iOS => 'ios',
+      TargetPlatform.android => 'android',
+      TargetPlatform.macOS => 'macos',
+      TargetPlatform.windows => 'windows',
+      _ => 'linux',
+    },
+    readBytes: (ride) async => Uint8List.fromList(await rides.repository.readBytes(ride)),
+    recordUpload: (ride, service, record) => rides.recordUpload(ride, service.id, record),
+    onError: (e, s, context) => recordError(e, s, context: context),
   );
 
   /// What a ride records from: the first connected trainer BikeControl

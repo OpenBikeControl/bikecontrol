@@ -189,6 +189,7 @@ flutter:
     - assets/silence.mp3
     - assets/splash/splash.png
     - assets/guides/
+    - assets/strava/
     - assets/sounds/shift_up.wav
     - assets/sounds/shift_down.wav
     - assets/sounds/shift_limit.wav
