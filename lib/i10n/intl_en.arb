@@ -578,6 +578,20 @@
       }
     }
   },
+  "trainerAppNoKeyboardCommandForAction": "Could not perform {action}: {app} has no keyboard command for it. Use the \"{method}\" connection method instead.",
+  "@trainerAppNoKeyboardCommandForAction": {
+    "placeholders": {
+      "action": {
+        "type": "Object"
+      },
+      "app": {
+        "type": "Object"
+      },
+      "method": {
+        "type": "Object"
+      }
+    }
+  },
   "trainerAppActionUnsupportedForButton": "Could not perform {button}: {app} does not support it",
   "@trainerAppActionUnsupportedForButton": {
     "placeholders": {

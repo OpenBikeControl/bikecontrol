@@ -544,6 +544,20 @@ abstract class BaseActions {
       if (keyPair.isTrainerAppActionOnly) {
         final buttonName = button.name.splitByUpperCase();
         final appName = core.settings.getTrainerApp()?.name ?? supportedApp?.name ?? '';
+        // Keyboard control (Local) is the only way to reach the app, and this
+        // action has no key — e.g. Zwift's Ride On Bomb. Saying the app
+        // "does not support it" would be wrong; it needs the network method.
+        if (core.logic.connectedNonLocalTrainerConnections.isEmpty && core.settings.getLocalEnabled()) {
+          return Error(
+            AppLocalizations.current.trainerAppNoKeyboardCommandForAction(
+              keyPair.inGameAction!.title,
+              appName,
+              AppLocalizations.current.connectDirectlyOverNetwork,
+            ),
+            type: ErrorType.trainerNotConnected,
+            button: keyPair.buttons.firstOrNull ?? button,
+          );
+        }
         // Distinguish "the app isn't connected" from "the app is connected but
         // this action isn't part of the protocol it exposes" (e.g. a D-pad
         // button with no matching command). An app-facing connection that is
