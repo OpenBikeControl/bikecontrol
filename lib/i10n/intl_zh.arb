@@ -3636,6 +3636,10 @@
   "@devicesMediaRemotes": {
     "description": "Devices tab: toggle that listens to Bluetooth media remotes."
   },
+  "devicesAndroidMediaRemotes": "蓝牙媒体遥控器和键盘",
+  "devicesAndroidMediaRemotesOff": "需要 BikeControl 的无障碍服务。",
+  "devicesAndroidMediaRemotesOn": "在 BikeControl 打开时按下遥控器上的按钮，它就会作为控制器出现。",
+  "devicesAndroidMediaRemotesTurnOn": "开启",
   "devicesShareSensorsSubtitle": "心率、功率和踏频",
   "@devicesShareSensorsSubtitle": {
     "description": "Devices tab: subtitle of the Share sensors row."
