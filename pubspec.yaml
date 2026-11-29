@@ -147,11 +147,14 @@ dependency_overrides:
   # + Windows: connect attempts run off the UI thread, so a stalled Bluetooth
   # service while a controller reboots (Click V2 left side) no longer hangs the
   # window (MoAppHangXProc waiting on svchost).
+  # + Windows: a service the OS reserves (HID 0x1812 of a PC-paired device answers
+  # AccessDenied) is skipped instead of failing the connect, so a paired smart band's
+  # Heart Rate service is reachable.
   # Drop once a release contains all of them.
   universal_ble:
     git:
       url: https://github.com/jonasbark/universal_ble.git
-      ref: b87bf636cb04ab37ca3dad1f3a3e30fdf8c9d9c3
+      ref: 4d1ab9ad62e9664194d01ed737b8aeab9fbfc58d
   path_provider_foundation: ">=2.3.0 <2.6.0"
   # Vendored: GameInput v2 with background input, so gamepads keep working
   # while the trainer app has focus. Keep in sync with pubspec_overrides*.yaml, which
