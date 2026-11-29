@@ -457,28 +457,37 @@ enum ConnectionType {
   remote,
 }
 
+/// The handler [initializeActions] made last, cleaned up when it is replaced.
+BaseActions? _initializedActions;
+
 void initializeActions(ConnectionType connectionType) {
+  final BaseActions actions;
   if (kIsWeb) {
-    core.actionHandler = StubActions();
+    actions = StubActions();
   } else if (HostPlatform.isAndroid) {
-    core.actionHandler = switch (connectionType) {
+    actions = switch (connectionType) {
       ConnectionType.local => AndroidActions(),
       ConnectionType.remote => RemoteActions(),
       ConnectionType.unknown => StubActions(),
     };
   } else if (HostPlatform.isIOS) {
-    core.actionHandler = switch (connectionType) {
+    actions = switch (connectionType) {
       ConnectionType.local => StubActions(),
       ConnectionType.remote => RemoteActions(),
       ConnectionType.unknown => StubActions(),
     };
   } else {
-    core.actionHandler = switch (connectionType) {
+    actions = switch (connectionType) {
       ConnectionType.local => DesktopActions(),
       ConnectionType.remote => RemoteActions(),
       ConnectionType.unknown => StubActions(),
     };
   }
+  // Before the new one starts: the old one's cleanup also stops the shared
+  // Android HID key listener, which the new one's init starts again.
+  _initializedActions?.cleanup();
+  _initializedActions = actions;
+  core.actionHandler = actions;
   // The keymap ('app') and the trainer app ('trainer_app') are independent
   // prefs. If the keymap one is missing we'd otherwise run with a null
   // supportedApp: no buttons get registered and every press errors out.
