@@ -6,10 +6,15 @@ class AccessibilityDisclosureDialog extends StatelessWidget {
   final VoidCallback onAccept;
   final VoidCallback onDeny;
 
+  /// The trainer app runs on another device: the service only takes the keys
+  /// of remotes, keyboards and gamepads, it sends no touch gestures.
+  final bool keysOnly;
+
   const AccessibilityDisclosureDialog({
     super.key,
     required this.onAccept,
     required this.onDeny,
+    this.keysOnly = false,
   });
 
   @override
@@ -38,21 +43,27 @@ class AccessibilityDisclosureDialog extends StatelessWidget {
                   SizedBox(height: 16),
                   Text(context.i18n.whyPermissionNeeded),
                   SizedBox(height: 8),
-                  Text(context.i18n.accessibilityReasonTouch.replaceAll('• ', '')).li,
-                  Text(context.i18n.accessibilityReasonWindow.replaceAll('• ', '')).li,
-                  Text(context.i18n.accessibilityReasonControl.replaceAll('• ', '')).li,
+                  if (!keysOnly) ...[
+                    Text(context.i18n.accessibilityReasonTouch.replaceAll('• ', '')).li,
+                    Text(context.i18n.accessibilityReasonWindow.replaceAll('• ', '')).li,
+                    Text(context.i18n.accessibilityReasonControl.replaceAll('• ', '')).li,
+                  ],
+                  Text(context.i18n.accessibilityReasonKeys.replaceAll('• ', '')).li,
                   SizedBox(height: 16),
                   Text(
                     context.i18n.howBikeControlUsesPermission,
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   SizedBox(height: 8),
-                  Text(context.i18n.accessibilityUsageGestures.replaceAll('• ', '')).li,
-                  Text(context.i18n.accessibilityUsageMonitor.replaceAll('• ', '')).li,
+                  if (!keysOnly) ...[
+                    Text(context.i18n.accessibilityUsageGestures.replaceAll('• ', '')).li,
+                    Text(context.i18n.accessibilityUsageMonitor.replaceAll('• ', '')).li,
+                  ],
+                  Text(context.i18n.accessibilityUsageKeys.replaceAll('• ', '')).li,
                   Text(context.i18n.accessibilityUsageNoData.replaceAll('• ', '')).li,
                   SizedBox(height: 16),
                   Text(
-                    context.i18n.accessibilityDisclaimer,
+                    keysOnly ? context.i18n.accessibilityDisclaimerKeys : context.i18n.accessibilityDisclaimer,
                     style: TextStyle(fontStyle: FontStyle.italic),
                   ),
                   SizedBox(height: 16),

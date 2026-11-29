@@ -4,7 +4,7 @@ import 'dart:isolate';
 import 'dart:ui';
 
 import 'package:bike_control/gen/l10n.dart';
-import 'package:bike_control/main.dart' show recordError;
+import 'package:bike_control/main.dart' show ConnectionType, recordError;
 import 'package:bike_control/services/overlay/trainer_overlay_service.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
@@ -60,6 +60,8 @@ class AccessibilityRequirement extends PlatformRequirement {
       barrierDismissible: false, // Prevent dismissing by tapping outside
       builder: (BuildContext context) {
         return AccessibilityDisclosureDialog(
+          // Not "This device": no touch control, the service only takes keys.
+          keysOnly: core.settings.getLastTarget()?.connectionType != ConnectionType.local,
           onAccept: () {
             Navigator.of(context).pop();
             // Open accessibility settings after user consents
