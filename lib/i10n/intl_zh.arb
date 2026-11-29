@@ -524,7 +524,7 @@
   "miniWorkoutSummaryDistance": "距离",
   "miniWorkoutSummaryAvgHeartRate": "平均心率",
   "miniWorkoutSummaryMaxHeartRate": "最大心率",
-  "miniWorkoutShareFit": "分享到 Strava、佳明等",
+  "miniWorkoutShareFit": "分享 .fit 文件",
   "miniWorkoutOpenFolder": "打开活动文件夹",
   "miuiDeviceDetected": "检测到 MIUI 设备",
   "miuiDisableBatteryOptimization": "• 为 BikeControl 关闭电池优化",

@@ -496,7 +496,7 @@
   "miniWorkoutSummaryDistance": "Distance",
   "miniWorkoutSummaryAvgHeartRate": "FC moy.",
   "miniWorkoutSummaryMaxHeartRate": "FC max.",
-  "miniWorkoutShareFit": "Partager vers Strava, Garmin et plus",
+  "miniWorkoutShareFit": "Partager le fichier .fit",
   "miniWorkoutOpenFolder": "Ouvrir le dossier des activités",
   "miuiDeviceDetected": "Appareil MIUI détecté",
   "miuiDisableBatteryOptimization": "• Désactivez l'optimisation de la batterie pour BikeControl.",

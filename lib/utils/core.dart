@@ -193,7 +193,7 @@ class Core {
   );
 
   /// Strava / intervals.icu: the connected accounts and the uploads to them.
-  late final ActivitySyncService activitySync = ActivitySyncService(
+  late ActivitySyncService activitySync = ActivitySyncService(
     api: ActivitySyncApi(
       baseUrl: 'https://pikrcyynovdvogrldfnw.supabase.co/functions/v1/activity-sync',
       anonKey: const String.fromEnvironment('SUPABASE_ANON_KEY'),
