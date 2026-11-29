@@ -147,7 +147,7 @@
   "allowsRunningInBackground": "允许 BikeControl 在后台持续运行",
   "alreadyBoughtTheApp": "已经买过这款应用？你不需要再为 BikeControl 付费。由于技术原因，应用无法判断是否已经购买。\n\n输入你的 Play Store 购买 ID（例如 GPA.3356-1337-1338-1339）以解锁基础版。如果找不到，请直接联系我。",
   "alreadyBoughtTheAppPreviously": "之前已经买过这款应用？",
-  "androidAccessibilityHint": "为了让它正常工作，即使 BikeControl 在后台也一样，请为 BikeControl 开启「辅助功能权限」。你可以通过启用本机连接方式来完成。",
+  "androidAccessibilityHint": "为了让它正常工作，即使 BikeControl 在后台也一样，请在 Android 设置中开启 BikeControl 的无障碍服务。无论使用哪种连接方式都需要它。",
   "androidSystemAction": "安卓系统动作",
   "anotherTriggerIsAlreadyAssignedForThisButton": "没有 Pro 时，每个按键只能做一件事。开通 Pro，即可在此按键上同时使用 {triggerTitle}，或替换它现在的功能。",
   "triggerConflictRemoves": "{trigger}：{action} 将被移除",

@@ -164,7 +164,7 @@
   "allowsRunningInBackground": "Umożliwia działanie BikeControl w tle",
   "alreadyBoughtTheApp": "Kupiłeś już aplikację? Nie musisz płacić za BikeControl. Z powodu problemów technicznych nie można ustalić, czy aplikacja została już zakupiona. \n\nWprowadź swój identyfikator zakupu w Sklepie Play (np. GPA.3356-1337-1338-1339), aby odblokować Base. Jeśli nie możesz go znaleźć, skontaktuj się ze mną bezpośrednio.",
   "alreadyBoughtTheAppPreviously": "Już wcześniej kupiłeś aplikację?",
-  "androidAccessibilityHint": "Aby działał poprawnie, nawet gdy BikeControl działa w tle, należy włączyć „Uprawnienia dostępu” dla BikeControl. Można to zrobić, włączając metodę połączenia lokalnego.",
+  "androidAccessibilityHint": "Aby działało poprawnie, nawet gdy BikeControl działa w tle, włącz usługę ułatwień dostępu BikeControl w ustawieniach Androida. Jest potrzebna niezależnie od używanej metody połączenia.",
   "androidSystemAction": "Akcja systemu Android",
   "anotherTriggerIsAlreadyAssignedForThisButton": "Bez Pro każdy przycisk robi jedną rzecz. Przejdź na Pro, aby używać na tym przycisku także: {triggerTitle}, albo zastąp to, co robi teraz.",
   "triggerConflictRemoves": "{trigger}: {action} zostanie usunięte",

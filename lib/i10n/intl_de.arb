@@ -164,7 +164,7 @@
   "allowsRunningInBackground": "Ermöglicht es BikeControl, im Hintergrund weiterzulaufen.",
   "alreadyBoughtTheApp": "App bereits gekauft? Dann musst Du BikeControl nicht erneut kaufen. Aus technischen Gründen lässt sich leider nicht feststellen, ob die App früher bereits erworben wurde. \n\nGebe Deine Play Store-Kauf-ID (z.B. GPA.3356-1337-1338-1339) ein, um Basis freizuschalten. Falls Du diese nicht finden kannst, kontaktiere mich bitte direkt.",
   "alreadyBoughtTheAppPreviously": "App zuvor bereits gekauft?",
-  "androidAccessibilityHint": "Damit BikeControl auch im Hintergrund einwandfrei funktioniert, aktiviere die Bedienungshilfen-Zugriff für BikeControl, z.B. durch Aktivieren der Lokalen Verbindungsmethode.",
+  "androidAccessibilityHint": "Damit es auch im Hintergrund einwandfrei funktioniert, aktiviere den Bedienungshilfen-Dienst von BikeControl in deinen Android-Einstellungen. Er wird unabhängig von der Verbindungsmethode benötigt.",
   "androidSystemAction": "Android-Systemaktion",
   "anotherTriggerIsAlreadyAssignedForThisButton": "Ohne Pro hat jede Taste eine Aktion. Hol dir Pro, um auf dieser Taste zusätzlich {triggerTitle} zu nutzen, oder ersetze, was sie jetzt tut.",
   "triggerConflictRemoves": "{trigger}: {action} wird entfernt",

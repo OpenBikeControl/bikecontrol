@@ -2,6 +2,8 @@
 // through the accessibility service. That works whether the trainer app runs
 // on this device (AndroidActions) or on another one (RemoteActions).
 import 'package:accessibility/accessibility.dart';
+import 'package:bike_control/bluetooth/devices/base_device.dart';
+import 'package:bike_control/bluetooth/devices/gamepad/gamepad_device.dart';
 import 'package:bike_control/bluetooth/devices/hid/hid_device.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/actions/android.dart';
@@ -10,6 +12,7 @@ import 'package:bike_control/utils/actions/remote.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
+import 'package:bike_control/utils/requirements/android.dart';
 import 'package:bike_control/utils/requirements/multi.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -25,6 +28,8 @@ void main() {
 
   late List<String> calls;
   late int keyListeners;
+  late int windowListeners;
+  late bool permission;
 
   final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
@@ -35,17 +40,21 @@ void main() {
     core.connection.devices.clear();
     calls = [];
     keyListeners = 0;
+    windowListeners = 0;
+    permission = true;
 
     for (final method in ['setHandledKeys', 'ignoreHidDevices', 'hasPermission']) {
       messenger.setMockMessageHandler('${plugin}Accessibility.$method', (_) async {
         calls.add(method);
-        return const StandardMessageCodec().encodeMessage(<Object?>[method == 'hasPermission' ? true : null]);
+        return const StandardMessageCodec().encodeMessage(<Object?>[method == 'hasPermission' ? permission : null]);
       });
     }
-    messenger.setMockMessageHandler(
-      '${plugin}EventChannelMethods.streamEvents',
-      (_) async => const StandardMethodCodec().encodeSuccessEnvelope(null),
-    );
+    messenger.setMockMessageHandler('${plugin}EventChannelMethods.streamEvents', (message) async {
+      final call = const StandardMethodCodec().decodeMethodCall(message);
+      if (call.method == 'listen') windowListeners++;
+      if (call.method == 'cancel') windowListeners--;
+      return const StandardMethodCodec().encodeSuccessEnvelope(null);
+    });
     messenger.setMockMessageHandler(keysChannel, (message) async {
       final call = const StandardMethodCodec().decodeMethodCall(message);
       if (call.method == 'listen') keyListeners++;
@@ -129,5 +138,47 @@ void main() {
     debugHostPlatformOverride = TargetPlatform.iOS;
     expect(hid.showsAccessibilityHint, isFalse);
     debugHostPlatformOverride = TargetPlatform.android;
+  });
+
+  group('with the trainer app on another device', () {
+    test('a gamepad asks for the accessibility service while it is off', () async {
+      permission = false;
+      await core.settings.setLastTarget(Target.otherDevice);
+      await pumpEventQueue();
+      final pad = GamepadDevice('Pad', id: 'pad-remote');
+      expect(pad.setupNeed, DeviceSetupNeed.setup, reason: 'behind the trainer app it only works through the service');
+
+      permission = true;
+      await core.androidHidKeys.refreshAccessibilityEnabled();
+      expect(pad.setupNeed, isNull);
+    });
+
+    test('a HID device asks for the accessibility service while it is off', () async {
+      permission = false;
+      await core.settings.setLastTarget(Target.otherDevice);
+      await pumpEventQueue();
+      expect(HidDevice(source).setupNeed, DeviceSetupNeed.setup);
+    });
+
+    test('the accessibility requirement reports the service', () async {
+      await core.settings.setLastTarget(Target.otherDevice);
+      expect(await AccessibilityRequirement().getStatus(), isTrue);
+      permission = false;
+      expect(await AccessibilityRequirement().getStatus(), isFalse);
+    });
+  });
+
+  test('a target change cleans up the handler it replaces, and keys keep coming', () async {
+    await core.settings.setLastTarget(Target.thisDevice);
+    await pumpEventQueue();
+    expect(windowListeners, 1);
+
+    await core.settings.setLastTarget(Target.otherDevice);
+    await pumpEventQueue();
+    expect(windowListeners, 0, reason: 'the old AndroidActions must stop listening for window changes');
+    expect(keyListeners, 1, reason: 'the shared key subscription survives the old handler\'s cleanup');
+
+    await sendKey('KEYCODE_MEDIA_NEXT', down: true);
+    expect(core.connection.devices.whereType<HidDevice>(), hasLength(1));
   });
 }

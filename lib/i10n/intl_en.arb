@@ -153,7 +153,7 @@
   "allowsRunningInBackground": "Allows BikeControl to keep running in background",
   "alreadyBoughtTheApp": "Already bought the app? You don't need to pay for BikeControl again. For technical reasons, the app can't tell whether it was bought already.\n\nEnter your Play Store purchase ID (e.g. GPA.3356-1337-1338-1339) to unlock Base. If you can't find it, please get in touch with me directly.",
   "alreadyBoughtTheAppPreviously": "Already bought the app previously?",
-  "androidAccessibilityHint": "For it to work properly, even when BikeControl is in the background, please enable the \"Accessibility Permission\" for BikeControl. You can do so by enabling the Local Connection Method.",
+  "androidAccessibilityHint": "For it to work properly, even when BikeControl is in the background, please enable BikeControl's Accessibility service in your Android settings. It is needed whichever connection method you use.",
   "androidSystemAction": "Android System Action",
   "anotherTriggerIsAlreadyAssignedForThisButton": "Without Pro, each button does one thing. Go Pro to also use {triggerTitle} on this button, or replace what it does now.",
   "triggerConflictRemoves": "{trigger}: {action} will be removed",

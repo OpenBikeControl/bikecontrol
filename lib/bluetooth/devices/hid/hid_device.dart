@@ -2,6 +2,7 @@ import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
+import 'package:bike_control/utils/requirements/android.dart';
 import 'package:bike_control/widgets/ui/warning.dart';
 import 'package:flutter/material.dart' show PopupMenuButton, PopupMenuItem;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -68,8 +69,21 @@ class HidDevice extends BaseDevice {
   /// service, whatever the target. The Local method is not what matters: the
   /// service can be on without it.
   @visibleForTesting
-  bool get showsAccessibilityHint =>
-      HostPlatform.isAndroid && core.androidHidKeys.accessibilityEnabled.value == false;
+  bool get showsAccessibilityHint => core.androidHidKeys.needsAccessibility;
+
+  @override
+  DeviceSetupNeed? get setupNeed => showsAccessibilityHint ? DeviceSetupNeed.setup : null;
+
+  /// One accessibility service covers every HID device and gamepad.
+  @override
+  String get setupPromptKey => 'android-accessibility';
+
+  @override
+  Future<void> openSetup(BuildContext context) async {
+    if (!showsAccessibilityHint) return;
+    await AccessibilityRequirement().call(context, () {});
+    await core.androidHidKeys.refreshAccessibilityEnabled();
+  }
 
   @override
   List<Widget> showAdditionalInformation(BuildContext context) {

@@ -5,6 +5,7 @@ import 'package:bike_control/bluetooth/devices/gamepad/gamepad_device.dart';
 import 'package:bike_control/bluetooth/devices/hid/hid_device.dart';
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:dartx/dartx.dart';
@@ -29,6 +30,11 @@ class AndroidHidKeys {
   /// first checked. Rechecked whenever the app comes back to the front, since
   /// it is switched on in the system settings.
   final accessibilityEnabled = ValueNotifier<bool?>(null);
+
+  /// Keys from HID devices and gamepads only reach BikeControl behind the
+  /// trainer app through the accessibility service, for any target. False
+  /// while it is unknown, so nobody is asked for it on a guess.
+  bool get needsAccessibility => HostPlatform.isAndroid && accessibilityEnabled.value == false;
 
   Future<void> refreshAccessibilityEnabled() async {
     final bool enabled;
