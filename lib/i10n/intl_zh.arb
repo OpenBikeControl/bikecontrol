@@ -578,6 +578,20 @@
       }
     }
   },
+  "trainerAppNoKeyboardCommandForAction": "无法执行 {action}：{app} 没有对应的键盘命令。请改用“{method}”连接方式。",
+  "@trainerAppNoKeyboardCommandForAction": {
+    "placeholders": {
+      "action": {
+        "type": "Object"
+      },
+      "app": {
+        "type": "Object"
+      },
+      "method": {
+        "type": "Object"
+      }
+    }
+  },
   "trainerAppActionUnsupportedForButton": "无法执行 {button}：{app} 不支持此操作",
   "@trainerAppActionUnsupportedForButton": {
     "placeholders": {

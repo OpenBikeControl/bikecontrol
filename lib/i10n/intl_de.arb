@@ -537,6 +537,7 @@
   "rideButtonsWaitForConnection": "Mit – markierte Tasten brauchen eine Verbindungsmethode.",
   "noActionAssignedForButton": "{button} konnte nicht ausgeführt werden: Keine Aktion zugewiesen",
   "trainerAppNotConnectedForButton": "{button} konnte nicht ausgeführt werden: {app} ist nicht verbunden",
+  "trainerAppNoKeyboardCommandForAction": "{action} konnte nicht ausgeführt werden: {app} hat dafür keinen Tastaturbefehl. Nutze stattdessen die Verbindungsmethode \"{method}\".",
   "trainerAppActionUnsupportedForButton": "{button} konnte nicht ausgeführt werden: {app} unterstützt dies nicht",
   "connectionMethodNotActiveForButton": "{button} konnte nicht ausgeführt werden: „{method}“ ist nicht aktiv",
   "noActiveWorkout": "Keine Aufzeichnung aktiv",

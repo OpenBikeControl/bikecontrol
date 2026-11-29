@@ -537,6 +537,7 @@
   "rideButtonsWaitForConnection": "Przyciski oznaczone – wymagają metody połączenia.",
   "noActionAssignedForButton": "Nie można wykonać {button}: Brak przypisanej akcji",
   "trainerAppNotConnectedForButton": "Nie można wykonać {button}: {app} nie jest połączony",
+  "trainerAppNoKeyboardCommandForAction": "Nie można wykonać {action}: {app} nie ma do tego polecenia klawiatury. Użyj zamiast tego metody połączenia „{method}”.",
   "trainerAppActionUnsupportedForButton": "Nie można wykonać {button}: {app} tego nie obsługuje",
   "connectionMethodNotActiveForButton": "Nie można wykonać {button}: „{method}” nie jest aktywne",
   "noActiveWorkout": "Brak aktywnego nagrywania",
