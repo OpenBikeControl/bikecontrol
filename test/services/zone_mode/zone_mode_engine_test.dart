@@ -278,6 +278,23 @@ void main() {
     }
   });
 
+  test('the trainer app setting its own ERG target mid-hold takes over, and the hold leaves it be', () {
+    fakeAsync((async) {
+      setUpEngine(async);
+      async.flushMicrotasks();
+      ride(async, 90, seconds: 14);
+      expect(zone.status.value.phase, ZonePhase.enforcing);
+      // The app's workout: still ERG, no longer the rider's (or Zone mode's)
+      // target, and the app's own target is not published as the manual one.
+      trainer.manual = false;
+      ride(async, 150, seconds: ZoneModeConfig.defaultHoldSeconds + 5);
+      expect(zone.status.value.phase, ZonePhase.standby);
+      expect(trainer.handBacks, isEmpty, reason: 'the ERG is the app\'s now');
+      expect(trainer.trainerMode.value, TrainerMode.ergMode);
+      expect(cues, ['in:floor:150']);
+    });
+  });
+
   test('the trigger time comes from the settings', () {
     fakeAsync((async) {
       setUpEngine(

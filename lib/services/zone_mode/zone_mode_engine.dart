@@ -54,8 +54,8 @@ class FitnessBikeZoneTrainer implements ZoneTrainer {
 /// rider came from and waits out [ZoneModeTiming.graceSeconds].
 ///
 /// It pauses while the rider is stopped, and sleeps while ERG it did not set
-/// runs. If the rider moves its target, the ERG is theirs from then on; if
-/// something else ends it (Power Lock letting go), that counts as the hand-
+/// runs. If the rider moves its target or the trainer app takes ERG over,
+/// the ERG is theirs from then on; if something else ends it (Power Lock letting go), that counts as the hand-
 /// back. It publishes what it does on [ZoneModeController.status].
 class ZoneModeEngine {
   ZoneModeEngine(
@@ -249,8 +249,10 @@ class ZoneModeEngine {
       onHandBack?.call();
       return;
     }
-    if (trainer.ergTargetPower.value != _target) {
-      // The rider set their own target: the ERG is theirs now.
+    if (!trainer.isManualErg || trainer.ergTargetPower.value != _target) {
+      // The rider set their own target, or the trainer app took ERG over
+      // with its workout (its target need not show here): the ERG is theirs
+      // now, and ending it would end their workout.
       _holding = null;
       _resetWatch();
       _publish(const ZoneModeStatus.standby());
