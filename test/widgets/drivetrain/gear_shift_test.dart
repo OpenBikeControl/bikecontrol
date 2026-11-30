@@ -34,14 +34,15 @@ void main() {
     ),
   )..services = [BleService(FitnessBikeDefinition.FITNESS_MACHINE_SERVICE_UUID, [])];
 
-  FitnessBikeDefinition definition({required bool follows}) => FitnessBikeDefinition(
-    connectedDevice: device.scanResult,
-    connectedDeviceServices: device.services!,
-    data: ValueNotifier(''),
-  )
-    ..setMaxGear(24)
-    ..setFrontShiftEnabled(true)
-    ..followAppGearRatio = () => follows;
+  FitnessBikeDefinition definition({required bool follows}) =>
+      FitnessBikeDefinition(
+          connectedDevice: device.scanResult,
+          connectedDeviceServices: device.services!,
+          data: ValueNotifier(''),
+        )
+        ..setMaxGear(24)
+        ..setFrontShiftEnabled(true)
+        ..followAppGearRatio = () => follows;
 
   late _RecordingActions actions;
   setUp(() => core.actionHandler = actions = _RecordingActions());
