@@ -570,17 +570,36 @@ abstract class BaseActions {
       if (keyPair.isTrainerAppActionOnly) {
         final buttonName = button.name.splitByUpperCase();
         final appName = core.settings.getTrainerApp()?.name ?? supportedApp?.name ?? '';
-        // Keyboard control (Local) is the only way to reach the app, and this
-        // action has no key — e.g. Zwift's Ride On Bomb. Saying the app
-        // "does not support it" would be wrong; it needs the network method.
+        // Keyboard control (Local) is the only connected way to reach the app,
+        // and this action has no key — e.g. Zwift's Ride On Bomb.
         if (core.logic.connectedNonLocalTrainerConnections.isEmpty && core.settings.getLocalEnabled()) {
+          final trainerApp = core.settings.getTrainerApp() ?? supportedApp;
+          final hasNetworkMethod =
+              trainerApp != null &&
+              const [
+                AppConnectionMethod.zwiftMdns,
+                AppConnectionMethod.rouvyMdns,
+                AppConnectionMethod.obpMdns,
+              ].any(trainerApp.supports);
+          // A network method is set up but not connected right now: say so,
+          // rather than sending the rider to set it up.
+          if (core.logic.enabledNonLocalTrainerConnections.isNotEmpty) {
+            return Error(
+              AppLocalizations.current.trainerAppNotConnectedForButton(buttonName, appName),
+              type: ErrorType.trainerNotConnected,
+              button: keyPair.buttons.firstOrNull ?? button,
+            );
+          }
           return Error(
-            AppLocalizations.current.trainerAppNoKeyboardCommandForAction(
-              keyPair.inGameAction!.title,
-              appName,
-              AppLocalizations.current.connectDirectlyOverNetwork,
-            ),
-            type: ErrorType.trainerNotConnected,
+            hasNetworkMethod
+                ? AppLocalizations.current.trainerAppNoKeyboardCommandForAction(
+                    keyPair.inGameAction!.title,
+                    appName,
+                    AppLocalizations.current.connectDirectlyOverNetwork,
+                  )
+                // Only point to the network method where the app has one.
+                : AppLocalizations.current.trainerAppNoKeyboardCommand(keyPair.inGameAction!.title, appName),
+            type: hasNetworkMethod ? ErrorType.trainerNotConnected : ErrorType.other,
             button: keyPair.buttons.firstOrNull ?? button,
           );
         }
