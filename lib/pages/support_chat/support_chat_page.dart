@@ -15,6 +15,7 @@ import 'package:bike_control/services/support_chat_service.dart';
 import 'package:bike_control/services/telemetry_snapshot.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
+import 'package:bike_control/utils/support/account_link_input.dart';
 import 'package:bike_control/utils/support/intake_options.dart';
 import 'package:bike_control/widgets/ui/small_progress_indicator.dart';
 import 'package:bike_control/widgets/ui/toast.dart';
@@ -114,6 +115,13 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
   /// away for the rest of this chat session. The header's "Sign In" button
   /// still brings it back — that one is the rider asking for it.
   bool _accountLinkDismissed = false;
+
+  /// True once the card was shown at all. From then on it stays mounted
+  /// (just offstage while dismissed), so an email code already in flight
+  /// survives closing and reopening it.
+  bool _accountLinkMounted = false;
+
+  final GlobalKey<SupportAccountLinkCardState> _accountLinkKey = GlobalKey();
 
   @override
   void initState() {
@@ -231,6 +239,21 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
   }
 
   Future<void> _send(String body, List<StagedAttachment> staged) async {
+    // An anonymous rider who sends just their email or the sign-in code
+    // meant it for the "Get the reply" card, not for support. Route it there
+    // instead of posting it to the chat.
+    if (staged.isEmpty && _messages.isNotEmpty && _accountService.isAnonymous) {
+      final input = classifyAccountLinkInput(body);
+      if (input != null) {
+        setState(() {
+          _showAccountLink = true;
+          _accountLinkMounted = true;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) => _accountLinkKey.currentState?.acceptFromChat(input));
+        return;
+      }
+    }
+
     setState(() => _sending = true);
 
     // Write-first, sign-in-afterwards: a rider with no session at all gets
@@ -329,7 +352,10 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
         // support, but nothing comes back to an anonymous rider until they
         // do. Shown once per chat session — _showAccountLink only goes
         // false → true.
-        if (_accountService.isAnonymous && !_accountLinkDismissed) _showAccountLink = true;
+        if (_accountService.isAnonymous && !_accountLinkDismissed) {
+          _showAccountLink = true;
+          _accountLinkMounted = true;
+        }
       });
     } on SupportChatException catch (e, s) {
       recordError(e, s, context: 'support.chat.send');
@@ -422,7 +448,10 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
   /// tapping it again once the card is already showing is a no-op.
   void _openAccountLink() {
     if (_showAccountLink) return;
-    setState(() => _showAccountLink = true);
+    setState(() {
+      _showAccountLink = true;
+      _accountLinkMounted = true;
+    });
   }
 
   void _showDeleteMenu(BuildContext anchorContext, bool signedIn) {
@@ -488,6 +517,7 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
         _editingIntake = false;
         _showAccountLink = false;
         _accountLinkDismissed = false;
+        _accountLinkMounted = false;
         _retainedUploads.clear();
       });
       buildToast(level: LogLevel.LOGLEVEL_INFO, title: i18n.supportDeleteSuccess);
@@ -531,17 +561,21 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
           // Capped and scrollable: at full height (four sign-in buttons plus
           // the email row) it filled a short desktop window together with the
           // composer, leaving the message list no room at all.
-          if (_showAccountLink)
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: constraints.maxHeight * 0.4),
-              child: SingleChildScrollView(
-                child: SupportAccountLinkCard(
-                  accountService: _accountService,
-                  onLinked: () => setState(() {}),
-                  onDismiss: () => setState(() {
-                    _showAccountLink = false;
-                    _accountLinkDismissed = true;
-                  }),
+          if (_accountLinkMounted)
+            Offstage(
+              offstage: !_showAccountLink,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: constraints.maxHeight * 0.4),
+                child: SingleChildScrollView(
+                  child: SupportAccountLinkCard(
+                    key: _accountLinkKey,
+                    accountService: _accountService,
+                    onLinked: () => setState(() {}),
+                    onDismiss: () => setState(() {
+                      _showAccountLink = false;
+                      _accountLinkDismissed = true;
+                    }),
+                  ),
                 ),
               ),
             ),

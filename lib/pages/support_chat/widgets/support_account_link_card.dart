@@ -4,6 +4,7 @@ import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/services/feedback_submission_service.dart';
 import 'package:bike_control/utils/auth/social_sign_in.dart';
+import 'package:bike_control/utils/support/account_link_input.dart';
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/small_progress_indicator.dart';
@@ -88,10 +89,10 @@ class SupportAccountLinkCard extends StatefulWidget {
   });
 
   @override
-  State<SupportAccountLinkCard> createState() => _SupportAccountLinkCardState();
+  State<SupportAccountLinkCard> createState() => SupportAccountLinkCardState();
 }
 
-class _SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
+class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _codeController = TextEditingController();
 
@@ -111,6 +112,15 @@ class _SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
   /// are owned one-per-user, so switching to that account would leave the
   /// chat this rider is writing in behind under the anonymous session.
   String? _emailTaken;
+
+  /// Set when the email or code arrived through the chat composer (see
+  /// [acceptFromChat]), so the card says where the rider's text went instead
+  /// of it silently vanishing from the chat.
+  AccountLinkInput? _routedFromChat;
+
+  /// A code was typed into the chat while no code was in flight — the rider
+  /// has to request one with their email first.
+  bool _codeNeedsEmail = false;
 
   /// Watches for a browser-redirect link (see [_linkViaOAuthRedirect])
   /// completing asynchronously once the deep link brings the app back.
@@ -148,6 +158,45 @@ class _SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
     }
   }
 
+  /// Takes an email address or code the rider typed into the chat composer
+  /// instead of into this card, and runs the step it belongs to.
+  void acceptFromChat(AccountLinkInput input) {
+    if (_linked || _busy) return;
+    switch (input) {
+      case AccountLinkEmail(:final email):
+        _codeController.clear();
+        _emailController.text = email;
+        setState(() {
+          _codeSentTo = null;
+          _routedFromChat = input;
+          _codeNeedsEmail = false;
+        });
+        _sendLink();
+      case AccountLinkCode(:final code):
+        if (_codeSentTo == null) {
+          setState(() {
+            _routedFromChat = null;
+            _codeNeedsEmail = true;
+          });
+          return;
+        }
+        _codeController.text = code;
+        setState(() => _routedFromChat = input);
+        _verify();
+    }
+  }
+
+  /// Back from the code step to the email step, e.g. after a typo in the
+  /// address the code went to.
+  void _changeEmail() {
+    _codeController.clear();
+    setState(() {
+      _codeSentTo = null;
+      _failed = false;
+      _routedFromChat = null;
+    });
+  }
+
   Future<void> _sendLink() async {
     final email = _emailController.text.trim();
     if (email.isEmpty || _busy) return;
@@ -156,6 +205,7 @@ class _SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
       _failed = false;
       _alreadyLinked = false;
       _emailTaken = null;
+      _codeNeedsEmail = false;
     });
     try {
       await widget.accountService.beginEmailLink(email);
@@ -358,6 +408,9 @@ class _SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
         decoration: BoxDecoration(
           color: cs.muted.withAlpha(120),
           borderRadius: BorderRadius.circular(12),
+          // The code step is where riders went wrong most — they typed the
+          // code into the chat below. Make this card the obvious place.
+          border: _codeSentTo != null ? Border.all(color: cs.primary, width: 1.5) : null,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -374,7 +427,14 @@ class _SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
               ],
             ),
             const Gap(3),
-            Text(l10n.supportAccountLinkBody, style: context.typography.xSmall.copyWith(color: cs.mutedForeground)),
+            if (_codeSentTo case final sentTo?)
+              Text(
+                l10n.supportAccountCodeSentBody(sentTo),
+                key: const ValueKey('support-account-code-sent'),
+                style: context.typography.xSmall.copyWith(color: cs.foreground),
+              )
+            else
+              Text(l10n.supportAccountLinkBody, style: context.typography.xSmall.copyWith(color: cs.mutedForeground)),
             const Gap(11),
             if (showSocialButtons) ...[
               SignInButton(Buttons.google, onPressed: _linkWithGoogle),
@@ -398,12 +458,15 @@ class _SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                           placeholder: Text(l10n.emailAddress),
+                          onSubmitted: (_) => _sendLink(),
                         )
                       : TextField(
                           key: const ValueKey('support-account-code-field'),
                           controller: _codeController,
                           keyboardType: TextInputType.number,
+                          autofocus: true,
                           placeholder: Text(l10n.feedbackEmailCodeHint),
+                          onSubmitted: (_) => _verify(),
                         ),
                 ),
                 const Gap(8),
@@ -416,6 +479,34 @@ class _SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
                 ),
               ],
             ),
+            if (_routedFromChat != null) ...[
+              const Gap(8),
+              Text(
+                _routedFromChat is AccountLinkEmail ? l10n.supportAccountRoutedEmail : l10n.supportAccountRoutedCode,
+                key: const ValueKey('support-account-routed-note'),
+                style: context.typography.xSmall.copyWith(color: cs.mutedForeground),
+              ),
+            ],
+            if (_codeNeedsEmail) ...[
+              const Gap(8),
+              Text(
+                l10n.supportAccountCodeNeedsEmail,
+                key: const ValueKey('support-account-code-needs-email'),
+                style: context.typography.xSmall.copyWith(color: cs.destructive),
+              ),
+            ],
+            if (_codeSentTo != null) ...[
+              const Gap(4),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Button.ghost(
+                  key: const ValueKey('support-account-change-email'),
+                  style: const ButtonStyle.ghost(size: ButtonSize.small),
+                  onPressed: _busy ? null : _changeEmail,
+                  child: Text(l10n.supportAccountChangeEmail),
+                ),
+              ),
+            ],
             if (_emailTaken case final taken?) ...[
               const Gap(8),
               Text(

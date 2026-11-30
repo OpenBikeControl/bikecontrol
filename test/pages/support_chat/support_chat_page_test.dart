@@ -494,6 +494,81 @@ Future<void> main() async {
     });
   });
 
+  // Riders kept sending their email address or the sign-in code to support
+  // as a chat message instead of entering it in the "Get the reply" card.
+  group('email or code typed into the chat', () {
+    Future<void> sendFirstMessage(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(app());
+      await tester.pump();
+      await selectSomethingElseAndContinue(tester);
+      await tester.enterText(find.byKey(supportComposerFieldKey), 'help please, nothing shifts');
+      await tester.pump();
+      await tester.tap(find.byIcon(LucideIcons.send));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> sendInChat(WidgetTester tester, String text) async {
+      await tester.enterText(find.byKey(supportComposerFieldKey), text);
+      await tester.pump();
+      await tester.tap(find.byIcon(LucideIcons.send));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('an email alone goes into the card and requests the code, not to support', (tester) async {
+      await sendFirstMessage(tester);
+      await sendInChat(tester, ' rider@example.com ');
+
+      expect(fakeHttp.sendMessageRequests, hasLength(1));
+      expect(fakeHttp.userRequests, isNotEmpty, reason: 'the code was requested');
+      expect(find.byKey(const ValueKey('support-account-code-field')), findsOneWidget);
+      expect(find.text(l10n.supportAccountCodeSentBody('rider@example.com')), findsOneWidget);
+      expect(find.text(l10n.supportAccountRoutedEmail), findsOneWidget);
+    });
+
+    testWidgets('then the code alone verifies in the card, even after it was dismissed', (tester) async {
+      await sendFirstMessage(tester);
+      await sendInChat(tester, 'rider@example.com');
+      await tester.tap(find.byKey(const ValueKey('support-account-link-dismiss')));
+      await tester.pumpAndSettle();
+
+      await sendInChat(tester, '123 456');
+
+      expect(fakeHttp.sendMessageRequests, hasLength(1));
+      expect(fakeHttp.verifyRequests, hasLength(1));
+      expect((jsonDecode(fakeHttp.verifyRequests.single.body) as Map)['token'], '123456');
+      expect(find.byKey(const ValueKey('support-account-linked')), findsOneWidget);
+    });
+
+    testWidgets('a code with none requested asks for the email first', (tester) async {
+      await sendFirstMessage(tester);
+      await sendInChat(tester, '123456');
+
+      expect(fakeHttp.sendMessageRequests, hasLength(1));
+      expect(fakeHttp.verifyRequests, isEmpty);
+      expect(find.text(l10n.supportAccountCodeNeedsEmail), findsOneWidget);
+    });
+
+    testWidgets('a real message mentioning an email is still sent', (tester) async {
+      await sendFirstMessage(tester);
+      await sendInChat(tester, 'my email is rider@example.com');
+
+      expect(fakeHttp.sendMessageRequests, hasLength(2));
+    });
+
+    testWidgets('a different email from the code step starts over', (tester) async {
+      await sendFirstMessage(tester);
+      await sendInChat(tester, 'rider@example.com');
+      await tester.ensureVisible(find.byKey(const ValueKey('support-account-change-email')));
+      await tester.tap(find.byKey(const ValueKey('support-account-change-email')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('support-account-email-field')), findsOneWidget);
+    });
+  });
+
   // The self-test pages hand their result to the chat as `pinnedContext`
   // rather than `initialText`: it rides along with the first message, but the
   // rider has to say what is wrong before they can send it.
