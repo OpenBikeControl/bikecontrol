@@ -1,21 +1,21 @@
 dependency_overrides:
-  # 3.1.0 + Windows fixes: closes failed connect attempts (a rebooting Click V2 froze
-  # the window, upstream PR Navideck/universal_ble#358) and refreshes GATT services
-  # off the UI thread (GattDeviceService::Close hang in Store crash reports).
-  # + Apple: queues notifications CoreBluetooth refuses (transmit queue full) and
-  # resends them when it is ready, so a release sent right after its press is not
-  # lost (#417).
-  # + Windows: connect attempts run off the UI thread, so a stalled Bluetooth
-  # service while a controller reboots (Click V2 left side) no longer hangs the
-  # window (MoAppHangXProc waiting on svchost).
-  # + Windows: a service the OS reserves (HID 0x1812 of a PC-paired device answers
-  # AccessDenied) is skipped instead of failing the connect, so a paired smart band's
-  # Heart Rate service is reachable.
+  # Same as pubspec.yaml's dependency_overrides (this file replaces them in CI).
+  # Upstream 3.4.2 + our fixes:
+  # - Windows: GATT services refresh and connect attempts run off the UI thread
+  #   (Click V2 reboot froze the window; GattDeviceService::Close hangs), peripheral
+  #   callbacks and error replies no longer end the app (#451, strlen(NULL)),
+  #   native errors and warnings reach Dart in release builds; a stopped
+  #   advertisement starts again although Windows still reports it started.
+  # - Android: the phone's Bluetooth name comes back after a run killed while
+  #   advertising, and an advertisement waits for the adapter rename to land.
   # Drop once a release contains all of them.
   universal_ble:
     git:
       url: https://github.com/jonasbark/universal_ble.git
-      ref: 4d1ab9ad62e9664194d01ed737b8aeab9fbfc58d
+      ref: 11861e38e5dd83b1ca7a96963fe61bcb5a691be4
+  # universal_ble 3.4 needs dbus 0.8 (via bluez); file_picker 10 still asks for
+  # 0.7 but only uses the client API, which 0.8 left unchanged.
+  dbus: ^0.8.0
   path_provider_foundation: ">=2.3.0 <2.6.0"
   gamepads_windows:
     path: packages/gamepads_windows

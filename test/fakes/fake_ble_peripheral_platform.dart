@@ -159,12 +159,13 @@ class FakeUniversalBlePeripheralPlatform extends UniversalBlePeripheralPlatform 
     required String characteristicId,
     required Uint8List value,
     String? deviceId,
+    String? instanceId,
   }) async {
     notificationsSent.add((characteristicId: characteristicId.toLowerCase(), value: value, deviceId: deviceId));
   }
 
   @override
-  Future<List<String>> getSubscribedClients(String characteristicId) async =>
+  Future<List<String>> getSubscribedClients(String characteristicId, {String? instanceId}) async =>
       subscribers[characteristicId.toLowerCase()]?.toList() ?? [];
 
   @override

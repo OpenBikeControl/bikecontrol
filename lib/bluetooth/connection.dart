@@ -296,6 +296,18 @@ class Connection {
   /// [bleScanRestartInterval].
   static const _maxBleScanRestartRetries = 3;
 
+  /// First wait before retrying a BLE scan that failed to start; doubles per
+  /// attempt. Windows reports the radio powered on a moment before it can
+  /// scan ("Das Gerät kann nicht verwendet werden" right after Bluetooth
+  /// off/on). Mutable as a test seam.
+  Duration bleScanStartRetryDelay = const Duration(seconds: 2);
+
+  /// Start retries before giving up (2+4+8+16+32 s with the default delay).
+  static const _maxBleScanStartRetries = 5;
+
+  Timer? _bleScanStartRetryTimer;
+  int _bleScanStartFailures = 0;
+
   Timer? _bleScanPeriodicRestartTimer;
   Timer? _bleScanRestartDebounceTimer;
   bool _bleScanRestartInFlight = false;
@@ -385,6 +397,9 @@ class Connection {
   }
 
   void _cancelBleScanRestarts() {
+    _bleScanStartRetryTimer?.cancel();
+    _bleScanStartRetryTimer = null;
+    _bleScanStartFailures = 0;
     _bleScanPeriodicRestartTimer?.cancel();
     _bleScanPeriodicRestartTimer = null;
     _bleScanRestartDebounceTimer?.cancel();
@@ -400,6 +415,11 @@ class Connection {
     final since = _bleScanStartedAt;
     if (!isScanning.value) return 'not running';
     if (since == null) {
+      if (_bleScanStartFailures > 0) {
+        return _bleScanStartRetryTimer != null
+            ? 'not running (start failed $_bleScanStartFailures×, retrying)'
+            : 'not running (start failed $_bleScanStartFailures×, gave up)';
+      }
       return _bleScanRestartFailures > 0
           ? 'not running (restart failed $_bleScanRestartFailures×, retrying)'
           : 'not running';
@@ -1561,8 +1581,9 @@ class Connection {
   Future<void> performScanning() async {
     if (isScanning.value) {
       // An adapter that shows up later (a USB dongle, or Windows reporting
-      // the radio after its driver loaded) still gets its BLE scan.
-      if (_bleScanSkippedNoAdapter) await _startBleScanIfAdapter();
+      // the radio after its driver loaded) still gets its BLE scan, and so
+      // does a scan whose start failed and is waiting for a retry.
+      if (_bleScanSkippedNoAdapter || _bleScanStartFailures > 0) await _startBleScanIfAdapter();
       return;
     }
     isScanning.value = true;
@@ -1609,7 +1630,16 @@ class Connection {
     }
     _bleScanSkippedNoAdapter = false;
 
-    await _startBleScan();
+    _bleScanStartRetryTimer?.cancel();
+    _bleScanStartRetryTimer = null;
+    try {
+      await _startBleScan();
+    } catch (e, s) {
+      if (kIsWeb) rethrow;
+      _onBleScanStartFailed(e, s);
+      return;
+    }
+    _bleScanStartFailures = 0;
 
     if (kIsWeb) {
       isScanning.value = false;
@@ -1620,6 +1650,29 @@ class Connection {
       _bleScanRestartFailures = 0;
       _armBleScanPeriodicRestart();
     }
+  }
+
+  /// A BLE scan that failed to start (Windows right after Bluetooth came back
+  /// on, a busy Android scanner) is retried with backoff while scanning is
+  /// still wanted. Scanning stays on meanwhile: gamepads and Wi-Fi trainers
+  /// don't need Bluetooth. [stop] cancels the retry.
+  void _onBleScanStartFailed(Object e, StackTrace s) {
+    recordError(e, s, context: 'Connection.startBleScan');
+    if (!isScanning.value) return;
+    if (_bleScanStartFailures >= _maxBleScanStartRetries) {
+      _bleScanStartFailures++;
+      _actionStreams.add(LogNotification('BLE scan could not start, giving up: $e'));
+      return;
+    }
+    final delay = bleScanStartRetryDelay * (1 << _bleScanStartFailures);
+    _bleScanStartFailures++;
+    final generation = _bleScanGeneration;
+    _bleScanStartRetryTimer?.cancel();
+    _bleScanStartRetryTimer = Timer(delay, () {
+      _bleScanStartRetryTimer = null;
+      if (generation != _bleScanGeneration || !isScanning.value) return;
+      unawaited(_startBleScanIfAdapter());
+    });
   }
 
   /// Start listing USB/Bluetooth gamepads and Wi-Fi trainers. Neither needs

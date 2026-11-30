@@ -102,9 +102,65 @@ void main() async {
     env.ble.startScanError = PlatformException(code: 'NoAdapter', message: 'No Bluetooth adapter');
     env.mdns.addForeignService(kickr);
 
-    await expectLater(core.connection.performScanning(), throwsA(isA<PlatformException>()));
+    await core.connection.performScanning();
 
     await waitForGamepadAndTrainer();
+  });
+
+  group('a Bluetooth scan that fails to start', () {
+    setUp(() => core.connection.bleScanStartRetryDelay = const Duration(milliseconds: 20));
+
+    // Windows reports the radio as powered on a moment before it can scan:
+    // after Bluetooth off/on, StartScan threw "Das Gerät kann nicht verwendet
+    // werden", nothing retried, and no controller or trainer came back.
+    test('is retried until the scan runs', () async {
+      env.ble.startScanError = PlatformException(code: 'failed', message: 'Das Gerät kann nicht verwendet werden.');
+
+      await core.connection.performScanning();
+      expect(env.ble.startScanCalls, 1);
+      expect(core.connection.isScanning.value, isTrue);
+
+      env.ble.startScanError = null;
+      await IntegrationEnv.waitFor(() => env.ble.scanning, description: 'the BLE scan to start on a retry');
+      expect(env.ble.startScanCalls, greaterThanOrEqualTo(2));
+      expect(core.connection.describeBleScan(), startsWith('running since'));
+    });
+
+    test('is not retried once scanning was stopped', () async {
+      env.ble.startScanError = PlatformException(code: 'failed', message: 'not ready');
+
+      await core.connection.performScanning();
+      await core.connection.stop();
+      env.ble.startScanError = null;
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+
+      expect(env.ble.startScanCalls, 1);
+      expect(env.ble.scanning, isFalse);
+    });
+
+    test('gives up after a few tries and says so in the support bundle', () async {
+      env.ble.startScanError = PlatformException(code: 'failed', message: 'not ready');
+
+      await core.connection.performScanning();
+      await Future<void>.delayed(const Duration(seconds: 2));
+
+      expect(env.ble.startScanCalls, inInclusiveRange(2, 7));
+      final calls = env.ble.startScanCalls;
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      expect(env.ble.startScanCalls, calls, reason: 'retries are bounded');
+      expect(core.connection.describeBleScan(), contains('start failed'));
+    });
+
+    test('starts again when Bluetooth reports it is on', () async {
+      core.connection.bleScanStartRetryDelay = const Duration(minutes: 5);
+      env.ble.startScanError = PlatformException(code: 'failed', message: 'not ready');
+      await core.connection.performScanning();
+
+      env.ble.startScanError = null;
+      await core.connection.performScanning();
+
+      expect(env.ble.scanning, isTrue);
+    });
   });
 
   test('turning Bluetooth off keeps looking for gamepads', () async {

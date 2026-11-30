@@ -57,7 +57,8 @@ class _RecordingPeripheralChannel {
   void install() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler(_channel, (message) async {
       final args = _codec.decodeMessage(message)! as List<Object?>;
-      notifications.add(List<int>.from(args[1]! as Uint8List));
+      // [characteristicId, characteristicInstanceId, value, deviceId]
+      notifications.add(List<int>.from(args[2]! as Uint8List));
       return _codec.encodeMessage(<Object?>[null]);
     });
   }
