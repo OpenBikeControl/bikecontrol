@@ -15,8 +15,8 @@ import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:universal_ble/universal_ble.dart';
 
-/// "Use the app's gears": the rider's shift presses go to Zwift / Rouvy, which
-/// run their own virtual shifting, and the bridge follows the ratio they send.
+/// "Use the app's gears": the rider's shift presses go to Zwift, which runs its
+/// own virtual shifting, and the bridge follows the ratio it sends.
 Future<void> main() async {
   TestWidgetsFlutterBinding.ensureInitialized();
   await AppLocalizations.load(const Locale('en'));
@@ -57,7 +57,7 @@ Future<void> main() async {
   });
 
   group('followsAppGears', () {
-    test('needs the setting and a trainer app that shifts over the Zwift protocol', () async {
+    test('needs the setting and Zwift', () async {
       core.settings.setTrainerApp(Zwift());
       expect(device.followsAppGears, isFalse, reason: 'off until the rider turns it on');
 
@@ -65,7 +65,7 @@ Future<void> main() async {
       expect(device.followsAppGears, isTrue);
 
       core.settings.setTrainerApp(Rouvy());
-      expect(device.followsAppGears, isTrue);
+      expect(device.followsAppGears, isFalse, reason: 'Rouvy shows BikeControl\'s gear instead');
 
       core.settings.setTrainerApp(MyWhoosh());
       expect(device.followsAppGears, isFalse, reason: 'MyWhoosh sends no gear ratio to follow');
@@ -139,12 +139,14 @@ Future<void> main() async {
     });
   });
 
-  test('the bridge reports its own gear to Rouvy, unless the rider rides Rouvy\'s gears', () async {
+  test('the bridge reports its own gear to Rouvy, even with the setting left on', () async {
     core.settings.setTrainerApp(Rouvy());
     expect(def.reportGearToApp!(), isTrue);
 
+    // Turned on under Zwift and kept: Rouvy still gets BikeControl's gear.
     await followAppGears(true);
-    expect(def.reportGearToApp!(), isFalse, reason: "Rouvy's readout is already right");
+    expect(def.reportGearToApp!(), isTrue);
+    expect(def.followAppGearRatio!(), isFalse);
 
     await followAppGears(false);
     core.settings.setTrainerApp(Zwift());

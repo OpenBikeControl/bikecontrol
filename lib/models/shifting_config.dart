@@ -72,8 +72,8 @@ class ShiftingConfig {
   final bool powerLockAutoRelease;
 
   /// Ride the trainer app's own gears instead of BikeControl's: shift presses
-  /// go to Zwift / Rouvy as controller presses, the app runs its virtual
-  /// shifting, and the bridge applies the gear ratio the app sends
+  /// go to Zwift as controller presses, Zwift runs its virtual shifting, and
+  /// the bridge applies the gear ratio it sends
   /// ([FitnessBikeDefinition.followAppGearRatio]). No effect with other apps.
   final bool followAppGears;
 

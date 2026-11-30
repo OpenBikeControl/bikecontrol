@@ -538,17 +538,16 @@ class ProxyDevice extends BluetoothDevice {
 
   /// Whether the rider rides the trainer app's own gears on this trainer
   /// ([ShiftingConfig.followAppGears]): shift presses go on to the app, and
-  /// the bridge follows the gear ratio it sends (Zwift and Rouvy). Read live,
+  /// the bridge follows the gear ratio it sends (Zwift only). Read live,
   /// so a settings change or an app switch needs no rebuild.
   bool get followsAppGears =>
       core.shiftingConfigs.activeFor(trainerKey).followAppGears && trainerAppHasOwnGears;
 
   /// Whether the selected trainer app runs virtual shifting of its own that
-  /// the bridge can follow ([followsAppGears]).
-  static bool get trainerAppHasOwnGears {
-    final trainerApp = core.settings.getTrainerApp();
-    return trainerApp is Zwift || trainerApp is Rouvy;
-  }
+  /// the bridge can follow ([followsAppGears]). Zwift only: Rouvy shows the
+  /// bridge's own gear ([reportsGearToApp]), so BikeControl's gears are
+  /// already what the rider sees there.
+  static bool get trainerAppHasOwnGears => core.settings.getTrainerApp() is Zwift;
 
   /// Asks the definition, which carries the live [followsAppGears] once it
   /// is seeded: the press and the gear ratio then always agree on who shifts.
@@ -566,10 +565,10 @@ class ProxyDevice extends BluetoothDevice {
   /// Whether the bridge pushes its own gear to the trainer app
   /// ([FitnessBikeDefinition.reportGearToApp]): Rouvy shows that gear in its
   /// readout, so the rider sees BikeControl's gear there while BikeControl
-  /// shifts. Not while the rider rides Rouvy's own gears ([followsAppGears]),
-  /// where Rouvy's readout is already right.
-  bool get reportsGearToApp =>
-      core.settings.isInitialized && core.settings.getTrainerApp() is Rouvy && !followsAppGears;
+  /// shifts. Rouvy's own on-screen shift buttons only move its readout — it
+  /// tells the bridge nothing — and its next gear poll puts BikeControl's
+  /// gear back.
+  bool get reportsGearToApp => core.settings.isInitialized && core.settings.getTrainerApp() is Rouvy;
 
   void _wireFollowAppGears(FitnessBikeDefinition def) {
     def.followAppGearRatio = () => followsAppGears;
