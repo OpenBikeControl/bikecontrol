@@ -80,7 +80,7 @@ class AccessibilityService : AccessibilityService(), Listener {
             external = isExternalDevice(event, device),
             listening = Observable.fromServiceKeys.any { it.isListeningForKeys },
             // In front, every key is taken, so keys can be assigned.
-            bikeControlInFront = rootInActiveWindow?.packageName == packageName,
+            bikeControlInFront = rootInActiveWindow?.packageName?.toString() == packageName,
             textInputFocused = Observable.textInputFocused,
             handledKeys = Observable.handledKeys,
             ignoredDevices = Observable.ignoredDeviceNames,
