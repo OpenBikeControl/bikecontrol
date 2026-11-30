@@ -45,6 +45,8 @@ class _Rig {
   final recorded = <(ActivityService, RideUploadRecord)>[];
   final errors = <String>[];
   bool signedIn = true;
+  Future<String> Function() accessToken = () async => 'session-token';
+  Future<PastWorkout> Function(PastWorkout ride, ActivityService s, RideUploadRecord record)? recordOverride;
 
   late ActivitySyncService service;
 
@@ -54,7 +56,7 @@ class _Rig {
       api: ActivitySyncApi(
         baseUrl: _base,
         anonKey: 'anon',
-        accessToken: () async => 'session-token',
+        accessToken: () => accessToken(),
         client: MockClient((r) {
           requests.add(r);
           return handler(r);
@@ -70,6 +72,7 @@ class _Rig {
       readBytes: (_) async => Uint8List.fromList([14, 16, 1]),
       recordUpload: (ride, s, record) async {
         recorded.add((s, record));
+        if (recordOverride case final override?) return override(ride, s, record);
         return PastWorkout(
           file: ride.file,
           startedAt: ride.startedAt,
@@ -185,6 +188,95 @@ void main() {
       rig.service.upload(_ride(), ActivityService.strava),
       throwsA(isA<ActivitySyncException>().having((e) => e.needsReconnect, 'needsReconnect', isTrue)),
     );
+    await pumpEventQueue();
+    expect(rig.requests.map((r) => r.url.path), contains(endsWith('/connections')));
+  });
+
+  group('a missing or unrefreshable session', () {
+    test('is an auth failure, not a network one, and sends nothing', () async {
+      final rig = _Rig((_) async => _json(200, _connected));
+      await rig.init();
+      rig.accessToken = () async => throw StateError('no session');
+      await expectLater(
+        rig.service.upload(_ride(), ActivityService.strava),
+        throwsA(
+          isA<ActivitySyncException>()
+              .having((e) => e.code, 'code', 'auth')
+              .having((e) => e.needsSignIn, 'needsSignIn', isTrue),
+        ),
+      );
+      expect(rig.requests, isEmpty);
+    });
+
+    test('an ActivitySyncException from the token source keeps its code', () async {
+      final rig = _Rig((_) async => _json(200, _connected));
+      await rig.init();
+      rig.accessToken = () async => throw const ActivitySyncException('network');
+      await expectLater(
+        rig.service.upload(_ride(), ActivityService.strava),
+        throwsA(isA<ActivitySyncException>().having((e) => e.code, 'code', 'network')),
+      );
+    });
+
+    test('is reported from refresh instead of swallowed', () async {
+      final rig = _Rig((_) async => _json(200, _connected));
+      await rig.init();
+      rig.accessToken = () async => throw StateError('refresh failed');
+      await rig.service.refresh();
+      expect(rig.errors, ['ActivitySync.refresh']);
+    });
+
+    test('is reported from the automatic upload', () async {
+      final rig = _Rig((_) async => _json(200, _connected));
+      await rig.init();
+      await rig.service.refresh();
+      rig.accessToken = () async => throw StateError('refresh failed');
+      await rig.service.onRideSaved(_ride());
+      expect(rig.errors, ['ActivitySync.autoUpload.strava']);
+      expect(rig.recorded.single.$2.state, 'failed');
+    });
+  });
+
+  group('a Strava status poll that fails', () {
+    Future<http.Response> handler(http.Request r) async {
+      if (r.url.path.endsWith('/connections')) return _json(200, _connected);
+      if (r.url.path.endsWith('/upload')) {
+        return _json(200, {'provider': 'strava', 'state': 'processing', 'upload_id': '555'});
+      }
+      return _json(502, {'error': 'upstream_error'});
+    }
+
+    test('keeps the upload id, so the next try resumes instead of uploading again', () async {
+      final rig = _Rig(handler);
+      await rig.init();
+      final updated = await rig.service.upload(_ride(), ActivityService.strava);
+      expect(rig.recorded.first.$2.state, 'processing', reason: 'written before polling');
+      expect(rig.recorded.first.$2.uploadId, '555');
+      final record = updated.summary!.uploads['strava']!;
+      expect(record.state, 'processing');
+      expect(record.uploadId, '555');
+      expect(rig.errors, ['ActivitySync.settle.strava']);
+      expect(rig.requests.where((r) => r.url.path.endsWith('/upload')), hasLength(1));
+    });
+
+    test('the automatic upload keeps the upload id too', () async {
+      final rig = _Rig(handler);
+      await rig.init();
+      await rig.service.onRideSaved(_ride());
+      expect(rig.recorded.last.$2.state, 'processing');
+      expect(rig.recorded.last.$2.uploadId, '555');
+    });
+  });
+
+  test('a failing write of the failed state does not escape the automatic upload', () async {
+    final rig = _Rig((r) async {
+      if (r.url.path.endsWith('/connections')) return _json(200, _connected);
+      return _json(502, {'error': 'upstream_error'});
+    });
+    await rig.init();
+    rig.recordOverride = (_, _, _) async => throw const FileSystemException('disk full');
+    await rig.service.onRideSaved(_ride());
+    expect(rig.errors, ['ActivitySync.autoUpload.strava', 'ActivitySync.autoUpload.strava.record']);
   });
 
   test('a saved ride goes to every connected service with auto-upload on', () async {

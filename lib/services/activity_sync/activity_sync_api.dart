@@ -85,8 +85,9 @@ class ActivityUploadResult {
 }
 
 /// Why a call to the function did not go through. [code] is the function's
-/// `error` (`not_connected`, `reauth_required`, `rate_limited`, …), or
-/// `network` when it was never reached.
+/// `error` (`not_connected`, `reauth_required`, `rate_limited`, …), `network`
+/// when it was never reached, or `auth` when there was no BikeControl session
+/// to send (missing, or its refresh failed): the rider has to sign in again.
 class ActivitySyncException implements Exception {
   const ActivitySyncException(this.code, {this.statusCode, this.message});
 
@@ -95,6 +96,8 @@ class ActivitySyncException implements Exception {
   final String? message;
 
   bool get needsReconnect => code == 'reauth_required' || code == 'not_connected';
+
+  bool get needsSignIn => code == 'auth';
 
   @override
   String toString() => 'ActivitySyncException($code, status: $statusCode${message == null ? '' : ', $message'})';
@@ -114,22 +117,35 @@ class ActivitySyncApi {
   /// `https://<project>.supabase.co/functions/v1/activity-sync`
   final String baseUrl;
   final String anonKey;
+
+  /// The session's token. Anything it throws is an `auth` failure, unless it
+  /// throws an [ActivitySyncException] itself (e.g. `network` when the
+  /// refresh never reached the server).
   final Future<String> Function() accessToken;
   http.Client? _client;
 
   /// Created on first use: building the app (and its tests) opens no socket.
   http.Client get _http => _client ??= http.Client();
 
-  Future<Map<String, String>> _headers({String? contentType}) async => {
-    'Authorization': 'Bearer ${await accessToken()}',
-    'apikey': anonKey,
-    'Content-Type': ?contentType,
-  };
-
-  Future<Map<String, Object?>> _send(Future<http.Response> Function() call) async {
+  Future<Map<String, Object?>> _send(
+    Future<http.Response> Function(Map<String, String> headers) call, {
+    String? contentType,
+  }) async {
+    // Outside the request's try: no session is not a network problem, and
+    // reporting it as one hid it (refresh and the automatic upload ignore
+    // `network`) and never asked the rider to sign in again.
+    final String token;
+    try {
+      token = await accessToken();
+    } on ActivitySyncException {
+      rethrow;
+    } catch (e) {
+      throw ActivitySyncException('auth', message: e.toString());
+    }
+    final headers = {'Authorization': 'Bearer $token', 'apikey': anonKey, 'Content-Type': ?contentType};
     final http.Response response;
     try {
-      response = await call();
+      response = await call(headers);
     } catch (e) {
       throw ActivitySyncException('network', message: e.toString());
     }
@@ -154,17 +170,18 @@ class ActivitySyncApi {
       Uri.parse('$baseUrl/$route').replace(queryParameters: query == null || query.isEmpty ? null : query);
 
   Future<ActivityConnections> connections() async => ActivityConnections.fromJson(
-    await _send(() async => _http.get(_uri('connections'), headers: await _headers())),
+    await _send((headers) => _http.get(_uri('connections'), headers: headers)),
   );
 
   /// The provider's consent page for this rider.
   Future<Uri> connectUrl(ActivityService service, {required String platform}) async {
     final json = await _send(
-      () async => _http.post(
+      (headers) => _http.post(
         _uri('connect'),
-        headers: await _headers(contentType: 'application/json'),
+        headers: headers,
         body: jsonEncode({'provider': service.id, 'platform': platform}),
       ),
+      contentType: 'application/json',
     );
     final url = json['authorize_url'];
     if (url is! String) throw const ActivitySyncException('bad_response');
@@ -172,11 +189,12 @@ class ActivitySyncApi {
   }
 
   Future<void> disconnect(ActivityService service) => _send(
-    () async => _http.post(
+    (headers) => _http.post(
       _uri('disconnect'),
-      headers: await _headers(contentType: 'application/json'),
+      headers: headers,
       body: jsonEncode({'provider': service.id}),
     ),
+    contentType: 'application/json',
   );
 
   Future<ActivityUploadResult> upload(
@@ -186,24 +204,25 @@ class ActivitySyncApi {
     String? name,
   }) async => ActivityUploadResult.fromJson(
     await _send(
-      () async => _http.post(
+      (headers) => _http.post(
         _uri('upload', {
           'provider': service.id,
           'ride_id': rideId,
           'name': ?name,
         }),
-        headers: await _headers(contentType: 'application/octet-stream'),
+        headers: headers,
         body: fit,
       ),
+      contentType: 'application/octet-stream',
     ),
   );
 
   Future<ActivityUploadResult> uploadStatus(ActivityService service, String uploadId) async =>
       ActivityUploadResult.fromJson(
         await _send(
-          () async => _http.get(
+          (headers) => _http.get(
             _uri('upload-status', {'provider': service.id, 'upload_id': uploadId}),
-            headers: await _headers(),
+            headers: headers,
           ),
         ),
       );

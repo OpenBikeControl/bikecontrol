@@ -174,14 +174,28 @@ class ActivitySyncService extends ChangeNotifier {
 
   Future<PastWorkout> _settle(PastWorkout ride, ActivityService s, ActivityUploadResult first) async {
     var result = first;
+    var current = ride;
+    // Strava's upload id goes onto the ride before the wait, so a poll that
+    // fails (or the app going away meanwhile) leaves something [resume] can
+    // pick up instead of uploading the ride a second time.
+    if (result.isProcessing && result.uploadId != null) {
+      current = await recordUpload(current, s, RideUploadRecord(state: result.state, uploadId: result.uploadId));
+    }
     var waited = Duration.zero;
     while (result.isProcessing && result.uploadId != null && waited < processingTimeout) {
       await _sleep(processingPollInterval);
       waited += processingPollInterval;
-      result = await api.uploadStatus(s, result.uploadId!);
+      try {
+        result = await api.uploadStatus(s, result.uploadId!);
+      } on ActivitySyncException catch (e, st) {
+        // Still processing as far as we know: the record written above stays.
+        if (e.code != 'network') onError(e, st, 'ActivitySync.settle.${s.id}');
+        if (e.needsReconnect) unawaited(refresh());
+        return current;
+      }
     }
     return recordUpload(
-      ride,
+      current,
       s,
       RideUploadRecord(state: result.state, activityUrl: result.activityUrl, uploadId: result.uploadId),
     );
@@ -200,7 +214,11 @@ class ActivitySyncService extends ChangeNotifier {
         current = await upload(current, s);
       } on ActivitySyncException catch (e, st) {
         if (e.code != 'network') onError(e, st, 'ActivitySync.autoUpload.${s.id}');
-        current = await recordUpload(current, s, const RideUploadRecord(state: 'failed'));
+        try {
+          current = await recordUpload(current, s, const RideUploadRecord(state: 'failed'));
+        } catch (e, st) {
+          onError(e, st, 'ActivitySync.autoUpload.${s.id}.record');
+        }
       } catch (e, st) {
         onError(e, st, 'ActivitySync.autoUpload.${s.id}');
       }

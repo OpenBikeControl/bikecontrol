@@ -242,7 +242,14 @@ class Core {
     api: ActivitySyncApi(
       baseUrl: 'https://pikrcyynovdvogrldfnw.supabase.co/functions/v1/activity-sync',
       anonKey: const String.fromEnvironment('SUPABASE_ANON_KEY'),
-      accessToken: () => freshAccessToken(supabase.auth),
+      accessToken: () async {
+        try {
+          return await freshAccessToken(supabase.auth);
+        } on AuthRetryableFetchException catch (e) {
+          // The refresh never reached the server: offline, not signed out.
+          throw ActivitySyncException('network', message: e.toString());
+        }
+      },
     ),
     prefs: settings.prefs,
     isSignedIn: () {
