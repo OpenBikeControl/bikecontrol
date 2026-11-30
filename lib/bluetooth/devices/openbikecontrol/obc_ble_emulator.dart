@@ -268,7 +268,11 @@ class OpenBikeControlBluetoothEmulator extends TrainerConnection
       services: SharedPeripheral.fitPacket(SharedPeripheral.advertisedServices(_advertisingRole, own)),
       // Beside the trainer bridge this only adds our service: the bridge's
       // "<trainer> - BikeControl" name stays.
-      localName: SharedPeripheral.advertisedLocalName(_advertisingRole, 'BikeControl'),
+      // Windows rejects any local name in an advertisement (as the trainer
+      // bridge already handles); there the service UUIDs alone identify us.
+      localName: !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
+          ? null
+          : SharedPeripheral.advertisedLocalName(_advertisingRole, 'BikeControl'),
       // The 128-bit service UUID plus the name overflows the 31-byte primary
       // advertisement (Android "Data too large"); move the service UUIDs to the
       // scan response. Only affects Android; active scanners still see both.

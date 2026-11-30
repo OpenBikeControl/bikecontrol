@@ -1,8 +1,10 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_ble_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/openbikecontrol_device.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prop/emulators/ble_definition.dart';
 import 'package:prop/emulators/transporter/bluetooth_transporter.dart';
@@ -26,8 +28,9 @@ Future<void> main() async {
 
   Set<String> hosted() => fake.services.map((s) => SharedPeripheral.normalize(s.uuid)).toSet();
   const bridgeName = 'Wahoo KICKR 1EB7 - BikeControl';
-  const dis = '0000180a-0000-1000-8000-00805f9b34fb';
   const battery = '0000180f-0000-1000-8000-00805f9b34fb';
+  // Device Information is not hosted on Windows (GattServiceProvider owns it).
+  final ownSupport = [if (!Platform.isWindows) '0000180a-0000-1000-8000-00805f9b34fb', battery];
 
   setUp(() async {
     fake = FakeUniversalBlePeripheralPlatform();
@@ -121,10 +124,10 @@ Future<void> main() async {
   test("OpenBikeControl's Device Information and Battery services survive the bridge", () async {
     final bridge = BluetoothTransporter(definition: _TrainerDef(), advertisementName: bridgeName);
     await bridge.start();
-    expect(hosted(), containsAll([dis, battery]));
+    expect(hosted(), containsAll(ownSupport));
 
     await bridge.stop();
-    expect(hosted(), containsAll([dis, battery]));
+    expect(hosted(), containsAll(ownSupport));
   });
 
   test('OpenBikeControl registers its services again after a Bluetooth restart wiped them', () async {
@@ -138,7 +141,7 @@ Future<void> main() async {
     final again = BluetoothTransporter(definition: _TrainerDef(), advertisementName: bridgeName);
     await again.start();
 
-    expect(hosted(), containsAll([OpenBikeControlConstants.SERVICE_UUID, dis, battery, _ftms]));
+    expect(hosted(), containsAll([OpenBikeControlConstants.SERVICE_UUID, ...ownSupport, _ftms]));
     await again.stop();
   });
 
@@ -155,8 +158,18 @@ Future<void> main() async {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
 
-    expect(hosted(), containsAll([OpenBikeControlConstants.SERVICE_UUID, dis, battery]));
+    expect(hosted(), containsAll([OpenBikeControlConstants.SERVICE_UUID, ...ownSupport]));
     expect(fake.advertising, isTrue);
+  });
+
+  test('on Windows OpenBikeControl advertises without a local name (Windows rejects one)', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    await obc.restartAdvertising();
+
+    expect(fake.advertising, isTrue);
+    expect(fake.advertisedLocalName, isNull);
   });
 
   test("stopping OpenBikeControl leaves the trainer bridge's services in place", () async {
