@@ -167,6 +167,7 @@ class Core {
   late final obcShiftMirror = ObcShiftMirror(
     sinks: () => logic.connectedTrainerConnections.whereType<GearStateSink>(),
     position: obcBridgeGear,
+    layout: obcBridgeGear.layout,
     mirrorsTo: (app) =>
         app.appId == 'trainingpeaks-virtual' &&
         !connection.proxyDevices

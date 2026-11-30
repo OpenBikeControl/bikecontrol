@@ -1,0 +1,72 @@
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_gear.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.dart';
+import 'package:bike_control/utils/actions/base_actions.dart';
+import 'package:bike_control/utils/core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../helpers/live_trainer.dart';
+
+class _FakeSink implements GearStateSink {
+  @override
+  final ValueNotifier<AppInfo?> connectedApp = ValueNotifier(
+    OpenBikeProtocolParser.parseAppInfo(
+      Uint8List.fromList([
+        OpenBikeProtocolParser.MSG_TYPE_APP_INFO,
+        0x01,
+        3,
+        ...'tpv'.codeUnits,
+        1,
+        ...'1'.codeUnits,
+        2,
+        0x01,
+        0x02,
+      ]),
+    ),
+  );
+
+  @override
+  bool get canSendGearState => true;
+
+  final List<List<int>> sent = [];
+
+  @override
+  Future<void> sendGearState(Uint8List message) async => sent.add(message.toList());
+}
+
+// A new gear count clamps the gear on the trainer BikeControl bridges. That
+// is not a shift, and must not reach the app as a run of presses.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  core.actionHandler = StubActions();
+
+  test('a gear-count change on the bridged trainer sends no presses; the next shift sends one', () async {
+    final live = attachLiveTrainer(register: false);
+    final def = live.definition;
+    final gear = BridgeGearPosition(proxies: () => [live.proxy])..watchDevices(const Stream.empty());
+    final sink = _FakeSink();
+    final mirror = ObcShiftMirror(
+      sinks: () => [sink],
+      position: gear,
+      layout: gear.layout,
+      mirrorsTo: (_) => true,
+      pressGap: Duration.zero,
+    );
+    addTearDown(() {
+      mirror.dispose();
+      gear.dispose();
+    });
+    def.setTargetGear(20);
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+    sink.sent.clear();
+
+    def.setMaxGear(12);
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+    expect(def.currentGear.value, 12);
+    expect(sink.sent, isEmpty);
+
+    def.shiftDown();
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+    expect(sink.sent, hasLength(2)); // one press and its release
+  });
+}
