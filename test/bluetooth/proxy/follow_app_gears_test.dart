@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
+import 'package:prop/protocol/zp.pb.dart' hide TrainerMode;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:universal_ble/universal_ble.dart';
 
@@ -120,6 +121,25 @@ Future<void> main() async {
 
       expect(result, isA<Ignored>());
       expect(def.frontRing.value, FrontRing.small);
+    });
+  });
+
+  group('leaving the app\'s gears', () {
+    // The app's last ratio must not keep driving resistance once the rider
+    // turns the setting off: the table gear the readout shows takes over.
+    test('turning the setting off puts the table gear in effect at once', () async {
+      core.settings.setTrainerApp(Zwift());
+      await followAppGears(true);
+      def.debugProcessZwiftSyncForTesting(<int>[
+        Opcode.TRAINER_CONFIG_SET.value,
+        ...TrainerConfigSet(bikeSim: TrainerBikeSim(simulatedVirtualGearRatio: 26700)).writeToBuffer(),
+      ]);
+      expect(def.zwiftGearRatioForTesting, 26700);
+
+      await followAppGears(false);
+
+      final table = (def.gearRatios.value[def.currentGear.value - 1] * 10000).round();
+      expect(def.zwiftGearRatioForTesting, table);
     });
   });
 

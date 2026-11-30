@@ -4440,6 +4440,7 @@
   "realBikeSpeeds": "{count} 速",
   "realBikeCustomCogsLabel": "飞轮齿数，用短横线或逗号分隔",
   "realBikeCogsInvalid": "请输入 1–30 个不同的飞轮，齿数 9–52。",
+  "realBikeCogsRange": "这是飞轮的齿数范围。请逐一输入每个飞轮，例如 11-12-13-14-15-17-19-21-24-27-30-34。",
   "realBikeSummary": "{gears} 个挡位 · {range}",
   "realBikeSummaryDouble": "每个牙盘 {gears} 个挡位 · 小 {small} · 大 {large}",
   "realBikeApply": "使用这些挡位",

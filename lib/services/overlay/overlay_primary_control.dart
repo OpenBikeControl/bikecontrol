@@ -1,5 +1,6 @@
 import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
 import 'package:bike_control/utils/erg_power_stepping.dart';
+import 'package:bike_control/utils/gear_shift.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 
 /// The −/+ of the overlays and the Live Activity: a gear in SIM, the ERG
@@ -15,10 +16,6 @@ void adjustOverlayPrimary(FitnessBikeDefinition def, {required bool increment, r
   if (def.trainerMode.value == TrainerMode.ergMode) {
     def.stepManualErgPower(up: increment);
   } else {
-    if (increment) {
-      def.shiftUp();
-    } else {
-      def.shiftDown();
-    }
+    shiftGear(def, up: increment, source: 'overlay');
   }
 }

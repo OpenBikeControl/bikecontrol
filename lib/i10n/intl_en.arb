@@ -3839,6 +3839,7 @@
   "@realBikeSpeeds": {"placeholders": {"count": {"type": "int"}}},
   "realBikeCustomCogsLabel": "Cog teeth, separated by dashes or commas",
   "realBikeCogsInvalid": "Enter 1–30 different cogs with 9–52 teeth.",
+  "realBikeCogsRange": "That is the cassette's range. List every cog, e.g. 11-12-13-14-15-17-19-21-24-27-30-34.",
   "realBikeSummary": "{gears} gears · {range}",
   "@realBikeSummary": {"placeholders": {"gears": {"type": "int"}, "range": {"type": "String"}}},
   "realBikeSummaryDouble": "{gears} gears per chainring · small {small} · large {large}",

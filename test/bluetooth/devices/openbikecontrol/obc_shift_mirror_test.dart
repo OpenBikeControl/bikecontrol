@@ -46,16 +46,19 @@ void main() {
   late ValueNotifier<ObcGearPosition?> position;
   late _FakeSink tpv;
   late _FakeSink other;
+  late ValueNotifier<Object?> layout;
   late ObcShiftMirror mirror;
 
   setUp(() {
     position = ValueNotifier(const ObcGearPosition(flat: 12));
+    layout = ValueNotifier<Object?>('trainer A, 24 gears');
     tpv = _FakeSink(_app('trainingpeaks-virtual', [0x01, 0x02, 0x03]));
     other = _FakeSink(_app('some-app', [0x01, 0x02, 0x03]));
     mirror = ObcShiftMirror(
       sinks: () => [tpv, other],
       position: position,
       mirrorsTo: (app) => app.appId == 'trainingpeaks-virtual',
+      layout: layout,
       pressGap: Duration.zero,
     );
   });
@@ -131,5 +134,85 @@ void main() {
     position.value = const ObcGearPosition(flat: 13);
     await settle();
     expect(tpv.sent, isEmpty);
+  });
+
+  group('front derailleur', () {
+    setUp(() => position.value = const ObcGearPosition(flat: 7, chainring: 1, cassette: 7));
+
+    test('a front shift sends no presses: the app follows the rear sprocket', () async {
+      await settle();
+      tpv.sent.clear();
+      position.value = const ObcGearPosition(flat: 19, chainring: 2, cassette: 7);
+      await settle();
+      expect(tpv.sent, isEmpty);
+      position.value = const ObcGearPosition(flat: 7, chainring: 1, cassette: 7);
+      await settle();
+      expect(tpv.sent, isEmpty);
+    });
+
+    test('a rear shift on the big ring is one press', () async {
+      position.value = const ObcGearPosition(flat: 19, chainring: 2, cassette: 7);
+      await settle();
+      tpv.sent.clear();
+      position.value = const ObcGearPosition(flat: 20, chainring: 2, cassette: 8);
+      await settle();
+      expect(tpv.sent, _up);
+    });
+  });
+
+  group('drift', () {
+    test('shifts made while the app could not be reached catch up once it can', () async {
+      tpv.connected = false;
+      position.value = const ObcGearPosition(flat: 13);
+      position.value = const ObcGearPosition(flat: 14);
+      await settle();
+      expect(tpv.sent, isEmpty);
+      tpv.connected = true;
+      position.value = const ObcGearPosition(flat: 15);
+      await settle();
+      expect(tpv.sent, [..._up, ..._up, ..._up]);
+    });
+
+    test('an app that connects again starts from the gear it connected in', () async {
+      tpv.connected = false;
+      position.value = const ObcGearPosition(flat: 13);
+      position.value = const ObcGearPosition(flat: 14);
+      await settle();
+      // A new App Information: a new session, whose gear is its own default.
+      tpv.connectedApp.value = _app('trainingpeaks-virtual', [0x01, 0x02, 0x03]);
+      tpv.connected = true;
+      position.value = const ObcGearPosition(flat: 15);
+      await settle();
+      expect(tpv.sent, _up);
+    });
+
+    test('no app connected: shifts are not counted against the next one', () async {
+      final app = tpv.connectedApp.value;
+      tpv.connectedApp.value = null;
+      position.value = const ObcGearPosition(flat: 16);
+      await settle();
+      tpv.connectedApp.value = app;
+      position.value = const ObcGearPosition(flat: 17);
+      await settle();
+      expect(tpv.sent, _up);
+    });
+
+    test('a gear-count or trainer change re-baselines instead of sending a burst', () async {
+      layout.value = 'trainer A, 12 gears';
+      position.value = const ObcGearPosition(flat: 6);
+      await settle();
+      expect(tpv.sent, isEmpty);
+      position.value = const ObcGearPosition(flat: 7);
+      await settle();
+      expect(tpv.sent, _up);
+    });
+
+    test('a layout change notified after the gear moved still sends nothing', () async {
+      // setMaxGear clamps the gear in the same call that changes the count.
+      position.value = const ObcGearPosition(flat: 6);
+      layout.value = 'trainer A, 12 gears';
+      await settle();
+      expect(tpv.sent, isEmpty);
+    });
   });
 }

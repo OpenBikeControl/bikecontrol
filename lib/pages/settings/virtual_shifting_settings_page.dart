@@ -197,7 +197,9 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
     if (def.frontShiftEnabled != cfg.frontShiftEnabled) {
       def.setFrontShiftEnabled(cfg.frontShiftEnabled);
     }
+    // While following the app's gears this keeps the app's ratio in effect.
     def.setGearRatios(cfg.gearRatios ?? FitnessBikeDefinition.defaultGearRatiosFor(def.maxGear));
+    def.syncFollowAppGears();
   }
 
   Future<void> _update(ShiftingConfig Function(ShiftingConfig) mutate) =>

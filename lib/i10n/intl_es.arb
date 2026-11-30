@@ -3259,6 +3259,7 @@
   "realBikeSpeeds": "{count} velocidades",
   "realBikeCustomCogsLabel": "Dientes de los piñones, separados por guiones o comas",
   "realBikeCogsInvalid": "Introduce de 1 a 30 piñones distintos de 9 a 52 dientes.",
+  "realBikeCogsRange": "Ese es el rango del cassette. Introduce cada piñón, p. ej. 11-12-13-14-15-17-19-21-24-27-30-34.",
   "realBikeSummary": "{gears} marchas · {range}",
   "realBikeSummaryDouble": "{gears} marchas por plato · pequeño {small} · grande {large}",
   "realBikeApply": "Usar estas marchas",

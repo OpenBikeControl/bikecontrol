@@ -303,7 +303,7 @@ class _PerGearRatiosPageState extends State<PerGearRatiosPage> {
                     itemCount: ratios.length + 1,
                     separatorBuilder: (_, i) => Gap(i == 0 ? 8 : 6),
                     itemBuilder: (context, i) {
-                      if (i == 0) return _header(context, ratios.length);
+                      if (i == 0) return _header(context, ratios);
                       final gear = i;
                       return GearRatioRow(
                         definition: def,
@@ -326,18 +326,41 @@ class _PerGearRatiosPageState extends State<PerGearRatiosPage> {
     );
   }
 
-  /// PER-GEAR and how many rows follow — they follow the gear count.
-  Widget _header(BuildContext context, int count) {
+  /// PER-GEAR and how many rows follow — they follow the gear count — and
+  /// the preset the curve still is, "Like my bike" included, until an edit
+  /// here makes it the rider's own.
+  Widget _header(BuildContext context, List<double> ratios) {
     final cs = Theme.of(context).colorScheme;
     final style = context.typography.caption.copyWith(color: cs.mutedForeground);
-    return Row(
+    final preset = matchingGearRatioPreset(
+      context,
+      ratios,
+      drivetrain: widget.device.activeShiftingConfig.bikeDrivetrain,
+    );
+    final row = Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           AppLocalizations.of(context).perGearLabel,
           style: style.copyWith(fontWeight: FontWeight.w700, letterSpacing: 1),
         ),
-        Text(AppLocalizations.of(context).perGearCount(count), style: style.copyWith(fontWeight: FontWeight.w500)),
+        Text(
+          AppLocalizations.of(context).perGearCount(ratios.length),
+          style: style.copyWith(fontWeight: FontWeight.w500),
+        ),
+      ],
+    );
+    if (preset == null) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
+      children: [
+        row,
+        Text(
+          '${preset.label} · ${preset.range}',
+          key: const ValueKey('per-gear-preset'),
+          style: style.copyWith(fontWeight: FontWeight.w600, color: cs.foreground),
+        ),
       ],
     );
   }

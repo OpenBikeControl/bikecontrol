@@ -3259,6 +3259,7 @@
   "realBikeSpeeds": "{count} rzędów",
   "realBikeCustomCogsLabel": "Zęby zębatek, oddzielone myślnikami lub przecinkami",
   "realBikeCogsInvalid": "Wpisz od 1 do 30 różnych zębatek po 9–52 zęby.",
+  "realBikeCogsRange": "To zakres kasety. Wpisz każdą zębatkę, np. 11-12-13-14-15-17-19-21-24-27-30-34.",
   "realBikeSummary": "Biegi: {gears} · {range}",
   "realBikeSummaryDouble": "Biegi na tarczę: {gears} · mała {small} · duża {large}",
   "realBikeApply": "Użyj tych biegów",

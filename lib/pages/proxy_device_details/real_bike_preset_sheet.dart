@@ -156,6 +156,9 @@ class _RealBikePresetFormState extends State<RealBikePresetForm> {
     final cs = Theme.of(context).colorScheme;
     final drivetrain = _drivetrain;
     final customCogsInvalid = _cassette == null && _cogsController.text.trim().isNotEmpty && drivetrain == null;
+    // "11-34" names a cassette rather than listing it: say so, instead of the
+    // general limits.
+    final customCogsRange = customCogsInvalid && BikeDrivetrain.looksLikeRange(_cogsController.text);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -210,7 +213,11 @@ class _RealBikePresetFormState extends State<RealBikePresetForm> {
           ),
           if (customCogsInvalid) ...[
             const Gap(6),
-            Text(l10n.realBikeCogsInvalid, style: context.typography.xSmall.copyWith(color: cs.destructive)),
+            Text(
+              customCogsRange ? l10n.realBikeCogsRange : l10n.realBikeCogsInvalid,
+              key: ValueKey(customCogsRange ? 'real-bike-cogs-range' : 'real-bike-cogs-invalid'),
+              style: context.typography.xSmall.copyWith(color: cs.destructive),
+            ),
           ],
         ],
         const Gap(18),
@@ -260,15 +267,24 @@ class _RealBikePresetFormState extends State<RealBikePresetForm> {
       );
 
   Widget _customRings(BuildContext context, AppLocalizations l10n) {
-    Widget row(String label, int value, ValueChanged<int> onChanged, {Key? key}) => Row(
+    // The two rings stay at least a tooth apart: equal rings are no 2×, and
+    // clamping one onto the other left Apply off with nothing to say why.
+    Widget row(
+      String label,
+      int value,
+      ValueChanged<int> onChanged, {
+      Key? key,
+      int min = ShiftingConfig.chainringTeethMin,
+      int max = ShiftingConfig.chainringTeethMax,
+    }) => Row(
           key: key,
           children: [
             Expanded(child: Text(label, style: context.typography.small)),
             StepperControl(
               value: value.toDouble(),
               step: 1,
-              min: ShiftingConfig.chainringTeethMin.toDouble(),
-              max: ShiftingConfig.chainringTeethMax.toDouble(),
+              min: min.toDouble(),
+              max: max.toDouble(),
               format: (v) => v.toStringAsFixed(0),
               onChanged: (v) => setState(() => onChanged(v.toInt())),
             ),
@@ -285,14 +301,26 @@ class _RealBikePresetFormState extends State<RealBikePresetForm> {
           ],
         ),
         if (_customDouble) ...[
-          row(l10n.realBikeLargeRing, _customLarge, (v) {
-            _customLarge = v;
-            if (_customSmall >= v) _customSmall = (v - 1).clamp(ShiftingConfig.chainringTeethMin, v);
-          }, key: const ValueKey('real-bike-large')),
-          row(l10n.realBikeSmallRing, _customSmall, (v) {
-            _customSmall = v;
-            if (_customLarge <= v) _customLarge = (v + 1).clamp(v, ShiftingConfig.chainringTeethMax);
-          }, key: const ValueKey('real-bike-small')),
+          row(
+            l10n.realBikeLargeRing,
+            _customLarge,
+            (v) {
+              _customLarge = v;
+              if (_customSmall >= v) _customSmall = v - 1;
+            },
+            key: const ValueKey('real-bike-large'),
+            min: ShiftingConfig.chainringTeethMin + 1,
+          ),
+          row(
+            l10n.realBikeSmallRing,
+            _customSmall,
+            (v) {
+              _customSmall = v;
+              if (_customLarge <= v) _customLarge = v + 1;
+            },
+            key: const ValueKey('real-bike-small'),
+            max: ShiftingConfig.chainringTeethMax - 1,
+          ),
         ] else
           row(l10n.realBikeSingleRing, _customSingle, (v) => _customSingle = v, key: const ValueKey('real-bike-single')),
       ],

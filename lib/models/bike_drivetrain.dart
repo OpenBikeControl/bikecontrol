@@ -36,12 +36,31 @@ class BikeDrivetrain {
   }
 
   /// The cogs in "11-12-13…" or "11, 12, 13" form, sorted and without
-  /// duplicates; null when the text holds anything but numbers.
+  /// duplicates; null when the text holds anything but numbers, a number too
+  /// long to be one, or a range ([looksLikeRange]).
   static List<int>? parseCogs(String input) {
     final parts = input.split(RegExp(r'[^0-9]+')).where((p) => p.isNotEmpty).toList();
     if (parts.isEmpty) return null;
     if (input.replaceAll(RegExp(r'[0-9\s,;/\-–—]'), '').isNotEmpty) return null;
-    return (parts.map(int.parse).toSet().toList()..sort());
+    if (looksLikeRange(input)) return null;
+    final cogs = <int>{};
+    for (final part in parts) {
+      final teeth = int.tryParse(part);
+      if (teeth == null) return null;
+      cogs.add(teeth);
+    }
+    return cogs.toList()..sort();
+  }
+
+  /// Whether [input] names a cassette by its range — "11-34", the way it is
+  /// sold — rather than listing its cogs: two numbers joined by a dash that
+  /// are not neighbours. Taken as a list it would be a 2-speed cassette.
+  static bool looksLikeRange(String input) {
+    final match = RegExp(r'^\s*(\d{1,3})\s*[-–—]\s*(\d{1,3})\s*$').firstMatch(input);
+    if (match == null) return false;
+    final a = int.parse(match.group(1)!);
+    final b = int.parse(match.group(2)!);
+    return (a - b).abs() > 1;
   }
 
   bool get isDouble => chainrings.length == 2;

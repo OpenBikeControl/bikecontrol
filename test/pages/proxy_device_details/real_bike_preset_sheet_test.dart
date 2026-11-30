@@ -92,6 +92,68 @@ Future<void> main() async {
     expect(applied!.chainrings, [46, 33]);
   });
 
+  // The steppers used to clamp one ring onto the other (20/20 at the bottom,
+  // 60/60 at the top), which tryCreate rejects: Apply went grey with no word
+  // why. The rings now stay at least a tooth apart.
+  testWidgets('custom rings stay a tooth apart at either end of the range', (tester) async {
+    BikeDrivetrain? applied;
+    await showForm(
+      tester,
+      initial: BikeDrivetrain.tryCreate([21, 20], [11, 13, 15, 17]),
+      onApply: (d) => applied = d,
+      name: 'real_bike_sheet_rings_low',
+    );
+    Finder step(String row, String button) =>
+        find.descendant(of: find.byKey(ValueKey(row)), matching: find.byKey(ValueKey(button)));
+    await tester.tap(step('real-bike-large', 'stepper-minus'));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('real-bike-apply')));
+    expect(applied?.chainrings, [21, 20], reason: 'the large ring cannot go down onto the small one');
+  });
+
+  testWidgets('the small ring cannot be pushed up onto a 60-tooth large ring', (tester) async {
+    BikeDrivetrain? applied;
+    await showForm(
+      tester,
+      initial: BikeDrivetrain.tryCreate([60, 59], [11, 13, 15, 17]),
+      onApply: (d) => applied = d,
+      name: 'real_bike_sheet_rings_high',
+    );
+    Finder step(String row, String button) =>
+        find.descendant(of: find.byKey(ValueKey(row)), matching: find.byKey(ValueKey(button)));
+    await tester.tap(step('real-bike-small', 'stepper-plus'));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('real-bike-apply')));
+    expect(applied?.chainrings, [60, 59]);
+  });
+
+  testWidgets('a cassette range like 11-34 says to list the cogs', (tester) async {
+    BikeDrivetrain? applied;
+    await showForm(
+      tester,
+      initial: BikeDrivetrain.tryCreate([46, 33], [10, 12, 14, 16, 18, 21, 24, 28, 33]),
+      onApply: (d) => applied = d,
+      name: 'real_bike_sheet_range',
+    );
+    await tester.enterText(find.byKey(const ValueKey('real-bike-cogs')), '11-34');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('real-bike-apply')));
+    expect(applied, isNull, reason: 'not a 2-speed cassette');
+    expect(find.byKey(const ValueKey('real-bike-cogs-range')), findsOneWidget);
+  });
+
+  testWidgets('a digit run too long for a number does not break the sheet', (tester) async {
+    await showForm(
+      tester,
+      initial: BikeDrivetrain.tryCreate([46, 33], [10, 12, 14, 16, 18, 21, 24, 28, 33]),
+      onApply: (_) {},
+      name: 'real_bike_sheet_long_number',
+    );
+    await tester.enterText(find.byKey(const ValueKey('real-bike-cogs')), '11-${'9' * 40}');
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
   for (final locale in _locales) {
     testWidgets('the sheet lays out in $locale', (tester) async {
       await showForm(tester, onApply: (_) {}, locale: locale);
