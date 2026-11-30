@@ -66,7 +66,30 @@ void main() {
   group('custom cogs', () {
     test('parses any separator, sorts and drops duplicates', () {
       expect(BikeDrivetrain.parseCogs('34-11,12 13 13'), [11, 12, 13, 34]);
-      expect(BikeDrivetrain.parseCogs(' 11 – 28 '), [11, 28]);
+      expect(BikeDrivetrain.parseCogs(' 11 – 28 – 12 '), [11, 12, 28]);
+    });
+
+    test('a digit run too long for a number is rejected, not thrown', () {
+      expect(BikeDrivetrain.parseCogs('11-' + '9' * 40), isNull);
+      expect(BikeDrivetrain.parseCogs('9' * 400), isNull);
+    });
+
+    // "11-34" is how a cassette is named, not a list of its cogs: taken
+    // literally it made a 2-speed cassette.
+    test('a range like 11-34 is not a 2-cog cassette', () {
+      expect(BikeDrivetrain.looksLikeRange('11-34'), isTrue);
+      expect(BikeDrivetrain.looksLikeRange(' 11 – 34 '), isTrue);
+      expect(BikeDrivetrain.looksLikeRange('34-11'), isTrue);
+      expect(BikeDrivetrain.parseCogs('11-34'), isNull);
+      expect(BikeDrivetrain.parseCogs('11 – 34'), isNull);
+    });
+
+    test('two cogs written as a list, or neighbours, are not a range', () {
+      expect(BikeDrivetrain.looksLikeRange('11, 34'), isFalse);
+      expect(BikeDrivetrain.looksLikeRange('11 34'), isFalse);
+      expect(BikeDrivetrain.looksLikeRange('16-17'), isFalse);
+      expect(BikeDrivetrain.looksLikeRange('11-12-13'), isFalse);
+      expect(BikeDrivetrain.parseCogs('11, 34'), [11, 34]);
     });
 
     test('nothing usable is null', () {

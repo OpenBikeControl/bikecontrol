@@ -3259,6 +3259,7 @@
   "realBikeSpeeds": "{count}-fach",
   "realBikeCustomCogsLabel": "Zähne der Ritzel, getrennt durch Bindestrich oder Komma",
   "realBikeCogsInvalid": "Gib 1–30 verschiedene Ritzel mit 9–52 Zähnen ein.",
+  "realBikeCogsRange": "Das ist die Bandbreite der Kassette. Gib jedes Ritzel einzeln ein, z. B. 11-12-13-14-15-17-19-21-24-27-30-34.",
   "realBikeSummary": "{gears} Gänge · {range}",
   "realBikeSummaryDouble": "{gears} Gänge je Kettenblatt · klein {small} · groß {large}",
   "realBikeApply": "Gänge übernehmen",

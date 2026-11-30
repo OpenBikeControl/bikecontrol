@@ -92,6 +92,33 @@ Future<void> main() async {
     expect(applied!.chainrings, [46, 33]);
   });
 
+  testWidgets('a cassette range like 11-34 says to list the cogs', (tester) async {
+    BikeDrivetrain? applied;
+    await showForm(
+      tester,
+      initial: BikeDrivetrain.tryCreate([46, 33], [10, 12, 14, 16, 18, 21, 24, 28, 33]),
+      onApply: (d) => applied = d,
+      name: 'real_bike_sheet_range',
+    );
+    await tester.enterText(find.byKey(const ValueKey('real-bike-cogs')), '11-34');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('real-bike-apply')));
+    expect(applied, isNull, reason: 'not a 2-speed cassette');
+    expect(find.byKey(const ValueKey('real-bike-cogs-range')), findsOneWidget);
+  });
+
+  testWidgets('a digit run too long for a number does not break the sheet', (tester) async {
+    await showForm(
+      tester,
+      initial: BikeDrivetrain.tryCreate([46, 33], [10, 12, 14, 16, 18, 21, 24, 28, 33]),
+      onApply: (_) {},
+      name: 'real_bike_sheet_long_number',
+    );
+    await tester.enterText(find.byKey(const ValueKey('real-bike-cogs')), '11-${'9' * 40}');
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
   for (final locale in _locales) {
     testWidgets('the sheet lays out in $locale', (tester) async {
       await showForm(tester, onApply: (_) {}, locale: locale);

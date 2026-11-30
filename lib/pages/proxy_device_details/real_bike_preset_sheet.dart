@@ -156,6 +156,9 @@ class _RealBikePresetFormState extends State<RealBikePresetForm> {
     final cs = Theme.of(context).colorScheme;
     final drivetrain = _drivetrain;
     final customCogsInvalid = _cassette == null && _cogsController.text.trim().isNotEmpty && drivetrain == null;
+    // "11-34" names a cassette rather than listing it: say so, instead of the
+    // general limits.
+    final customCogsRange = customCogsInvalid && BikeDrivetrain.looksLikeRange(_cogsController.text);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -210,7 +213,11 @@ class _RealBikePresetFormState extends State<RealBikePresetForm> {
           ),
           if (customCogsInvalid) ...[
             const Gap(6),
-            Text(l10n.realBikeCogsInvalid, style: context.typography.xSmall.copyWith(color: cs.destructive)),
+            Text(
+              customCogsRange ? l10n.realBikeCogsRange : l10n.realBikeCogsInvalid,
+              key: ValueKey(customCogsRange ? 'real-bike-cogs-range' : 'real-bike-cogs-invalid'),
+              style: context.typography.xSmall.copyWith(color: cs.destructive),
+            ),
           ],
         ],
         const Gap(18),

@@ -3259,6 +3259,7 @@
   "realBikeSpeeds": "{count} vitesses",
   "realBikeCustomCogsLabel": "Dents des pignons, séparées par des tirets ou des virgules",
   "realBikeCogsInvalid": "Saisissez de 1 à 30 pignons différents de 9 à 52 dents.",
+  "realBikeCogsRange": "C'est la plage de la cassette. Saisissez chaque pignon, p. ex. 11-12-13-14-15-17-19-21-24-27-30-34.",
   "realBikeSummary": "{gears} vitesses · {range}",
   "realBikeSummaryDouble": "{gears} vitesses par plateau · petit {small} · grand {large}",
   "realBikeApply": "Utiliser ces vitesses",
