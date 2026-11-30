@@ -10,7 +10,8 @@ import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show AppLifecycleListener, ValueNotifier, visibleForTesting;
+import 'package:flutter/widgets.dart'
+    show AppLifecycleListener, EditableText, EditableTextState, FocusManager, ValueNotifier, visibleForTesting;
 
 /// Keys from Bluetooth keyboards, media remotes and gamepads that Android's
 /// accessibility service catches and hands to BikeControl.
@@ -25,6 +26,7 @@ class AndroidHidKeys {
   StreamSubscription<void>? _keymapSubscription;
   AppLifecycleListener? _lifecycleListener;
   SupportedApp? _supportedApp;
+  bool? _textInputFocused;
 
   /// Whether BikeControl's accessibility service is switched on, null until
   /// first checked. Rechecked whenever the app comes back to the front, since
@@ -49,6 +51,8 @@ class AndroidHidKeys {
     core.connection.gamepadDevices.forEach(core.connection.signalChange);
   }
 
+  bool get isAttached => _keysSubscription != null;
+
   /// Listens for keys (once) and tells the service which keys [supportedApp]
   /// maps, so it takes those even while BikeControl is in the background.
   void attach(SupportedApp? supportedApp) {
@@ -58,7 +62,45 @@ class AndroidHidKeys {
       handleHidKey,
       onError: (Object e, StackTrace s) => recordError(e, s, context: 'AndroidHidKeys.hidKeyPressed'),
     );
+    if (_textInputFocused == null) {
+      FocusManager.instance.addListener(_onFocusChanged);
+      _onFocusChanged();
+    }
+    updateIgnoredDevices();
+    _follow(supportedApp);
+  }
 
+  /// While BikeControl is in front the service takes every key of external
+  /// keyboards and remotes, so they can be assigned. Not while one of its text
+  /// fields has focus: a Bluetooth keyboard has to type there.
+  void _onFocusChanged() {
+    final context = FocusManager.instance.primaryFocus?.context;
+    final focused =
+        context != null &&
+        (context.widget is EditableText || context.findAncestorStateOfType<EditableTextState>() != null);
+    if (focused == _textInputFocused) return;
+    _textInputFocused = focused;
+    _sendTextInputFocused(focused);
+  }
+
+  void _sendTextInputFocused(bool focused) {
+    unawaited(
+      accessibility
+          .setTextInputFocused(focused)
+          .catchError((Object e, StackTrace s) => recordError(e, s, context: 'AndroidHidKeys.setTextInputFocused')),
+    );
+  }
+
+  /// The action handler's profile changed without a new init: the first key
+  /// on a built-in profile copies it into a custom one, and so do rename,
+  /// duplicate and the Click V2 right-side remap. The service must take the
+  /// keys of the profile that is in use now.
+  void supportedAppChanged(SupportedApp? supportedApp) {
+    if (!isAttached) return;
+    _follow(supportedApp);
+  }
+
+  void _follow(SupportedApp? supportedApp) {
     _supportedApp = supportedApp;
     updateHandledKeys();
     _keymapSubscription?.cancel();
@@ -72,13 +114,28 @@ class AndroidHidKeys {
     _keymapSubscription = null;
     _lifecycleListener?.dispose();
     _lifecycleListener = null;
+    if (_textInputFocused != null) {
+      FocusManager.instance.removeListener(_onFocusChanged);
+      _textInputFocused = null;
+      _sendTextInputFocused(false);
+    }
+    // Nobody listens any more: the service must not keep swallowing the keys
+    // of the last profile system-wide.
+    _supportedApp = null;
+    updateHandledKeys();
   }
 
-  void ignoreHidDevices() {
+  /// HID devices the rider ignored, by the name Android reports for them.
+  List<String> get ignoredDeviceNames =>
+      core.settings.getIgnoredDevices().where((d) => d.id == HidDevice.ignoredId(d.name)).map((d) => d.name).toList();
+
+  /// Tells the service which devices to leave alone, see [HidDevice.ignore].
+  void updateIgnoredDevices() {
+    if (!HostPlatform.isAndroid) return;
     unawaited(
-      accessibility.ignoreHidDevices().catchError(
-        (Object e, StackTrace s) => recordError(e, s, context: 'AndroidHidKeys.ignoreHidDevices'),
-      ),
+      accessibility
+          .setIgnoredHidDevices(ignoredDeviceNames)
+          .catchError((Object e, StackTrace s) => recordError(e, s, context: 'AndroidHidKeys.setIgnoredHidDevices')),
     );
   }
 
@@ -110,6 +167,8 @@ class AndroidHidKeys {
   /// remote, or a gamepad behind the trainer app).
   @visibleForTesting
   void handleHidKey(AKeyEvent keyPressed) {
+    // The service may not have heard of the ignore yet.
+    if (ignoredDeviceNames.contains(keyPressed.source)) return;
     final gamepad = core.connection.gamepadDevices.firstOrNullWhere((d) => d.name == keyPressed.source);
     if (gamepad != null && (keyPressed.keyDown || keyPressed.keyUp)) {
       if (gamepad.handleAccessibilityKey(keyPressed.hidKey, keyDown: keyPressed.keyDown)) return;

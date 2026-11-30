@@ -14,7 +14,12 @@ abstract class Accessibility {
 
   bool isRunning();
 
-  void ignoreHidDevices();
+  /// Keys from these input devices (by Android device name) are left alone:
+  /// the rider ignored them in BikeControl.
+  void setIgnoredHidDevices(List<String> deviceNames);
+
+  /// A BikeControl text field has focus: keys typed into it must reach it.
+  void setTextInputFocused(bool focused);
 
   void setHandledKeys(List<String> keys);
 }

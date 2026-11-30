@@ -48,6 +48,12 @@ class AccessibilityPlugin: FlutterPlugin, Accessibility {
     channel.setMethodCallHandler(null)
     Observable.fromServiceWindow.remove(windowEventHandler)
     Observable.fromServiceKeys.remove(hidEventHandler)
+    // The engine is gone: without anyone listening, keys must not keep being
+    // swallowed system-wide (the service also checks isListeningForKeys).
+    if (Observable.fromServiceKeys.none { it.isListeningForKeys }) {
+      Observable.handledKeys = emptySet()
+      Observable.textInputFocused = false
+    }
   }
 
   override fun hasPermission(): Boolean {
@@ -93,12 +99,15 @@ class AccessibilityPlugin: FlutterPlugin, Accessibility {
     }
   }
 
-  override fun ignoreHidDevices() {
-    Observable.ignoreHidDevices = true
+  override fun setIgnoredHidDevices(deviceNames: List<String>) {
+    Observable.ignoredDeviceNames = deviceNames.toSet()
+  }
+
+  override fun setTextInputFocused(focused: Boolean) {
+    Observable.textInputFocused = focused
   }
 
   override fun setHandledKeys(keys: List<String>) {
-    // Clear and update the concurrent set
     Observable.handledKeys = keys.toSet()
   }
 
@@ -106,6 +115,8 @@ class AccessibilityPlugin: FlutterPlugin, Accessibility {
 
 class WindowEventListener : StreamEventsStreamHandler(), Receiver {
   private var eventSink: PigeonEventSink<WindowEvent>? = null
+
+  override val isListeningForKeys: Boolean get() = false
 
   override fun onListen(p0: Any?, sink: PigeonEventSink<WindowEvent>) {
     eventSink = sink
@@ -129,10 +140,16 @@ class WindowEventListener : StreamEventsStreamHandler(), Receiver {
 
 class HidEventListener : HidKeyPressedStreamHandler(), Receiver {
 
-  private var keyEventSink: PigeonEventSink<AKeyEvent>? = null
+  @Volatile private var keyEventSink: PigeonEventSink<AKeyEvent>? = null
+
+  override val isListeningForKeys: Boolean get() = keyEventSink != null
 
   override fun onListen(p0: Any?, sink: PigeonEventSink<AKeyEvent>) {
     keyEventSink = sink
+  }
+
+  override fun onCancel(p0: Any?) {
+    keyEventSink = null
   }
 
   override fun onChange(packageName: String, window: Rect) {
@@ -144,7 +161,7 @@ class HidEventListener : HidKeyPressedStreamHandler(), Receiver {
     keyEventSink?.success(
       AKeyEvent(
         hidKey = keyString,
-        source = event.device.name,
+        source = event.device?.name ?: "Unknown",
         keyUp = event.action == KeyEvent.ACTION_UP,
         keyDown = event.action == KeyEvent.ACTION_DOWN
       )

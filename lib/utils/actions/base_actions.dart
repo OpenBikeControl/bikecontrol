@@ -11,6 +11,7 @@ import 'package:bike_control/services/workout/workout_recorder.dart';
 import 'package:bike_control/utils/actions/android.dart';
 import 'package:bike_control/utils/actions/desktop.dart';
 import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
@@ -65,14 +66,25 @@ class Error extends ActionResult {
 abstract class BaseActions {
   final List<SupportedMode> supportedModes;
 
-  SupportedApp? supportedApp;
+  SupportedApp? _supportedApp;
+
+  /// The profile in use. Replaced without a new [init] too, e.g. when the
+  /// first key on a built-in profile copies it into a custom one.
+  SupportedApp? get supportedApp => _supportedApp;
+
+  set supportedApp(SupportedApp? app) {
+    _supportedApp = app;
+    if (HostPlatform.isAndroid && identical(core.actionHandler, this)) {
+      core.androidHidKeys.supportedAppChanged(app);
+    }
+  }
 
   BaseActions({required this.supportedModes});
 
   void cleanup();
 
   void init(SupportedApp? supportedApp) {
-    this.supportedApp = supportedApp;
+    _supportedApp = supportedApp;
     debugPrint('Supported app: ${supportedApp?.name ?? "None"}');
 
     if (supportedApp != null) {
@@ -699,9 +711,18 @@ class StubActions extends BaseActions {
     );
   }
 
+  /// No target yet: keys from remotes, keyboards and gamepads still register
+  /// (Devices asks the rider to press one), see [AndroidHidKeys].
+  @override
+  void init(SupportedApp? supportedApp) {
+    super.init(supportedApp);
+    if (HostPlatform.isAndroid) core.androidHidKeys.attach(supportedApp);
+  }
+
   @override
   void cleanup() {
     performedActions.clear();
+    if (HostPlatform.isAndroid) core.androidHidKeys.dispose();
   }
 }
 

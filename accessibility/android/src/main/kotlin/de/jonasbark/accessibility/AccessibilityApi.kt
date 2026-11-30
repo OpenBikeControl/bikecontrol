@@ -242,7 +242,13 @@ interface Accessibility {
   fun performGlobalAction(action: GlobalAction)
   fun controlMedia(action: MediaAction)
   fun isRunning(): Boolean
-  fun ignoreHidDevices()
+  /**
+   * Keys from these input devices (by Android device name) are left alone:
+   * the rider ignored them in BikeControl.
+   */
+  fun setIgnoredHidDevices(deviceNames: List<String>)
+  /** A BikeControl text field has focus: keys typed into it must reach it. */
+  fun setTextInputFocused(focused: Boolean)
   fun setHandledKeys(keys: List<String>)
 
   companion object {
@@ -358,11 +364,31 @@ interface Accessibility {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.accessibility.Accessibility.ignoreHidDevices$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.accessibility.Accessibility.setIgnoredHidDevices$separatedMessageChannelSuffix", codec)
         if (api != null) {
-          channel.setMessageHandler { _, reply ->
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val deviceNamesArg = args[0] as List<String>
             val wrapped: List<Any?> = try {
-              api.ignoreHidDevices()
+              api.setIgnoredHidDevices(deviceNamesArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              AccessibilityApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.accessibility.Accessibility.setTextInputFocused$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val focusedArg = args[0] as Boolean
+            val wrapped: List<Any?> = try {
+              api.setTextInputFocused(focusedArg)
               listOf(null)
             } catch (exception: Throwable) {
               AccessibilityApiPigeonUtils.wrapError(exception)

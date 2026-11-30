@@ -825,6 +825,7 @@ class Settings {
       names.add(deviceName);
       await prefs.setStringList('ignored_device_ids', ids);
       await prefs.setStringList('ignored_device_names', names);
+      core.androidHidKeys.updateIgnoredDevices();
       _triggerAutoSync();
     }
   }
@@ -840,6 +841,7 @@ class Settings {
       await prefs.setStringList('ignored_device_ids', ids);
       await prefs.setStringList('ignored_device_names', names);
       core.connection.pruneIgnoredDevicesNearby();
+      core.androidHidKeys.updateIgnoredDevices();
       _triggerAutoSync();
     }
   }
