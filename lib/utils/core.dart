@@ -299,14 +299,11 @@ class Core {
       settings: settings,
       trainerConnections: logic.trainerConnections.map((t) => t.isConnected).toList(),
       // Owners only: Base bought outright (`isPurchased`, which the Linux
-      // build sets because Base is free there) or an active Pro entitlement
-      // (`isProEnabled`, which covers Pro forever as well as the
-      // subscriptions). Free riders — mid-trial or long past it — are never
-      // asked for feedback or a rating.
-      ownsPaidTier: () {
-        final iap = IAPManager.instance;
-        return iap.isPurchased.value || iap.isProEnabled;
-      },
+      // build sets because Base is free there) or a paid Pro entitlement
+      // (Pro forever as well as the subscriptions, but not a store's free
+      // Pro trial — see `IAPManager.ownsPaidTier`). Free riders — mid-trial
+      // or long past it — are never asked for feedback or a rating.
+      ownsPaidTier: () => IAPManager.instance.ownsPaidTier,
     );
   }
 
