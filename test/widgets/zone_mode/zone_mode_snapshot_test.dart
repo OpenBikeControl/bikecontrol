@@ -4,7 +4,9 @@
 import 'package:bike_control/pages/settings/zone_mode_settings_page.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/services/zone_mode/zone_mode_config.dart';
+import 'package:bike_control/services/rides/ride_zones.dart';
 import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
+import 'package:bike_control/widgets/zone_mode/zone_band.dart';
 import 'package:bike_control/widgets/home/virtual_shifting_card.dart';
 import 'package:bike_control/widgets/overlay/trainer_overlay_view.dart';
 import 'package:flutter/foundation.dart';
@@ -130,6 +132,34 @@ Future<void> main() async {
       debugDefaultTargetPlatformOverride = null;
     });
 
+    for (final locale in const ['en', 'de', 'pl']) {
+      testWidgets('$locale: one card height through watching, enforcing, grace and paused', (tester) async {
+        final heights = <ZonePhase, double>{};
+        for (final status in const [
+          ZoneModeStatus.watching(),
+          _enforcingFloor,
+          ZoneModeStatus.grace(remaining: Duration(seconds: 18)),
+          ZoneModeStatus.paused(),
+        ]) {
+          final definition = attachLiveTrainer(register: false).definition..setExternalPower(132);
+          // The trainer is in ERG while Zone mode holds; the readings row
+          // loses its ratio there either way, as in plain ERG.
+          if (status.enforcing) definition.setManualErgPower(150);
+          final zone = await _zone(status: status);
+          await captureWidget(
+            tester,
+            name: 'zone_card_height_probe',
+            width: 390,
+            locales: [locale],
+            builder: (_) => VirtualShiftingCard(definition: definition, trainerName: 'KICKR CORE', zoneMode: zone),
+          );
+          final slot = find.byType(ZoneModeLine);
+          heights[status.phase] = tester.getSize(slot).height;
+        }
+        expect(heights.values.toSet(), hasLength(1), reason: '$heights');
+      });
+    }
+
     for (final locale in const ['en', 'de', 'es', 'fr', 'it', 'pl']) {
       for (final width in const [295.0, 390.0]) {
         testWidgets('${width.toInt()} px, $locale: three segments and the strip fit', (tester) async {
@@ -197,6 +227,8 @@ Future<void> main() async {
           if (name == 'enforcing') {
             expect(find.byKey(const ValueKey('overlay-zone-countdown')), findsOneWidget);
             expect(find.byKey(const ValueKey('overlay-zone-arrow')), findsOneWidget);
+            // The way back to SIM is a thumb's target, not the 20 dp chip.
+            expect(tester.getSize(find.byKey(const ValueKey('overlay-zone-release'))).height, greaterThanOrEqualTo(44));
           }
         });
       }
@@ -232,6 +264,16 @@ Future<void> main() async {
       }
       expect(xs[1], closeTo(xs[0], 0.5));
     });
+  });
+
+  test('the seven zones meet in watts without a gap', () {
+    for (final ftp in const [173, 250, 312]) {
+      for (var i = 1; i < PowerZone.values.length; i++) {
+        final below = powerZoneWatts(PowerZone.values[i - 1], ftp);
+        final zone = powerZoneWatts(PowerZone.values[i], ftp);
+        expect(zone.floor, below.ceiling! + 1, reason: 'FTP $ftp, ${PowerZone.values[i].name}');
+      }
+    }
   });
 
   group('Settings page', () {

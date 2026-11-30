@@ -18,7 +18,6 @@ import 'package:bike_control/widgets/ui/bk_touch_target.dart';
 import 'package:bike_control/widgets/ui/pro_badge.dart';
 import 'package:bike_control/widgets/ui/stepper_control.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
-import 'package:bike_control/widgets/ui/warning.dart';
 import 'package:bike_control/widgets/zone_mode/zone_band.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart' show HapticFeedback;
@@ -69,10 +68,7 @@ class ZoneModeSettingsPage extends StatelessWidget {
                   ),
                   const Gap(20),
                   if (blocked) ...[
-                    Warning(
-                      important: false,
-                      children: [Text(l.zoneModeNeedsVirtualShifting)],
-                    ),
+                    _Notice(key: const ValueKey('zone-proxy-notice'), text: l.zoneModeNeedsVirtualShifting),
                     const Gap(12),
                   ],
                   // Greyed out while BikeControl cannot send the trainer
@@ -121,6 +117,36 @@ class ZoneModeSettingsPage extends StatelessWidget {
             },
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A quiet note on the muted fill with an info icon: secondary to the
+/// controls it explains, so no outline and no warning colour.
+class _Notice extends StatelessWidget {
+  const _Notice({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: cs.muted, borderRadius: BorderRadius.circular(12)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(LucideIcons.info, size: 16, color: cs.mutedForeground),
+          ),
+          const Gap(10),
+          Expanded(
+            child: Text(text, style: context.typography.small.copyWith(color: cs.foreground)),
+          ),
+        ],
       ),
     );
   }
@@ -288,10 +314,14 @@ class _RangeSection extends StatelessWidget {
                 ),
               ),
             ),
-            Switch(value: on, onChanged: (_) => onToggle()),
+            // Only the switch turns a limit on or off: a near-miss on the
+            // stepper beside it must not.
+            Semantics(
+              label: title,
+              child: Switch(value: on, onChanged: (_) => onToggle()),
+            ),
           ],
         ),
-        onPressed: onToggle,
       );
     }
 
@@ -341,13 +371,8 @@ class _RangeSection extends StatelessWidget {
         () {
           final p = powerZonePercents(z);
           final percents = span(p.floor, p.ceiling, '%');
-          final watts = ftp == null
-              ? null
-              : span(
-                  p.floor == null ? null : (ftp * p.floor! / 100).round(),
-                  p.ceiling == null ? null : (ftp * p.ceiling! / 100).round(),
-                  'W',
-                );
+          final w = ftp == null ? null : powerZoneWatts(z, ftp);
+          final watts = w == null ? null : span(w.floor, w.ceiling, 'W');
           final picked = zone.config.zone == z;
           return BkGroupedRow(
             key: ValueKey('zone-pick-${z.name}'),

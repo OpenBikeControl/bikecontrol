@@ -46,6 +46,18 @@ class ZoneRange {
   );
 }
 
+/// [zone]'s limits in watts at [ftpWatts]. The ceiling rounds from its
+/// percent; the floor is one watt over the zone below's ceiling, so the
+/// zones meet without a gap (Z2 140–188 W, Z3 189–225 W at FTP 250).
+({int? floor, int? ceiling}) powerZoneWatts(PowerZone zone, int ftpWatts) {
+  int at(int percent) => (ftpWatts * percent / 100).round();
+  final i = zone.index;
+  return (
+    floor: i == 0 ? null : at(PowerZone.values[i - 1].upToPercent!) + 1,
+    ceiling: zone.upToPercent == null ? null : at(zone.upToPercent!),
+  );
+}
+
 /// Zone mode's settings. App-wide: a power range belongs to the rider, like
 /// FTP, not to a trainer.
 ///
@@ -116,11 +128,8 @@ class ZoneModeConfig {
         return ZoneRange(floorW: floorOn ? pct(floorPct) : null, ceilingW: ceilingOn ? pct(ceilingPct) : null);
       case ZoneUnit.zone:
         if (ftpWatts == null || ftpWatts <= 0) return null;
-        final p = powerZonePercents(zone);
-        return ZoneRange(
-          floorW: p.floor == null ? null : pct(p.floor!),
-          ceilingW: p.ceiling == null ? null : pct(p.ceiling!),
-        );
+        final w = powerZoneWatts(zone, ftpWatts);
+        return ZoneRange(floorW: w.floor, ceilingW: w.ceiling);
     }
   }
 

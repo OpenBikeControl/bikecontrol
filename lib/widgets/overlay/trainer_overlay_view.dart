@@ -412,22 +412,15 @@ class TrainerOverlayView extends StatelessWidget {
   Widget _side(BuildContext context, ColorScheme cs, TrainerOverlayState s) {
     final isErg = s.mode == TrainerMode.ergMode;
     final pill = _modePill(context, cs, s);
-    // While Zone mode holds a limit the pill is the way back to SIM — on
-    // every platform, Android included, where it otherwise does nothing.
-    final onPill = s.zone.enforcing ? onZoneRelease : onModeToggle;
-    final pillWidget = onPill != null
+    // While Zone mode holds a limit the whole column (pill and readings) is
+    // the way back to SIM, below — on Android too, where the pill otherwise
+    // does nothing.
+    final releasing = s.zone.enforcing && onZoneRelease != null;
+    final pillWidget = onModeToggle != null && !s.zone.enforcing
         ? Button.ghost(
-            key: s.zone.enforcing ? const ValueKey('overlay-zone-release') : null,
-            onPressed: onPill,
+            onPressed: onModeToggle,
             style: ButtonStyle.ghost().withPadding(padding: EdgeInsets.zero),
-            child: s.zone.enforcing
-                ? Semantics(
-                    button: true,
-                    label: AppLocalizations.maybeOf(context)?.zoneBackToSim,
-                    excludeSemantics: true,
-                    child: pill,
-                  )
-                : pill,
+            child: pill,
           )
         : pill;
 
@@ -502,7 +495,7 @@ class TrainerOverlayView extends StatelessWidget {
       },
     );
 
-    return Column(
+    final column = Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -510,6 +503,18 @@ class TrainerOverlayView extends StatelessWidget {
         pillWidget,
         if (readings.isNotEmpty) ...[const SizedBox(height: _sideGap), readingsRow],
       ],
+    );
+    if (!releasing) return column;
+    return BkTappable(
+      key: const ValueKey('overlay-zone-release'),
+      onPressed: onZoneRelease,
+      label: AppLocalizations.maybeOf(context)?.zoneBackToSim,
+      excludeChildSemantics: true,
+      borderRadius: BorderRadius.circular(8),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44, minWidth: double.infinity),
+        child: Align(alignment: AlignmentDirectional.centerStart, widthFactor: 1, child: column),
+      ),
     );
   }
 
