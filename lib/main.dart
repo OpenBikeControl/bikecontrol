@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:app_links/app_links.dart';
+import 'package:bike_control/utils/debug_hooks.dart';
 import 'package:bike_control/bluetooth/emulation/emulated_ble_platform.dart';
 import 'package:bike_control/bluetooth/emulation/real_ble_platform.dart';
 import 'package:bike_control/bluetooth/emulation/routing_ble_platform.dart';
@@ -234,6 +235,7 @@ Future<void> main(List<String> args) async {
         final binding = WidgetsBinding.instance..deferFirstFrame();
         unawaited(LaunchMark.precache().whenComplete(binding.allowFirstFrame));
       }
+      registerDebugHooks();
       runApp(const BikeControlApp());
     },
     (Object error, StackTrace stack) {
