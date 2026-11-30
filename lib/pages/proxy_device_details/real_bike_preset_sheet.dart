@@ -267,15 +267,24 @@ class _RealBikePresetFormState extends State<RealBikePresetForm> {
       );
 
   Widget _customRings(BuildContext context, AppLocalizations l10n) {
-    Widget row(String label, int value, ValueChanged<int> onChanged, {Key? key}) => Row(
+    // The two rings stay at least a tooth apart: equal rings are no 2×, and
+    // clamping one onto the other left Apply off with nothing to say why.
+    Widget row(
+      String label,
+      int value,
+      ValueChanged<int> onChanged, {
+      Key? key,
+      int min = ShiftingConfig.chainringTeethMin,
+      int max = ShiftingConfig.chainringTeethMax,
+    }) => Row(
           key: key,
           children: [
             Expanded(child: Text(label, style: context.typography.small)),
             StepperControl(
               value: value.toDouble(),
               step: 1,
-              min: ShiftingConfig.chainringTeethMin.toDouble(),
-              max: ShiftingConfig.chainringTeethMax.toDouble(),
+              min: min.toDouble(),
+              max: max.toDouble(),
               format: (v) => v.toStringAsFixed(0),
               onChanged: (v) => setState(() => onChanged(v.toInt())),
             ),
@@ -292,14 +301,26 @@ class _RealBikePresetFormState extends State<RealBikePresetForm> {
           ],
         ),
         if (_customDouble) ...[
-          row(l10n.realBikeLargeRing, _customLarge, (v) {
-            _customLarge = v;
-            if (_customSmall >= v) _customSmall = (v - 1).clamp(ShiftingConfig.chainringTeethMin, v);
-          }, key: const ValueKey('real-bike-large')),
-          row(l10n.realBikeSmallRing, _customSmall, (v) {
-            _customSmall = v;
-            if (_customLarge <= v) _customLarge = (v + 1).clamp(v, ShiftingConfig.chainringTeethMax);
-          }, key: const ValueKey('real-bike-small')),
+          row(
+            l10n.realBikeLargeRing,
+            _customLarge,
+            (v) {
+              _customLarge = v;
+              if (_customSmall >= v) _customSmall = v - 1;
+            },
+            key: const ValueKey('real-bike-large'),
+            min: ShiftingConfig.chainringTeethMin + 1,
+          ),
+          row(
+            l10n.realBikeSmallRing,
+            _customSmall,
+            (v) {
+              _customSmall = v;
+              if (_customLarge <= v) _customLarge = v + 1;
+            },
+            key: const ValueKey('real-bike-small'),
+            max: ShiftingConfig.chainringTeethMax - 1,
+          ),
         ] else
           row(l10n.realBikeSingleRing, _customSingle, (v) => _customSingle = v, key: const ValueKey('real-bike-single')),
       ],

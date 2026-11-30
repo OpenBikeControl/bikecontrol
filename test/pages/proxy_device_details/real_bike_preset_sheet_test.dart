@@ -92,6 +92,41 @@ Future<void> main() async {
     expect(applied!.chainrings, [46, 33]);
   });
 
+  // The steppers used to clamp one ring onto the other (20/20 at the bottom,
+  // 60/60 at the top), which tryCreate rejects: Apply went grey with no word
+  // why. The rings now stay at least a tooth apart.
+  testWidgets('custom rings stay a tooth apart at either end of the range', (tester) async {
+    BikeDrivetrain? applied;
+    await showForm(
+      tester,
+      initial: BikeDrivetrain.tryCreate([21, 20], [11, 13, 15, 17]),
+      onApply: (d) => applied = d,
+      name: 'real_bike_sheet_rings_low',
+    );
+    Finder step(String row, String button) =>
+        find.descendant(of: find.byKey(ValueKey(row)), matching: find.byKey(ValueKey(button)));
+    await tester.tap(step('real-bike-large', 'stepper-minus'));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('real-bike-apply')));
+    expect(applied?.chainrings, [21, 20], reason: 'the large ring cannot go down onto the small one');
+  });
+
+  testWidgets('the small ring cannot be pushed up onto a 60-tooth large ring', (tester) async {
+    BikeDrivetrain? applied;
+    await showForm(
+      tester,
+      initial: BikeDrivetrain.tryCreate([60, 59], [11, 13, 15, 17]),
+      onApply: (d) => applied = d,
+      name: 'real_bike_sheet_rings_high',
+    );
+    Finder step(String row, String button) =>
+        find.descendant(of: find.byKey(ValueKey(row)), matching: find.byKey(ValueKey(button)));
+    await tester.tap(step('real-bike-small', 'stepper-plus'));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('real-bike-apply')));
+    expect(applied?.chainrings, [60, 59]);
+  });
+
   testWidgets('a cassette range like 11-34 says to list the cogs', (tester) async {
     BikeDrivetrain? applied;
     await showForm(
