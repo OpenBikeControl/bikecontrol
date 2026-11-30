@@ -1,8 +1,9 @@
-7.7.0
-Nouveau : l'app Wahoo comme app d'entraînement (Pro)
-Nouveau : overlay des vitesses avec les apps Bluetooth comme Grimpa (Pro)
-Nouveau : neuf apps de plus via OpenBikeControl, dont PedalCraft, Sueur et SaddleOut
+8.0.0
+Nouveau : Rouvy et TrainingPeaks Virtual affichent la vitesse de BikeControl (Pro)
+Nouveau : « Utiliser les vitesses de Zwift » : change dans Zwift, BikeControl suit (Pro)
+Nouveau : préréglage « Comme mon vélo » (Pro)
+Nouveau : mode zone – SIM avec limites en ERG (Pro)
+Nouveau : envoi des sorties vers Strava et intervals.icu ; Garmin par import
+Nouveau : télécommandes multimédia et claviers Bluetooth comme contrôleurs
 Corrigé :
-• « Fermer » dans la notification retire l'overlay
-• Assignations gardées au redémarrage
-• Ouvrir les réglages du changement virtuel vous laisse sur le grand plateau
+• Click V2 droite seule : B rétrograde à nouveau

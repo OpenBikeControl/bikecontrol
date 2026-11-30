@@ -144,6 +144,16 @@ Future<void> _runOverlay(int windowId, List<String> args) async {
           recordError(e, s, context: 'overlay.action.toggleMode');
         }
       },
+      onZoneRelease: () {
+        try {
+          MultiWindowNative.notifyAllWindows(kOverlayActionMethod, {
+            'windowId': windowId,
+            'action': 'zoneRelease',
+          });
+        } catch (e, s) {
+          recordError(e, s, context: 'overlay.action.zoneRelease');
+        }
+      },
       onPrimaryDecrement: () {
         try {
           MultiWindowNative.notifyAllWindows(kOverlayActionMethod, {
@@ -328,12 +338,14 @@ TrainerOverlayState _emptyState() => const TrainerOverlayState(
 class _OverlayApp extends StatelessWidget {
   final ValueListenable<TrainerOverlayState> state;
   final VoidCallback? onModeToggle;
+  final VoidCallback? onZoneRelease;
   final VoidCallback? onPrimaryDecrement;
   final VoidCallback? onPrimaryIncrement;
 
   const _OverlayApp({
     required this.state,
     this.onModeToggle,
+    this.onZoneRelease,
     this.onPrimaryDecrement,
     this.onPrimaryIncrement,
   });
@@ -361,6 +373,7 @@ class _OverlayApp extends StatelessWidget {
               child: TrainerOverlayView(
                 state: state,
                 onModeToggle: onModeToggle,
+                onZoneRelease: onZoneRelease,
                 onDragStart: () => wm.windowManager.startDragging(),
                 onPrimaryDecrement: onPrimaryDecrement,
                 onPrimaryIncrement: onPrimaryIncrement,

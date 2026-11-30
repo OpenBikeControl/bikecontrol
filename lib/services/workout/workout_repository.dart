@@ -103,6 +103,18 @@ class WorkoutRepository {
     return null;
   }
 
+  /// [ride] as it is on disk now: its sidecar re-read, so a caller holding an
+  /// older copy sees what was written since. Null when the ride is gone.
+  Future<PastWorkout?> reload(PastWorkout ride) async {
+    if (!await ride.file.exists()) return null;
+    return PastWorkout(
+      file: ride.file,
+      startedAt: ride.startedAt,
+      sizeBytes: ride.sizeBytes,
+      summary: await _readSidecar(ride.file),
+    );
+  }
+
   /// Rewrites [ride]'s sidecar (export bookkeeping), keeping the .fit.
   Future<PastWorkout> update(PastWorkout ride, WorkoutSummary summary) async {
     await _atomicWriteString(_sidecarFor(ride.file), jsonEncode(summary.toJson()));

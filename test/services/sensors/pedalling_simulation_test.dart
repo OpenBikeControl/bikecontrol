@@ -37,7 +37,7 @@ void main() {
         expect(hub.resolved(SensorQuantity.cadence).value, inInclusiveRange(78, 98));
         expect(hub.resolved(SensorQuantity.heartRate).value, inInclusiveRange(119, 151));
       }
-      expect(powers.every((w) => w >= 130 && w <= 270), isTrue);
+      expect(powers.every((w) => w >= 20 && w <= 60), isTrue);
       expect(powers.length, greaterThan(5), reason: 'power should vary');
 
       sim.stop();

@@ -1,8 +1,23 @@
+### 8.0.0 (30-11-2026)
+**Features**:
+- (Pro) Rouvy pokazuje teraz bieg BikeControl na własnym wskaźniku biegu, z tarczą i zębatką, gdy wirtualna przerzutka przednia jest włączona.
+- (Pro) Wskaźnik biegu w TrainingPeaks Virtual podąża teraz za biegiem BikeControl. W tym celu pozostaw tryb zgodności TrainingPeaks Virtual wyłączony.
+- (Pro) Zwift: nowa opcja „Używaj biegów z Zwift” w Ustawienia › Virtual Shifting. Twoje przyciski zmieniają biegi w Zwift, Zwift pokazuje własny bieg, a BikeControl za nim podąża.
+- (Pro) Nowe ustawienie wstępne biegów „Jak mój rower”: podaj swoją korbę i kasetę, a wirtualne biegi odpowiadają Twojemu rowerowi. Przy podwójnej korbie wirtualna przerzutka przednia przełącza między tarczami.
+- (Pro) Tryb strefy: jedź w SIM z dolną granicą mocy, górną albo obiema. Jeśli za długo będziesz poza zakresem, trenażer na chwilę utrzyma granicę w ERG, a potem wróci do SIM. Zakres ustawisz w watach, % FTP lub jako strefę mocy w Ustawienia › Tryb strefy, a w Jeździe wybierz STREFA. To pomysł Trenta, zrobiony dla niego: SIM przy oglądaniu serialu, bez odpływania.
+- (Base) Połączone konta: połącz Strava lub intervals.icu, a Twoje jazdy będą przesyłane automatycznie. Dla Garmin Connect BikeControl zapisuje plik jazdy i otwiera stronę importu Garmin. Do połączenia potrzebujesz konta BikeControl.
+- (Base) Android: piloty multimedialne i klawiatury Bluetooth działają teraz jako kontrolery, także gdy aplikacja treningowa działa na innym urządzeniu.
+
+**Fixes**:
+- (Base) Windows: opaska lub zegarek z pomiarem tętna sparowany z Windows łączy się teraz z BikeControl.
+- (Base) Zwift Click V2 tylko z prawym kontrolerem: B znowu redukuje bieg. Wcześniej każde naciśnięcie kończyło się błędem „brak połączenia”, gdy BikeControl łączył się z aplikacją treningową przez klawiaturę.
+
 ### 7.7.0 (24-11-2026)
 **Features**:
 - (Pro) Aplikację Wahoo można teraz wybrać jako aplikację treningową: gdy BikeControl działa na urządzeniu z Androidem lub komputerze z Windows, pojawia się w aplikacji Wahoo jako trenażer smart Bluetooth i sam zajmuje się wirtualną zmianą biegów.
 - (Pro) Android z aplikacją treningową tylko przez Bluetooth, np. Grimpa: zakładka Jazda i konfiguracja proponują teraz nakładkę z biegiem. Aplikacja działa na innym urządzeniu, więc możesz używać telefonu do czegokolwiek i nadal widzieć swój bieg na wierzchu.
 - (Base) PedalCraft, suffer.online, Kardiacs, Sueur, TrainerKit, Pedal Mania, Warp, hupser i SaddleOut są teraz oficjalnie obsługiwane przez OpenBikeControl.
+- (Base) iPhone / Android: Sterowanie trenażerem (duże przyciski na ekranie) można teraz zablokować w poziomie, nawet przy włączonej systemowej blokadzie obrotu. Przydatne, gdy telefon mieści się w uchwycie tylko bokiem, np. z podłączonym kablem ładowania.
 
 **Fixes**:
 - (Base) Android: „Zamknij” w powiadomieniu BikeControl usuwa teraz także nakładkę z biegiem. Wcześniej nakładka zostawała na ekranie po zamknięciu BikeControl.

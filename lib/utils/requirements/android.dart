@@ -4,12 +4,12 @@ import 'dart:isolate';
 import 'dart:ui';
 
 import 'package:bike_control/gen/l10n.dart';
-import 'package:bike_control/main.dart' show recordError;
+import 'package:bike_control/main.dart' show ConnectionType, recordError;
 import 'package:bike_control/services/overlay/trainer_overlay_service.dart';
-import 'package:bike_control/utils/actions/android.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/requirements/platform.dart';
+import 'package:bike_control/utils/settings/settings.dart' show AccessibilityDisclosure;
 import 'package:bike_control/widgets/accessibility_disclosure_dialog.dart';
 import 'package:bike_control/widgets/ui/toast.dart';
 import 'package:flutter/services.dart';
@@ -21,7 +21,11 @@ import 'package:universal_ble/universal_ble.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 class AccessibilityRequirement extends PlatformRequirement {
-  AccessibilityRequirement()
+  /// For touch control ("This device"): the service has to be on and the rider
+  /// has to have accepted the full disclosure, not just the keys-only one.
+  final bool forGestures;
+
+  AccessibilityRequirement({this.forGestures = false})
     : super(
         AppLocalizations.current.allowAccessibilityService,
         description: AppLocalizations.current.accessibilityDescription,
@@ -30,26 +34,30 @@ class AccessibilityRequirement extends PlatformRequirement {
 
   @override
   Future<void> call(BuildContext context, VoidCallback onUpdate) async {
-    // Only meaningful while the local (AndroidActions) handler is active. When
-    // connected to a trainer app on another device the handler is a
-    // RemoteActions, and the accessibility service does not apply.
-    if (core.actionHandler is! AndroidActions) return;
+    // Android only, for any target: with the trainer app on another device the
+    // service still takes the keys of HID remotes, keyboards and gamepads.
+    if (!HostPlatform.isAndroid) return;
     await _showDisclosureDialog(context, onUpdate);
     await getStatus();
   }
 
   @override
   Future<bool> getStatus() async {
-    // Guard the cast: on Android, connecting to a trainer app on another device
-    // makes actionHandler a RemoteActions, so a blind `as AndroidActions` here
-    // threw a TypeError (e.g. from the Network Troubleshooting "enable Local"
-    // fix, which checks this requirement regardless of the active handler).
-    final handler = core.actionHandler;
-    if (handler is! AndroidActions) {
+    // The service is the same for every target, so this never depends on the
+    // action handler (a RemoteActions with the trainer app on another device).
+    if (!HostPlatform.isAndroid) {
       status = false;
       return status;
     }
-    status = await handler.accessibilityHandler.hasPermission();
+    try {
+      status =
+          await core.androidHidKeys.accessibility.hasPermission() &&
+          (!forGestures || core.settings.mayUseAccessibilityGestures());
+    } on PlatformException catch (e, s) {
+      // Unknown counts as not granted: the rider is offered it again.
+      recordError(e, s, context: 'AccessibilityRequirement.getStatus');
+      status = false;
+    }
     return status;
   }
 
@@ -58,14 +66,30 @@ class AccessibilityRequirement extends PlatformRequirement {
       context: context,
       barrierDismissible: false, // Prevent dismissing by tapping outside
       builder: (BuildContext context) {
+        // Not "This device": no touch control, the service only takes keys.
+        final keysOnly = !forGestures && core.settings.getLastTarget()?.connectionType != ConnectionType.local;
         return AccessibilityDisclosureDialog(
+          keysOnly: keysOnly,
           onAccept: () {
             Navigator.of(context).pop();
+            core.settings.setAccessibilityDisclosure(
+              keysOnly ? AccessibilityDisclosure.keysOnly : AccessibilityDisclosure.full,
+            );
             // Open accessibility settings after user consents
-            (core.actionHandler as AndroidActions).accessibilityHandler.openPermissions().then((_) async {
-              await getStatus();
+            unawaited(() async {
+              try {
+                // Already on (switched on for keys only): the consent was
+                // what was missing.
+                if (!await core.androidHidKeys.accessibility.hasPermission()) {
+                  await core.androidHidKeys.accessibility.openPermissions();
+                }
+                await getStatus();
+                await core.androidHidKeys.refreshAccessibilityEnabled();
+              } catch (e, s) {
+                recordError(e, s, context: 'AccessibilityRequirement.openPermissions');
+              }
               onUpdate();
-            });
+            }());
           },
           onDeny: () async {
             await getStatus();

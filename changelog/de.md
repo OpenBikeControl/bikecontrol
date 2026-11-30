@@ -1,8 +1,23 @@
+### 8.0.0 (30-11-2026)
+**Features**:
+- (Pro) Rouvy zeigt jetzt den Gang von BikeControl in seiner eigenen Gangangabe, mit Kettenblatt und Ritzel, wenn der virtuelle Umwerfer an ist.
+- (Pro) Die Gangangabe von TrainingPeaks Virtual folgt jetzt dem Gang von BikeControl. Lass dafür den Kompatibilitätsmodus in TrainingPeaks Virtual aus.
+- (Pro) Zwift: neue Option „Gänge von Zwift nutzen“ unter Einstellungen › Virtuelles Schalten. Deine Schalttasten schalten in Zwift, Zwift zeigt seinen eigenen Gang, und BikeControl folgt ihm.
+- (Pro) Neue Gang-Voreinstellung „Wie mein Rad“: Gib deine Kurbel und Kassette ein, und deine virtuellen Gänge entsprechen deinem eigenen Rad. Mit einer Zweifach-Kurbel wechselt der virtuelle Umwerfer zwischen deinen Kettenblättern.
+- (Pro) Zonenmodus: Fahr in SIM mit einer Leistungs-Untergrenze, -Obergrenze oder beidem. Bist du zu lange außerhalb deines Bereichs, hält der Trainer die Grenze kurz in ERG und gibt dann wieder an SIM ab. Den Bereich legst du in Watt, % der FTP oder als Leistungszone unter Einstellungen › Zonenmodus fest, und unter Fahren wählst du ZONE. Die Idee kam von Trent, gebaut für ihn: SIM beim Serienschauen, ohne abzudriften.
+- (Base) Verbundene Konten: Verbinde Strava oder intervals.icu, und deine Fahrten werden automatisch hochgeladen. Für Garmin Connect speichert BikeControl die Fahrt-Datei und öffnet die Importseite von Garmin. Zum Verbinden brauchst du ein BikeControl-Konto.
+- (Base) Android: Bluetooth-Medienfernbedienungen und Tastaturen funktionieren jetzt als Controller, auch wenn die Trainer-App auf einem anderen Gerät läuft.
+
+**Fixes**:
+- (Base) Windows: Ein Herzfrequenz-Band oder eine Uhr, die mit Windows gekoppelt ist, verbindet sich jetzt mit BikeControl.
+- (Base) Zwift Click V2 nur mit dem rechten Controller: B schaltet wieder runter. Bisher schlug jeder Druck mit „nicht verbunden“ fehl, wenn BikeControl die Trainer-App über die Tastatur erreicht.
+
 ### 7.7.0 (24-11-2026)
 **Features**:
 - (Pro) Die Wahoo App ist jetzt als Trainer-App wählbar: Läuft BikeControl auf einem Android-Gerät oder Windows-PC, erscheint es in der Wahoo App als Bluetooth-Smart-Trainer und übernimmt das virtuelle Schalten.
 - (Pro) Android mit einer reinen Bluetooth-Trainer-App wie Grimpa: Der Fahren-Tab und die Einrichtung bieten jetzt das Gang-Overlay an. Die App läuft auf einem anderen Gerät, du kannst dein Handy also für alles andere nutzen und siehst deinen Gang trotzdem obendrauf.
 - (Base) PedalCraft, suffer.online, Kardiacs, Sueur, TrainerKit, Pedal Mania, Warp, hupser und SaddleOut werden jetzt offiziell über OpenBikeControl unterstützt.
+- (Base) iPhone / Android: Die Trainersteuerung (die großen Buttons auf dem Bildschirm) lässt sich jetzt im Querformat fixieren, auch wenn die Ausrichtungssperre des Systems an ist. Praktisch, wenn dein Handy nur quer in die Halterung passt, z. B. mit eingestecktem Ladekabel.
 
 **Fixes**:
 - (Base) Android: „Schließen“ in der Benachrichtigung von BikeControl entfernt jetzt auch das Gang-Overlay. Bisher blieb das Overlay auf dem Bildschirm, nachdem BikeControl beendet war.

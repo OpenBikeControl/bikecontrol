@@ -112,6 +112,13 @@ class OpenBikeProtocolParser {
   static Uint8List encodeSteeringAngleState(int value) =>
       Uint8List.fromList([MSG_TYPE_BUTTON_STATE, STEERING_ANGLE_BUTTON_ID, value & 0xFF]);
 
+  static const int SHIFT_UP_BUTTON_ID = 0x01;
+  static const int SHIFT_DOWN_BUTTON_ID = 0x02;
+
+  /// One digital button press (`pressed`) or its release, on its own.
+  static Uint8List encodePress(int buttonId, {required bool pressed}) =>
+      Uint8List.fromList([MSG_TYPE_BUTTON_STATE, buttonId, pressed ? 0x01 : 0x00]);
+
   /// Analog `0x03` Gear Set: a flat, 1-based gear position.
   static const int GEAR_SET_BUTTON_ID = 0x03;
 

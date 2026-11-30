@@ -1,8 +1,23 @@
+### 8.0.0 (30-11-2026)
+**Features**:
+- (Pro) Rouvy affiche maintenant la vitesse de BikeControl dans son propre indicateur, avec plateau et pignon quand le dérailleur avant virtuel est activé.
+- (Pro) L'indicateur de vitesse de TrainingPeaks Virtual suit maintenant la vitesse de BikeControl. Laisse pour cela le mode de compatibilité de TrainingPeaks Virtual désactivé.
+- (Pro) Zwift : nouvelle option « Utiliser les vitesses de Zwift » dans Réglages › Virtual Shifting. Tes boutons changent de vitesse dans Zwift, Zwift affiche sa propre vitesse et BikeControl la suit.
+- (Pro) Nouveau préréglage de vitesses « Comme mon vélo » : indique ton pédalier et ta cassette, et tes vitesses virtuelles correspondent à celles de ton vélo. Avec un double plateau, le dérailleur avant virtuel passe d'un plateau à l'autre.
+- (Pro) Mode zone : roule en SIM avec un plancher de puissance, un plafond ou les deux. Si tu sors trop longtemps de ta plage, le home trainer maintient la limite en ERG un instant, puis repasse en SIM. Règle la plage en watts, en % de la FTP ou comme zone de puissance dans Réglages › Mode zone, et choisis ZONE dans Rouler. L'idée vient de Trent, et c'est pour lui : du SIM devant une série, sans décrocher.
+- (Base) Comptes connectés : connecte Strava ou intervals.icu et tes sorties sont envoyées automatiquement. Pour Garmin Connect, BikeControl enregistre le fichier de la sortie et ouvre la page d'import de Garmin. La connexion nécessite un compte BikeControl.
+- (Base) Android : les télécommandes multimédia et claviers Bluetooth fonctionnent maintenant comme contrôleurs, même quand l'app d'entraînement tourne sur un autre appareil.
+
+**Fixes**:
+- (Base) Windows : une ceinture ou une montre cardio associée à Windows se connecte maintenant à BikeControl.
+- (Base) Zwift Click V2 avec seulement la manette droite : B rétrograde à nouveau. Avant, chaque appui échouait avec « non connecté » quand BikeControl atteignait l'app d'entraînement par le clavier.
+
 ### 7.7.0 (24-11-2026)
 **Features**:
 - (Pro) L'app Wahoo peut maintenant être choisie comme app d'entraînement : avec BikeControl sur un appareil Android ou un PC Windows, il apparaît dans l'app Wahoo comme home trainer Bluetooth et assure les vitesses virtuelles.
 - (Pro) Android avec une app d'entraînement uniquement Bluetooth comme Grimpa : l'onglet Rouler et la configuration proposent désormais la superposition du braquet. L'app tourne sur un autre appareil, tu peux donc utiliser ton téléphone pour autre chose tout en voyant ton braquet par-dessus.
 - (Base) PedalCraft, suffer.online, Kardiacs, Sueur, TrainerKit, Pedal Mania, Warp, hupser et SaddleOut sont maintenant officiellement pris en charge via OpenBikeControl.
+- (Base) iPhone / Android : les Commandes de l'entraîneur (les grands boutons à l'écran) peuvent maintenant être verrouillées en paysage, même avec le verrouillage de la rotation du système activé. Pratique quand ton téléphone ne tient que de côté sur son support, p. ex. avec le câble de charge branché.
 
 **Fixes**:
 - (Base) Android : « Fermer » dans la notification de BikeControl retire maintenant aussi la superposition du braquet. Avant, elle restait à l'écran après la fermeture de BikeControl.

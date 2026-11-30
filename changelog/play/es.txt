@@ -1,8 +1,9 @@
-7.7.0
-Nuevo: la app de Wahoo como app de entrenamiento (Pro)
-Nuevo: overlay de marchas con apps solo Bluetooth como Grimpa (Pro)
-Nuevo: nueve apps más vía OpenBikeControl, como PedalCraft, Sueur y SaddleOut
+8.0.0
+Nuevo: Rouvy y TrainingPeaks Virtual muestran la marcha de BikeControl (Pro)
+Nuevo: «Usar las marchas de Zwift»: cambia en Zwift, BikeControl la sigue (Pro)
+Nuevo: preajuste de marchas «Como mi bici» (Pro)
+Nuevo: modo zona – SIM con límites de potencia en ERG (Pro)
+Nuevo: subida de salidas a Strava e intervals.icu; Garmin por importación
+Nuevo: mandos multimedia y teclados Bluetooth como controladores
 Corregido:
-• «Cerrar» en la notificación quita el overlay
-• Asignaciones propias tras reiniciar
-• Abrir los ajustes de cambio virtual te deja en el plato grande
+• Click V2 solo derecho: B vuelve a bajar de marcha

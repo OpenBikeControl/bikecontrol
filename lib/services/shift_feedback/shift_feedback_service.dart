@@ -13,6 +13,12 @@ enum ShiftCue {
   /// The shift was rejected: already in the highest / lowest gear (or at the
   /// ERG stepping boundary).
   limit,
+
+  /// Zone mode took over: the trainer holds a limit in ERG.
+  zoneIn,
+
+  /// Zone mode handed back to SIM.
+  zoneOut,
 }
 
 /// Phone vibration sink. Implemented with `HapticFeedback` on mobile; a no-op
@@ -95,6 +101,18 @@ class ShiftFeedbackService {
 
   /// A shift was rejected because there is no next gear.
   Future<void> atLimit({String? sourceDeviceId}) => _emit(ShiftCue.limit, sourceDeviceId: sourceDeviceId);
+
+  /// Zone mode stepped in ([stepIn]) or handed back. The tone follows Zone
+  /// mode's own sound switch ([sound]), not the shift sounds: a rider
+  /// watching a show hears it even with shift clicks off. The phone buzzes
+  /// when shift haptics are on.
+  Future<void> zone({required bool stepIn, required bool sound}) {
+    final cue = stepIn ? ShiftCue.zoneIn : ShiftCue.zoneOut;
+    return Future.wait([
+      if (hapticsEnabled) _playHaptic(cue),
+      if (sound) _playSound(cue),
+    ]);
+  }
 
   Future<void> setHapticsEnabled(bool enabled) async {
     await _settings.setShiftHapticsEnabled(enabled);

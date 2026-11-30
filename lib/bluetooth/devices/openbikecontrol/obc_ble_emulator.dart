@@ -14,6 +14,7 @@ import 'package:bike_control/bluetooth/peripheral_advertising_recovery.dart';
 import 'package:bike_control/bluetooth/peripheral_server.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
+import 'package:bike_control/main.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart' show TrainerConnectionType;
 import 'package:bike_control/utils/keymap/buttons.dart';
@@ -41,35 +42,71 @@ class OpenBikeControlBluetoothEmulator extends TrainerConnection
   PeripheralServer get advertisingServer => _server;
 
   OpenBikeControlBluetoothEmulator({@visibleForTesting PeripheralServer? server})
-    : _server = server ?? PeripheralServer(),
+    : _server = server ?? PeripheralServer(role: _advertisingRole),
       super(
         title: () => AppLocalizations.current.connectUsingBluetooth,
         type: ConnectionMethodType.openBikeControl,
         supportedActions: InGameAction.values,
       );
 
+  @override
+  bool get advertisingWanted => isStarted.value;
+
+  /// Starts the role. A start that fails is undone ([stopServer]): the role
+  /// would otherwise stay registered, protected and "started" with nothing
+  /// behind it.
   Future<void> startServer() async {
+    try {
+      await _startServer();
+    } catch (e) {
+      try {
+        await stopServer();
+      } catch (stopError, s) {
+        recordError(stopError, s, context: 'OpenBikeControl BLE cleanup after a failed start');
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> _startServer() async {
     isStarted.value = true;
 
     _server.onConnectionChanged((deviceId, connected) {
       print('Peripheral connection state: ${connected ? "connected" : "disconnected"} of $deviceId');
-      if (!connected) {
-        if (connectedApp.value != null) {
-          core.connection.signalNotification(
-            AlertNotification(LogLevel.LOGLEVEL_INFO, 'Disconnected from app: ${connectedApp.value?.appId}'),
-          );
-        }
-        isConnected.value = false;
-        connectedApp.value = null;
-        _currentDeviceId = null;
-        // Drop any half-received app-info so it can't poison the next central.
-        _appInfoReassembler.reset();
+      if (connected) return;
+      if (deviceId != _currentDeviceId) {
+        // Another central (a second trainer app, a phone's own GATT client)
+        // left: our app stays connected. Only a half-received app info with
+        // no app behind it yet is dropped.
+        if (_currentDeviceId == null) _appInfoReassembler.reset();
+        return;
       }
+      if (connectedApp.value != null) {
+        core.connection.signalNotification(
+          AlertNotification(LogLevel.LOGLEVEL_INFO, 'Disconnected from app: ${connectedApp.value?.appId}'),
+        );
+      }
+      isConnected.value = false;
+      connectedApp.value = null;
+      _currentDeviceId = null;
+      // Drop any half-received app-info so it can't poison the next central.
+      _appInfoReassembler.reset();
     });
 
     _server.onAdvertisingStateChanged((state, error) async {
       if (kDebugMode) {
         print('OpenBikeControl advertising state: ${state.name}${error != null ? ' — $error' : ''}');
+      }
+      if (PeripheralAdvertisingRecovery.bluetoothWentAway(state, error)) {
+        unawaited(
+          recoverAfterBluetoothRestart(
+            stillWanted: () => isStarted.value,
+            ensureServices: () async {
+              if (!await _ownServiceHosted()) await _addServices();
+            },
+          ).catchError((Object e, StackTrace s) => recordError(e, s, context: 'OpenBikeControl Bluetooth restart')),
+        );
+        return;
       }
       if (state == PeripheralAdvertisingState.error) {
         if (await recoverIfAlreadyAdvertising(error)) return;
@@ -89,6 +126,14 @@ class OpenBikeControlBluetoothEmulator extends TrainerConnection
 
     if (!_isServiceAdded) {
       await Future.delayed(Duration(seconds: 1));
+      // Stopped while waiting.
+      if (!isStarted.value) return;
+
+      // Protected: the Bluetooth trainer bridge shares this peripheral and
+      // would otherwise wipe this service when it starts or stops — the
+      // trainer app would lose the button characteristic. (Device Information
+      // and Battery are protected by the server while any role uses them.)
+      SharedPeripheral.protectServices(const [OpenBikeControlConstants.SERVICE_UUID]);
 
       if (!_isSubscribedToEvents) {
         _isSubscribedToEvents = true;
@@ -133,61 +178,7 @@ class OpenBikeControlBluetoothEmulator extends TrainerConnection
         });
       }
 
-      if (!Platform.isWindows) {
-        // Device Information
-        await _server.addService(
-          BlePeripheralService(
-            uuid: '180A',
-            characteristics: [
-              _immutableChar('2A29', 'BikeControl'),
-              _immutableChar('2A25', '1337'),
-              _immutableChar('2A27', '1.0'),
-              _immutableChar('2A26', packageInfoValue?.version ?? '1.0.0'),
-            ],
-          ),
-        );
-      }
-      // Battery Service
-      await _server.addService(
-        BlePeripheralService(
-          uuid: '180F',
-          characteristics: [
-            BlePeripheralCharacteristic(
-              uuid: '2A19',
-              properties: [CharacteristicProperty.read, CharacteristicProperty.notify],
-              permissions: [PeripheralAttributePermission.readable],
-            ),
-          ],
-        ),
-      );
-
-      // OpenBikeControl Service. Protected: the Bluetooth trainer bridge
-      // shares this peripheral and would otherwise wipe it when it starts or
-      // stops, leaving the trainer app with no button characteristic.
-      SharedPeripheral.protectServices([OpenBikeControlConstants.SERVICE_UUID]);
-      await _server.addService(
-        BlePeripheralService(
-          uuid: OpenBikeControlConstants.SERVICE_UUID,
-          characteristics: [
-            BlePeripheralCharacteristic(
-              uuid: OpenBikeControlConstants.BUTTON_STATE_CHARACTERISTIC_UUID,
-              properties: [CharacteristicProperty.notify],
-              permissions: [],
-            ),
-            BlePeripheralCharacteristic(
-              uuid: OpenBikeControlConstants.HAPTIC_CHARACTERISTIC_UUID,
-              properties: [CharacteristicProperty.writeWithoutResponse, CharacteristicProperty.write],
-              permissions: [PeripheralAttributePermission.writeable],
-            ),
-            BlePeripheralCharacteristic(
-              uuid: OpenBikeControlConstants.APPINFO_CHARACTERISTIC_UUID,
-              properties: [CharacteristicProperty.writeWithoutResponse, CharacteristicProperty.write],
-              permissions: [PeripheralAttributePermission.readable, PeripheralAttributePermission.writeable],
-            ),
-          ],
-        ),
-      );
-      _isServiceAdded = true;
+      await _addServices();
     }
 
     print('Starting advertising with OpenBikeControl service...');
@@ -225,19 +216,112 @@ class OpenBikeControlBluetoothEmulator extends TrainerConnection
     return PeripheralWriteRequestResult();
   }
 
+  /// Registers this role's GATT services. Also run again when they went
+  /// missing: a Bluetooth restart drops the whole GATT server, and only the
+  /// trainer bridge would come back otherwise — advertising our UUID with no
+  /// service behind it.
+  Future<void> _addServices() async {
+    if (!Platform.isWindows) {
+      // Device Information
+      await _server.addService(
+        BlePeripheralService(
+          uuid: '180A',
+          characteristics: [
+            _immutableChar('2A29', 'BikeControl'),
+            _immutableChar('2A25', '1337'),
+            _immutableChar('2A27', '1.0'),
+            _immutableChar('2A26', packageInfoValue?.version ?? '1.0.0'),
+          ],
+        ),
+      );
+    }
+    // Battery Service
+    await _server.addService(
+      BlePeripheralService(
+        uuid: '180F',
+        characteristics: [
+          BlePeripheralCharacteristic(
+            uuid: '2A19',
+            properties: [CharacteristicProperty.read, CharacteristicProperty.notify],
+            permissions: [PeripheralAttributePermission.readable],
+          ),
+        ],
+      ),
+    );
+
+    // OpenBikeControl Service.
+    await _server.addService(
+      BlePeripheralService(
+        uuid: OpenBikeControlConstants.SERVICE_UUID,
+        characteristics: [
+          BlePeripheralCharacteristic(
+            uuid: OpenBikeControlConstants.BUTTON_STATE_CHARACTERISTIC_UUID,
+            properties: [CharacteristicProperty.notify],
+            permissions: [],
+          ),
+          BlePeripheralCharacteristic(
+            uuid: OpenBikeControlConstants.HAPTIC_CHARACTERISTIC_UUID,
+            properties: [CharacteristicProperty.writeWithoutResponse, CharacteristicProperty.write],
+            permissions: [PeripheralAttributePermission.writeable],
+          ),
+          BlePeripheralCharacteristic(
+            uuid: OpenBikeControlConstants.APPINFO_CHARACTERISTIC_UUID,
+            properties: [CharacteristicProperty.writeWithoutResponse, CharacteristicProperty.write],
+            permissions: [PeripheralAttributePermission.readable, PeripheralAttributePermission.writeable],
+          ),
+        ],
+      ),
+    );
+    _isServiceAdded = true;
+  }
+
+  Future<bool> _ownServiceHosted() async {
+    final hosted = (await _server.getServices()).map(SharedPeripheral.normalize).toSet();
+    return hosted.contains(SharedPeripheral.normalize(OpenBikeControlConstants.SERVICE_UUID));
+  }
+
+  /// Registers our services again if they went missing (a Bluetooth restart)
+  /// — asked by the trainer bridge before it advertises our UUID.
+  Future<void> _ensureServicesHosted() async {
+    if (!isStarted.value || !_isServiceAdded || await _ownServiceHosted()) return;
+    if (isStarted.value) await _addServices();
+  }
+
   /// This role's key in [SharedPeripheral]'s one advertisement.
   static const _advertisingRole = 'openbikecontrol';
 
   @override
-  Future<void> startServiceAdvertising() {
+  Future<void> startServiceAdvertising() async {
+    // A stopped role never advertises again — not even from a re-advertise
+    // another role asked for while it was stopping.
+    if (!isStarted.value) return;
+    if (_isServiceAdded && !await _ownServiceHosted()) await _addServices();
+    if (!isStarted.value) return;
     const own = [OpenBikeControlConstants.SERVICE_UUID];
     // The phone has one advertisement: keep the trainer bridge's services in
     // it, or a trainer app taking both (Grimpa: buttons + trainer over
     // Bluetooth) finds only this controller and no trainer.
-    SharedPeripheral.setAdvertisedServices(_advertisingRole, own, readvertise: restartAdvertising);
-    return _server.startAdvertising(
-      services: SharedPeripheral.fitPacket(SharedPeripheral.advertisedServices(_advertisingRole, own)),
-      localName: 'BikeControl',
+    SharedPeripheral.setAdvertisedServices(
+      _advertisingRole,
+      own,
+      readvertise: restartAdvertising,
+      ensureServices: _ensureServicesHosted,
+    );
+    final services = SharedPeripheral.fitPacket(
+      // Windows: only UUIDs with a hosted service (another role may be mid-stop).
+      await SharedPeripheral.hostedOnWindows(SharedPeripheral.advertisedServices(_advertisingRole, own)),
+      inScanResponse: true,
+    );
+    if (!isStarted.value) return;
+    await _server.startAdvertising(
+      services: services,
+      // Beside the trainer bridge this only adds our service: the bridge's
+      // "<trainer> - BikeControl" name stays.
+      // Windows rejects any local name in an advertisement (as the trainer
+      // bridge already handles); there the service UUIDs alone identify us.
+      localName: !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
+          ? null
+          : SharedPeripheral.advertisedLocalName(_advertisingRole, 'BikeControl'),
       // The 128-bit service UUID plus the name overflows the 31-byte primary
       // advertisement (Android "Data too large"); move the service UUIDs to the
       // scan response. Only affects Android; active scanners still see both.
@@ -249,21 +333,29 @@ class OpenBikeControlBluetoothEmulator extends TrainerConnection
     if (kDebugMode) {
       print('Stopping OpenBikeControl BLE server...');
     }
+    // First, before any await: nothing may bring this role back from here on
+    // (a re-advertise in flight, a recovery, another role's hand-back).
+    isStarted.value = false;
+    isConnected.value = false;
+    connectedApp.value = null;
+    _currentDeviceId = null;
+    // Out of the shared advertisement before its service goes: on Windows an
+    // advertised UUID without a hosted service fails the whole advertisement.
+    SharedPeripheral.removeAdvertisedServices(_advertisingRole);
+    SharedPeripheral.unprotectServices(const [OpenBikeControlConstants.SERVICE_UUID]);
+    // No more events or requests for a stopped role.
+    await _server.dispose();
+    _isSubscribedToEvents = false;
+    await _server.stopAdvertising();
     // Only our own services: the trainer bridge may be serving from the same
     // peripheral.
-    SharedPeripheral.unprotectServices([OpenBikeControlConstants.SERVICE_UUID]);
     for (final service in _ownServiceUuids) {
       await _server.removeService(service);
     }
     _isServiceAdded = false;
-    SharedPeripheral.removeAdvertisedServices(_advertisingRole);
-    await _server.stopAdvertising();
     // That ended the one shared advertisement: the trainer bridge, if still
     // serving, advertises again on its own.
     await SharedPeripheral.readvertiseOthers(_advertisingRole);
-    isStarted.value = false;
-    isConnected.value = false;
-    connectedApp.value = null;
   }
 
   List<String> get _ownServiceUuids => [

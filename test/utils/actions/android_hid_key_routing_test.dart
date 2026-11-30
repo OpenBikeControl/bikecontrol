@@ -36,8 +36,8 @@ void main() {
       AKeyEvent(source: source, hidKey: hidKey, keyDown: down, keyUp: !down);
 
   test('a key the gamepad mapping does not know reaches the HID path', () async {
-    actions.handleHidKey(key('KEYCODE_VOLUME_UP', down: true));
-    actions.handleHidKey(key('KEYCODE_VOLUME_UP', down: false));
+    core.androidHidKeys.handleHidKey(key('KEYCODE_VOLUME_UP', down: true));
+    core.androidHidKeys.handleHidKey(key('KEYCODE_VOLUME_UP', down: false));
     await pumpEventQueue();
 
     final hid = core.connection.devices.whereType<HidDevice>().where((d) => d.name == source).toList();
@@ -47,8 +47,8 @@ void main() {
   });
 
   test('a mapped gamepad button still goes to the gamepad device', () async {
-    actions.handleHidKey(key('KEYCODE_BUTTON_A', down: true));
-    actions.handleHidKey(key('KEYCODE_BUTTON_A', down: false));
+    core.androidHidKeys.handleHidKey(key('KEYCODE_BUTTON_A', down: true));
+    core.androidHidKeys.handleHidKey(key('KEYCODE_BUTTON_A', down: false));
     await pumpEventQueue();
 
     expect(gamepad.availableButtons.map((b) => b.name), contains('a'));

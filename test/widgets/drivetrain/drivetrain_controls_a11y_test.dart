@@ -1,4 +1,7 @@
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
+import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
+import 'package:bike_control/utils/actions/base_actions.dart';
+import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/widgets/drivetrain/drivetrain_controls.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
@@ -50,4 +53,61 @@ Future<void> main() async {
       });
     }
   }
+
+  // Riding the trainer app's gears, the app sets the gear: −/+ go to it as a
+  // controller's presses would, and the bridge's own gear does not move here.
+  testWidgets('following the app, + does not shift the bridge and the ring toggle is gone', (tester) async {
+    core.actionHandler = StubActions();
+    final def = definition()
+      ..setFrontShiftEnabled(true)
+      ..followAppGearRatio = () => true;
+    await captureWidget(
+      tester,
+      name: 'drivetrain_controls_follow_app',
+      width: 390,
+      settle: false,
+      builder: (_) => DrivetrainControls(definition: def),
+    );
+    final handle = tester.ensureSemantics();
+    final before = def.currentGear.value;
+    tester.semantics.tap(find.semantics.byLabel('Shift Up'));
+    await tester.pump();
+    expect(def.currentGear.value, before);
+    expect(find.byType(FrontRingToggle), findsNothing);
+    handle.dispose();
+  });
+
+  // While Zone mode holds a limit, −/+ and the ring move the gear the rider
+  // gets back at the hand-back; the trainer stays on the hold.
+  testWidgets('during a Zone mode hold, + and the ring toggle keep ERG', (tester) async {
+    final def = definition()
+      ..setChainringTeeth(34, 50)
+      ..setFrontShiftEnabled(true)
+      ..setTargetGear(10)
+      ..setManualErgPower(150);
+    core.zoneMode.status.value = const ZoneModeStatus.enforcing(
+      edge: ZoneEdge.floor,
+      targetW: 150,
+      remaining: Duration(seconds: 20),
+    );
+    addTearDown(() => core.zoneMode.status.value = const ZoneModeStatus.off());
+    await captureWidget(
+      tester,
+      name: 'drivetrain_controls_zone_hold',
+      width: 390,
+      settle: false,
+      builder: (_) => DrivetrainControls(definition: def),
+    );
+    final handle = tester.ensureSemantics();
+    tester.semantics.tap(find.semantics.byLabel('Shift Up'));
+    await tester.pump();
+    expect(def.currentGear.value, 11);
+    expect(def.trainerMode.value, TrainerMode.ergMode);
+    await tester.tap(find.byType(FrontRingToggle));
+    await tester.pump();
+    expect(def.frontRing.value, FrontRing.large);
+    expect(def.trainerMode.value, TrainerMode.ergMode);
+    expect(def.ergTargetPower.value, 150);
+    handle.dispose();
+  });
 }

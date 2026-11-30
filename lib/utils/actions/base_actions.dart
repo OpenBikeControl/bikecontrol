@@ -11,6 +11,7 @@ import 'package:bike_control/services/workout/workout_recorder.dart';
 import 'package:bike_control/utils/actions/android.dart';
 import 'package:bike_control/utils/actions/desktop.dart';
 import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
@@ -65,14 +66,25 @@ class Error extends ActionResult {
 abstract class BaseActions {
   final List<SupportedMode> supportedModes;
 
-  SupportedApp? supportedApp;
+  SupportedApp? _supportedApp;
+
+  /// The profile in use. Replaced without a new [init] too, e.g. when the
+  /// first key on a built-in profile copies it into a custom one.
+  SupportedApp? get supportedApp => _supportedApp;
+
+  set supportedApp(SupportedApp? app) {
+    _supportedApp = app;
+    if (HostPlatform.isAndroid && identical(core.actionHandler, this)) {
+      core.androidHidKeys.supportedAppChanged(app);
+    }
+  }
 
   BaseActions({required this.supportedModes});
 
   void cleanup();
 
   void init(SupportedApp? supportedApp) {
-    this.supportedApp = supportedApp;
+    _supportedApp = supportedApp;
     debugPrint('Supported app: ${supportedApp?.name ?? "None"}');
 
     if (supportedApp != null) {
@@ -228,9 +240,12 @@ abstract class BaseActions {
   /// Reads the live entitlement / bridge state and decides whether the daily
   /// command count should be skipped for a trainer action whose [result] came
   /// back from [ProxyDevice.handleTrainerAction].
-  bool _shouldSkipCommandCountFor(ActionResult result) {
+  bool _shouldSkipCommandCountFor(ActionResult result, {bool forwardedShift = false}) {
     return isExemptInternalTrainerAction(
-      handledInternally: result is Ignored || result is Success,
+      // A shift handed on to the trainer app ([ProxyDevice.forwardsShiftsToApp])
+      // still moves the bridge's gear, through the ratio the app sends back,
+      // so it is exempt on the same terms as a shift made here.
+      handledInternally: result is Ignored || result is Success || forwardedShift,
       isProForDevice: IAPManager.instance.isProEnabledForCurrentDevice,
       hasFullVersion: IAPManager.instance.isPurchased.value,
       bridgeCountingDown: core.bridgeUsageTracker.isCountingDown,
@@ -257,7 +272,8 @@ abstract class BaseActions {
       final proxy = core.connection.proxyDevices.where((d) => d.isConnected).firstOrNull;
       if (proxy != null) {
         final result = proxy.handleTrainerAction(synthButton, action);
-        if (!_shouldSkipCommandCountFor(result)) {
+        final forwardedShift = result is NotHandled && proxy.forwardsShiftsToApp(action);
+        if (!_shouldSkipCommandCountFor(result, forwardedShift: forwardedShift)) {
           await IAPManager.instance.incrementCommandCount();
         }
         if (result is Ignored || result is Success) return result;
@@ -474,6 +490,7 @@ abstract class BaseActions {
     }
 
     // Handle trainer-control actions
+    var commandAlreadyCounted = false;
     if (trainerActions.contains(keyPair.inGameAction)) {
       final proxy = core.connection.proxyDevices.where((d) => d.isConnected).firstOrNull;
       if (proxy == null) {
@@ -483,21 +500,30 @@ abstract class BaseActions {
             button: keyPair.buttons.firstOrNull ?? button,
           );
         }
-      } else {
-        if (!isKeyDown) {
+      } else if (!isKeyDown) {
+        // A shift the trainer app makes needs its release too, or the app
+        // sees the controller's shift button held down. Already counted on
+        // the press: one command per click.
+        if (!proxy.forwardsShiftsToApp(keyPair.inGameAction!)) {
           return Ignored(
             '',
             button: keyPair.buttons.firstOrNull ?? button,
           );
         }
+        commandAlreadyCounted = true;
+      } else {
         final result = proxy.handleTrainerAction(keyPair.buttons.firstOrNull ?? button, keyPair.inGameAction!);
+        final forwardedShift = result is NotHandled && proxy.forwardsShiftsToApp(keyPair.inGameAction!);
         // Free testers changing gears on the bridge during their daily virtual-shifting
         // window don't spend their daily command budget on actions the active
         // FitnessBikeDefinition handles internally — see
         // [isExemptInternalTrainerAction].
-        if (!_shouldSkipCommandCountFor(result)) {
+        if (!_shouldSkipCommandCountFor(result, forwardedShift: forwardedShift)) {
           await IAPManager.instance.incrementCommandCount();
         }
+        // Decided above, counted or exempt: the delivery below must not count
+        // it a second time.
+        commandAlreadyCounted = forwardedShift;
         // Ignored e.g. when already in highest gear
         // Success when action was executed and the action should not be sent to connected trainer
         // NotHandled means the e.g. gear changes should still be sent to the trainer, so we continue with the regular flow
@@ -544,6 +570,39 @@ abstract class BaseActions {
       if (keyPair.isTrainerAppActionOnly) {
         final buttonName = button.name.splitByUpperCase();
         final appName = core.settings.getTrainerApp()?.name ?? supportedApp?.name ?? '';
+        // Keyboard control (Local) is the only connected way to reach the app,
+        // and this action has no key — e.g. Zwift's Ride On Bomb.
+        if (core.logic.connectedNonLocalTrainerConnections.isEmpty && core.settings.getLocalEnabled()) {
+          final trainerApp = core.settings.getTrainerApp() ?? supportedApp;
+          final hasNetworkMethod =
+              trainerApp != null &&
+              const [
+                AppConnectionMethod.zwiftMdns,
+                AppConnectionMethod.rouvyMdns,
+                AppConnectionMethod.obpMdns,
+              ].any(trainerApp.supports);
+          // A network method is set up but not connected right now: say so,
+          // rather than sending the rider to set it up.
+          if (core.logic.enabledNonLocalTrainerConnections.isNotEmpty) {
+            return Error(
+              AppLocalizations.current.trainerAppNotConnectedForButton(buttonName, appName),
+              type: ErrorType.trainerNotConnected,
+              button: keyPair.buttons.firstOrNull ?? button,
+            );
+          }
+          return Error(
+            hasNetworkMethod
+                ? AppLocalizations.current.trainerAppNoKeyboardCommandForAction(
+                    keyPair.inGameAction!.title,
+                    appName,
+                    AppLocalizations.current.connectDirectlyOverNetwork,
+                  )
+                // Only point to the network method where the app has one.
+                : AppLocalizations.current.trainerAppNoKeyboardCommand(keyPair.inGameAction!.title, appName),
+            type: hasNetworkMethod ? ErrorType.trainerNotConnected : ErrorType.other,
+            button: keyPair.buttons.firstOrNull ?? button,
+          );
+        }
         // Distinguish "the app isn't connected" from "the app is connected but
         // this action isn't part of the protocol it exposes" (e.g. a D-pad
         // button with no matching command). An app-facing connection that is
@@ -563,7 +622,7 @@ abstract class BaseActions {
       }
     } else {
       // Increment command count after successful execution
-      await IAPManager.instance.incrementCommandCount();
+      if (!commandAlreadyCounted) await IAPManager.instance.incrementCommandCount();
       // The trainer app owns the gears on this path, so all we know is that
       // the press was delivered — report it on the key-down only, else a
       // press/release pair would cue twice.
@@ -671,9 +730,18 @@ class StubActions extends BaseActions {
     );
   }
 
+  /// No target yet: keys from remotes, keyboards and gamepads still register
+  /// (Devices asks the rider to press one), see [AndroidHidKeys].
+  @override
+  void init(SupportedApp? supportedApp) {
+    super.init(supportedApp);
+    if (HostPlatform.isAndroid) core.androidHidKeys.attach(supportedApp);
+  }
+
   @override
   void cleanup() {
     performedActions.clear();
+    if (HostPlatform.isAndroid) core.androidHidKeys.dispose();
   }
 }
 

@@ -1,8 +1,23 @@
+### 8.0.0 (30-11-2026)
+**Features**:
+- (Pro) Rouvy ahora muestra la marcha de BikeControl en su propio indicador de marcha, con plato y piñón cuando el desviador delantero virtual está activado.
+- (Pro) El indicador de marcha de TrainingPeaks Virtual ahora sigue la marcha de BikeControl. Para ello, deja desactivado el modo de compatibilidad de TrainingPeaks Virtual.
+- (Pro) Zwift: nueva opción «Usar las marchas de Zwift» en Ajustes › Virtual Shifting. Tus botones de cambio cambian en Zwift, Zwift muestra su propia marcha y BikeControl la sigue.
+- (Pro) Nuevo preajuste de marchas «Como mi bici»: introduce tus bielas y tu casete, y tus marchas virtuales coinciden con las de tu bici. Con doble plato, el desviador delantero virtual cambia entre tus platos.
+- (Pro) Modo zona: rueda en SIM con un mínimo de potencia, un máximo o ambos. Si pasas demasiado tiempo fuera de tu rango, el rodillo mantiene el límite en ERG un momento y luego vuelve a SIM. Define el rango en vatios, % del FTP o como zona de potencia en Ajustes › Modo zona, y elige ZONA en Rodar. Fue idea de Trent y está hecho para él: SIM mientras ve una serie, sin despistarse.
+- (Base) Cuentas conectadas: conecta Strava o intervals.icu y tus salidas se suben automáticamente. Para Garmin Connect, BikeControl guarda el archivo de la salida y abre la página de importación de Garmin. Para conectar necesitas una cuenta de BikeControl.
+- (Base) Android: los mandos multimedia y teclados Bluetooth ahora funcionan como controladores, también cuando la app de entrenamiento se ejecuta en otro dispositivo.
+
+**Fixes**:
+- (Base) Windows: una banda o reloj de frecuencia cardíaca vinculado con Windows ahora se conecta a BikeControl.
+- (Base) Zwift Click V2 solo con el mando derecho: B vuelve a bajar de marcha. Antes, cada pulsación fallaba con «no conectado» cuando BikeControl llegaba a la app de entrenamiento a través del teclado.
+
 ### 7.7.0 (24-11-2026)
 **Features**:
 - (Pro) La app Wahoo ya se puede elegir como app de entrenamiento: con BikeControl en un dispositivo Android o un PC con Windows, aparece en la app Wahoo como rodillo inteligente Bluetooth y se encarga del cambio virtual.
 - (Pro) Android con una app de entrenamiento solo Bluetooth como Grimpa: la pestaña Rodar y la configuración ahora ofrecen la superposición de marcha. La app se ejecuta en otro dispositivo, así que puedes usar el móvil para lo que quieras y seguir viendo tu marcha encima.
 - (Base) PedalCraft, suffer.online, Kardiacs, Sueur, TrainerKit, Pedal Mania, Warp, hupser y SaddleOut ahora son compatibles oficialmente mediante OpenBikeControl.
+- (Base) iPhone / Android: los Controles de entrenamiento (los botones grandes en pantalla) ahora se pueden fijar en horizontal, incluso con el bloqueo de rotación del sistema activado. Útil cuando tu móvil solo cabe de lado en el soporte, p. ej. con el cable de carga conectado.
 
 **Fixes**:
 - (Base) Android: «Cerrar» en la notificación de BikeControl ahora también quita la superposición de marcha. Antes, la superposición seguía en pantalla después de cerrar BikeControl.

@@ -5,6 +5,7 @@ import Foundation
 private let darwinDecrement = "de.jonasbark.swiftcontrol.overlay.action.decrement" as CFString
 private let darwinIncrement = "de.jonasbark.swiftcontrol.overlay.action.increment" as CFString
 private let darwinStop = "de.jonasbark.swiftcontrol.overlay.action.stop" as CFString
+private let darwinZoneRelease = "de.jonasbark.swiftcontrol.overlay.action.zonerelease" as CFString
 
 private func postDarwin(_ name: CFString) {
     CFNotificationCenterPostNotification(
@@ -51,6 +52,19 @@ struct StopRideIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         postDarwin(darwinStop)
+        return .result()
+    }
+}
+
+/// Fired by "Back to SIM" while Zone mode holds a limit: the main process
+/// hands the trainer back to SIM.
+@available(iOS 17.0, *)
+struct ZoneReleaseIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Back to SIM"
+    static var openAppWhenRun: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        postDarwin(darwinZoneRelease)
         return .result()
     }
 }

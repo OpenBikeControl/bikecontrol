@@ -11,7 +11,7 @@ extension GearSnapshot {
     static func fromLiveActivity(_ attrs: LiveActivitiesAppAttributes, defaults: UserDefaults) -> GearSnapshot {
         func k(_ s: String) -> String { attrs.prefixedKey(s) }
         func optInt(_ key: String) -> Int? { defaults.object(forKey: key) as? Int }
-        return GearSnapshot(
+        var snapshot = GearSnapshot(
             gear: defaults.integer(forKey: k("gear")),
             maxGear: defaults.integer(forKey: k("maxGear")),
             mode: defaults.string(forKey: k("mode")) ?? "sim",
@@ -27,5 +27,11 @@ extension GearSnapshot {
             frontShiftEnabled: defaults.bool(forKey: k("frontShiftEnabled")),
             frontRingLarge: defaults.bool(forKey: k("frontRingLarge"))
         )
+        snapshot.zonePhase = defaults.string(forKey: k("zonePhase")) ?? "off"
+        snapshot.zoneEdge = defaults.string(forKey: k("zoneEdge")) ?? ""
+        snapshot.zoneRemainingS = defaults.integer(forKey: k("zoneRemainingS"))
+        snapshot.zoneLabel = defaults.string(forKey: k("zoneLabel")) ?? "ZONE"
+        snapshot.zoneBackLabel = defaults.string(forKey: k("zoneBackLabel")) ?? "Back to SIM"
+        return snapshot
     }
 }

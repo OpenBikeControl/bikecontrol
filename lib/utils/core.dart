@@ -22,6 +22,8 @@ import 'package:bike_control/utils/demo_mode.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/services/feedback_prompt_service.dart';
 import 'package:bike_control/services/health/health_workout_channel.dart';
+import 'package:bike_control/services/activity_sync/activity_sync_api.dart';
+import 'package:bike_control/services/activity_sync/activity_sync_service.dart';
 import 'package:bike_control/services/rides/ride_feedback.dart';
 import 'package:bike_control/services/rides/ride_preferences.dart';
 import 'package:bike_control/services/rides/ride_service.dart';
@@ -38,8 +40,12 @@ import 'package:bike_control/services/sensors/sensor_hub.dart';
 import 'package:bike_control/services/shifting_configs_controller.dart';
 import 'package:bike_control/services/workout/trainer_metrics.dart';
 import 'package:bike_control/services/workout/workout_recorder.dart';
+import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
+import 'package:bike_control/services/zone_mode/zone_mode_engine.dart';
+import 'package:bike_control/services/zone_mode/zone_mode_feedback.dart';
 import 'package:bike_control/services/workout/workout_repository.dart';
 import 'package:bike_control/utils/actions/android.dart';
+import 'package:bike_control/utils/actions/android_hid_keys.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/actions/remote.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
@@ -52,7 +58,10 @@ import 'package:bike_control/utils/settings/settings.dart';
 import 'package:bike_control/widgets/apps/local_tile.dart';
 import 'package:dartx/dartx.dart';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:bike_control/utils/auth/account_session.dart';
+import 'package:bike_control/utils/auth/fresh_access_token.dart';
 import 'package:flutter/foundation.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:prop/prop.dart';
 import 'package:prop/services/bridge_usage_tracker.dart';
@@ -74,10 +83,39 @@ final core = Core();
 
 class Core {
   late BaseActions actionHandler;
+
+  /// HID keys from Android's accessibility service, for every target.
+  AndroidHidKeys androidHidKeys = AndroidHidKeys();
   final flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
   final settings = Settings();
   late final shiftingConfigs = ShiftingConfigsController(settings.prefs);
   late final rememberedDevices = RememberedDevicesRepository(settings.prefs);
+
+  /// Zone mode's settings and live status (SIM with an ERG floor/ceiling).
+  late final zoneMode = ZoneModeController(
+    () => settings.isInitialized ? settings.prefs : null,
+    ftpWatts: () => rides.prefs.ftpWatts,
+    proEnabled: () => IAPManager.instance.isProEnabledForCurrentDevice,
+  );
+
+  /// Zone mode at work on the trainer BikeControl drives: a trainer in proxy
+  /// mode has no fitness bike definition, so it is never touched.
+  late final zoneEngine = ZoneModeEngine(
+    zoneMode,
+    trainer: _zoneTrainer,
+    canControl: () => true,
+    onStepIn: ZoneModeFeedback.stepIn,
+    onHandBack: ZoneModeFeedback.handBack,
+  );
+  FitnessBikeZoneTrainer? _zoneTrainerCache;
+  ZoneTrainer? _zoneTrainer() {
+    final definition = connection.proxyDevices.map((p) => p.fitnessBike).nonNulls.firstOrNull;
+    if (definition == null) return _zoneTrainerCache = null;
+    final cached = _zoneTrainerCache;
+    if (cached != null && identical(cached.definition, definition)) return cached;
+    return _zoneTrainerCache = FitnessBikeZoneTrainer(definition);
+  }
+
   final connection = Connection();
 
   /// Which trainer app connected in this session, next to [Connection]'s own
@@ -122,6 +160,19 @@ class Core {
   late final obcGear = ObcGearBroadcaster(
     sinks: () => logic.connectedTrainerConnections.whereType<GearStateSink>(),
     position: obcBridgeGear,
+  );
+
+  /// Keeps TrainingPeaks Virtual's gear readout in step with [obcBridgeGear].
+  /// Paused while the bridged trainer app sends no wind.
+  late final obcShiftMirror = ObcShiftMirror(
+    sinks: () => logic.connectedTrainerConnections.whereType<GearStateSink>(),
+    position: obcBridgeGear,
+    layout: obcBridgeGear.layout,
+    mirrorsTo: (app) =>
+        app.appId == 'trainingpeaks-virtual' &&
+        !connection.proxyDevices
+            .where((p) => p.isConnected)
+            .any((p) => p.fitnessBike?.appSendsNoWind.value ?? false),
   );
   late final remotePairing = RemotePairing();
   late final remoteKeyboardPairing = RemoteKeyboardPairing();
@@ -187,6 +238,42 @@ class Core {
     log: (message) => connection.signalNotification(LogNotification('Rides: $message')),
   );
 
+  /// Strava / intervals.icu: the connected accounts and the uploads to them.
+  late ActivitySyncService activitySync = ActivitySyncService(
+    api: ActivitySyncApi(
+      baseUrl: 'https://pikrcyynovdvogrldfnw.supabase.co/functions/v1/activity-sync',
+      anonKey: const String.fromEnvironment('SUPABASE_ANON_KEY'),
+      accessToken: () async {
+        try {
+          return await freshAccessToken(supabase.auth);
+        } on AuthRetryableFetchException catch (e) {
+          // The refresh never reached the server: offline, not signed out.
+          throw ActivitySyncException('network', message: e.toString());
+        }
+      },
+    ),
+    prefs: settings.prefs,
+    isSignedIn: () {
+      // Signed out when Supabase never initialised (tests, a build without it).
+      try {
+        return hasAccount(supabase.auth.currentUser);
+      } catch (_) {
+        return false;
+      }
+    },
+    openUrl: (url) => launchUrl(url, mode: LaunchMode.externalApplication),
+    platform: switch (defaultTargetPlatform) {
+      TargetPlatform.iOS => 'ios',
+      TargetPlatform.android => 'android',
+      TargetPlatform.macOS => 'macos',
+      TargetPlatform.windows => 'windows',
+      _ => 'linux',
+    },
+    readBytes: (ride) async => Uint8List.fromList(await rides.repository.readBytes(ride)),
+    recordUpload: (ride, service, record) => rides.recordUpload(ride, service.id, record),
+    onError: (e, s, context) => recordError(e, s, context: context),
+  );
+
   /// What a ride records from: the first connected trainer BikeControl
   /// bridges, else an external power or cadence sensor. A heart-rate strap
   /// alone is not a ride.
@@ -212,10 +299,12 @@ class Core {
     return _feedbackPromptService ??= FeedbackPromptService(
       settings: settings,
       trainerConnections: logic.trainerConnections.map((t) => t.isConnected).toList(),
-      isOnTrial: () {
-        final iap = IAPManager.instance;
-        return !iap.isProEnabled && !iap.isPurchased.value && !iap.isTrialExpired;
-      },
+      // Owners only: Base bought outright (`isPurchased`, which the Linux
+      // build sets because Base is free there) or a paid Pro entitlement
+      // (Pro forever as well as the subscriptions, but not a store's free
+      // Pro trial — see `IAPManager.ownsPaidTier`). Free riders — mid-trial
+      // or long past it — are never asked for feedback or a rating.
+      ownsPaidTier: () => IAPManager.instance.ownsPaidTier,
     );
   }
 
@@ -316,7 +405,8 @@ class Permissions {
   }
 
   List<PlatformRequirement> getLocalControlRequirements() {
-    return [HostPlatform.isAndroid ? AccessibilityRequirement() : KeyboardRequirement()];
+    // Touch control: the full accessibility disclosure, not the keys-only one.
+    return [HostPlatform.isAndroid ? AccessibilityRequirement(forGestures: true) : KeyboardRequirement()];
   }
 
   List<PlatformRequirement> getRemoteControlRequirements() {

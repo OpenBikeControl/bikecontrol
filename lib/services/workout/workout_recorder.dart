@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'power_speed_model.dart';
+import 'ride_screenshot.dart';
 import 'trainer_metrics.dart';
 import 'workout_sample.dart';
 import 'workout_summary.dart';
@@ -27,6 +28,9 @@ class WorkoutResult {
 
   /// Shifts during the ride; null when the source has no gears.
   final int? gearChanges;
+
+  /// Screenshots BikeControl captured during the ride, oldest first.
+  final List<RideScreenshot> screenshots;
   WorkoutResult({
     required this.samples,
     required this.startedAt,
@@ -35,6 +39,7 @@ class WorkoutResult {
     required this.pauses,
     required this.summary,
     this.gearChanges,
+    this.screenshots = const [],
   });
 }
 
@@ -53,6 +58,8 @@ class WorkoutRecorder {
   bool _hasGearSource = false;
   ValueListenable<int>? _gear;
   ValueListenable<Object?>? _frontRing;
+
+  final List<RideScreenshot> _screenshots = [];
 
   DateTime? _startedAt;
   DateTime? _lastResumedAt;
@@ -77,6 +84,7 @@ class WorkoutRecorder {
     _accumulatedActive = Duration.zero;
     samples.clear();
     _pauses.clear();
+    _screenshots.clear();
     gearChanges.value = 0;
     _hasGearSource = false;
     _bindGears(metrics);
@@ -106,6 +114,14 @@ class WorkoutRecorder {
   void _onShift() {
     if (state.value == WorkoutState.idle) return;
     gearChanges.value++;
+  }
+
+  /// Keeps a screenshot BikeControl just saved with the running ride (also
+  /// while paused). False, and nothing kept, when no ride is recording.
+  bool addScreenshot(String path, {DateTime? at}) {
+    if (state.value == WorkoutState.idle) return false;
+    _screenshots.add(RideScreenshot(path: path, takenAt: at ?? nowProvider()));
+    return true;
   }
 
   /// Points sampling at a new source without touching timing — the trainer
@@ -158,6 +174,7 @@ class WorkoutRecorder {
     final captured = List<WorkoutSample>.unmodifiable(samples);
     final pauses = List<WorkoutPause>.unmodifiable(_pauses);
     final shifts = _hasGearSource ? gearChanges.value : null;
+    final screenshots = List<RideScreenshot>.unmodifiable(_screenshots);
     final summary = WorkoutSummary.fromSamples(
       captured,
       startedAt: startedAt,
@@ -165,6 +182,7 @@ class WorkoutRecorder {
       endedAt: endedAt,
       pauses: pauses,
       gearChanges: shifts,
+      screenshots: screenshots,
     );
     _reset();
     return WorkoutResult(
@@ -175,6 +193,7 @@ class WorkoutRecorder {
       pauses: pauses,
       summary: summary,
       gearChanges: shifts,
+      screenshots: screenshots,
     );
   }
 
@@ -184,6 +203,7 @@ class WorkoutRecorder {
     _lastResumedAt = null;
     _pausedAt = null;
     _pauses.clear();
+    _screenshots.clear();
     _accumulatedActive = Duration.zero;
     elapsed.value = Duration.zero;
     samples.clear();

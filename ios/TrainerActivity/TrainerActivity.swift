@@ -52,7 +52,7 @@ struct TrainerActivity: Widget {
                         .contentTransition(.numericText())
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    modePill(s.mode)
+                    modePill(s)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     bottomRow(s)
@@ -93,6 +93,9 @@ struct TrainerActivity: Widget {
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
+                // Zone mode's target while it holds: the app ignores −/+ then.
+                .disabled(s.zoneEnforcing)
+                .opacity(s.zoneEnforcing ? 0.35 : 1)
 
                 Text(s.primaryText)
                     .font(.system(size: 30, weight: .heavy))
@@ -109,6 +112,9 @@ struct TrainerActivity: Widget {
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
+                // Zone mode's target while it holds: the app ignores −/+ then.
+                .disabled(s.zoneEnforcing)
+                .opacity(s.zoneEnforcing ? 0.35 : 1)
             }
         } else {
             HStack(spacing: 8) {
@@ -140,7 +146,22 @@ struct TrainerActivity: Widget {
     @ViewBuilder
     private func bottomRow(_ s: GearSnapshot) -> some View {
         HStack(spacing: 10) {
-            modePill(s.mode)
+            modePill(s)
+            if s.zoneEnforcing {
+                // Zone mode holds a limit: how long, and the way back.
+                metric(s.zoneCountdownText)
+                if #available(iOSApplicationExtension 17.0, *) {
+                    Button(intent: ZoneReleaseIntent()) {
+                        Text(s.zoneBackLabel)
+                            .font(.caption2.bold())
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(Color.white.opacity(0.18))
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
             Spacer()
             if s.showPower, let w = s.powerW {
                 metric("\(w) W")
@@ -164,8 +185,13 @@ struct TrainerActivity: Widget {
         .foregroundStyle(.white)
     }
 
-    private func modePill(_ mode: String) -> some View {
-        Text(mode.uppercased())
+    /// SIM / ERG, or ZONE while Zone mode is on, with an arrow for the way to
+    /// go while it holds a limit.
+    private func modePill(_ s: GearSnapshot) -> some View {
+        HStack(spacing: 3) {
+            Text(s.pillText)
+            if let arrow = s.zoneArrowSymbol { Image(systemName: arrow) }
+        }
             .font(.caption2.bold())
             .foregroundStyle(.white)
             .padding(.horizontal, 6)

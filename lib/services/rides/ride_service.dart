@@ -11,6 +11,7 @@ import '../sensors/health_kit_channel.dart';
 import '../workout/fit_reader.dart';
 import '../workout/fit_writer.dart';
 import '../workout/past_workout.dart';
+import '../workout/ride_upload_record.dart';
 import '../workout/trainer_metrics.dart';
 import '../workout/workout_recorder.dart';
 import '../workout/workout_repository.dart';
@@ -204,6 +205,14 @@ class RideService {
 
     if (savesToHealth) await _writeToHealth(ride, result, announce: false);
 
+    for (final listener in List.of(_savedListeners)) {
+      try {
+        listener(_summaryRide.value ?? ride);
+      } catch (e, s) {
+        onError(e, s, 'RideService.onSaved');
+      }
+    }
+
     if (!isForeground()) {
       try {
         await feedback.onRideFinishedInBackground(_summaryRide.value ?? ride);
@@ -224,6 +233,7 @@ class RideService {
       trainerName: _rideSourceName ?? trainerName(),
       appName: appName(),
       autoStarted: result.summary.autoStarted || detector.lastRideWasAutomatic,
+      screenshots: result.screenshots,
     );
     final bytes = FitFileWriter.encode(
       samples: result.samples,
@@ -234,6 +244,12 @@ class RideService {
     final file = await repository.save(startedAt: result.startedAt, fitBytes: bytes, summary: summary);
     return PastWorkout(file: file, startedAt: result.startedAt.toUtc(), sizeBytes: bytes.length, summary: summary);
   }
+
+  final List<void Function(PastWorkout ride)> _savedListeners = [];
+
+  /// Told about every ride once it is saved (and in Health, when it goes
+  /// there): the automatic uploads to Strava / intervals.icu start here.
+  void addRideSavedListener(void Function(PastWorkout ride) listener) => _savedListeners.add(listener);
 
   /// Hides the summary card.
   Future<void> dismissSummary() async {
@@ -260,10 +276,45 @@ class RideService {
   }
 
   /// The .fit was shared or saved: the history shows a badge for it.
-  Future<PastWorkout> markFitExported(PastWorkout ride) async {
-    final summary = ride.summary;
-    if (summary == null || summary.fitExported) return ride;
-    return _replace(ride, summary.copyWith(fitExported: true));
+  Future<PastWorkout> markFitExported(PastWorkout ride) =>
+      _updateSummary(ride, (summary) => summary.fitExported ? null : summary.copyWith(fitExported: true));
+
+  /// The ride went to [serviceId] (or failed to): kept on the ride for its
+  /// export rows and the history. Rides without a summary keep nothing.
+  Future<PastWorkout> recordUpload(PastWorkout ride, String serviceId, RideUploadRecord record) => _updateSummary(
+    ride,
+    (summary) =>
+        summary.uploads[serviceId] == record ? null : summary.copyWith(uploads: {...summary.uploads, serviceId: record}),
+  );
+
+  /// Sidecar writes per ride file, chained so one never reads before the
+  /// previous one wrote.
+  final Map<String, Future<void>> _sidecarWrites = {};
+
+  /// Applies [change] to the ride's summary *as stored now*, not to the copy
+  /// the caller holds: an upload waits up to ~90 s for Strava with its copy,
+  /// and a .fit share or another upload in that time must not be overwritten.
+  /// [change] returns null when there is nothing to write.
+  Future<PastWorkout> _updateSummary(PastWorkout ride, WorkoutSummary? Function(WorkoutSummary current) change) {
+    final key = ride.fileName;
+    final result = (_sidecarWrites[key] ?? Future<void>.value()).then((_) async {
+      final current = await repository.reload(ride) ?? ride;
+      final summary = current.summary;
+      if (summary == null) return current;
+      final updated = change(summary);
+      if (updated == null) return current;
+      return _replace(current, updated);
+    });
+    // The chain only orders the writes; each caller still gets its own
+    // error through [result].
+    final tail = result.then<void>((_) {}, onError: (Object _) {});
+    _sidecarWrites[key] = tail;
+    unawaited(
+      tail.whenComplete(() {
+        if (identical(_sidecarWrites[key], tail)) _sidecarWrites.remove(key);
+      }),
+    );
+    return result;
   }
 
   Future<PastWorkout> _replace(PastWorkout ride, WorkoutSummary summary) async {

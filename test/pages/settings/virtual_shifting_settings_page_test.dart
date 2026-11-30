@@ -18,6 +18,8 @@ import 'package:bike_control/services/trainer_self_test/self_test_result.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
+import 'package:bike_control/utils/keymap/apps/zwift.dart';
+import 'package:bike_control/utils/keymap/apps/training_peaks.dart';
 import 'package:bike_control/widgets/drivetrain/chain_geometry.dart';
 import 'package:bike_control/widgets/drivetrain/drivetrain_controls.dart';
 import 'package:bike_control/widgets/drivetrain/drivetrain_view.dart';
@@ -711,6 +713,72 @@ Future<void> main() async {
 
       expect(definition.realChainRatio, closeTo(39 / 14, 1e-9));
       expect(core.shiftingConfigs.activeFor(proxy.trainerKey).realCogTeeth, 14);
+    });
+  });
+
+  // TrainingPeaks Virtual's gear readout follows BikeControl only while its
+  // Compatibility Mode is off, so the page says so, and warns once it is on.
+  group('TrainingPeaks Virtual gear readout', () {
+    final section = find.byKey(const ValueKey('vs-tpv-gear-readout'));
+
+    testWidgets('is not there for other trainer apps', (tester) async {
+      final (:proxy, :definition) = attachLiveTrainer();
+      await _pump(tester, VirtualShiftingSettingsPage(definition: definition, device: proxy));
+      expect(section, findsNothing);
+    });
+
+    testWidgets('says to keep Compatibility Mode off, and warns while it is on', (tester) async {
+      core.settings.setTrainerApp(TrainingPeaks());
+      final (:proxy, :definition) = attachLiveTrainer();
+      await _pump(tester, VirtualShiftingSettingsPage(definition: definition, device: proxy));
+      expect(section, findsOneWidget);
+      expect(find.text(l.tpvGearReadoutTitle), findsOneWidget);
+      expect(find.descendant(of: section, matching: find.byIcon(LucideIcons.triangleAlert)), findsNothing);
+
+      definition.appSendsNoWind.value = true;
+      await tester.pump();
+      expect(find.text(l.tpvCompatibilityModeOnTitle), findsOneWidget);
+      expect(find.text(l.tpvCompatibilityModeOnDesc), findsOneWidget);
+      expect(find.descendant(of: section, matching: find.byIcon(LucideIcons.triangleAlert)), findsOneWidget);
+
+      definition.appSendsNoWind.value = false;
+      await tester.pump();
+      expect(find.text(l.tpvGearReadoutTitle), findsOneWidget);
+    });
+  });
+
+  // With "Use Zwift's gears" on, Zwift sets the gear: BikeControl's own gear
+  // table, gear count and front derailleur do nothing, so they are greyed
+  // out and say why. Resistance and physics still apply.
+  group("following Zwift's gears", () {
+    bool ignored(WidgetTester tester, Finder f) => tester
+        .widgetList<IgnorePointer>(find.ancestor(of: f, matching: find.byType(IgnorePointer)))
+        .any((w) => w.ignoring);
+
+    testWidgets('greys out what Zwift takes over and keeps the rest', (tester) async {
+      core.settings.setTrainerApp(Zwift());
+      final (:proxy, :definition) = attachLiveTrainer();
+      await core.shiftingConfigs.upsert(proxy.activeShiftingConfig.copyWith(followAppGears: true));
+      await _pump(tester, VirtualShiftingSettingsPage(definition: definition, device: proxy));
+      await tester.pump();
+
+      expect(ignored(tester, find.byType(GearCountRow)), isTrue);
+      expect(ignored(tester, find.byType(GearRatioCurve)), isTrue);
+      expect(ignored(tester, find.byKey(const ValueKey('vs-per-gear'))), isTrue);
+      // The live gear stays readable; its −/+ go to Zwift instead.
+      expect(ignored(tester, find.byType(DrivetrainControls)), isFalse);
+      expect(find.text(l.followAppGearsSetsGears('Zwift')), findsOneWidget);
+      expect(ignored(tester, find.text(l.gradeSmoothing)), isFalse);
+    });
+
+    testWidgets('everything stays editable while the switch is off', (tester) async {
+      core.settings.setTrainerApp(Zwift());
+      final (:proxy, :definition) = attachLiveTrainer();
+      await core.shiftingConfigs.upsert(proxy.activeShiftingConfig.copyWith(followAppGears: false));
+      await _pump(tester, VirtualShiftingSettingsPage(definition: definition, device: proxy));
+      expect(ignored(tester, find.byType(GearCountRow)), isFalse);
+      expect(ignored(tester, find.byType(DrivetrainControls)), isFalse);
+      expect(find.text(l.followAppGearsSetsGears('Zwift')), findsNothing);
     });
   });
 }

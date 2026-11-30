@@ -21,17 +21,17 @@ class TrainerFeatures extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final trainerApp = core.settings.getTrainerApp();
-    final isBikeControl = trainerApp is BikeControl || core.workoutRecorder.state.value != WorkoutState.idle;
+    final isBikeControl = trainerApp is BikeControl;
+    // A ride being recorded shows here whatever the trainer app — it must not
+    // take the "control $app manually" tile's place.
+    final showRecording = isBikeControl || core.workoutRecorder.state.value != WorkoutState.idle;
     return Column(
-      spacing: 8,
+      spacing: 12,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // BikeControl as the trainer app: the ride's recording slot instead
-        // of the "control $app manually" tile.
-        if (isBikeControl)
-          const Padding(
-            padding: EdgeInsets.only(left: 16.0, right: 16, bottom: 8),
-            child: RideRecordingSlot(),
-          ),
+        // BikeControl as the trainer app, or a ride on: the ride's recording
+        // slot, flush with the cards around it.
+        if (showRecording) const RideRecordingSlot(),
         if (trainerApp != null && !isBikeControl)
           FeatureWidget(
             icon: LucideIcons.monitor,

@@ -3,6 +3,8 @@ import 'dart:ui';
 import 'package:accessibility/accessibility.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/host_platform.dart';
+import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:flutter/foundation.dart';
@@ -14,6 +16,14 @@ import '../iap/iap_manager.dart';
 
 class RemoteActions extends BaseActions {
   RemoteActions({super.supportedModes = const [SupportedMode.touch, SupportedMode.keyboard]});
+
+  @override
+  void init(SupportedApp? supportedApp) {
+    super.init(supportedApp);
+    // A media remote or keyboard on this Android phone is still a controller
+    // when the trainer app runs on another device.
+    if (HostPlatform.isAndroid) core.androidHidKeys.attach(supportedApp);
+  }
 
   @override
   Future<ActionResult> performAction(
@@ -117,5 +127,7 @@ class RemoteActions extends BaseActions {
   }
 
   @override
-  void cleanup() {}
+  void cleanup() {
+    if (HostPlatform.isAndroid) core.androidHidKeys.dispose();
+  }
 }

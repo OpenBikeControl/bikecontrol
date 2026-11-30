@@ -4,6 +4,7 @@ import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/services/feedback_submission_service.dart';
 import 'package:bike_control/utils/auth/social_sign_in.dart';
+import 'package:bike_control/utils/support/account_link_input.dart';
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/small_progress_indicator.dart';
@@ -71,6 +72,11 @@ class SupportAccountLinkCard extends StatefulWidget {
   /// and their own messages. No button when null.
   final VoidCallback? onDismiss;
 
+  /// Posts text that [acceptFromChat] routed into this card to the chat after
+  /// all — the rider meant it for support (e.g. "which email did you buy
+  /// with?"). Resolves to whether the message went out. No button when null.
+  final Future<bool> Function(String text)? onSendToChat;
+
   /// Test seam: replaces the real Google-SDK token fetch — see
   /// support_account_link_card_test.dart.
   final Future<GoogleIdTokenResult> Function()? googleIdTokenFetcher;
@@ -83,15 +89,16 @@ class SupportAccountLinkCard extends StatefulWidget {
     required this.accountService,
     this.onLinked,
     this.onDismiss,
+    this.onSendToChat,
     this.googleIdTokenFetcher,
     this.appleIdTokenFetcher,
   });
 
   @override
-  State<SupportAccountLinkCard> createState() => _SupportAccountLinkCardState();
+  State<SupportAccountLinkCard> createState() => SupportAccountLinkCardState();
 }
 
-class _SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
+class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _codeController = TextEditingController();
 
@@ -111,6 +118,16 @@ class _SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
   /// are owned one-per-user, so switching to that account would leave the
   /// chat this rider is writing in behind under the anonymous session.
   String? _emailTaken;
+
+  /// Set when the email or code arrived through the chat composer (see
+  /// [acceptFromChat]), so the card says where the rider's text went instead
+  /// of it silently vanishing from the chat.
+  AccountLinkInput? _routedFromChat;
+
+  /// The composer text [_routedFromChat] came from, verbatim, so the rider
+  /// can still send it to support instead ([SupportAccountLinkCard.onSendToChat]).
+  String? _routedText;
+  bool _sendingRoutedToChat = false;
 
   /// Watches for a browser-redirect link (see [_linkViaOAuthRedirect])
   /// completing asynchronously once the deep link brings the app back.
@@ -146,6 +163,71 @@ class _SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
       });
       widget.onLinked?.call();
     }
+  }
+
+  /// Whether the card is waiting for the 6-digit code the rider requested.
+  bool get awaitingCode => !_linked && _codeSentTo != null;
+
+  /// Takes an email address or code the rider typed into the chat composer
+  /// instead of into this card, and runs the step it belongs to.
+  ///
+  /// Only claims input while the rider is actually in the link flow: an email
+  /// only while the card is on screen ([cardVisible]), a code only while one
+  /// was requested. Returns false — the caller posts [text] to the chat as a
+  /// normal message — for anything else, including while the card is busy or
+  /// already linked, so a rider's message is never dropped silently.
+  bool acceptFromChat(AccountLinkInput input, {required String text, required bool cardVisible}) {
+    if (_linked || _busy) return false;
+    switch (input) {
+      case AccountLinkEmail(:final email):
+        if (!cardVisible) return false;
+        _codeController.clear();
+        _emailController.text = email;
+        setState(() {
+          _codeSentTo = null;
+          _routedFromChat = input;
+          _routedText = text;
+        });
+        _sendLink();
+        return true;
+      case AccountLinkCode(:final code):
+        if (_codeSentTo == null) return false;
+        _codeController.text = code;
+        setState(() {
+          _routedFromChat = input;
+          _routedText = text;
+        });
+        _verify();
+        return true;
+    }
+  }
+
+  Future<void> _sendRoutedToChat() async {
+    final text = _routedText;
+    final onSendToChat = widget.onSendToChat;
+    if (text == null || onSendToChat == null || _sendingRoutedToChat) return;
+    setState(() => _sendingRoutedToChat = true);
+    final sent = await onSendToChat(text);
+    if (!mounted) return;
+    setState(() {
+      _sendingRoutedToChat = false;
+      if (sent) {
+        _routedFromChat = null;
+        _routedText = null;
+      }
+    });
+  }
+
+  /// Back from the code step to the email step, e.g. after a typo in the
+  /// address the code went to.
+  void _changeEmail() {
+    _codeController.clear();
+    setState(() {
+      _codeSentTo = null;
+      _failed = false;
+      _routedFromChat = null;
+      _routedText = null;
+    });
   }
 
   Future<void> _sendLink() async {
@@ -358,6 +440,9 @@ class _SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
         decoration: BoxDecoration(
           color: cs.muted.withAlpha(120),
           borderRadius: BorderRadius.circular(12),
+          // The code step is where riders went wrong most — they typed the
+          // code into the chat below. Make this card the obvious place.
+          border: _codeSentTo != null ? Border.all(color: cs.primary, width: 1.5) : null,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -374,7 +459,14 @@ class _SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
               ],
             ),
             const Gap(3),
-            Text(l10n.supportAccountLinkBody, style: context.typography.xSmall.copyWith(color: cs.mutedForeground)),
+            if (_codeSentTo case final sentTo?)
+              Text(
+                l10n.supportAccountCodeSentBody(sentTo),
+                key: const ValueKey('support-account-code-sent'),
+                style: context.typography.xSmall.copyWith(color: cs.foreground),
+              )
+            else
+              Text(l10n.supportAccountLinkBody, style: context.typography.xSmall.copyWith(color: cs.mutedForeground)),
             const Gap(11),
             if (showSocialButtons) ...[
               SignInButton(Buttons.google, onPressed: _linkWithGoogle),
@@ -398,12 +490,15 @@ class _SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                           placeholder: Text(l10n.emailAddress),
+                          onSubmitted: (_) => _sendLink(),
                         )
                       : TextField(
                           key: const ValueKey('support-account-code-field'),
                           controller: _codeController,
                           keyboardType: TextInputType.number,
+                          autofocus: true,
                           placeholder: Text(l10n.feedbackEmailCodeHint),
+                          onSubmitted: (_) => _verify(),
                         ),
                 ),
                 const Gap(8),
@@ -416,6 +511,36 @@ class _SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
                 ),
               ],
             ),
+            if (_routedFromChat != null) ...[
+              const Gap(8),
+              Text(
+                _routedFromChat is AccountLinkEmail ? l10n.supportAccountRoutedEmail : l10n.supportAccountRoutedCode,
+                key: const ValueKey('support-account-routed-note'),
+                style: context.typography.xSmall.copyWith(color: cs.mutedForeground),
+              ),
+              if (widget.onSendToChat != null && _routedText != null)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Button.ghost(
+                    key: const ValueKey('support-account-routed-send-to-chat'),
+                    style: const ButtonStyle.ghost(size: ButtonSize.small),
+                    onPressed: _sendingRoutedToChat ? null : _sendRoutedToChat,
+                    child: Text(l10n.supportAccountRoutedSendToChat),
+                  ),
+                ),
+            ],
+            if (_codeSentTo != null) ...[
+              const Gap(4),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Button.ghost(
+                  key: const ValueKey('support-account-change-email'),
+                  style: const ButtonStyle.ghost(size: ButtonSize.small),
+                  onPressed: _busy ? null : _changeEmail,
+                  child: Text(l10n.supportAccountChangeEmail),
+                ),
+              ),
+            ],
             if (_emailTaken case final taken?) ...[
               const Gap(8),
               Text(

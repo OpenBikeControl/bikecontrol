@@ -38,7 +38,8 @@ class PlatformOutput {
       'performGlobalAction',
       'controlMedia',
       'isRunning',
-      'ignoreHidDevices',
+      'setIgnoredHidDevices',
+      'setTextInputFocused',
       'setHandledKeys',
     ]) {
       messenger.setMockMessageHandler('$prefix$method', (message) async {

@@ -1,3 +1,4 @@
+import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 
 enum OverlayField {
@@ -31,6 +32,10 @@ class TrainerOverlayState {
   final bool frontShiftEnabled;
   final bool frontRingLarge;
 
+  /// Zone mode, while it is on: the pill reads ZONE, and while it holds a
+  /// limit the label line counts down to the hand-back.
+  final ZoneModeStatus zone;
+
   const TrainerOverlayState({
     required this.gear,
     required this.maxGear,
@@ -42,6 +47,7 @@ class TrainerOverlayState {
     required this.fields,
     this.frontShiftEnabled = false,
     this.frontRingLarge = false,
+    this.zone = const ZoneModeStatus.off(),
   });
 
   Map<String, dynamic> toJson() => {
@@ -55,6 +61,7 @@ class TrainerOverlayState {
     'fields': fields.map((f) => f.name).toList(),
     'frontShiftEnabled': frontShiftEnabled,
     'frontRingLarge': frontRingLarge,
+    'zone': zone.toJson(),
   };
 
   /// Permissive parse — silently fills missing/wrong-typed fields with sane
@@ -81,6 +88,7 @@ class TrainerOverlayState {
       fields: fields,
       frontShiftEnabled: (json['frontShiftEnabled'] as bool?) ?? false,
       frontRingLarge: (json['frontRingLarge'] as bool?) ?? false,
+      zone: ZoneModeStatus.fromJson(json['zone']),
     );
   }
 
@@ -97,6 +105,7 @@ class TrainerOverlayState {
         other.ergTargetW == ergTargetW &&
         other.frontShiftEnabled == frontShiftEnabled &&
         other.frontRingLarge == frontRingLarge &&
+        other.zone == zone &&
         _setEquals(other.fields, fields);
   }
 
@@ -112,6 +121,7 @@ class TrainerOverlayState {
     Object.hashAllUnordered(fields),
     frontShiftEnabled,
     frontRingLarge,
+    zone,
   );
 
   static bool _setEquals(Set<OverlayField> a, Set<OverlayField> b) {
@@ -128,7 +138,16 @@ class TrainerOverlayState {
 /// channel. Omits null optional metrics: the Live Activity path routes through
 /// NSUserDefaults which crashes on null values, and Swift's optional `Int?`
 /// fields decode missing keys as nil either way.
-Map<String, dynamic> overlayStateToActivityMap(TrainerOverlayState s) {
+///
+/// Zone mode rides along as flat keys (the Live Activity reads App Group
+/// keys one by one): `zonePhase` (`off` while it is off), `zoneEdge` and
+/// `zoneRemainingS` (empty / 0 unless it holds a limit), and [zoneLabel] /
+/// [zoneBackLabel] so the native side shows the rider's language.
+Map<String, dynamic> overlayStateToActivityMap(
+  TrainerOverlayState s, {
+  String zoneLabel = 'ZONE',
+  String zoneBackLabel = 'Back to SIM',
+}) {
   final m = <String, dynamic>{
     'gear': s.gear,
     'maxGear': s.maxGear,
@@ -145,5 +164,13 @@ Map<String, dynamic> overlayStateToActivityMap(TrainerOverlayState s) {
   if (s.powerW != null) m['powerW'] = s.powerW;
   if (s.cadenceRpm != null) m['cadenceRpm'] = s.cadenceRpm;
   if (s.ergTargetW != null) m['ergTargetW'] = s.ergTargetW;
+  // Always all of them: a Live Activity update only writes the keys it is
+  // given, so a key left out would keep its last value after Zone mode ends.
+  final zone = s.zone;
+  m['zonePhase'] = zone.phase.name;
+  m['zoneEdge'] = zone.edge?.name ?? '';
+  m['zoneRemainingS'] = zone.remaining?.inSeconds ?? 0;
+  m['zoneLabel'] = zoneLabel;
+  m['zoneBackLabel'] = zoneBackLabel;
   return m;
 }

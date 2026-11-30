@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:bike_control/main.dart';
+import 'package:bike_control/services/overlay/overlay_primary_control.dart';
 import 'package:bike_control/services/overlay/ios_pip_controller.dart';
 import 'package:bike_control/services/overlay/overlay_definition_binding.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/services/overlay/trainer_overlay_controller.dart';
+import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
+import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/core.dart';
-import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:live_activities/live_activities.dart';
@@ -55,6 +57,7 @@ class IosOverlayController implements TrainerOverlayController {
   late final OverlayDefinitionBinding _binding = OverlayDefinitionBinding(
     onChange: _onChange,
     onSwap: () => _push(force: true),
+    extra: [core.zoneMode, core.zoneMode.status],
   );
   Set<OverlayField> _fields = {OverlayField.power, OverlayField.cadence};
 
@@ -248,10 +251,19 @@ class IosOverlayController implements TrainerOverlayController {
       fields: _fields,
       frontShiftEnabled: def.frontShiftEnabled,
       frontRingLarge: def.frontRing.value == FrontRing.large,
+      zone: core.zoneMode.config.enabled ? core.zoneMode.status.value : const ZoneModeStatus.off(),
     );
   }
 
-  Map<String, dynamic> _toMap(TrainerOverlayState s) => overlayStateToActivityMap(s);
+  /// The Zone mode labels in the rider's language, looked up only while Zone
+  /// mode is on: off, the native side never shows them.
+  Map<String, dynamic> _toMap(TrainerOverlayState s) => s.zone.active
+      ? overlayStateToActivityMap(
+          s,
+          zoneLabel: AppLocalizations.current.zoneModeSegment,
+          zoneBackLabel: AppLocalizations.current.zoneBackToSim,
+        )
+      : overlayStateToActivityMap(s);
 
   Future<void> _push({bool force = false}) async {
     final id = _activityId;
@@ -289,6 +301,11 @@ class IosOverlayController implements TrainerOverlayController {
       // after a definition rebind) — handle it first.
       if (action == 'stop') {
         await _stopRide();
+        return null;
+      }
+      // "Back to SIM" on the Live Activity while Zone mode holds a limit.
+      if (action == 'zoneRelease') {
+        core.zoneMode.release();
         return null;
       }
 
@@ -329,17 +346,8 @@ class IosOverlayController implements TrainerOverlayController {
   }
 
   /// Shift a gear (SIM mode) or step the ERG target power (see ErgPowerStepping).
-  void _adjustPrimary(FitnessBikeDefinition def, {required bool increment}) {
-    if (def.trainerMode.value == TrainerMode.ergMode) {
-      def.stepManualErgPower(up: increment);
-    } else {
-      if (increment) {
-        def.shiftUp();
-      } else {
-        def.shiftDown();
-      }
-    }
-  }
+  void _adjustPrimary(FitnessBikeDefinition def, {required bool increment}) =>
+      adjustOverlayPrimary(def, increment: increment, zone: core.zoneMode);
 
   /// Hands back the ActivityKit id of a live gear activity, reusing whatever
   /// iOS still has rather than asking for another one.

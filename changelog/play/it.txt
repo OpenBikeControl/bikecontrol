@@ -1,8 +1,9 @@
-7.7.0
-Novità: app Wahoo come app di allenamento (Pro)
-Novità: overlay delle marce con app solo Bluetooth come Grimpa (Pro)
-Novità: altre nove app via OpenBikeControl, tra cui PedalCraft, Sueur e SaddleOut
+8.0.0
+Novità: Rouvy e TrainingPeaks Virtual mostrano la marcia di BikeControl (Pro)
+Novità: «Usa le marce di Zwift»: cambia in Zwift, BikeControl segue (Pro)
+Novità: preimpostazione delle marce «Come la mia bici» (Pro)
+Novità: modalità zona – SIM con limiti di potenza in ERG (Pro)
+Novità: caricamento delle uscite su Strava e intervals.icu; Garmin tramite importazione
+Novità: telecomandi multimediali e tastiere Bluetooth come controller
 Corretto:
-• «Chiudi» nella notifica toglie l'overlay
-• Assegnazioni mantenute al riavvio
-• Aprire le impostazioni del cambio virtuale ti lascia sulla corona grande
+• Click V2 solo destro: B scala di nuovo

@@ -1,4 +1,5 @@
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/utils/gear_shift.dart';
 import 'package:bike_control/utils/window_size.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/widgets/drivetrain/trainer_drivetrain.dart';
@@ -67,6 +68,14 @@ class DrivetrainControls extends StatelessWidget {
   );
 
   /// The phone layout: the picture across the full width, the shifter under it.
+  /// No virtual front derailleur while the trainer app sets the gear.
+  bool get _showsFrontRing => showsFrontRingToggle(definition);
+
+  // Following the app's gears, −/+ go to the app ([shiftGear]).
+  void _shiftUp() => shiftGear(definition, up: true, source: 'drivetrain');
+
+  void _shiftDown() => shiftGear(definition, up: false, source: 'drivetrain');
+
   Widget _stacked(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -81,7 +90,7 @@ class DrivetrainControls extends StatelessWidget {
             icon: LucideIcons.minus,
             filled: false,
             label: context.i18n.actionShiftDown,
-            onTap: definition.shiftDown,
+            onTap: _shiftDown,
           ),
           const Gap(22),
           _gearNumber(context),
@@ -91,11 +100,11 @@ class DrivetrainControls extends StatelessWidget {
             icon: LucideIcons.plus,
             filled: true,
             label: context.i18n.actionShiftUp,
-            onTap: definition.shiftUp,
+            onTap: _shiftUp,
           ),
         ],
       ),
-      if (definition.frontShiftEnabled) Align(child: _frontRing(context)),
+      if (_showsFrontRing) Align(child: _frontRing(context)),
     ],
   );
 
@@ -104,7 +113,7 @@ class DrivetrainControls extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       TrainerDrivetrain(definition: definition, showGear: false, framed: false, dim: dim),
-      if (definition.frontShiftEnabled) _frontRing(context),
+      if (_showsFrontRing) _frontRing(context),
     ],
   );
 
@@ -119,7 +128,7 @@ class DrivetrainControls extends StatelessWidget {
           icon: LucideIcons.minus,
           filled: false,
           label: context.i18n.actionShiftDown,
-          onTap: definition.shiftDown,
+          onTap: _shiftDown,
         ),
         Gap(_gap),
         _gearNumber(context),
@@ -129,7 +138,7 @@ class DrivetrainControls extends StatelessWidget {
           icon: LucideIcons.plus,
           filled: true,
           label: context.i18n.actionShiftUp,
-          onTap: definition.shiftUp,
+          onTap: _shiftUp,
         ),
       ],
     );
@@ -267,7 +276,7 @@ class FrontRingToggle extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               ),
               onPressed: () {
-                definition.toggleFrontChainring();
+                toggleFrontRing(definition);
                 HapticFeedback.selectionClick();
               },
               child: Row(

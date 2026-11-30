@@ -2,8 +2,10 @@ import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/keymap/apps/custom_app.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
+import 'package:bike_control/utils/keymap/keymap.dart' show ButtonTrigger;
 import 'package:bike_control/widgets/keymap_explanation.dart' show SplitByUppercase;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -73,6 +75,84 @@ Future<void> main() async {
     expect(result, isA<Error>());
     expect((result as Error).type, ErrorType.trainerNotConnected);
     expect(result.message, isNot(contains('No action assigned')));
+  });
+
+  test('with only keyboard control, an action without a key points to the network method', () async {
+    // The rider's only connection method is Local (keyboard). Zwift has no
+    // keyboard shortcut for the Ride On Bomb, so Z can't be sent at all —
+    // that's not "Zwift does not support it", it needs a network connection.
+    await env.resetState(prefs: {
+      'trainer_app': 'Zwift',
+      'last_target': 'thisDevice',
+      'local_control_enabled': true,
+    });
+    actions = _RealChainActions()..supportedApp = Zwift();
+    core.actionHandler = actions;
+
+    final result = await actions.performAction(
+      ZwiftButtons.z,
+      isKeyDown: true,
+      isKeyUp: true,
+      trigger: ButtonTrigger.longPress,
+    );
+
+    expect(result, isA<Error>());
+    expect((result as Error).type, ErrorType.trainerNotConnected);
+    expect(
+      result.message,
+      AppLocalizations.current.trainerAppNoKeyboardCommandForAction(
+        InGameAction.rideOnBomb.title,
+        'Zwift',
+        AppLocalizations.current.connectDirectlyOverNetwork,
+      ),
+    );
+  });
+
+  test('with keyboard control and a network method that is not connected, it says not connected', () async {
+    // The network method is set up, it just isn't connected right now:
+    // pointing the rider to it would be wrong.
+    await env.resetState(prefs: {
+      'trainer_app': 'Zwift',
+      'last_target': 'thisDevice',
+      'local_control_enabled': true,
+      'zwift_mdns_emulator_enabled': true,
+    });
+    actions = _RealChainActions()..supportedApp = Zwift();
+    core.actionHandler = actions;
+
+    final result = await actions.performAction(
+      ZwiftButtons.z,
+      isKeyDown: true,
+      isKeyUp: true,
+      trigger: ButtonTrigger.longPress,
+    );
+
+    expect(result, isA<Error>());
+    expect((result as Error).type, ErrorType.trainerNotConnected);
+    expect(
+      result.message,
+      AppLocalizations.current.trainerAppNotConnectedForButton(ZwiftButtons.z.name.splitByUpperCase(), 'Zwift'),
+    );
+  });
+
+  test('with only keyboard control, an app without a network method is not sent there', () async {
+    await env.resetState(prefs: {
+      'trainer_app': 'TrainingPeaks Virtual',
+      'last_target': 'thisDevice',
+      'local_control_enabled': true,
+    });
+    final app = CustomApp(profileName: 'TP');
+    app.setKey(ZwiftButtons.z, physicalKey: null, logicalKey: null, inGameAction: InGameAction.rideOnBomb);
+    actions = _RealChainActions()..supportedApp = app;
+    core.actionHandler = actions;
+
+    final result = await press(ZwiftButtons.z);
+
+    expect(result, isA<Error>());
+    expect(
+      result.message,
+      AppLocalizations.current.trainerAppNoKeyboardCommand(InGameAction.rideOnBomb.title, 'TrainingPeaks Virtual'),
+    );
   });
 
   test('localized message matches the new ARB string', () async {

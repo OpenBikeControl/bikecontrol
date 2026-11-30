@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:universal_ble/universal_ble.dart';
 
+import '../../helpers/fake_platform_output.dart';
 import '../../helpers/text_breaks.dart';
 import '../../widget_snapshot.dart';
 
@@ -36,6 +37,8 @@ Future<void> main() async {
     // Android handler (and its accessibility-service channels).
     await core.settings.prefs.setString('last_target', Target.thisDevice.name);
     core.actionHandler = StubActions(supportedModes: const [SupportedMode.touch]);
+    // Even without a target, Android listens for remote keys.
+    PlatformOutput().install();
     core.actionHandler.init(MyWhoosh());
   });
   tearDown(() {

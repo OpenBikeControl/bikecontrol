@@ -825,6 +825,7 @@ class Settings {
       names.add(deviceName);
       await prefs.setStringList('ignored_device_ids', ids);
       await prefs.setStringList('ignored_device_names', names);
+      core.androidHidKeys.updateIgnoredDevices();
       _triggerAutoSync();
     }
   }
@@ -840,6 +841,7 @@ class Settings {
       await prefs.setStringList('ignored_device_ids', ids);
       await prefs.setStringList('ignored_device_names', names);
       core.connection.pruneIgnoredDevicesNearby();
+      core.androidHidKeys.updateIgnoredDevices();
       _triggerAutoSync();
     }
   }
@@ -890,6 +892,30 @@ class Settings {
   bool getRemoteKeyboardControlEnabled() {
     return prefs.getBool('remote_keyboard_control_enabled') ?? false;
   }
+
+  /// The accessibility disclosure the rider accepted. Riders who used "This
+  /// device" before it was recorded saw the full one (it was the only one).
+  AccessibilityDisclosure? getAccessibilityDisclosure() {
+    final stored = AccessibilityDisclosure.values.firstOrNullWhere(
+      (d) => d.name == prefs.getString('accessibility_disclosure'),
+    );
+    if (stored == null && getLocalEnabled()) return AccessibilityDisclosure.full;
+    return stored;
+  }
+
+  /// Never narrows: accepting the keys-only text after the full one keeps
+  /// the full consent.
+  void setAccessibilityDisclosure(AccessibilityDisclosure disclosure) {
+    if (disclosure == AccessibilityDisclosure.keysOnly &&
+        getAccessibilityDisclosure() == AccessibilityDisclosure.full) {
+      return;
+    }
+    unawaited(prefs.setString('accessibility_disclosure', disclosure.name));
+  }
+
+  /// Touch gestures and global actions through the accessibility service
+  /// need the full disclosure (Google Play's accessibility policy).
+  bool mayUseAccessibilityGestures() => getAccessibilityDisclosure() == AccessibilityDisclosure.full;
 
   bool getLocalEnabled() {
     return prefs.getBool('local_control_enabled') ?? false;
@@ -951,6 +977,12 @@ class Settings {
       await prefs.setString(key, json);
     }
   }
+
+  /// Whether the companion page holds itself in landscape on a phone, for a
+  /// mount that only fits the phone sideways.
+  bool getCompanionForceLandscape() => prefs.getBool('companion_force_landscape') ?? false;
+
+  Future<void> setCompanionForceLandscape(bool value) => prefs.setBool('companion_force_landscape', value);
 
   /// WHEELTOP keepalive experiment (see WheeltopProbe): tries reply
   /// candidates to the TX pod's status frame, one per reconnect. On by
@@ -1409,4 +1441,14 @@ class Settings {
   Future<void> setUseNewUnlockMethod(bool value) async {
     await prefs.setBool('use_new_unlock_method', value);
   }
+}
+
+/// Which accessibility disclosure the rider accepted.
+enum AccessibilityDisclosure {
+  /// Trainer app on another device: only keys of remotes, keyboards and
+  /// gamepads, and which app is in front.
+  keysOnly,
+
+  /// "This device": touch gestures and the trainer app's window as well.
+  full,
 }

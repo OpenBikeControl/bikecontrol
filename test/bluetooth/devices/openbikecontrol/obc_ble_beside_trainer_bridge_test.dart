@@ -1,8 +1,10 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_ble_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/openbikecontrol_device.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prop/emulators/ble_definition.dart';
 import 'package:prop/emulators/transporter/bluetooth_transporter.dart';
@@ -24,7 +26,11 @@ Future<void> main() async {
   late FakeUniversalBlePeripheralPlatform fake;
   late OpenBikeControlBluetoothEmulator obc;
 
-  Set<String> hosted() => fake.services.map((s) => s.uuid.toLowerCase()).toSet();
+  Set<String> hosted() => fake.services.map((s) => SharedPeripheral.normalize(s.uuid)).toSet();
+  const bridgeName = 'Wahoo KICKR 1EB7 - BikeControl';
+  const battery = '0000180f-0000-1000-8000-00805f9b34fb';
+  // Device Information is not hosted on Windows (GattServiceProvider owns it).
+  final ownSupport = [if (!Platform.isWindows) '0000180a-0000-1000-8000-00805f9b34fb', battery];
 
   setUp(() async {
     fake = FakeUniversalBlePeripheralPlatform();
@@ -76,6 +82,95 @@ Future<void> main() async {
       [0x00],
     ]);
     await bridge.stop();
+  });
+
+  test("OpenBikeControl keeps the trainer bridge's name when it advertises beside it", () async {
+    final bridge = BluetoothTransporter(definition: _TrainerDef(), advertisementName: bridgeName);
+    await bridge.start();
+    final advertisedByBridge = fake.advertisedLocalName;
+
+    // Turning the Bluetooth connection method off and on again re-advertises
+    // OpenBikeControl: it adds its service, the name stays the trainer's.
+    await obc.restartAdvertising();
+
+    expect(advertisedByBridge, startsWith('Wahoo KICKR 1EB7'));
+    expect(fake.advertisedLocalName, advertisedByBridge);
+    expect(
+      fake.advertisedServices.map(SharedPeripheral.normalize),
+      containsAll([OpenBikeControlConstants.SERVICE_UUID, _ftms]),
+    );
+    await bridge.stop();
+  });
+
+  test('the trainer bridge advertises the same name with or without OpenBikeControl', () async {
+    final bridge = BluetoothTransporter(definition: _TrainerDef(), advertisementName: bridgeName);
+    await bridge.start();
+    final besideObc = fake.advertisedLocalName;
+
+    await obc.stopServer();
+
+    expect(fake.advertisedLocalName, besideObc);
+    await bridge.stop();
+  });
+
+  test('OpenBikeControl advertises as BikeControl again once the bridge stops', () async {
+    final bridge = BluetoothTransporter(definition: _TrainerDef(), advertisementName: bridgeName);
+    await bridge.start();
+    await bridge.stop();
+
+    expect(fake.advertisedLocalName, 'BikeControl');
+  });
+
+  test("OpenBikeControl's Device Information and Battery services survive the bridge", () async {
+    final bridge = BluetoothTransporter(definition: _TrainerDef(), advertisementName: bridgeName);
+    await bridge.start();
+    expect(hosted(), containsAll(ownSupport));
+
+    await bridge.stop();
+    expect(hosted(), containsAll(ownSupport));
+  });
+
+  test('OpenBikeControl registers its services again after a Bluetooth restart wiped them', () async {
+    final bridge = BluetoothTransporter(definition: _TrainerDef(), advertisementName: bridgeName);
+    await bridge.start();
+    await bridge.stop();
+
+    // Bluetooth off and on: Android drops the GATT server and everything on it.
+    fake.services.clear();
+    // The bridge comes back first and advertises OpenBikeControl's UUID too:
+    // its start must not advertise that UUID with no service behind it.
+    final again = BluetoothTransporter(definition: _TrainerDef(), advertisementName: bridgeName);
+    await again.start();
+
+    expect(hosted(), containsAll([OpenBikeControlConstants.SERVICE_UUID, ...ownSupport, _ftms]));
+    await again.stop();
+  });
+
+  test('OpenBikeControl comes back on its own after Bluetooth was turned off and on', () async {
+    // Android drops the GATT server with the adapter and reports the
+    // advertisement as idle; nobody else re-advertises OpenBikeControl.
+    fake.services.clear();
+    fake.advertising = false;
+    fake.updateAdvertisingState(
+      BlePeripheralAdvertisingStateChanged(PeripheralAdvertisingState.idle, 'Bluetooth turned off'),
+    );
+
+    for (var i = 0; i < 50 && !(fake.advertising && hosted().contains(OpenBikeControlConstants.SERVICE_UUID)); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+
+    expect(hosted(), containsAll([OpenBikeControlConstants.SERVICE_UUID, ...ownSupport]));
+    expect(fake.advertising, isTrue);
+  });
+
+  test('on Windows OpenBikeControl advertises without a local name (Windows rejects one)', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    await obc.restartAdvertising();
+
+    expect(fake.advertising, isTrue);
+    expect(fake.advertisedLocalName, isNull);
   });
 
   test("stopping OpenBikeControl leaves the trainer bridge's services in place", () async {

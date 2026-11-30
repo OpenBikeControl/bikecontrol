@@ -1,12 +1,14 @@
 # Shift-feedback cues
 
-Three clips, all **mono, 16-bit PCM, 44.1 kHz WAV** (WAV so the Windows
+Five clips, all **mono, 16-bit PCM, 44.1 kHz WAV** (WAV so the Windows
 backend can hand them straight to winmm's `PlaySound`):
 
   - `shift_up.wav` — harder gear: a bright, snappy click, ≤ 0.30 s.
   - `shift_down.wav` — easier gear: the same click, full length, ≤ 0.50 s —
     heavier and longer than `shift_up.wav`.
   - `shift_limit.wav` — no next gear: a dry double tick, ≤ 0.15 s, no body.
+  - `zone_in.wav` — Zone mode holds a limit: two rising notes (A5, D6), 0.24 s.
+  - `zone_out.wav` — Zone mode hands back to SIM: the same two notes falling.
 
 Peak level is normalised to **≈ −14 dBFS**. These play over a phone speaker
 while the rider is pedalling next to a fan, so they must be audible but never
@@ -54,3 +56,22 @@ the gain so the final peak lands at −14 dBFS.
 
 Verified by `test/assets/shift_sound_assets_test.dart` (format + duration
 bounds + up/down distinguishability).
+
+## Zone mode chimes (2026-11)
+
+Synthesized, not derived from the click: a rider watching a show next to a
+fan must hear "Zone mode did something" without mistaking it for a shift.
+Each note is a sine with a quieter octave on top, a 6 ms attack and an
+exponential fade; the second note starts 110 ms after the first.
+
+```sh
+note() { ffmpeg -f lavfi -i "sine=frequency=$1:duration=0.13:sample_rate=44100" \
+  -f lavfi -i "sine=frequency=$(( $1 * 2 )):duration=0.13:sample_rate=44100" \
+  -filter_complex "[0][1]amix=inputs=2:weights=1 0.25:normalize=0,afade=t=in:d=0.006,afade=t=out:st=0.03:d=0.10:curve=exp" \
+  -ac 1 -c:a pcm_s16le "$2"; }
+note 880 a.wav; note 1175 d.wav
+# zone_in = a then d; zone_out = d then a
+ffmpeg -i a.wav -i d.wav -filter_complex "[1]adelay=110|110[b];[0][b]amix=inputs=2:duration=longest:normalize=0" \
+  -ac 1 -ar 44100 -c:a pcm_s16le in_raw.wav
+# then the same −14 dBFS gain-matching pass as above
+```

@@ -1,3 +1,4 @@
+import 'package:bike_control/pages/settings/zone_mode_settings_page.dart';
 import 'dart:async';
 
 import 'package:bike_control/pages/plan/plan_account_page.dart';
@@ -21,6 +22,7 @@ import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/rate_app.dart';
+import 'package:bike_control/widgets/activity_sync/activity_sync_section.dart';
 import 'package:bike_control/widgets/app_version_line.dart';
 import 'package:bike_control/widgets/logviewer.dart';
 import 'package:bike_control/widgets/plan/vs_trial_meter.dart';
@@ -141,6 +143,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ],
         ),
         DuringRideSection(onOpen: _open),
+        const ActivitySyncSection(),
         BkGroupedSection(
           key: const ValueKey('settings-help'),
           header: l10n.troubleshootingGuide,
@@ -336,6 +339,9 @@ class _DuringRideSectionState extends State<DuringRideSection> {
         value: () => core.rides.prefs.maxHeartRateBpm,
         field: ({autofocus = false, onDone}) => RideMaxHeartRateField(autofocus: autofocus, onDone: onDone),
       ),
+      // SIM with a floor and a ceiling: app-wide, beside the FTP it may be
+      // set in.
+      ZoneModeLinkRow(onOpen: () => _open(const ZoneModeSettingsPage())),
       // The overlay draws the gear of a shifting trainer; without one there
       // is nothing for it to show.
       if (proxy != null && definition != null && TrainerOverlayService.isSupportedPlatform)

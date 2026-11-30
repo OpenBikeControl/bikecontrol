@@ -7,4 +7,6 @@ String shiftSoundAsset(ShiftCue cue) => switch (cue) {
   ShiftCue.up => 'assets/sounds/shift_up.wav',
   ShiftCue.down => 'assets/sounds/shift_down.wav',
   ShiftCue.limit => 'assets/sounds/shift_limit.wav',
+  ShiftCue.zoneIn => 'assets/sounds/zone_in.wav',
+  ShiftCue.zoneOut => 'assets/sounds/zone_out.wav',
 };

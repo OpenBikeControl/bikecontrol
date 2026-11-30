@@ -116,6 +116,7 @@ import UIKit
       "de.jonasbark.swiftcontrol.overlay.action.decrement" as CFString,
       "de.jonasbark.swiftcontrol.overlay.action.increment" as CFString,
       "de.jonasbark.swiftcontrol.overlay.action.stop" as CFString,
+      "de.jonasbark.swiftcontrol.overlay.action.zonerelease" as CFString,
     ]
 
     for name in names {
@@ -133,6 +134,8 @@ import UIKit
             action = "primaryIncrement"
           } else if nameString.hasSuffix("stop") {
             action = "stop"
+          } else if nameString.hasSuffix("zonerelease") {
+            action = "zoneRelease"
           } else {
             return
           }

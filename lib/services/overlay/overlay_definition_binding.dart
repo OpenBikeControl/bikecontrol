@@ -10,7 +10,10 @@ import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 /// freezes while shifting keeps working, so this follows the trainer's
 /// [LiveDefinition] and moves the display along with it.
 class OverlayDefinitionBinding {
-  OverlayDefinitionBinding({required this.onChange, required this.onSwap});
+  OverlayDefinitionBinding({required this.onChange, required this.onSwap, this.extra = const []});
+
+  /// More the overlay shows that is not on the definition (Zone mode).
+  final List<Listenable> extra;
 
   /// A value the overlay shows changed on [current].
   final VoidCallback onChange;
@@ -68,6 +71,7 @@ class OverlayDefinitionBinding {
       def.powerW,
       def.cadenceRpm,
       def.ergTargetPower,
+      ...extra,
     ])..addListener(onChange);
   }
 }

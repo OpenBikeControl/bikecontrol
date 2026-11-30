@@ -1,3 +1,4 @@
+import 'package:bike_control/models/bike_drivetrain.dart';
 import 'package:bike_control/utils/ble_device_ids.dart';
 import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:flutter/foundation.dart' show listEquals;
@@ -47,6 +48,11 @@ class ShiftingConfig {
 
   double get realChainRatio => realChainringTeeth / realCogTeeth;
 
+  /// The crank and cassette the "Like my bike" preset last made the gears
+  /// from. Kept after the gears are edited: the preset only counts as active
+  /// while [gearRatios] still match it ([BikeDrivetrain.matches]).
+  final BikeDrivetrain? bikeDrivetrain;
+
   /// Whether the rider set where the real chain sits, rather than leaving the
   /// default 34/17. A chain they set to another 2:1 (36/18) still counts.
   bool get hasRealChain => realChainringTeeth != realChainringDefault || realCogTeeth != realCogDefault;
@@ -65,6 +71,12 @@ class ShiftingConfig {
   /// pedalling ([FitnessBikeDefinition.setPowerLockAutoRelease]).
   final bool powerLockAutoRelease;
 
+  /// Ride the trainer app's own gears instead of BikeControl's: shift presses
+  /// go to Zwift as controller presses, Zwift runs its virtual shifting, and
+  /// the bridge applies the gear ratio it sends
+  /// ([FitnessBikeDefinition.followAppGearRatio]). No effect with other apps.
+  final bool followAppGears;
+
   const ShiftingConfig({
     required this.name,
     required this.trainerKey,
@@ -81,10 +93,12 @@ class ShiftingConfig {
     this.largeChainringTeeth = largeChainringDefault,
     this.realChainringTeeth = realChainringDefault,
     this.realCogTeeth = realCogDefault,
+    this.bikeDrivetrain,
     this.difficultyPct = FitnessBikeDefinition.defaultDifficultyPct,
     this.ergStartSource = ErgPowerStepping.defaultStartSource,
     this.ergStepW = ErgPowerStepping.defaultStepW,
     this.powerLockAutoRelease = true,
+    this.followAppGears = false,
   });
 
   factory ShiftingConfig.defaults({
@@ -151,6 +165,7 @@ class ShiftingConfig {
       realChainringTeeth: ((json['realChainringTeeth'] as num?)?.toInt() ?? realChainringDefault)
           .clamp(chainringTeethMin, chainringTeethMax),
       realCogTeeth: ((json['realCogTeeth'] as num?)?.toInt() ?? realCogDefault).clamp(realCogTeethMin, realCogTeethMax),
+      bikeDrivetrain: BikeDrivetrain.fromJson(json['bikeDrivetrain']),
       difficultyPct: ((json['difficultyPct'] as num?)?.toInt() ?? FitnessBikeDefinition.defaultDifficultyPct)
           .clamp(FitnessBikeDefinition.minDifficultyPct, FitnessBikeDefinition.maxDifficultyPct),
       ergStartSource: ErgStartSource.values.firstWhere(
@@ -159,6 +174,7 @@ class ShiftingConfig {
       ),
       ergStepW: ErgPowerStepping.stepChoicesW.contains(rawErgStep) ? rawErgStep! : ErgPowerStepping.defaultStepW,
       powerLockAutoRelease: (json['powerLockAutoRelease'] as bool?) ?? true,
+      followAppGears: (json['followAppGears'] as bool?) ?? false,
     );
   }
 
@@ -178,10 +194,12 @@ class ShiftingConfig {
         'largeChainringTeeth': largeChainringTeeth,
         'realChainringTeeth': realChainringTeeth,
         'realCogTeeth': realCogTeeth,
+        if (bikeDrivetrain != null) 'bikeDrivetrain': bikeDrivetrain!.toJson(),
         'difficultyPct': difficultyPct,
         'ergStart': ergStartSource.name,
         'ergStepW': ergStepW,
         'powerLockAutoRelease': powerLockAutoRelease,
+        'followAppGears': followAppGears,
       };
 
   ShiftingConfig copyWith({
@@ -201,10 +219,13 @@ class ShiftingConfig {
     int? largeChainringTeeth,
     int? realChainringTeeth,
     int? realCogTeeth,
+    BikeDrivetrain? bikeDrivetrain,
+    bool clearBikeDrivetrain = false,
     int? difficultyPct,
     ErgStartSource? ergStartSource,
     int? ergStepW,
     bool? powerLockAutoRelease,
+    bool? followAppGears,
   }) {
     final resolvedMaxGear = maxGear ?? this.maxGear;
     final resolvedRatios = clearGearRatios ? null : (gearRatios ?? this.gearRatios);
@@ -229,10 +250,12 @@ class ShiftingConfig {
       largeChainringTeeth: largeChainringTeeth ?? this.largeChainringTeeth,
       realChainringTeeth: realChainringTeeth ?? this.realChainringTeeth,
       realCogTeeth: realCogTeeth ?? this.realCogTeeth,
+      bikeDrivetrain: clearBikeDrivetrain ? null : (bikeDrivetrain ?? this.bikeDrivetrain),
       difficultyPct: difficultyPct ?? this.difficultyPct,
       ergStartSource: ergStartSource ?? this.ergStartSource,
       ergStepW: ergStepW ?? this.ergStepW,
       powerLockAutoRelease: powerLockAutoRelease ?? this.powerLockAutoRelease,
+      followAppGears: followAppGears ?? this.followAppGears,
     );
   }
 
@@ -255,13 +278,15 @@ class ShiftingConfig {
           largeChainringTeeth == other.largeChainringTeeth &&
           realChainringTeeth == other.realChainringTeeth &&
           realCogTeeth == other.realCogTeeth &&
+          bikeDrivetrain == other.bikeDrivetrain &&
           difficultyPct == other.difficultyPct &&
           ergStartSource == other.ergStartSource &&
           ergStepW == other.ergStepW &&
-          powerLockAutoRelease == other.powerLockAutoRelease);
+          powerLockAutoRelease == other.powerLockAutoRelease &&
+          followAppGears == other.followAppGears);
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
         name,
         trainerKey,
         isActive,
@@ -277,9 +302,11 @@ class ShiftingConfig {
         largeChainringTeeth,
         realChainringTeeth,
         realCogTeeth,
+        bikeDrivetrain,
         difficultyPct,
         ergStartSource,
         ergStepW,
         powerLockAutoRelease,
-      );
+        followAppGears,
+      ]);
 }

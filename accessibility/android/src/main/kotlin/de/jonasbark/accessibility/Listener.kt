@@ -3,7 +3,6 @@ package de.jonasbark.accessibility
 import android.graphics.Rect
 import android.view.KeyEvent
 import GlobalAction
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
 
 object Observable {
@@ -12,9 +11,12 @@ object Observable {
     // and must not take the events away from the app's engine.
     val fromServiceWindow: MutableSet<Receiver> = CopyOnWriteArraySet()
     val fromServiceKeys: MutableSet<Receiver> = CopyOnWriteArraySet()
-    var ignoreHidDevices: Boolean = false
-    // Use concurrent set for thread-safe access from AccessibilityService and plugin
-    var handledKeys: Set<String> = ConcurrentHashMap.newKeySet()
+    // Devices the rider ignored in BikeControl, by Android device name.
+    @Volatile var ignoredDeviceNames: Set<String> = emptySet()
+    // A BikeControl text field has focus: typed keys must reach it.
+    @Volatile var textInputFocused: Boolean = false
+    // Replaced as a whole, never mutated: safe to read from the service.
+    @Volatile var handledKeys: Set<String> = emptySet()
 }
 
 interface Listener {
@@ -23,6 +25,8 @@ interface Listener {
 }
 
 interface Receiver {
+    /** Someone in Flutter listens for keys: only then may the service take them. */
+    val isListeningForKeys: Boolean
     fun onChange(packageName: String, window: Rect)
     fun onKeyEvent(event: KeyEvent)
 }

@@ -18,8 +18,38 @@ struct GearSnapshot {
     let showControls: Bool
     let frontShiftEnabled: Bool
     let frontRingLarge: Bool
+    /// Zone mode: "off" | "watching" | "paused" | "standby" | "enforcing" | "grace".
+    var zonePhase: String = "off"
+    /// "floor" | "ceiling" while Zone mode holds a limit, else empty.
+    var zoneEdge: String = ""
+    /// Seconds until Zone mode hands back (enforcing) or may step in (grace).
+    var zoneRemainingS: Int = 0
+    /// Localised on the Dart side: "ZONE", "Back to SIM".
+    var zoneLabel: String = "ZONE"
+    var zoneBackLabel: String = "Back to SIM"
 
     var isErg: Bool { mode == "erg" }
+
+    /// Zone mode is on: the pill reads ZONE instead of SIM / ERG.
+    var zoneActive: Bool { zonePhase != "off" }
+
+    /// Zone mode holds a limit in ERG and counts down to the hand-back.
+    var zoneEnforcing: Bool { zonePhase == "enforcing" }
+
+    /// The pill's word: ZONE while Zone mode is on, else SIM / ERG.
+    var pillText: String { zoneActive ? zoneLabel : mode.uppercased() }
+
+    /// SF Symbol for the way to go while Zone mode holds a limit.
+    var zoneArrowSymbol: String? {
+        guard zoneEnforcing else { return nil }
+        return zoneEdge == "ceiling" ? "arrow.down" : "arrow.up"
+    }
+
+    /// "0:24", the time left of the hold.
+    var zoneCountdownText: String {
+        let s = max(0, zoneRemainingS)
+        return String(format: "%d:%02d", s / 60, s % 60)
+    }
 
     /// Head-unit-style `front×rear` position notation used when the virtual
     /// front derailleur is on (small ring = 1, large ring = 2, e.g. `2×14`).
@@ -52,6 +82,7 @@ struct GearSnapshot {
         h.combine(gearRatio); h.combine(showPower); h.combine(showCadence)
         h.combine(showErgTarget); h.combine(showGearRatio); h.combine(showControls)
         h.combine(frontShiftEnabled); h.combine(frontRingLarge)
+        h.combine(zonePhase); h.combine(zoneEdge); h.combine(zoneRemainingS)
         return h.finalize()
     }
 }
@@ -62,7 +93,7 @@ extension GearSnapshot {
     /// to safe defaults so a malformed message can never crash the renderer.
     static func fromMap(_ m: [String: Any]) -> GearSnapshot {
         func optInt(_ key: String) -> Int? { m[key] as? Int }
-        return GearSnapshot(
+        var snapshot = GearSnapshot(
             gear: m["gear"] as? Int ?? 0,
             maxGear: m["maxGear"] as? Int ?? 0,
             mode: m["mode"] as? String ?? "sim",
@@ -78,5 +109,11 @@ extension GearSnapshot {
             frontShiftEnabled: m["frontShiftEnabled"] as? Bool ?? false,
             frontRingLarge: m["frontRingLarge"] as? Bool ?? false
         )
+        snapshot.zonePhase = m["zonePhase"] as? String ?? "off"
+        snapshot.zoneEdge = m["zoneEdge"] as? String ?? ""
+        snapshot.zoneRemainingS = m["zoneRemainingS"] as? Int ?? 0
+        snapshot.zoneLabel = m["zoneLabel"] as? String ?? "ZONE"
+        snapshot.zoneBackLabel = m["zoneBackLabel"] as? String ?? "Back to SIM"
+        return snapshot
     }
 }

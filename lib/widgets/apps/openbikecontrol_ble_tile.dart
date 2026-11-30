@@ -24,50 +24,61 @@ class _OpenBikeProtocolTileState extends State<OpenBikeControlBluetoothTile> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder(
-      valueListenable: core.obpBluetoothEmulator.isStarted,
-      builder: (context, isStarted, _) {
-        return ValueListenableBuilder(
-          valueListenable: core.obpBluetoothEmulator.connectedApp,
-          builder: (context, isConnected, _) {
-            return ConnectionMethod(
-              small: widget.small,
-              trainerConnection: core.obpBluetoothEmulator,
-              isRecommended: true,
-              supportLevel: core.settings.getTrainerApp()?.supportLevel(AppConnectionMethod.obpBle),
-              supportedActions: isConnected?.supportedActions,
-              isEnabled: core.settings.getObpBleEnabled(),
-              title: context.i18n.connectUsingBluetooth,
-              description: isConnected != null
-                  ? context.i18n.connectedTo(
-                      "${isConnected.appId}:\n${isConnected.supportedActions.joinToString(transform: (s) => s.title)}",
-                    )
-                  : isStarted
-                  ? context.i18n.chooseBikeControlInConnectionScreen
-                  : context.i18n.letsAppConnectOverBluetooth(shownTrainerAppName(core.settings.getTrainerApp()?.name ?? '')),
-              requirements: _requirements,
-              onChange: (value) async {
-                if (value) {
-                  await core.stopAllBleConnections();
-                }
-                core.settings.setObpBleEnabled(value);
-                if (!value) {
-                  core.obpBluetoothEmulator.stopServer();
-                } else if (value) {
-                  core.obpBluetoothEmulator.startServer().catchError((e, s) {
-                    recordError(e, s, context: 'OBP BLE Emulator');
-                    core.settings.setObpBleEnabled(false);
-                    buildToast(
-                      level: LogLevel.LOGLEVEL_WARNING,
-                      title: context.i18n.errorStartingOpenBikeControlBluetoothServer,
-                    );
-                  });
-                }
-              },
-            );
-          },
-        );
-      },
+    return ValueListenableBuilder<String?>(
+      valueListenable: SharedPeripheral.localName,
+      builder: (context, sharedName, _) => ValueListenableBuilder(
+        valueListenable: core.obpBluetoothEmulator.isStarted,
+        builder: (context, isStarted, _) {
+          return ValueListenableBuilder(
+            valueListenable: core.obpBluetoothEmulator.connectedApp,
+            builder: (context, isConnected, _) {
+              return ConnectionMethod(
+                small: widget.small,
+                trainerConnection: core.obpBluetoothEmulator,
+                isRecommended: true,
+                supportLevel: core.settings.getTrainerApp()?.supportLevel(AppConnectionMethod.obpBle),
+                supportedActions: isConnected?.supportedActions,
+                isEnabled: core.settings.getObpBleEnabled(),
+                title: context.i18n.connectUsingBluetooth,
+                description: isConnected != null
+                    ? context.i18n.connectedTo(
+                        "${isConnected.appId}:\n${isConnected.supportedActions.joinToString(transform: (s) => s.title)}",
+                      )
+                    : isStarted
+                    // Beside the Bluetooth trainer bridge, OpenBikeControl only
+                    // adds its service to the bridge's advertisement: the trainer
+                    // app lists it under the bridge's name.
+                    ? context.i18n.chooseBikeControlInConnectionScreen.replaceAll(
+                        'BikeControl',
+                        sharedName ?? 'BikeControl',
+                      )
+                    : context.i18n.letsAppConnectOverBluetooth(
+                        shownTrainerAppName(core.settings.getTrainerApp()?.name ?? ''),
+                      ),
+                requirements: _requirements,
+                onChange: (value) async {
+                  if (value) {
+                    await core.stopAllBleConnections();
+                  }
+                  core.settings.setObpBleEnabled(value);
+                  if (!value) {
+                    core.obpBluetoothEmulator.stopServer();
+                  } else if (value) {
+                    core.obpBluetoothEmulator.startServer().catchError((e, s) {
+                      recordError(e, s, context: 'OBP BLE Emulator');
+                      core.settings.setObpBleEnabled(false);
+                      buildToast(
+                        level: LogLevel.LOGLEVEL_WARNING,
+                        title: context.i18n.errorStartingOpenBikeControlBluetoothServer,
+                      );
+                    });
+                  }
+                },
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }

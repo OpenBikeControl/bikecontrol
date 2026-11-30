@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'dart:ui';
 
 import 'package:bike_control/main.dart' show recordError;
+import 'package:bike_control/services/overlay/overlay_primary_control.dart';
 import 'package:bike_control/services/overlay/desktop_overlay_window.dart';
 import 'package:bike_control/services/overlay/overlay_definition_binding.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/services/overlay/trainer_overlay_controller.dart';
+import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:flutter/foundation.dart';
@@ -27,6 +29,7 @@ class DesktopOverlayController implements TrainerOverlayController {
   late final OverlayDefinitionBinding _binding = OverlayDefinitionBinding(
     onChange: _onChange,
     onSwap: () => _push(force: true),
+    extra: [core.zoneMode, core.zoneMode.status],
   );
   Set<OverlayField> _fields = {OverlayField.power, OverlayField.cadence};
 
@@ -197,6 +200,9 @@ class DesktopOverlayController implements TrainerOverlayController {
           final live = _binding.current;
           if (live == null) return;
           switch (action) {
+            case 'zoneRelease':
+              core.zoneMode.release();
+              break;
             case 'toggleMode':
               if (live.trainerMode.value == TrainerMode.ergMode) {
                 live.exitErgMode();
@@ -285,17 +291,8 @@ class DesktopOverlayController implements TrainerOverlayController {
   }
 
   /// Shift a gear (SIM mode) or step the ERG target power (see ErgPowerStepping).
-  void _adjustPrimary(FitnessBikeDefinition def, {required bool increment}) {
-    if (def.trainerMode.value == TrainerMode.ergMode) {
-      def.stepManualErgPower(up: increment);
-    } else {
-      if (increment) {
-        def.shiftUp();
-      } else {
-        def.shiftDown();
-      }
-    }
-  }
+  void _adjustPrimary(FitnessBikeDefinition def, {required bool increment}) =>
+      adjustOverlayPrimary(def, increment: increment, zone: core.zoneMode);
 
   void _onChange() {
     final now = DateTime.now();
@@ -327,6 +324,7 @@ class DesktopOverlayController implements TrainerOverlayController {
       fields: _fields,
       frontShiftEnabled: def.frontShiftEnabled,
       frontRingLarge: def.frontRing.value == FrontRing.large,
+      zone: core.zoneMode.config.enabled ? core.zoneMode.status.value : const ZoneModeStatus.off(),
     );
     if (!force && s == _lastPushed) return;
     _lastPushed = s;

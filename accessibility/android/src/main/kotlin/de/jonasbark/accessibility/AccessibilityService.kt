@@ -11,6 +11,7 @@ import android.media.AudioManager
 import android.os.Build
 import android.util.Log
 import android.view.InputDevice
+import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityEvent
@@ -72,30 +73,48 @@ class AccessibilityService : AccessibilityService(), Listener {
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val keyString = KeyEvent.keyCodeToString(event.keyCode)
-        // if currently active app is BikeControl => handle it, so keymap can be created
-        if (!Observable.ignoreHidDevices && isBleRemote(event) && (rootInActiveWindow?.packageName == "de.jonasbark.swiftcontrol" || Observable.handledKeys.contains(keyString))) {
-            // Handle keys that have a keymap defined
-            Log.d(
-                "AccessibilityService",
-                "onKeyEvent: keyCode=${event.keyCode} action=${event.action} scanCode=${event.scanCode} flags=${event.flags}"
-            )
-
-            // Forward key events to the plugin (Flutter) and swallow them so they don't propagate.
-            Observable.fromServiceKeys.forEach { it.onKeyEvent(event) }
-            // Return true to indicate we've handled the event and it should be swallowed.
-            return true
-        } else {
-            return false
-        }
+        val device = InputDevice.getDevice(event.deviceId)
+        val take = KeyRouting.shouldTake(
+            key = keyString,
+            deviceName = device?.name,
+            external = isExternalDevice(event, device),
+            listening = Observable.fromServiceKeys.any { it.isListeningForKeys },
+            // In front, every key is taken, so keys can be assigned.
+            bikeControlInFront = rootInActiveWindow?.packageName?.toString() == packageName,
+            textInputFocused = Observable.textInputFocused,
+            handledKeys = Observable.handledKeys,
+            ignoredDevices = Observable.ignoredDeviceNames,
+        )
+        if (!take) return false
+        Log.d(
+            "AccessibilityService",
+            "onKeyEvent: keyCode=${event.keyCode} action=${event.action} scanCode=${event.scanCode} flags=${event.flags}"
+        )
+        // Forward key events to the plugin (Flutter) and swallow them so they don't propagate.
+        Observable.fromServiceKeys.forEach { it.onKeyEvent(event) }
+        return true
     }
 
-    private fun isBleRemote(event: KeyEvent): Boolean {
-        val dev = InputDevice.getDevice(event.deviceId) ?: return false
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            dev.isExternal
+    /** The phone's own keys (volume rocker, nav keys, on-screen keyboard) are no remote. */
+    private fun isExternalDevice(event: KeyEvent, device: InputDevice?): Boolean {
+        if (device == null) return false
+        val isExternal: Boolean? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            device.isExternal
         } else {
-            true
+            // Hidden before Android 10, but present since 4.1 and greylisted.
+            try {
+                InputDevice::class.java.getMethod("isExternal").invoke(device) as? Boolean
+            } catch (e: Exception) {
+                Log.w("AccessibilityService", "InputDevice.isExternal unavailable: ${e.message}")
+                null
+            }
         }
+        return KeyRouting.isExternalDevice(
+            isVirtualKeyboard = event.deviceId == KeyCharacterMap.VIRTUAL_KEYBOARD,
+            isVirtual = device.isVirtual,
+            isExternal = isExternal,
+            vendorId = device.vendorId,
+        )
     }
 
     override fun performGlobalAction(action: GlobalAction) {

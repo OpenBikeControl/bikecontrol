@@ -11,10 +11,11 @@ import 'package:bike_control/main.dart' show recordError;
 // ignore: unused_import
 import 'package:bike_control/services/overlay/overlay_entry_point.dart';
 import 'package:bike_control/services/overlay/overlay_definition_binding.dart';
+import 'package:bike_control/services/overlay/overlay_primary_control.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/services/overlay/trainer_overlay_controller.dart';
+import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
 import 'package:bike_control/utils/core.dart';
-import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/widgets/overlay/trainer_overlay_view.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show MethodChannel;
@@ -94,6 +95,7 @@ class AndroidOverlayController implements TrainerOverlayController {
   late final OverlayDefinitionBinding _binding = OverlayDefinitionBinding(
     onChange: _onChange,
     onSwap: () => _push(force: true),
+    extra: [core.zoneMode, core.zoneMode.status],
   );
   Set<OverlayField> _fields = {OverlayField.power, OverlayField.cadence};
 
@@ -281,6 +283,9 @@ class AndroidOverlayController implements TrainerOverlayController {
       final action = call.arguments;
       if (action is! String) return null;
       switch (action) {
+        case 'zoneRelease':
+          core.zoneMode.release();
+          break;
         case 'primaryDecrement':
           _adjustPrimary(live, increment: false);
           break;
@@ -292,17 +297,8 @@ class AndroidOverlayController implements TrainerOverlayController {
     });
   }
 
-  void _adjustPrimary(FitnessBikeDefinition def, {required bool increment}) {
-    if (def.trainerMode.value == TrainerMode.ergMode) {
-      def.stepManualErgPower(up: increment);
-    } else {
-      if (increment) {
-        def.shiftUp();
-      } else {
-        def.shiftDown();
-      }
-    }
-  }
+  void _adjustPrimary(FitnessBikeDefinition def, {required bool increment}) =>
+      adjustOverlayPrimary(def, increment: increment, zone: core.zoneMode);
 
   @override
   void updateFields(Set<OverlayField> fields) {
@@ -367,5 +363,6 @@ class AndroidOverlayController implements TrainerOverlayController {
     fields: _fields,
     frontShiftEnabled: def.frontShiftEnabled,
     frontRingLarge: def.frontRing.value == FrontRing.large,
+    zone: core.zoneMode.config.enabled ? core.zoneMode.status.value : const ZoneModeStatus.off(),
   );
 }

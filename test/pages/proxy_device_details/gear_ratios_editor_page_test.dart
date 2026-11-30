@@ -2,9 +2,12 @@
 // the presets on Settings → Virtual shifting, the steppers on Per-gear ratios.
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/models/bike_drivetrain.dart';
+import 'package:bike_control/models/shifting_config.dart';
 import 'package:bike_control/pages/proxy_device_details/gear_ratio_presets.dart';
 import 'package:bike_control/pages/proxy_device_details/gear_ratios_editor_page.dart';
 import 'package:bike_control/pages/settings/virtual_shifting_settings_page.dart';
+import 'package:bike_control/utils/core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -27,21 +30,21 @@ Future<void> main() async {
   )..services = [BleService(FitnessBikeDefinition.FITNESS_MACHINE_SERVICE_UUID, [])];
 
   FitnessBikeDefinition definition({int gears = 24}) => FitnessBikeDefinition(
-        connectedDevice: device.scanResult,
-        connectedDeviceServices: device.services!,
-        data: ValueNotifier(''),
-      )..setMaxGear(gears);
+    connectedDevice: device.scanResult,
+    connectedDeviceServices: device.services!,
+    data: ValueNotifier(''),
+  )..setMaxGear(gears);
 
   Future<void> show(WidgetTester tester, Widget page, String name, String locale) => captureWidget(
-        tester,
-        name: '${name}_$locale',
-        width: 380,
-        height: 1600,
-        padding: EdgeInsets.zero,
-        locales: [locale],
-        settle: false,
-        builder: (_) => page,
-      );
+    tester,
+    name: '${name}_$locale',
+    width: 380,
+    height: 1600,
+    padding: EdgeInsets.zero,
+    locales: [locale],
+    settle: false,
+    builder: (_) => page,
+  );
 
   Future<void> showSettings(WidgetTester tester, FitnessBikeDefinition def, String locale) =>
       show(tester, VirtualShiftingSettingsPage(definition: def, device: device), 'vs_settings', locale);
@@ -70,10 +73,32 @@ Future<void> main() async {
 
       final l10n = AppLocalizations.of(tester.element(find.byType(PerGearRatiosPage)));
       final header = find.ancestor(of: find.text(l10n.perGearLabel), matching: find.byType(Row)).first;
-      expect(find.descendant(of: header, matching: find.textContaining('$gears')), findsOneWidget,
-          reason: 'the per-gear header should count $gears gears');
+      expect(
+        find.descendant(of: header, matching: find.textContaining('$gears')),
+        findsOneWidget,
+        reason: 'the per-gear header should count $gears gears',
+      );
     });
   }
+
+  // "Like my bike" used to be named nowhere once the curve was set: the
+  // per-gear list says which preset its curve still is.
+  testWidgets('the per-gear list names the preset its curve still is', (tester) async {
+    final drivetrain = BikeDrivetrain.tryCreate([50, 34], [11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30, 34])!;
+    await core.shiftingConfigs.upsert(
+      ShiftingConfig.defaults(trainerKey: device.trainerKey).copyWith(bikeDrivetrain: drivetrain),
+    );
+    addTearDown(() => core.shiftingConfigs.upsert(ShiftingConfig.defaults(trainerKey: device.trainerKey)));
+    final def = definition(gears: 12)..setGearRatios(drivetrain.ratios);
+    await showPerGear(tester, def, 'en');
+
+    final l10n = AppLocalizations.of(tester.element(find.byType(PerGearRatiosPage)));
+    expect(find.text('${l10n.presetRealBike} · 50/34 · 11-34'), findsOneWidget);
+
+    def.setGearRatio(1, drivetrain.ratios.first + 0.2);
+    await tester.pump();
+    expect(find.textContaining(l10n.presetRealBike), findsNothing, reason: 'an edited curve is no preset');
+  });
 
   testWidgets('every tap target on the per-gear page is labelled', (tester) async {
     final handle = tester.ensureSemantics();
