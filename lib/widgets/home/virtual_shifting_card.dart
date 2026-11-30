@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
 import 'package:bike_control/widgets/drivetrain/chain_geometry.dart';
 import 'package:bike_control/utils/erg_power_stepping.dart';
+import 'package:bike_control/utils/gear_shift.dart';
 import 'package:bike_control/utils/gear_readout.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/widgets/drivetrain/drivetrain_controls.dart' show FrontRingToggle;
@@ -86,7 +87,10 @@ class VirtualShiftingCard extends StatelessWidget {
 
   /// Until the trainer says otherwise, the most common cassette.
   int get _maxGear => definition?.maxGear ?? 24;
-  bool get _frontShift => definition?.frontShiftEnabled ?? false;
+  bool get _frontShift => switch (definition) {
+    final def? => showsFrontRingToggle(def),
+    null => false,
+  };
 
   /// Paired, but not carrying gears right now — see [TrainerDrivetrain.dim].
   final bool dim;
@@ -598,7 +602,7 @@ class VirtualShiftingCard extends StatelessWidget {
           ? null
           : erg
           ? (target != null && target > 0 ? () => definition.stepManualErgPower(up: false) != null : null)
-          : () => definition.shiftDown(),
+          : () => shiftGear(definition, up: false, source: 'homeCard'),
     );
   }
 
@@ -618,7 +622,7 @@ class VirtualShiftingCard extends StatelessWidget {
           ? (target != null && target < ErgPowerStepping.maxManualW
                 ? () => definition.stepManualErgPower(up: true) != null
                 : null)
-          : () => definition.shiftUp(),
+          : () => shiftGear(definition, up: true, source: 'homeCard'),
     );
   }
 

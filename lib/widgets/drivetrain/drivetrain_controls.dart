@@ -1,10 +1,5 @@
-import 'dart:async';
-
 import 'package:bike_control/gen/l10n.dart';
-import 'package:bike_control/main.dart' show recordError;
-import 'package:bike_control/utils/actions/base_actions.dart';
-import 'package:bike_control/utils/core.dart';
-import 'package:bike_control/utils/keymap/buttons.dart';
+import 'package:bike_control/utils/gear_shift.dart';
 import 'package:bike_control/utils/window_size.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/widgets/drivetrain/trainer_drivetrain.dart';
@@ -73,26 +68,13 @@ class DrivetrainControls extends StatelessWidget {
   );
 
   /// The phone layout: the picture across the full width, the shifter under it.
-  /// The trainer app sets the gear ([FitnessBikeDefinition.followAppGearRatio]):
-  /// −/+ go to the app as shift presses, the way a controller's would, and
-  /// the bridge follows the gear the app then sends.
-  bool get _followsApp => definition.followAppGearRatio?.call() ?? false;
+  /// No virtual front derailleur while the trainer app sets the gear.
+  bool get _showsFrontRing => showsFrontRingToggle(definition);
 
-  /// No virtual front derailleur while the app sets the gear.
-  bool get _showsFrontRing => definition.frontShiftEnabled && !_followsApp;
+  // Following the app's gears, −/+ go to the app ([shiftGear]).
+  void _shiftUp() => shiftGear(definition, up: true, source: 'drivetrain');
 
-  void _shiftUp() => _followsApp ? _sendToApp(InGameAction.shiftUp) : definition.shiftUp();
-
-  void _shiftDown() => _followsApp ? _sendToApp(InGameAction.shiftDown) : definition.shiftDown();
-
-  void _sendToApp(InGameAction action) {
-    unawaited(
-      core.actionHandler.performInGameAction(action, source: 'drivetrain').catchError((Object e, StackTrace s) {
-        recordError(e, s, context: 'drivetrain ${action.name}');
-        return NotHandled('', button: null);
-      }),
-    );
-  }
+  void _shiftDown() => shiftGear(definition, up: false, source: 'drivetrain');
 
   Widget _stacked(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
@@ -294,7 +276,7 @@ class FrontRingToggle extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               ),
               onPressed: () {
-                definition.toggleFrontChainring();
+                toggleFrontRing(definition);
                 HapticFeedback.selectionClick();
               },
               child: Row(

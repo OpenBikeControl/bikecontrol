@@ -9,6 +9,7 @@ import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/erg_power_stepping.dart';
+import 'package:bike_control/utils/gear_shift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:live_activities/live_activities.dart';
@@ -350,11 +351,7 @@ class IosOverlayController implements TrainerOverlayController {
     if (def.trainerMode.value == TrainerMode.ergMode) {
       def.stepManualErgPower(up: increment);
     } else {
-      if (increment) {
-        def.shiftUp();
-      } else {
-        def.shiftDown();
-      }
+      shiftGear(def, up: increment, source: 'overlay');
     }
   }
 

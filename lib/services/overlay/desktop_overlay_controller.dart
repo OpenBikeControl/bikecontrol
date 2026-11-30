@@ -10,6 +10,7 @@ import 'package:bike_control/services/overlay/trainer_overlay_controller.dart';
 import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/erg_power_stepping.dart';
+import 'package:bike_control/utils/gear_shift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:multi_window_native/multi_window_native.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
@@ -294,11 +295,7 @@ class DesktopOverlayController implements TrainerOverlayController {
     if (def.trainerMode.value == TrainerMode.ergMode) {
       def.stepManualErgPower(up: increment);
     } else {
-      if (increment) {
-        def.shiftUp();
-      } else {
-        def.shiftDown();
-      }
+      shiftGear(def, up: increment, source: 'overlay');
     }
   }
 
