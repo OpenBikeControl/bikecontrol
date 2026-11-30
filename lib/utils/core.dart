@@ -127,6 +127,18 @@ class Core {
     sinks: () => logic.connectedTrainerConnections.whereType<GearStateSink>(),
     position: obcBridgeGear,
   );
+
+  /// Keeps TrainingPeaks Virtual's gear readout in step with [obcBridgeGear].
+  /// Paused while the bridged trainer app sends no wind.
+  late final obcShiftMirror = ObcShiftMirror(
+    sinks: () => logic.connectedTrainerConnections.whereType<GearStateSink>(),
+    position: obcBridgeGear,
+    mirrorsTo: (app) =>
+        app.appId == 'trainingpeaks-virtual' &&
+        !connection.proxyDevices
+            .where((p) => p.isConnected)
+            .any((p) => p.fitnessBike?.appSendsNoWind.value ?? false),
+  );
   late final remotePairing = RemotePairing();
   late final remoteKeyboardPairing = RemoteKeyboardPairing();
   late final emulation = EmulationManager();

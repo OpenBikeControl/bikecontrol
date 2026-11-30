@@ -110,6 +110,72 @@ class ObcGearBroadcaster {
   }
 }
 
+/// Repeats each change of BikeControl's virtual gear to an app
+/// ([mirrorsTo]) as Shift Up / Shift Down presses, so the app's own gear
+/// readout moves along with it.
+///
+/// Only changes go out, never a starting gear. Presses per sink go out in
+/// order, [pressGap] apart.
+class ObcShiftMirror {
+  ObcShiftMirror({
+    required Iterable<GearStateSink> Function() sinks,
+    required ValueListenable<ObcGearPosition?> position,
+    required bool Function(AppInfo app) mirrorsTo,
+    this.pressGap = const Duration(milliseconds: 80),
+  }) : _sinks = sinks,
+       _position = position,
+       _mirrorsTo = mirrorsTo,
+       _last = position.value?.flat {
+    _position.addListener(_onPosition);
+  }
+
+  final Iterable<GearStateSink> Function() _sinks;
+  final ValueListenable<ObcGearPosition?> _position;
+  final bool Function(AppInfo app) _mirrorsTo;
+
+  /// Time between one press/release and the next, so an app that reads
+  /// presses per frame does not merge them.
+  final Duration pressGap;
+
+  int? _last;
+  bool _disposed = false;
+  final Map<GearStateSink, Future<void>> _queues = {};
+
+  void dispose() {
+    _disposed = true;
+    _position.removeListener(_onPosition);
+  }
+
+  void _onPosition() {
+    final flat = _position.value?.flat;
+    final last = _last;
+    _last = flat;
+    if (flat == null || last == null || flat == last) return;
+    final id = flat > last ? OpenBikeProtocolParser.SHIFT_UP_BUTTON_ID : OpenBikeProtocolParser.SHIFT_DOWN_BUTTON_ID;
+    final count = (flat - last).abs();
+    for (final sink in _sinks()) {
+      final app = sink.connectedApp.value;
+      if (app == null || !_mirrorsTo(app) || !app.supportedButtonIds.contains(id)) continue;
+      final previous = _queues[sink] ?? Future<void>.value();
+      _queues[sink] = previous.then((_) => _press(sink, id, count));
+    }
+  }
+
+  Future<void> _press(GearStateSink sink, int id, int count) async {
+    try {
+      for (var i = 0; i < count; i++) {
+        if (_disposed || !sink.canSendGearState) return;
+        if (i > 0 && pressGap > Duration.zero) await Future<void>.delayed(pressGap);
+        await sink.sendGearState(OpenBikeProtocolParser.encodePress(id, pressed: true));
+        if (pressGap > Duration.zero) await Future<void>.delayed(pressGap);
+        await sink.sendGearState(OpenBikeProtocolParser.encodePress(id, pressed: false));
+      }
+    } catch (e, s) {
+      recordError(e, s, context: 'ObcShiftMirror.press');
+    }
+  }
+}
+
 /// The gear of the trainer BikeControl bridges with virtual shifting: the
 /// first connected [ProxyDevice] that has a [FitnessBikeDefinition] — the one
 /// shifter presses go to. Null when no bridged trainer shifts virtually.
