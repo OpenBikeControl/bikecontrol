@@ -1618,7 +1618,7 @@
   "supportAccountChangeEmail": "Use a different email",
   "supportAccountRoutedEmail": "That looks like your email address, so it went here instead of into the chat.",
   "supportAccountRoutedCode": "That looks like your code, so it went here instead of into the chat.",
-  "supportAccountCodeNeedsEmail": "The code only works in this card. Enter your email here first and you'll get a new one.",
+  "supportAccountRoutedSendToChat": "Send it to support instead",
   "retry": "Retry",
   "supportChatIntro": "You'll be talking to Jonas from BikeControl",
   "supportChatIntroFatherNote": "I've just become a father, so replies may take a little while :-)",

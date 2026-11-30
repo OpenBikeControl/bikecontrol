@@ -542,13 +542,45 @@ Future<void> main() async {
       expect(find.byKey(const ValueKey('support-account-linked')), findsOneWidget);
     });
 
-    testWidgets('a code with none requested asks for the email first', (tester) async {
+    // Support often asks "which email did you buy with?" — once the rider
+    // has put the card away, a lone email is an answer for support, not a
+    // sign-in attempt.
+    testWidgets('an email alone goes to support once the card was dismissed', (tester) async {
       await sendFirstMessage(tester);
-      await sendInChat(tester, '123456');
+      await tester.tap(find.byKey(const ValueKey('support-account-link-dismiss')));
+      await tester.pumpAndSettle();
 
-      expect(fakeHttp.sendMessageRequests, hasLength(1));
+      await sendInChat(tester, 'rider@example.com');
+
+      expect(fakeHttp.sendMessageRequests, hasLength(2));
+      expect((jsonDecode(fakeHttp.sendMessageRequests.last.body) as Map)['body'], 'rider@example.com');
+      expect(fakeHttp.userRequests, isEmpty, reason: 'no sign-in code requested');
+      expect(find.byKey(const ValueKey('support-account-link-card')), findsNothing);
+    });
+
+    // A 6-digit number (or a date like "30 11 26") with no code requested is
+    // just a message — it used to be dropped with "request a code first".
+    testWidgets('a code with none requested is sent to support', (tester) async {
+      await sendFirstMessage(tester);
+      await sendInChat(tester, '30 11 26');
+
+      expect(fakeHttp.sendMessageRequests, hasLength(2));
+      expect((jsonDecode(fakeHttp.sendMessageRequests.last.body) as Map)['body'], '30 11 26');
       expect(fakeHttp.verifyRequests, isEmpty);
-      expect(find.text(l10n.supportAccountCodeNeedsEmail), findsOneWidget);
+    });
+
+    testWidgets('a routed email can still be sent to support instead', (tester) async {
+      await sendFirstMessage(tester);
+      await sendInChat(tester, 'rider@example.com');
+      expect(fakeHttp.sendMessageRequests, hasLength(1));
+
+      await tester.ensureVisible(find.byKey(const ValueKey('support-account-routed-send-to-chat')));
+      await tester.tap(find.byKey(const ValueKey('support-account-routed-send-to-chat')));
+      await tester.pumpAndSettle();
+
+      expect(fakeHttp.sendMessageRequests, hasLength(2));
+      expect((jsonDecode(fakeHttp.sendMessageRequests.last.body) as Map)['body'], 'rider@example.com');
+      expect(find.byKey(const ValueKey('support-account-routed-send-to-chat')), findsNothing);
     });
 
     testWidgets('a real message mentioning an email is still sent', (tester) async {

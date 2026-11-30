@@ -2408,7 +2408,7 @@
   "supportAccountChangeEmail": "Usar otro correo electrónico",
   "supportAccountRoutedEmail": "Parece tu dirección de correo, así que se ha puesto aquí en lugar de enviarse al chat.",
   "supportAccountRoutedCode": "Parece tu código, así que se ha puesto aquí en lugar de enviarse al chat.",
-  "supportAccountCodeNeedsEmail": "El código solo funciona en esta tarjeta. Introduce primero tu correo aquí y recibirás uno nuevo.",
+  "supportAccountRoutedSendToChat": "Enviarlo al soporte en su lugar",
   "chainStatusAppDisconnected": "{app} se ha desconectado",
   "@chainStatusAppDisconnected": {"placeholders": {"app": {"type": "String"}}},
   "chainPendingSubtitleAppDropped": "{app} se ha desconectado. Vuelve a conectarla desde su pantalla de emparejamiento cuando vuelvas a rodar.",

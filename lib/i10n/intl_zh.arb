@@ -1662,7 +1662,7 @@
   "supportAccountChangeEmail": "使用其他邮箱",
   "supportAccountRoutedEmail": "这看起来是你的邮箱地址，所以它被放到了这里，而不是发到聊天中。",
   "supportAccountRoutedCode": "这看起来是你的验证码，所以它被放到了这里，而不是发到聊天中。",
-  "supportAccountCodeNeedsEmail": "验证码只能在此卡片中使用。请先在这里输入你的邮箱，你会收到一个新的验证码。",
+  "supportAccountRoutedSendToChat": "改为发送给客服",
     "placeholders": {
       "email": {
         "type": "String"

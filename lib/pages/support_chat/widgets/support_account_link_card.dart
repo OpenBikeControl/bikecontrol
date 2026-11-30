@@ -72,6 +72,11 @@ class SupportAccountLinkCard extends StatefulWidget {
   /// and their own messages. No button when null.
   final VoidCallback? onDismiss;
 
+  /// Posts text that [acceptFromChat] routed into this card to the chat after
+  /// all — the rider meant it for support (e.g. "which email did you buy
+  /// with?"). Resolves to whether the message went out. No button when null.
+  final Future<bool> Function(String text)? onSendToChat;
+
   /// Test seam: replaces the real Google-SDK token fetch — see
   /// support_account_link_card_test.dart.
   final Future<GoogleIdTokenResult> Function()? googleIdTokenFetcher;
@@ -84,6 +89,7 @@ class SupportAccountLinkCard extends StatefulWidget {
     required this.accountService,
     this.onLinked,
     this.onDismiss,
+    this.onSendToChat,
     this.googleIdTokenFetcher,
     this.appleIdTokenFetcher,
   });
@@ -118,9 +124,10 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
   /// of it silently vanishing from the chat.
   AccountLinkInput? _routedFromChat;
 
-  /// A code was typed into the chat while no code was in flight — the rider
-  /// has to request one with their email first.
-  bool _codeNeedsEmail = false;
+  /// The composer text [_routedFromChat] came from, verbatim, so the rider
+  /// can still send it to support instead ([SupportAccountLinkCard.onSendToChat]).
+  String? _routedText;
+  bool _sendingRoutedToChat = false;
 
   /// Watches for a browser-redirect link (see [_linkViaOAuthRedirect])
   /// completing asynchronously once the deep link brings the app back.
@@ -158,32 +165,57 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
     }
   }
 
+  /// Whether the card is waiting for the 6-digit code the rider requested.
+  bool get awaitingCode => !_linked && _codeSentTo != null;
+
   /// Takes an email address or code the rider typed into the chat composer
   /// instead of into this card, and runs the step it belongs to.
-  void acceptFromChat(AccountLinkInput input) {
-    if (_linked || _busy) return;
+  ///
+  /// Only claims input while the rider is actually in the link flow: an email
+  /// only while the card is on screen ([cardVisible]), a code only while one
+  /// was requested. Returns false — the caller posts [text] to the chat as a
+  /// normal message — for anything else, including while the card is busy or
+  /// already linked, so a rider's message is never dropped silently.
+  bool acceptFromChat(AccountLinkInput input, {required String text, required bool cardVisible}) {
+    if (_linked || _busy) return false;
     switch (input) {
       case AccountLinkEmail(:final email):
+        if (!cardVisible) return false;
         _codeController.clear();
         _emailController.text = email;
         setState(() {
           _codeSentTo = null;
           _routedFromChat = input;
-          _codeNeedsEmail = false;
+          _routedText = text;
         });
         _sendLink();
+        return true;
       case AccountLinkCode(:final code):
-        if (_codeSentTo == null) {
-          setState(() {
-            _routedFromChat = null;
-            _codeNeedsEmail = true;
-          });
-          return;
-        }
+        if (_codeSentTo == null) return false;
         _codeController.text = code;
-        setState(() => _routedFromChat = input);
+        setState(() {
+          _routedFromChat = input;
+          _routedText = text;
+        });
         _verify();
+        return true;
     }
+  }
+
+  Future<void> _sendRoutedToChat() async {
+    final text = _routedText;
+    final onSendToChat = widget.onSendToChat;
+    if (text == null || onSendToChat == null || _sendingRoutedToChat) return;
+    setState(() => _sendingRoutedToChat = true);
+    final sent = await onSendToChat(text);
+    if (!mounted) return;
+    setState(() {
+      _sendingRoutedToChat = false;
+      if (sent) {
+        _routedFromChat = null;
+        _routedText = null;
+      }
+    });
   }
 
   /// Back from the code step to the email step, e.g. after a typo in the
@@ -194,6 +226,7 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
       _codeSentTo = null;
       _failed = false;
       _routedFromChat = null;
+      _routedText = null;
     });
   }
 
@@ -205,7 +238,6 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
       _failed = false;
       _alreadyLinked = false;
       _emailTaken = null;
-      _codeNeedsEmail = false;
     });
     try {
       await widget.accountService.beginEmailLink(email);
@@ -486,14 +518,16 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
                 key: const ValueKey('support-account-routed-note'),
                 style: context.typography.xSmall.copyWith(color: cs.mutedForeground),
               ),
-            ],
-            if (_codeNeedsEmail) ...[
-              const Gap(8),
-              Text(
-                l10n.supportAccountCodeNeedsEmail,
-                key: const ValueKey('support-account-code-needs-email'),
-                style: context.typography.xSmall.copyWith(color: cs.destructive),
-              ),
+              if (widget.onSendToChat != null && _routedText != null)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Button.ghost(
+                    key: const ValueKey('support-account-routed-send-to-chat'),
+                    style: const ButtonStyle.ghost(size: ButtonSize.small),
+                    onPressed: _sendingRoutedToChat ? null : _sendRoutedToChat,
+                    child: Text(l10n.supportAccountRoutedSendToChat),
+                  ),
+                ),
             ],
             if (_codeSentTo != null) ...[
               const Gap(4),

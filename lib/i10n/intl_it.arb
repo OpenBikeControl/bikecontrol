@@ -2408,7 +2408,7 @@
   "supportAccountChangeEmail": "Usa un'altra email",
   "supportAccountRoutedEmail": "Sembra il tuo indirizzo email, quindi è finito qui invece che nella chat.",
   "supportAccountRoutedCode": "Sembra il tuo codice, quindi è finito qui invece che nella chat.",
-  "supportAccountCodeNeedsEmail": "Il codice funziona solo in questa scheda. Inserisci prima qui la tua email e ne riceverai uno nuovo.",
+  "supportAccountRoutedSendToChat": "Invialo invece al supporto",
   "chainStatusAppDisconnected": "{app} si è disconnessa",
   "@chainStatusAppDisconnected": {"placeholders": {"app": {"type": "String"}}},
   "chainPendingSubtitleAppDropped": "{app} si è disconnessa. Ricollegala dalla sua schermata di associazione quando torni a pedalare.",
