@@ -3254,5 +3254,7 @@
   "realBikeCogsInvalid": "Saisissez de 1 à 30 pignons différents de 9 à 52 dents.",
   "realBikeSummary": "{gears} vitesses · {range}",
   "realBikeSummaryDouble": "{gears} vitesses par plateau · petit {small} · grand {large}",
-  "realBikeApply": "Utiliser ces vitesses"
+  "realBikeApply": "Utiliser ces vitesses",
+  "followAppGearsLabel": "Utiliser les vitesses de {app}",
+  "followAppGearsDesc": "Tes boutons de vitesse passent les vitesses dans {app}, et BikeControl applique la vitesse envoyée par {app}. La table de vitesses et le dérailleur avant de BikeControl ne sont pas utilisés."
 }

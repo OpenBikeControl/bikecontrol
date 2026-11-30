@@ -279,6 +279,10 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
               _shiftingConfig(context),
               const Gap(12),
               VirtualShiftingModeCard(definition: def, device: widget.device),
+              if (ProxyDevice.trainerAppHasOwnGears) ...[
+                const Gap(12),
+                _appGears(context),
+              ],
               const Gap(24),
               _drivetrain(context),
               const Gap(20),
@@ -418,6 +422,26 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
             chevron: true,
             onPressed: () => openPerGearRatios(context, definition: def, device: widget.device),
           ),
+        ),
+      ],
+    );
+  }
+
+  /// Ride the trainer app's own gears: presses shift in the app, the bridge
+  /// follows the ratio it sends ([ShiftingConfig.followAppGears]).
+  Widget _appGears(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final app = core.settings.getTrainerApp()?.name ?? '';
+    final enabled = widget.device.activeShiftingConfig.followAppGears;
+    return BkGroupedSection(
+      key: const ValueKey('vs-follow-app-gears'),
+      children: [
+        _switchRow(
+          icon: LucideIcons.cog,
+          title: l10n.followAppGearsLabel(app),
+          subtitle: l10n.followAppGearsDesc(app),
+          value: enabled,
+          onChanged: (v) => _update((c) => c.copyWith(followAppGears: v)),
         ),
       ],
     );

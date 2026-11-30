@@ -3254,5 +3254,7 @@
   "realBikeCogsInvalid": "Wpisz od 1 do 30 różnych zębatek po 9–52 zęby.",
   "realBikeSummary": "Biegi: {gears} · {range}",
   "realBikeSummaryDouble": "Biegi na tarczę: {gears} · mała {small} · duża {large}",
-  "realBikeApply": "Użyj tych biegów"
+  "realBikeApply": "Użyj tych biegów",
+  "followAppGearsLabel": "Używaj biegów z {app}",
+  "followAppGearsDesc": "Twoje przyciski zmieniają biegi w {app}, a BikeControl stosuje bieg wysłany przez {app}. Tabela biegów i przednia przerzutka BikeControl nie są wtedy używane."
 }

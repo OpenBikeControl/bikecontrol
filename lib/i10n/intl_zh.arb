@@ -4435,5 +4435,7 @@
   "realBikeCogsInvalid": "请输入 1–30 个不同的飞轮，齿数 9–52。",
   "realBikeSummary": "{gears} 个挡位 · {range}",
   "realBikeSummaryDouble": "每个牙盘 {gears} 个挡位 · 小 {small} · 大 {large}",
-  "realBikeApply": "使用这些挡位"
+  "realBikeApply": "使用这些挡位",
+  "followAppGearsLabel": "使用 {app} 的挡位",
+  "followAppGearsDesc": "你的变速按钮在 {app} 中换挡，BikeControl 应用 {app} 发送的挡位。不会使用 BikeControl 的挡位表和前拨。"
 }

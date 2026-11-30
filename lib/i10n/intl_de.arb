@@ -3254,5 +3254,7 @@
   "realBikeCogsInvalid": "Gib 1–30 verschiedene Ritzel mit 9–52 Zähnen ein.",
   "realBikeSummary": "{gears} Gänge · {range}",
   "realBikeSummaryDouble": "{gears} Gänge je Kettenblatt · klein {small} · groß {large}",
-  "realBikeApply": "Gänge übernehmen"
+  "realBikeApply": "Gänge übernehmen",
+  "followAppGearsLabel": "Gänge von {app} nutzen",
+  "followAppGearsDesc": "Deine Schalttasten schalten in {app}, und BikeControl übernimmt den Gang, den {app} sendet. BikeControls Gangtabelle und das Umwerfen werden dann nicht genutzt."
 }

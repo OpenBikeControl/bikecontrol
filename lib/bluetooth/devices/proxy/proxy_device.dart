@@ -536,6 +536,49 @@ class ProxyDevice extends BluetoothDevice {
     return trainerApp is Rouvy || trainerApp is Zwift;
   }
 
+  /// Whether the rider rides the trainer app's own gears on this trainer
+  /// ([ShiftingConfig.followAppGears]): shift presses go on to the app, and
+  /// the bridge follows the gear ratio it sends (Zwift and Rouvy). Read live,
+  /// so a settings change or an app switch needs no rebuild.
+  bool get followsAppGears =>
+      core.shiftingConfigs.activeFor(trainerKey).followAppGears && trainerAppHasOwnGears;
+
+  /// Whether the selected trainer app runs virtual shifting of its own that
+  /// the bridge can follow ([followsAppGears]).
+  static bool get trainerAppHasOwnGears {
+    final trainerApp = core.settings.getTrainerApp();
+    return trainerApp is Zwift || trainerApp is Rouvy;
+  }
+
+  /// Asks the definition, which carries the live [followsAppGears] once it
+  /// is seeded: the press and the gear ratio then always agree on who shifts.
+  static bool _defFollowsAppGears(FitnessBikeDefinition def) => def.followAppGearRatio?.call() ?? false;
+
+  /// Whether [action] is a shift the trainer app makes rather than the bridge
+  /// ([followsAppGears], outside ERG, where the buttons step the power target).
+  bool forwardsShiftsToApp(InGameAction action) {
+    if (action != InGameAction.shiftUp && action != InGameAction.shiftDown) return false;
+    final def = emulator.fitnessBike;
+    if (def == null || def.trainerMode.value == TrainerMode.ergMode) return false;
+    return _defFollowsAppGears(def);
+  }
+
+  /// Whether the bridge pushes its own gear to the trainer app
+  /// ([FitnessBikeDefinition.reportGearToApp]): Rouvy shows that gear in its
+  /// readout, so the rider sees BikeControl's gear there while BikeControl
+  /// shifts. Not while the rider rides Rouvy's own gears ([followsAppGears]),
+  /// where Rouvy's readout is already right.
+  bool get reportsGearToApp =>
+      core.settings.isInitialized && core.settings.getTrainerApp() is Rouvy && !followsAppGears;
+
+  void _wireFollowAppGears(FitnessBikeDefinition def) {
+    def.followAppGearRatio = () => followsAppGears;
+    def.reportGearToApp = () => reportsGearToApp;
+  }
+
+  @visibleForTesting
+  void debugWireFollowAppGears(FitnessBikeDefinition def) => _wireFollowAppGears(def);
+
   /// True when [_zwiftControllerEmulator] rides along in the composite next to
   /// the FBD, adding the Zwift *Ride* service (`0000fc82-…`).
   ///
@@ -720,6 +763,7 @@ class ProxyDevice extends BluetoothDevice {
     def.setRealChainRatio(cfg.realChainRatio);
     def.setErgPreferences(stepW: cfg.ergStepW, startSource: cfg.ergStartSource);
     def.setPowerLockAutoRelease(cfg.powerLockAutoRelease);
+    _wireFollowAppGears(def);
     def.onPowerLockReleased = () => core.connection.signalNotification(
       AlertNotification(LogLevel.LOGLEVEL_INFO, AppLocalizations.current.powerLockReleased),
     );
@@ -1330,6 +1374,11 @@ class ProxyDevice extends BluetoothDevice {
       return NotHandled('No active FitnessBikeDefinition', button: button);
     }
     switch (action) {
+      // Following the app's gears, a shift is the app's to make: NotHandled
+      // sends the press on as a controller press, and the ratio the app then
+      // sends moves the bridge. ERG keeps stepping the power target here.
+      case InGameAction.shiftUp || InGameAction.shiftDown when forwardsShiftsToApp(action):
+        return NotHandled('', button: button);
       case InGameAction.shiftUp:
         if (def.trainerMode.value == TrainerMode.ergMode) {
           return _stepErg(def, l10n, button, up: true);
@@ -1365,7 +1414,7 @@ class ProxyDevice extends BluetoothDevice {
         def.adjustIntensity(-0.05);
         return Success(l10n.trainerIntensityDecreased, button: button);
       case InGameAction.frontShift:
-        if (def.trainerMode.value == TrainerMode.ergMode) {
+        if (def.trainerMode.value == TrainerMode.ergMode || _defFollowsAppGears(def)) {
           return Ignored(l10n.trainerFrontShiftUnavailable, button: button);
         }
         if (!def.frontShiftEnabled) {

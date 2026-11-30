@@ -71,6 +71,12 @@ class ShiftingConfig {
   /// pedalling ([FitnessBikeDefinition.setPowerLockAutoRelease]).
   final bool powerLockAutoRelease;
 
+  /// Ride the trainer app's own gears instead of BikeControl's: shift presses
+  /// go to Zwift / Rouvy as controller presses, the app runs its virtual
+  /// shifting, and the bridge applies the gear ratio the app sends
+  /// ([FitnessBikeDefinition.followAppGearRatio]). No effect with other apps.
+  final bool followAppGears;
+
   const ShiftingConfig({
     required this.name,
     required this.trainerKey,
@@ -92,6 +98,7 @@ class ShiftingConfig {
     this.ergStartSource = ErgPowerStepping.defaultStartSource,
     this.ergStepW = ErgPowerStepping.defaultStepW,
     this.powerLockAutoRelease = true,
+    this.followAppGears = false,
   });
 
   factory ShiftingConfig.defaults({
@@ -167,6 +174,7 @@ class ShiftingConfig {
       ),
       ergStepW: ErgPowerStepping.stepChoicesW.contains(rawErgStep) ? rawErgStep! : ErgPowerStepping.defaultStepW,
       powerLockAutoRelease: (json['powerLockAutoRelease'] as bool?) ?? true,
+      followAppGears: (json['followAppGears'] as bool?) ?? false,
     );
   }
 
@@ -191,6 +199,7 @@ class ShiftingConfig {
         'ergStart': ergStartSource.name,
         'ergStepW': ergStepW,
         'powerLockAutoRelease': powerLockAutoRelease,
+        'followAppGears': followAppGears,
       };
 
   ShiftingConfig copyWith({
@@ -216,6 +225,7 @@ class ShiftingConfig {
     ErgStartSource? ergStartSource,
     int? ergStepW,
     bool? powerLockAutoRelease,
+    bool? followAppGears,
   }) {
     final resolvedMaxGear = maxGear ?? this.maxGear;
     final resolvedRatios = clearGearRatios ? null : (gearRatios ?? this.gearRatios);
@@ -245,6 +255,7 @@ class ShiftingConfig {
       ergStartSource: ergStartSource ?? this.ergStartSource,
       ergStepW: ergStepW ?? this.ergStepW,
       powerLockAutoRelease: powerLockAutoRelease ?? this.powerLockAutoRelease,
+      followAppGears: followAppGears ?? this.followAppGears,
     );
   }
 
@@ -271,10 +282,11 @@ class ShiftingConfig {
           difficultyPct == other.difficultyPct &&
           ergStartSource == other.ergStartSource &&
           ergStepW == other.ergStepW &&
-          powerLockAutoRelease == other.powerLockAutoRelease);
+          powerLockAutoRelease == other.powerLockAutoRelease &&
+          followAppGears == other.followAppGears);
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
         name,
         trainerKey,
         isActive,
@@ -295,5 +307,6 @@ class ShiftingConfig {
         ergStartSource,
         ergStepW,
         powerLockAutoRelease,
-      );
+        followAppGears,
+      ]);
 }

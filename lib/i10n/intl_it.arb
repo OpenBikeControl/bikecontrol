@@ -3254,5 +3254,7 @@
   "realBikeCogsInvalid": "Inserisci da 1 a 30 pignoni diversi da 9 a 52 denti.",
   "realBikeSummary": "{gears} rapporti · {range}",
   "realBikeSummaryDouble": "{gears} rapporti per corona · piccola {small} · grande {large}",
-  "realBikeApply": "Usa questi rapporti"
+  "realBikeApply": "Usa questi rapporti",
+  "followAppGearsLabel": "Usa le marce di {app}",
+  "followAppGearsDesc": "I tuoi pulsanti del cambio cambiano marcia in {app} e BikeControl applica la marcia inviata da {app}. La tabella marce e il deragliatore anteriore di BikeControl non vengono usati."
 }
