@@ -1963,6 +1963,14 @@ class Connection {
           .then((_) {
             _handlingConnectionQueue = false;
 
+            // Consent from before the path was remembered: the path that came
+            // up is the rider's, so its twin stays put on the next launch.
+            if (device is ProxyDevice &&
+                device.isConnectedOrConnecting &&
+                core.settings.getTrainerUpstream(device.trainerKey) == null) {
+              unawaited(core.settings.setTrainerUpstream(device.trainerKey, wifi: device.isWifiUpstream));
+            }
+
             if (notify) {
               _actionStreams.add(LogNotification(AppLocalizations.current.connectionSucceeded(device.toString())));
             }
@@ -2183,7 +2191,12 @@ class Connection {
     // — not left to the auto-connect gate inside ProxyDevice.connect(), which
     // would decline silently and leave the rider staring at a picker that
     // snapped back to "No connection".
-    if (device is ProxyDevice && !await _releaseTwin(device)) return;
+    if (device is ProxyDevice) {
+      if (!await _releaseTwin(device)) return;
+      // The rider's pick is the path this trainer comes up over from now on;
+      // written before the connect, which reads it through shouldAutoConnect.
+      await core.settings.setTrainerUpstream(device.trainerKey, wifi: device.isWifiUpstream);
+    }
     return _connect(device);
   }
 
