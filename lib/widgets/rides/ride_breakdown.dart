@@ -58,7 +58,7 @@ class RidePowerZones extends StatelessWidget {
           _Bar(
             key: ValueKey('ride-power-zone-${z.index + 1}'),
             lead: 'Z${z.index + 1}',
-            name: _powerZoneName(z, l10n),
+            name: powerZoneName(z, l10n),
             seconds: seconds[z.index],
             color: _ramp(accent, z.index, PowerZone.values.length),
           ),
@@ -133,7 +133,7 @@ class RideZonePrompt extends StatelessWidget {
   }
 }
 
-String _powerZoneName(PowerZone z, AppLocalizations l10n) => switch (z) {
+String powerZoneName(PowerZone z, AppLocalizations l10n) => switch (z) {
   PowerZone.activeRecovery => l10n.ridesPowerZoneActiveRecovery,
   PowerZone.endurance => l10n.ridesPowerZoneEndurance,
   PowerZone.tempo => l10n.ridesPowerZoneTempo,

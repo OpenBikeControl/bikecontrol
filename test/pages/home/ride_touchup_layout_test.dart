@@ -54,12 +54,16 @@ Future<void> main() async {
 /// virtual_shifting_card_header_fit_test.dart). And 144 dp higher again
 /// since the setup steps above it stopped asking for buttons to be mapped,
 /// and for the app to connect, before there is a controller: two rows fewer.
+/// The switch is SIM | ZONE | ERG since Zone mode: under the test font it no
+/// longer fits beside the trainer's name either and takes a line of its own
+/// (+48 to the card and everything under it). With the app's fonts English
+/// keeps it beside the title (zone_mode_snapshot_test.dart).
 const _before = (
   cardTop: 456.0,
   // 36 shorter since the SIM / ERG explainer line left the card.
-  cardHeight: 481.0,
-  numberTop: 576.0,
-  ergCenterY: 530.0,
-  buttonsTop: 957.0,
+  cardHeight: 529.0,
+  numberTop: 640.0,
+  ergCenterY: 582.0,
+  buttonsTop: 1005.0,
   titleCenterY: 32.0,
 );

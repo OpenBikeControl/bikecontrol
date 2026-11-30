@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
 import 'package:bike_control/widgets/drivetrain/chain_geometry.dart';
 import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/utils/gear_readout.dart';
@@ -14,6 +15,7 @@ import 'package:bike_control/widgets/ui/bk_touch_target.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart' show BkBrandColors, BkStatusColors;
 import 'package:bike_control/widgets/ui/colors.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
+import 'package:bike_control/widgets/zone_mode/zone_band.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
@@ -53,6 +55,8 @@ class VirtualShiftingCard extends StatelessWidget {
     this.onOpenTrainer,
     this.footer,
     this.layout = VsCardLayout.beside,
+    this.zoneMode,
+    this.onZoneSetup,
   });
 
   /// The card while [trainerName] is still connecting: the live card's
@@ -65,12 +69,14 @@ class VirtualShiftingCard extends StatelessWidget {
     required this.trainerName,
     this.onOpenTrainer,
     this.layout = VsCardLayout.beside,
+    this.zoneMode,
   }) : definition = null,
        dim = true,
        dimNotice = null,
        trialNotice = null,
        onOpenSettings = null,
-       footer = null;
+       footer = null,
+       onZoneSetup = null;
 
   /// Null while connecting — see [VirtualShiftingCard.connecting].
   final FitnessBikeDefinition? definition;
@@ -103,12 +109,30 @@ class VirtualShiftingCard extends StatelessWidget {
 
   final VsCardLayout layout;
 
+  /// Zone mode: SIM with a floor and ceiling held in ERG. When set the mode
+  /// switch gains a ZONE segment and, while it is on, the zone band sits
+  /// under the readings. Null leaves the card SIM | ERG.
+  final ZoneModeController? zoneMode;
+
+  /// Picking ZONE while there is no range to hold (none set, no FTP for a
+  /// percent range, no Pro, or no trainer under BikeControl's control):
+  /// opens what fixes it instead of switching.
+  final VoidCallback? onZoneSetup;
+
+  /// Zone mode's status while it is switched on; null while it is off.
+  ZoneModeStatus? get _zone {
+    final zoneMode = this.zoneMode;
+    if (zoneMode == null || !zoneMode.config.enabled) return null;
+    return zoneMode.status.value;
+  }
+
   @override
   Widget build(BuildContext context) {
     final definition = this.definition;
     if (definition == null) return _card(context, erg: false);
     return AnimatedBuilder(
       animation: Listenable.merge([
+        if (zoneMode case final zone?) ...[zone, zone.status],
         definition.trainerMode,
         definition.ergTargetPower,
         definition.currentGear,
@@ -159,6 +183,7 @@ class VirtualShiftingCard extends StatelessWidget {
                       ..._stacked(context, erg, width)
                     else
                       _beside(context, erg, width),
+                    if (_zoneLine(context) case final zone?) ...[const Gap(14), zone],
                     if (dim && dimNotice != null) ...[
                       const Gap(12),
                       _CardNote(
@@ -268,7 +293,12 @@ class VirtualShiftingCard extends StatelessWidget {
         if (onOpenTrainer != null) Icon(LucideIcons.chevronRight, size: 14, color: cs.mutedForeground),
       ],
     );
-    final modeSwitch = _ModeSwitch(definition: definition, erg: erg);
+    final modeSwitch = _ModeSwitch(
+      definition: definition,
+      erg: erg,
+      zoneMode: zoneMode,
+      onZoneSetup: onZoneSetup,
+    );
     return LayoutBuilder(
       builder: (context, constraints) {
         // The title and the trainer's name beside the switch while both fit
@@ -279,7 +309,7 @@ class VirtualShiftingCard extends StatelessWidget {
         final titleWidth = _textWidth(context, l.rideVirtualShifting, titleStyle) + 16;
         final trainerWidth = 13 + _textWidth(context, trainerName, trainerStyle) + 14;
         final textWidth = math.max(titleWidth, trainerWidth) + _HeaderLink.endPadding;
-        final beside = textWidth + 8 + _ModeSwitch.widthIn(context) <= constraints.maxWidth;
+        final beside = textWidth + 8 + _ModeSwitch.widthIn(context, zone: zoneMode != null) <= constraints.maxWidth;
         if (beside) {
           return Row(
             children: [
@@ -292,6 +322,24 @@ class VirtualShiftingCard extends StatelessWidget {
               ),
               const Gap(8),
               modeSwitch,
+            ],
+          );
+        }
+        // Too narrow for the trainer's name beside the switch too (SIM |
+        // ZONE | ERG in a 295 px column): the switch gets a line of its own
+        // rather than cutting the name to "Sma…".
+        final switchWidth = _ModeSwitch.widthIn(context, zone: zoneMode != null);
+        if (trainerWidth + _HeaderLink.endPadding + 8 + switchWidth > constraints.maxWidth) {
+          return Column(
+            key: const ValueKey('ride-vs-header-stacked'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              title,
+              trainer,
+              const Gap(4),
+              modeSwitch,
+              SizedBox(height: _HeaderLink.touch ? 8 : 0),
             ],
           );
         }
@@ -436,6 +484,24 @@ class VirtualShiftingCard extends StatelessWidget {
     ];
   }
 
+  /// The zone band (or, while Zone mode holds a limit, the strip that says
+  /// so) — only while Zone mode is on and has a range.
+  Widget? _zoneLine(BuildContext context) {
+    final zone = _zone;
+    final range = zoneMode?.range;
+    if (zone == null || range == null || definition == null) return null;
+    return ZoneModeLine(
+      status: zone,
+      range: range,
+      powerW: definition!.powerW.value,
+      onRelease: zoneMode!.release,
+    );
+  }
+
+  /// While Zone mode holds a limit the target is its, not the rider's: − / +
+  /// would fight it.
+  bool get _zoneHolds => _zone?.enforcing ?? false;
+
   // ── Parts ─────────────────────────────────────────────────────────────
 
   /// Dimmed in ERG too: the trainer holds a power target there, and the gear
@@ -528,7 +594,7 @@ class VirtualShiftingCard extends StatelessWidget {
       size: size,
       label: erg ? l.a11yDecrease : l.actionShiftDown,
       felt: !dim,
-      onTap: definition == null
+      onTap: definition == null || (erg && _zoneHolds)
           ? null
           : erg
           ? (target != null && target > 0 ? () => definition.stepManualErgPower(up: false) != null : null)
@@ -546,7 +612,7 @@ class VirtualShiftingCard extends StatelessWidget {
       size: size,
       label: erg ? l.a11yIncrease : l.actionShiftUp,
       felt: !dim,
-      onTap: definition == null
+      onTap: definition == null || (erg && _zoneHolds)
           ? null
           : erg
           ? (target != null && target < ErgPowerStepping.maxManualW
@@ -745,19 +811,32 @@ class _HeaderLink extends StatelessWidget {
   }
 }
 
-/// SIM | ERG, the current one filled — a switch, like the "Switch ERG/SIM"
-/// button action: ERG holds the last power target (150 W the first time)
-/// and keeps it against the trainer app's terrain until the rider picks SIM
-/// again, which hands the trainer back to gears and grade.
+/// The trainer's resistance mode, the current one filled.
+enum _Mode { sim, zone, erg }
+
+/// SIM | ZONE | ERG, the current one filled — a switch, like the "Switch
+/// ERG/SIM" button action: ERG holds the last power target (150 W the first
+/// time) and keeps it against the trainer app's terrain until the rider picks
+/// SIM again, which hands the trainer back to gears and grade. ZONE is SIM
+/// with guardrails: it stays lit while Zone mode holds a limit in ERG, since
+/// that ERG is its, not the rider's. Without a [zoneMode] it is SIM | ERG.
 class _ModeSwitch extends StatelessWidget {
-  const _ModeSwitch({required this.definition, required this.erg});
+  const _ModeSwitch({required this.definition, required this.erg, this.zoneMode, this.onZoneSetup});
 
   /// Null while the trainer connects: the switch is drawn, inert.
   final FitnessBikeDefinition? definition;
   final bool erg;
+  final ZoneModeController? zoneMode;
+  final VoidCallback? onZoneSetup;
 
   static const double _segmentMinWidth = 52;
   static const double _segmentPadding = 12;
+
+  /// With three segments each gives up a little air, so SIM | ZONE | ERG
+  /// still fits beside the trainer's name on a phone; never under a 48
+  /// thumb.
+  static const double _zoneSegmentMinWidth = 48;
+  static const double _zoneSegmentPadding = 8;
   static const double _trackInset = 2;
 
   static TextStyle _labelStyle(BuildContext context) =>
@@ -765,22 +844,45 @@ class _ModeSwitch extends StatelessWidget {
 
   /// The switch's width as it lays itself out, so the header can tell
   /// whether the title still fits beside it.
-  static double widthIn(BuildContext context) {
+  static double widthIn(BuildContext context, {bool zone = false}) {
     final l = context.i18n;
     double segment(String text) => math.max(
-      _segmentMinWidth,
-      VirtualShiftingCard._textWidth(context, text, _labelStyle(context)) + 2 * _segmentPadding,
+      zone ? _zoneSegmentMinWidth : _segmentMinWidth,
+      VirtualShiftingCard._textWidth(context, text, _labelStyle(context)) +
+          2 * (zone ? _zoneSegmentPadding : _segmentPadding),
     );
-    return 2 * _trackInset + segment(l.simMode) + segment(l.ergMode);
+    return 2 * _trackInset + segment(l.simMode) + (zone ? segment(l.zoneModeSegment) : 0) + segment(l.ergMode);
   }
 
-  void _select(bool toErg) {
+  _Mode get _current {
+    final zone = zoneMode;
+    if (zone != null && zone.config.enabled && (!erg || zone.status.value.enforcing)) return _Mode.zone;
+    return erg ? _Mode.erg : _Mode.sim;
+  }
+
+  void _select(_Mode to) {
     final definition = this.definition;
-    if (definition == null || toErg == erg) return;
-    if (toErg) {
-      definition.enterManualErg();
-    } else {
-      definition.exitErgMode();
+    final zone = zoneMode;
+    final from = _current;
+    if (definition == null || to == from) return;
+    if (to == _Mode.zone && !(zone?.usable ?? false)) {
+      onZoneSetup?.call();
+      return;
+    }
+    // Leaving ZONE hands any limit it holds back first, so SIM is plain SIM
+    // and ERG starts from the rider's own target.
+    if (from == _Mode.zone) {
+      zone!.release();
+      zone.setEnabled(false);
+    }
+    switch (to) {
+      case _Mode.erg:
+        definition.enterManualErg();
+      case _Mode.sim:
+        if (erg) definition.exitErgMode();
+      case _Mode.zone:
+        if (erg) definition.exitErgMode();
+        zone!.setEnabled(true);
     }
     HapticFeedback.selectionClick();
   }
@@ -789,21 +891,22 @@ class _ModeSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final l = context.i18n;
+    final current = _current;
     // Each segment is a full 48 on touch, inside the track's 2 px inset.
     final height = _HeaderLink.touch ? BkTouchTarget.minSize + 4 : 36.0;
-    Widget segment(String text, bool forErg) {
-      final on = forErg == erg;
+    Widget segment(String text, _Mode mode) {
+      final on = mode == current;
       return BkTappable(
-        key: ValueKey(forErg ? 'ride-vs-mode-erg' : 'ride-vs-mode-sim'),
-        onPressed: definition == null ? null : () => _select(forErg),
+        key: ValueKey('ride-vs-mode-${mode.name}'),
+        onPressed: definition == null ? null : () => _select(mode),
         label: text,
         selected: on,
         inMutuallyExclusiveGroup: true,
         excludeChildSemantics: true,
         borderRadius: BorderRadius.circular(8),
         child: Container(
-          constraints: const BoxConstraints(minWidth: _segmentMinWidth),
-          padding: const EdgeInsets.symmetric(horizontal: _segmentPadding),
+          constraints: BoxConstraints(minWidth: zoneMode == null ? _segmentMinWidth : _zoneSegmentMinWidth),
+          padding: EdgeInsets.symmetric(horizontal: zoneMode == null ? _segmentPadding : _zoneSegmentPadding),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: on ? (definition == null ? cs.border : cs.primary) : null,
@@ -820,7 +923,7 @@ class _ModeSwitch extends StatelessWidget {
     }
 
     return Semantics(
-      label: l.trainerControl,
+      label: zoneMode == null ? l.trainerControl : l.trainerControlWithZone,
       container: true,
       explicitChildNodes: true,
       child: Container(
@@ -830,7 +933,11 @@ class _ModeSwitch extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [segment(l.simMode, false), segment(l.ergMode, true)],
+          children: [
+            segment(l.simMode, _Mode.sim),
+            if (zoneMode != null) segment(l.zoneModeSegment, _Mode.zone),
+            segment(l.ergMode, _Mode.erg),
+          ],
         ),
       ),
     );

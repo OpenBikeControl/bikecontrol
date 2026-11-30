@@ -36,6 +36,7 @@ import 'package:bike_control/pages/home/startup_settling.dart';
 import 'package:bike_control/pages/network_troubleshooting_page.dart';
 import 'package:bike_control/pages/proxy_device_details.dart';
 import 'package:bike_control/pages/settings/virtual_shifting_settings_page.dart';
+import 'package:bike_control/pages/settings/zone_mode_settings_page.dart';
 import 'package:bike_control/pages/sensors/sensors_page.dart';
 import 'package:bike_control/services/sensors/sensor_quantity.dart';
 import 'package:bike_control/pages/trainer_connection_settings.dart';
@@ -1438,6 +1439,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             onOpenSettings: () => _openVsSettings(proxy),
             onOpenTrainer: () => _openTrainerPage(proxy),
             footer: _vsFooter(proxy),
+            zoneMode: core.zoneMode,
+            onZoneSetup: _openZoneSettings,
           ),
         ),
       );
@@ -1451,6 +1454,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         key: const ValueKey('ride-vs-placeholder'),
         trainerName: trainer.name,
         layout: layout,
+        // The live card's switch, inert, so nothing moves when it arrives.
+        zoneMode: core.zoneMode,
       );
     } else if (trainer != null && trainer.presence == DevicePresence.lost) {
       slot = RidePromptCard(
@@ -1507,6 +1512,24 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final definition = proxy.fitnessBike;
     if (definition == null) return;
     await context.push(VirtualShiftingSettingsPage(definition: definition, device: proxy));
+    _update();
+  }
+
+  /// Settings → Zone mode: where ZONE sends a rider who has no range to
+  /// hold yet (or no Pro), so picking it always leads somewhere.
+  Future<void> _openZoneSettings() async {
+    final zone = core.zoneMode;
+    if (!zone.proEnabled) {
+      final granted = await IAPManager.instance.ensureProForFeature(context, featureName: context.i18n.zoneModeTitle);
+      if (!mounted || !granted) return;
+      // Pro now, and a range already set: just switch it on.
+      if (zone.usable) {
+        await zone.setEnabled(true);
+        _update();
+        return;
+      }
+    }
+    await context.push(const ZoneModeSettingsPage());
     _update();
   }
 

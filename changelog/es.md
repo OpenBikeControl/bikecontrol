@@ -4,6 +4,7 @@
 - (Pro) El indicador de marcha de TrainingPeaks Virtual ahora sigue la marcha de BikeControl. Para ello, deja desactivado el modo de compatibilidad de TrainingPeaks Virtual.
 - (Pro) Zwift: nueva opción «Usar las marchas de Zwift» en Ajustes › Virtual Shifting. Tus botones de cambio cambian en Zwift, Zwift muestra su propia marcha y BikeControl la sigue.
 - (Pro) Nuevo preajuste de marchas «Como mi bici»: introduce tus bielas y tu casete, y tus marchas virtuales coinciden con las de tu bici. Con doble plato, el desviador delantero virtual cambia entre tus platos.
+- (Pro) Modo zona: rueda en SIM con un mínimo de potencia, un máximo o ambos. Si pasas demasiado tiempo fuera de tu rango, el rodillo mantiene el límite en ERG un momento y luego vuelve a SIM. Define el rango en vatios, % del FTP o como zona de potencia en Ajustes › Modo zona, y elige ZONA en Rodar. Fue idea de Trent y está hecho para él: SIM mientras ve una serie, sin despistarse.
 - (Base) Cuentas conectadas: conecta Strava o intervals.icu y tus salidas se suben automáticamente. Para Garmin Connect, BikeControl guarda el archivo de la salida y abre la página de importación de Garmin. Para conectar necesitas una cuenta de BikeControl.
 - (Base) Android: los mandos multimedia y teclados Bluetooth ahora funcionan como controladores, también cuando la app de entrenamiento se ejecuta en otro dispositivo.
 
