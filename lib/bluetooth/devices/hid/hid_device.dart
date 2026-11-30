@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:bike_control/bluetooth/devices/base_device.dart';
+import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
@@ -15,6 +18,10 @@ class HidDevice extends BaseDevice {
         supportsLongPress: false,
         icon: LucideIcons.gamepad2,
       );
+
+  /// Its entry in the ignored devices list. HID devices have no BLE id; the
+  /// accessibility service knows them by the name Android reports.
+  static String ignoredId(String name) => 'hid:$name';
 
   @override
   Future<void> connect() {
@@ -53,12 +60,17 @@ class HidDevice extends BaseDevice {
     );
   }
 
-  /// Forgets this device and stops taking keys from HID devices.
+  /// Forgets this device and stops taking its keys. On Android only this
+  /// device is left alone (the service knows devices by name); it is listed
+  /// under the ignored devices, where it can be taken back.
   void ignore() {
     core.connection.disconnect(this, forget: true, persistForget: true);
     if (HostPlatform.isAndroid) {
-      // The accessibility service takes HID keys for every target.
-      core.androidHidKeys.ignoreHidDevices();
+      unawaited(
+        core.settings.addIgnoredDevice(ignoredId(name), name).catchError((Object e, StackTrace s) {
+          recordError(e, s, context: 'HidDevice.ignore');
+        }),
+      );
     } else if (core.mediaKeyHandler.isMediaKeyDetectionEnabled.value) {
       core.mediaKeyHandler.isMediaKeyDetectionEnabled.value = false;
       core.settings.setMediaKeyDetectionEnabled(false);

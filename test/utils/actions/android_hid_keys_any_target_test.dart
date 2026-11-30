@@ -11,7 +11,11 @@ import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/actions/remote.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
+import 'package:bike_control/main.dart' show ConnectionType, initializeActions;
+import 'package:bike_control/utils/keymap/apps/custom_app.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
+import 'package:bike_control/utils/keymap/buttons.dart';
+import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/utils/requirements/android.dart';
 import 'package:bike_control/utils/requirements/multi.dart';
 import 'package:flutter/services.dart';
@@ -27,6 +31,9 @@ void main() {
   const source = 'Media Remote';
 
   late List<String> calls;
+  // The last key list and ignored-device list the service was given.
+  late List<String>? handledKeys;
+  late List<String>? ignoredDevices;
   late int keyListeners;
   late int windowListeners;
   late bool permission;
@@ -38,14 +45,20 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     core.settings.prefs = await SharedPreferences.getInstance();
     core.connection.devices.clear();
+    core.actionHandler = StubActions();
     calls = [];
+    handledKeys = null;
+    ignoredDevices = null;
     keyListeners = 0;
     windowListeners = 0;
     permission = true;
 
-    for (final method in ['setHandledKeys', 'ignoreHidDevices', 'hasPermission']) {
-      messenger.setMockMessageHandler('${plugin}Accessibility.$method', (_) async {
+    for (final method in ['setHandledKeys', 'setIgnoredHidDevices', 'setTextInputFocused', 'hasPermission']) {
+      messenger.setMockMessageHandler('${plugin}Accessibility.$method', (message) async {
         calls.add(method);
+        final args = const StandardMessageCodec().decodeMessage(message) as List<Object?>?;
+        if (method == 'setHandledKeys') handledKeys = (args!.single as List).cast<String>();
+        if (method == 'setIgnoredHidDevices') ignoredDevices = (args!.single as List).cast<String>();
         return const StandardMessageCodec().encodeMessage(<Object?>[method == 'hasPermission' ? permission : null]);
       });
     }
@@ -85,6 +98,14 @@ void main() {
   }
 
   test('with the trainer app on another device, a media remote shows up as a controller', () async {
+    final app = CustomApp(profileName: 'Remote');
+    app.setKey(
+      ControllerButton('KEYCODE_MEDIA_PLAY_PAUSE'),
+      physicalKey: null,
+      logicalKey: null,
+      inGameAction: InGameAction.shiftUp,
+    );
+    await core.settings.setKeyMap(app);
     await core.settings.setLastTarget(Target.otherDevice);
     expect(core.actionHandler, isA<RemoteActions>());
     await pumpEventQueue();
@@ -95,7 +116,59 @@ void main() {
     final hid = core.connection.devices.whereType<HidDevice>().where((d) => d.name == source).toList();
     expect(hid, hasLength(1), reason: 'remote mode must not drop keys from the accessibility service');
     expect(hid.single.availableButtons.map((b) => b.name), contains('KEYCODE_MEDIA_NEXT'));
-    expect(calls, contains('setHandledKeys'), reason: 'the service must know which keys to take in the background');
+    expect(
+      handledKeys,
+      contains('KEYCODE_MEDIA_PLAY_PAUSE'),
+      reason: 'the service must know which keys to take in the background',
+    );
+  });
+
+  test('a key assigned after the built-in profile was copied is taken in the background', () async {
+    await core.settings.setLastTarget(Target.otherDevice);
+    await pumpEventQueue();
+    expect(core.actionHandler.supportedApp, isNot(isA<CustomApp>()));
+
+    // The first press on a built-in profile copies it into a custom one.
+    await sendKey('KEYCODE_MEDIA_NEXT', down: true);
+    await sendKey('KEYCODE_MEDIA_NEXT', down: false);
+    final custom = core.actionHandler.supportedApp;
+    expect(custom, isA<CustomApp>());
+
+    final button = custom!.keymap.keyPairs.expand((p) => p.buttons).firstWhere((b) => b.name == 'KEYCODE_MEDIA_NEXT');
+    custom.keymap.getOrCreateKeyPair(button, trigger: ButtonTrigger.singleClick).inGameAction = InGameAction.shiftUp;
+    custom.keymap.signalUpdate();
+    await pumpEventQueue();
+
+    expect(handledKeys, contains('KEYCODE_MEDIA_NEXT'), reason: 'the service must follow the copied profile');
+  });
+
+  test('without a target, keys still register', () async {
+    initializeActions(ConnectionType.unknown);
+    expect(core.actionHandler, isA<StubActions>());
+    await pumpEventQueue();
+    expect(keyListeners, 1, reason: 'the service only hands keys over while BikeControl listens');
+
+    await sendKey('KEYCODE_MEDIA_NEXT', down: true);
+    await sendKey('KEYCODE_MEDIA_NEXT', down: false);
+    expect(core.connection.devices.whereType<HidDevice>().where((d) => d.name == source), hasLength(1));
+  });
+
+  test('cleanup tells the service to stop taking keys', () async {
+    final app = CustomApp(profileName: 'Remote');
+    app.setKey(
+      ControllerButton('KEYCODE_MEDIA_NEXT'),
+      physicalKey: null,
+      logicalKey: null,
+      inGameAction: InGameAction.shiftUp,
+    );
+    await core.settings.setKeyMap(app);
+    await core.settings.setLastTarget(Target.otherDevice);
+    await pumpEventQueue();
+    expect(handledKeys, contains('KEYCODE_MEDIA_NEXT'));
+
+    core.actionHandler.cleanup();
+    await pumpEventQueue();
+    expect(handledKeys, isEmpty, reason: 'nobody listens any more, so no key may be swallowed');
   });
 
   test('switching targets keeps a single key subscription', () async {
@@ -121,7 +194,37 @@ void main() {
     hid.ignore();
     await pumpEventQueue();
 
-    expect(calls, contains('ignoreHidDevices'));
+    expect(ignoredDevices, [source], reason: 'only this device is left alone');
+    expect(core.settings.getIgnoredDevices().map((d) => d.name), contains(source), reason: 'listed, with a way back');
+    expect(core.connection.devices.whereType<HidDevice>(), isEmpty);
+
+    // A key that still slips through (sent before the service knew) is dropped.
+    await sendKey('KEYCODE_MEDIA_NEXT', down: true);
+    expect(core.connection.devices.whereType<HidDevice>(), isEmpty);
+
+    // Other remotes keep working.
+    await messenger.handlePlatformMessage(
+      keysChannel,
+      pigeonMethodCodec.encodeSuccessEnvelope(
+        AKeyEvent(source: 'Other Remote', hidKey: 'KEYCODE_MEDIA_NEXT', keyDown: true, keyUp: false),
+      ),
+      (_) {},
+    );
+    await pumpEventQueue();
+    expect(core.connection.devices.whereType<HidDevice>().map((d) => d.name), ['Other Remote']);
+
+    // Undo from the ignored devices list.
+    final entry = core.settings.getIgnoredDevices().firstWhere((d) => d.name == source);
+    await core.settings.removeIgnoredDevice(entry.id);
+    await pumpEventQueue();
+    expect(ignoredDevices, isEmpty);
+  });
+
+  test('ignored HID devices reach the service when keys are attached', () async {
+    await core.settings.addIgnoredDevice(HidDevice.ignoredId(source), source);
+    await core.settings.setLastTarget(Target.otherDevice);
+    await pumpEventQueue();
+    expect(ignoredDevices, [source]);
   });
 
   test('the accessibility hint follows the accessibility service, not the Local method', () async {

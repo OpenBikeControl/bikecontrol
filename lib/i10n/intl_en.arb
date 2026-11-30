@@ -127,7 +127,8 @@
   },
   "accessibilityDescription": "BikeControl needs accessibility permission to control your training apps.",
   "accessibilityDisclaimer": "BikeControl will only access your screen to perform the gestures you configure. No other accessibility features or personal information will be accessed.",
-  "accessibilityDisclaimerKeys": "With your trainer app on another device, BikeControl does not touch your screen and reads no screen content. It only reads key presses from external remotes, keyboards and gamepads, and checks whether BikeControl is the app in front.",
+  "accessibilityDisclaimerKeys": "With your trainer app on another device, BikeControl does not touch your screen and reads no screen content. It only reads key presses from external remotes, keyboards and gamepads, and which app is in front (its package name and window size).",
+  "accessibilityGesturesNeedConsent": "Touch control needs your consent: turn on \"This device\" again and allow the accessibility service.",
   "accessibilityReasonControl": "• To enable you to control apps like MyWhoosh, TrainingPeaks, and others using your Zwift devices",
   "accessibilityReasonKeys": "• To receive button presses from Bluetooth media remotes, keyboards and gamepads connected to this device, also while another app is in front",
   "accessibilityReasonTouch": "• To simulate touch gestures on your screen for controlling trainer apps",
@@ -574,6 +575,17 @@
   "@trainerAppNotConnectedForButton": {
     "placeholders": {
       "button": {
+        "type": "Object"
+      },
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "trainerAppNoKeyboardCommand": "Could not perform {action}: {app} has no keyboard command for it.",
+  "@trainerAppNoKeyboardCommand": {
+    "placeholders": {
+      "action": {
         "type": "Object"
       },
       "app": {
