@@ -276,18 +276,45 @@ class RideService {
   }
 
   /// The .fit was shared or saved: the history shows a badge for it.
-  Future<PastWorkout> markFitExported(PastWorkout ride) async {
-    final summary = ride.summary;
-    if (summary == null || summary.fitExported) return ride;
-    return _replace(ride, summary.copyWith(fitExported: true));
-  }
+  Future<PastWorkout> markFitExported(PastWorkout ride) =>
+      _updateSummary(ride, (summary) => summary.fitExported ? null : summary.copyWith(fitExported: true));
 
   /// The ride went to [serviceId] (or failed to): kept on the ride for its
   /// export rows and the history. Rides without a summary keep nothing.
-  Future<PastWorkout> recordUpload(PastWorkout ride, String serviceId, RideUploadRecord record) async {
-    final summary = ride.summary;
-    if (summary == null || summary.uploads[serviceId] == record) return ride;
-    return _replace(ride, summary.copyWith(uploads: {...summary.uploads, serviceId: record}));
+  Future<PastWorkout> recordUpload(PastWorkout ride, String serviceId, RideUploadRecord record) => _updateSummary(
+    ride,
+    (summary) =>
+        summary.uploads[serviceId] == record ? null : summary.copyWith(uploads: {...summary.uploads, serviceId: record}),
+  );
+
+  /// Sidecar writes per ride file, chained so one never reads before the
+  /// previous one wrote.
+  final Map<String, Future<void>> _sidecarWrites = {};
+
+  /// Applies [change] to the ride's summary *as stored now*, not to the copy
+  /// the caller holds: an upload waits up to ~90 s for Strava with its copy,
+  /// and a .fit share or another upload in that time must not be overwritten.
+  /// [change] returns null when there is nothing to write.
+  Future<PastWorkout> _updateSummary(PastWorkout ride, WorkoutSummary? Function(WorkoutSummary current) change) {
+    final key = ride.fileName;
+    final result = (_sidecarWrites[key] ?? Future<void>.value()).then((_) async {
+      final current = await repository.reload(ride) ?? ride;
+      final summary = current.summary;
+      if (summary == null) return current;
+      final updated = change(summary);
+      if (updated == null) return current;
+      return _replace(current, updated);
+    });
+    // The chain only orders the writes; each caller still gets its own
+    // error through [result].
+    final tail = result.then<void>((_) {}, onError: (Object _) {});
+    _sidecarWrites[key] = tail;
+    unawaited(
+      tail.whenComplete(() {
+        if (identical(_sidecarWrites[key], tail)) _sidecarWrites.remove(key);
+      }),
+    );
+    return result;
   }
 
   Future<PastWorkout> _replace(PastWorkout ride, WorkoutSummary summary) async {

@@ -47,6 +47,9 @@ class MemoryWorkoutRepository extends WorkoutRepository {
   }
 
   @override
+  Future<PastWorkout?> reload(PastWorkout ride) async => _rides[ride.fileName];
+
+  @override
   Future<PastWorkout> update(PastWorkout ride, WorkoutSummary summary) async {
     final updated = PastWorkout(
       file: ride.file,
