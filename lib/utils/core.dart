@@ -400,7 +400,8 @@ class Permissions {
   }
 
   List<PlatformRequirement> getLocalControlRequirements() {
-    return [HostPlatform.isAndroid ? AccessibilityRequirement() : KeyboardRequirement()];
+    // Touch control: the full accessibility disclosure, not the keys-only one.
+    return [HostPlatform.isAndroid ? AccessibilityRequirement(forGestures: true) : KeyboardRequirement()];
   }
 
   List<PlatformRequirement> getRemoteControlRequirements() {

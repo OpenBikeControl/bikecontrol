@@ -9,6 +9,7 @@ import 'package:bike_control/services/overlay/trainer_overlay_service.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/requirements/platform.dart';
+import 'package:bike_control/utils/settings/settings.dart' show AccessibilityDisclosure;
 import 'package:bike_control/widgets/accessibility_disclosure_dialog.dart';
 import 'package:bike_control/widgets/ui/toast.dart';
 import 'package:flutter/services.dart';
@@ -20,7 +21,11 @@ import 'package:universal_ble/universal_ble.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 class AccessibilityRequirement extends PlatformRequirement {
-  AccessibilityRequirement()
+  /// For touch control ("This device"): the service has to be on and the rider
+  /// has to have accepted the full disclosure, not just the keys-only one.
+  final bool forGestures;
+
+  AccessibilityRequirement({this.forGestures = false})
     : super(
         AppLocalizations.current.allowAccessibilityService,
         description: AppLocalizations.current.accessibilityDescription,
@@ -45,7 +50,9 @@ class AccessibilityRequirement extends PlatformRequirement {
       return status;
     }
     try {
-      status = await core.androidHidKeys.accessibility.hasPermission();
+      status =
+          await core.androidHidKeys.accessibility.hasPermission() &&
+          (!forGestures || core.settings.mayUseAccessibilityGestures());
     } on PlatformException catch (e, s) {
       // Unknown counts as not granted: the rider is offered it again.
       recordError(e, s, context: 'AccessibilityRequirement.getStatus');
@@ -59,15 +66,23 @@ class AccessibilityRequirement extends PlatformRequirement {
       context: context,
       barrierDismissible: false, // Prevent dismissing by tapping outside
       builder: (BuildContext context) {
+        // Not "This device": no touch control, the service only takes keys.
+        final keysOnly = !forGestures && core.settings.getLastTarget()?.connectionType != ConnectionType.local;
         return AccessibilityDisclosureDialog(
-          // Not "This device": no touch control, the service only takes keys.
-          keysOnly: core.settings.getLastTarget()?.connectionType != ConnectionType.local,
+          keysOnly: keysOnly,
           onAccept: () {
             Navigator.of(context).pop();
+            core.settings.setAccessibilityDisclosure(
+              keysOnly ? AccessibilityDisclosure.keysOnly : AccessibilityDisclosure.full,
+            );
             // Open accessibility settings after user consents
             unawaited(() async {
               try {
-                await core.androidHidKeys.accessibility.openPermissions();
+                // Already on (switched on for keys only): the consent was
+                // what was missing.
+                if (!await core.androidHidKeys.accessibility.hasPermission()) {
+                  await core.androidHidKeys.accessibility.openPermissions();
+                }
                 await getStatus();
                 await core.androidHidKeys.refreshAccessibilityEnabled();
               } catch (e, s) {

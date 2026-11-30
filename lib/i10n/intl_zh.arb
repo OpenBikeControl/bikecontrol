@@ -121,7 +121,8 @@
   },
   "accessibilityDescription": "BikeControl 需要辅助功能权限才能控制你的骑行软件。",
   "accessibilityDisclaimer": "BikeControl 只会访问你的屏幕，以执行你配置的手势。不会访问其他辅助功能或个人信息。",
-  "accessibilityDisclaimerKeys": "当你的骑行软件在另一台设备上运行时，BikeControl 不会触控你的屏幕，也不会读取屏幕内容。它只读取外接遥控器、键盘和游戏手柄的按键，并检查 BikeControl 是否为前台应用。",
+  "accessibilityDisclaimerKeys": "当你的骑行软件在另一台设备上运行时，BikeControl 不会触控你的屏幕，也不会读取屏幕内容。它只读取外接遥控器、键盘和游戏手柄的按键，以及哪个应用在前台（其包名和窗口大小）。",
+  "accessibilityGesturesNeedConsent": "触控控制需要你的同意：请重新开启“此设备”并允许辅助功能服务。",
   "accessibilityReasonControl": "• 让你用 Zwift 设备控制 MyWhoosh、TrainingPeaks 等应用",
   "accessibilityReasonKeys": "• 接收连接到本设备的蓝牙媒体遥控器、键盘和游戏手柄的按键，即使其他应用在前台",
   "accessibilityReasonTouch": "• 在屏幕上模拟触控手势，以控制骑行软件",
@@ -581,6 +582,7 @@
       }
     }
   },
+  "trainerAppNoKeyboardCommand": "无法执行 {action}：{app} 没有对应的键盘命令。",
   "trainerAppNoKeyboardCommandForAction": "无法执行 {action}：{app} 没有对应的键盘命令。请改用“{method}”连接方式。",
   "@trainerAppNoKeyboardCommandForAction": {
     "placeholders": {

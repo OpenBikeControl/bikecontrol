@@ -110,6 +110,7 @@ class AndroidActions extends BaseActions {
           button: keyPair.buttons.firstOrNull,
         );
       }
+      if (!core.settings.mayUseAccessibilityGestures()) return _gesturesNeedConsent(keyPair, button);
       await accessibilityHandler.performGlobalAction(keyPair.androidAction!.globalAction!);
       await IAPManager.instance.incrementCommandCount();
       return Success(
@@ -143,6 +144,7 @@ class AndroidActions extends BaseActions {
 
     final point = await resolveTouchPosition(keyPair: keyPair, windowInfo: windowInfo);
     if (point != Offset.zero) {
+      if (!core.settings.mayUseAccessibilityGestures()) return _gesturesNeedConsent(keyPair, button);
       try {
         await accessibilityHandler.performTouch(point.dx, point.dy, isKeyDown: isKeyDown, isKeyUp: isKeyUp);
       } on PlatformException catch (e) {
@@ -168,6 +170,14 @@ class AndroidActions extends BaseActions {
       button: keyPair.buttons.firstOrNull,
     );
   }
+
+  /// Touch gestures and global actions need the full accessibility
+  /// disclosure; a rider who only accepted the keys-only one has not agreed.
+  Error _gesturesNeedConsent(KeyPair keyPair, ControllerButton button) => Error(
+    AppLocalizations.current.accessibilityGesturesNeedConsent,
+    type: ErrorType.noConnectionMethod,
+    button: keyPair.buttons.firstOrNull ?? button,
+  );
 
   Future<void> _launchAssistant() async {
     final intents = [
