@@ -572,7 +572,22 @@ class ProxyDevice extends BluetoothDevice {
   void _wireFollowAppGears(FitnessBikeDefinition def) {
     def.followAppGearRatio = () => followsAppGears;
     def.reportGearToApp = () => reportsGearToApp;
+    // Leaving the app's gears (the setting, or another trainer app) puts the
+    // rider's table gear back in effect at once rather than on the next shift.
+    def.syncFollowAppGears();
+    if (identical(_followSyncedDef, def)) return;
+    final previous = _followSyncListener;
+    if (previous != null) core.shiftingConfigs.removeListener(previous);
+    void onConfigs() => def.syncFollowAppGears();
+    core.shiftingConfigs.addListener(onConfigs);
+    _followSyncedDef = def;
+    _followSyncListener = onConfigs;
   }
+
+  /// The definition [_followSyncListener] keeps in step with the follow
+  /// setting — one listener, however often the definition is re-seeded.
+  FitnessBikeDefinition? _followSyncedDef;
+  VoidCallback? _followSyncListener;
 
   @visibleForTesting
   void debugWireFollowAppGears(FitnessBikeDefinition def) => _wireFollowAppGears(def);
@@ -1756,6 +1771,10 @@ class ProxyDevice extends BluetoothDevice {
       core.bridgeUsageTracker.usedTodayListenable.removeListener(_checkTrialHeadsUp);
     }
     core.bridgeUsageTracker.stopSession();
+    final followSync = _followSyncListener;
+    if (followSync != null) core.shiftingConfigs.removeListener(followSync);
+    _followSyncListener = null;
+    _followSyncedDef = null;
 
     // Detach FBD from shared emulator if we contributed one.
     await _releaseFbd('detach FBD on disconnect');
