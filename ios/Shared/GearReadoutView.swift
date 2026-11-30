@@ -16,7 +16,8 @@ struct GearReadoutView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
             HStack(spacing: 12) {
-                Self.modePill(snapshot.mode)
+                Self.modePill(snapshot)
+                if snapshot.zoneEnforcing { Self.metric(snapshot.zoneCountdownText) }
                 if snapshot.showPower, let w = snapshot.powerW { Self.metric("\(w) W") }
                 if snapshot.showCadence, let rpm = snapshot.cadenceRpm { Self.metric("\(rpm) rpm") }
                 if !snapshot.isErg && snapshot.showGearRatio {
@@ -31,8 +32,11 @@ struct GearReadoutView: View {
         .environment(\.colorScheme, .dark)
     }
 
-    static func modePill(_ mode: String) -> some View {
-        Text(mode.uppercased())
+    static func modePill(_ snapshot: GearSnapshot) -> some View {
+        HStack(spacing: 4) {
+            Text(snapshot.pillText)
+            if let arrow = snapshot.zoneArrowSymbol { Image(systemName: arrow) }
+        }
             .font(.system(size: 18, weight: .bold))
             .foregroundStyle(.white)
             .padding(.horizontal, 10)

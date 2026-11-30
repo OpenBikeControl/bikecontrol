@@ -3322,7 +3322,7 @@
   "zoneCeilingTitle": "Massimo",
   "zoneCeilingHint": "Il tuo massimo",
   "zoneGroupTiming": "Tempi",
-  "zoneTimingFooter": "Sotto {rpm} rpm la modalità zona va in pausa, quindi fermarti a bere non la attiva mai. Dopo aver restituito il controllo, attende {seconds} s prima di intervenire di nuovo. Per tornare prima, tocca l'overlay o «Torna a SIM» in Pedala.",
+  "zoneTimingFooter": "Sotto {rpm} rpm la modalità zona va in pausa, quindi fermarti a bere non la attiva mai. Dopo aver restituito il controllo, attende {seconds} s prima di intervenire di nuovo. Per tornare prima, tocca l'overlay o «Torna a SIM» in Pedala, oppure premi un pulsante impostato su «Modalità zona».",
   "zoneTriggerTitle": "Interviene dopo",
   "zoneTriggerSubtitle": "Tempo fuori dal tuo intervallo",
   "zoneHoldTitle": "Mantieni il limite per",
@@ -3331,5 +3331,12 @@
   "zoneUnitZone": "Zona",
   "zoneUnitLabel": "Intervallo in",
   "zoneModeRowSubtitle": "SIM con minimo e massimo di potenza",
-  "zoneModeLinkFooter": "Il tuo intervallo vale per ogni rullo."
+  "zoneModeLinkFooter": "Il tuo intervallo vale per ogni rullo.",
+  "actionZoneMode": "Rullo: modalità zona",
+  "zoneAlertBelow": "Sotto la tua zona: mantiene {watts} W in ERG",
+  "zoneAlertAbove": "Sopra la tua zona: mantiene {watts} W in ERG",
+  "zoneAlertBack": "Modalità zona: di nuovo in SIM",
+  "zoneNeedsPro": "La modalità zona richiede Pro",
+  "zoneActionOn": "Modalità zona attiva",
+  "zoneActionOff": "Modalità zona disattivata"
 }

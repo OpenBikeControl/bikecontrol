@@ -44,6 +44,10 @@ class PlatformShiftHaptics implements ShiftHaptics {
         await HapticFeedback.heavyImpact();
         await Future<void>.delayed(const Duration(milliseconds: 90));
         await HapticFeedback.heavyImpact();
+      case ShiftCue.zoneIn:
+        await HapticFeedback.heavyImpact();
+      case ShiftCue.zoneOut:
+        await HapticFeedback.mediumImpact();
     }
   }
 }

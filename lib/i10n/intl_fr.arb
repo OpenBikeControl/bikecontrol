@@ -3322,7 +3322,7 @@
   "zoneCeilingTitle": "Plafond",
   "zoneCeilingHint": "Ton maximum",
   "zoneGroupTiming": "Délais",
-  "zoneTimingFooter": "Sous {rpm} tr/min, le mode zone se met en pause : une pause pour boire ne le déclenche jamais. Après avoir rendu la main, il attend {seconds} s avant d'intervenir à nouveau. Pour repasser en SIM plus tôt, touche l'overlay ou « Retour en SIM » dans Rouler.",
+  "zoneTimingFooter": "Sous {rpm} tr/min, le mode zone se met en pause : une pause pour boire ne le déclenche jamais. Après avoir rendu la main, il attend {seconds} s avant d'intervenir à nouveau. Pour repasser en SIM plus tôt, touche l'overlay ou « Retour en SIM » dans Rouler, ou appuie sur un bouton réglé sur « Mode zone ».",
   "zoneTriggerTitle": "Intervenir après",
   "zoneTriggerSubtitle": "Temps hors de ta plage",
   "zoneHoldTitle": "Maintenir la limite",
@@ -3331,5 +3331,12 @@
   "zoneUnitZone": "Zone",
   "zoneUnitLabel": "Plage en",
   "zoneModeRowSubtitle": "SIM avec plancher et plafond de puissance",
-  "zoneModeLinkFooter": "Ta plage s'applique à tous les home trainers."
+  "zoneModeLinkFooter": "Ta plage s'applique à tous les home trainers.",
+  "actionZoneMode": "Home-trainer : mode zone",
+  "zoneAlertBelow": "Sous ta zone : maintient {watts} W en ERG",
+  "zoneAlertAbove": "Au-dessus de ta zone : maintient {watts} W en ERG",
+  "zoneAlertBack": "Mode zone : retour en SIM",
+  "zoneNeedsPro": "Le mode zone nécessite Pro",
+  "zoneActionOn": "Mode zone activé",
+  "zoneActionOff": "Mode zone désactivé"
 }

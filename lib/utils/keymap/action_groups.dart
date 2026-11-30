@@ -18,6 +18,7 @@ enum ActionGroup {
     InGameAction.frontShift ||
     InGameAction.gearSet => ActionGroup.gears,
     InGameAction.trainerSwitchMode ||
+    InGameAction.zoneMode ||
     InGameAction.trainerIntensityUp ||
     InGameAction.trainerIntensityDown ||
     InGameAction.increaseResistance ||
@@ -80,6 +81,7 @@ const _displayOrder = <InGameAction>[
   InGameAction.frontShift,
   InGameAction.gearSet,
   InGameAction.trainerSwitchMode,
+  InGameAction.zoneMode,
   InGameAction.trainerIntensityUp,
   InGameAction.trainerIntensityDown,
   InGameAction.increaseResistance,

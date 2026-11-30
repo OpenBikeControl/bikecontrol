@@ -3322,7 +3322,7 @@
   "zoneCeilingTitle": "Górna granica",
   "zoneCeilingHint": "Twoje maksimum",
   "zoneGroupTiming": "Czas",
-  "zoneTimingFooter": "Poniżej {rpm} rpm tryb strefy się wstrzymuje, więc przerwa na picie nigdy go nie uruchomi. Po oddaniu sterowania czeka {seconds} s, zanim znów się włączy. Aby wrócić wcześniej, dotknij nakładki lub „Wróć do SIM” w Jeździe.",
+  "zoneTimingFooter": "Poniżej {rpm} rpm tryb strefy się wstrzymuje, więc przerwa na picie nigdy go nie uruchomi. Po oddaniu sterowania czeka {seconds} s, zanim znów się włączy. Aby wrócić wcześniej, dotknij nakładki lub „Wróć do SIM” w Jeździe albo naciśnij przycisk z „Tryb strefy”.",
   "zoneTriggerTitle": "Włącz po",
   "zoneTriggerSubtitle": "Czas poza zakresem",
   "zoneHoldTitle": "Trzymaj granicę przez",
@@ -3331,5 +3331,12 @@
   "zoneUnitZone": "Strefa",
   "zoneUnitLabel": "Zakres w",
   "zoneModeRowSubtitle": "SIM z dolną i górną granicą mocy",
-  "zoneModeLinkFooter": "Twój zakres obowiązuje dla każdego trenażera."
+  "zoneModeLinkFooter": "Twój zakres obowiązuje dla każdego trenażera.",
+  "actionZoneMode": "Trenażer: tryb strefy",
+  "zoneAlertBelow": "Poniżej strefy: trzyma {watts} W w ERG",
+  "zoneAlertAbove": "Powyżej strefy: trzyma {watts} W w ERG",
+  "zoneAlertBack": "Tryb strefy: powrót do SIM",
+  "zoneNeedsPro": "Tryb strefy wymaga Pro",
+  "zoneActionOn": "Tryb strefy włączony",
+  "zoneActionOff": "Tryb strefy wyłączony"
 }

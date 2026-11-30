@@ -540,8 +540,7 @@ class ProxyDevice extends BluetoothDevice {
   /// ([ShiftingConfig.followAppGears]): shift presses go on to the app, and
   /// the bridge follows the gear ratio it sends (Zwift only). Read live,
   /// so a settings change or an app switch needs no rebuild.
-  bool get followsAppGears =>
-      core.shiftingConfigs.activeFor(trainerKey).followAppGears && trainerAppHasOwnGears;
+  bool get followsAppGears => core.shiftingConfigs.activeFor(trainerKey).followAppGears && trainerAppHasOwnGears;
 
   /// Whether the selected trainer app runs virtual shifting of its own that
   /// the bridge can follow ([followsAppGears]). Zwift only: Rouvy shows the
@@ -763,9 +762,14 @@ class ProxyDevice extends BluetoothDevice {
     def.setErgPreferences(stepW: cfg.ergStepW, startSource: cfg.ergStartSource);
     def.setPowerLockAutoRelease(cfg.powerLockAutoRelease);
     _wireFollowAppGears(def);
-    def.onPowerLockReleased = () => core.connection.signalNotification(
-      AlertNotification(LogLevel.LOGLEVEL_INFO, AppLocalizations.current.powerLockReleased),
-    );
+    def.onPowerLockReleased = () {
+      // Zone mode's hold let go because the rider stopped: Zone mode tells
+      // them itself, it was not their Power Lock.
+      if (core.zoneMode.status.value.enforcing) return;
+      core.connection.signalNotification(
+        AlertNotification(LogLevel.LOGLEVEL_INFO, AppLocalizations.current.powerLockReleased),
+      );
+    };
     // A rider who saved a config chose their mode; honour it. With no saved
     // config, let the definition manage the capability-based default (Track
     // Resistance on a grade-capable trainer) rather than the generic Target
@@ -1365,6 +1369,26 @@ class ProxyDevice extends BluetoothDevice {
     );
   }
 
+  /// The "Zone mode" button: back to SIM while Zone mode holds a limit,
+  /// otherwise Zone mode on or off. Pro, and only with a range to hold.
+  ActionResult _zoneModeAction(AppLocalizations l10n, ControllerButton button) {
+    final zone = core.zoneMode;
+    if (zone.status.value.enforcing) {
+      zone.release();
+      return Success(l10n.zoneAlertBack, button: button);
+    }
+    if (!zone.proEnabled) return Ignored(l10n.zoneNeedsPro, button: button);
+    if (!zone.config.enabled && zone.range == null) {
+      return Ignored(
+        zone.config.unit.needsFtp && zone.ftpWatts == null ? l10n.zoneNeedsFtp : l10n.zoneNoRange,
+        button: button,
+      );
+    }
+    final on = !zone.config.enabled;
+    unawaited(zone.setEnabled(on));
+    return Success(on ? l10n.zoneActionOn : l10n.zoneActionOff, button: button);
+  }
+
   ActionResult handleTrainerAction(ControllerButton button, InGameAction action) {
     final l10n = AppLocalizations.current;
     final def = emulator.fitnessBike;
@@ -1379,7 +1403,9 @@ class ProxyDevice extends BluetoothDevice {
       case InGameAction.shiftUp || InGameAction.shiftDown when forwardsShiftsToApp(action):
         return NotHandled('', button: button);
       case InGameAction.shiftUp:
-        if (def.trainerMode.value == TrainerMode.ergMode) {
+        // While Zone mode holds a limit the target is its; a shift moves the
+        // gear the rider gets back when it hands back.
+        if (def.trainerMode.value == TrainerMode.ergMode && !core.zoneMode.status.value.enforcing) {
           return _stepErg(def, l10n, button, up: true);
         } else {
           final didChange = def.shiftUp();
@@ -1389,7 +1415,7 @@ class ProxyDevice extends BluetoothDevice {
               : Ignored(l10n.trainerAlreadyHighestGear, button: button);
         }
       case InGameAction.shiftDown:
-        if (def.trainerMode.value == TrainerMode.ergMode) {
+        if (def.trainerMode.value == TrainerMode.ergMode && !core.zoneMode.status.value.enforcing) {
           return _stepErg(def, l10n, button, up: false);
         } else {
           final didChange = def.shiftDown();
@@ -1398,6 +1424,12 @@ class ProxyDevice extends BluetoothDevice {
               ? Ignored(l10n.trainerShiftedDown(def.currentGear.value), button: button)
               : Ignored(l10n.trainerAlreadyLowestGear, button: button);
         }
+      case InGameAction.trainerSwitchMode when core.zoneMode.status.value.enforcing:
+        // The ERG is Zone mode's: hand it back like Back to SIM does.
+        core.zoneMode.release();
+        return Success(l10n.zoneAlertBack, button: button);
+      case InGameAction.zoneMode:
+        return _zoneModeAction(l10n, button);
       case InGameAction.trainerSwitchMode:
         if (def.trainerMode.value == TrainerMode.ergMode) {
           def.exitErgMode();

@@ -3322,7 +3322,7 @@
   "zoneCeilingTitle": "Obergrenze",
   "zoneCeilingHint": "Dein Maximum",
   "zoneGroupTiming": "Zeiten",
-  "zoneTimingFooter": "Unter {rpm} U/min pausiert der Zonenmodus, eine Trinkpause löst ihn also nie aus. Nach der Rückgabe wartet er {seconds} s, bevor er wieder eingreift. Früher zurück: Tipp auf das Overlay oder auf „Zurück zu SIM“ unter Fahren.",
+  "zoneTimingFooter": "Unter {rpm} U/min pausiert der Zonenmodus, eine Trinkpause löst ihn also nie aus. Nach der Rückgabe wartet er {seconds} s, bevor er wieder eingreift. Früher zurück: Tipp auf das Overlay oder auf „Zurück zu SIM“ unter Fahren, oder drück eine Taste mit „Zonenmodus“.",
   "zoneTriggerTitle": "Eingreifen nach",
   "zoneTriggerSubtitle": "Zeit außerhalb deines Bereichs",
   "zoneHoldTitle": "Grenze halten für",
@@ -3331,5 +3331,12 @@
   "zoneUnitZone": "Zone",
   "zoneUnitLabel": "Bereich angeben in",
   "zoneModeRowSubtitle": "SIM mit Leistungs-Unter- und -Obergrenze",
-  "zoneModeLinkFooter": "Dein Bereich gilt für jeden Trainer."
+  "zoneModeLinkFooter": "Dein Bereich gilt für jeden Trainer.",
+  "actionZoneMode": "Trainer: Zonenmodus",
+  "zoneAlertBelow": "Unter deiner Zone: hält {watts} W in ERG",
+  "zoneAlertAbove": "Über deiner Zone: hält {watts} W in ERG",
+  "zoneAlertBack": "Zonenmodus: zurück zu SIM",
+  "zoneNeedsPro": "Der Zonenmodus braucht Pro",
+  "zoneActionOn": "Zonenmodus an",
+  "zoneActionOff": "Zonenmodus aus"
 }

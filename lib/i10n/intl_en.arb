@@ -3931,7 +3931,7 @@
   "zoneCeilingTitle": "Ceiling",
   "zoneCeilingHint": "Your maximum",
   "zoneGroupTiming": "Timing",
-  "zoneTimingFooter": "Below {rpm} rpm Zone mode pauses, so stopping for a drink never sets it off. After it hands back, it waits {seconds} s before stepping in again. To hand back early, tap the overlay or Back to SIM on Ride.",
+  "zoneTimingFooter": "Below {rpm} rpm Zone mode pauses, so stopping for a drink never sets it off. After it hands back, it waits {seconds} s before stepping in again. To hand back early, tap the overlay or Back to SIM on Ride, or press a button set to Zone mode.",
   "@zoneTimingFooter": {"placeholders": {"rpm": {"type": "int"}, "seconds": {"type": "int"}}},
   "zoneTriggerTitle": "Step in after",
   "zoneTriggerSubtitle": "Time outside your range",
@@ -3941,5 +3941,14 @@
   "zoneUnitZone": "Zone",
   "zoneUnitLabel": "Set the range in",
   "zoneModeRowSubtitle": "SIM with a power floor and ceiling",
-  "zoneModeLinkFooter": "Your range applies to every trainer."
+  "zoneModeLinkFooter": "Your range applies to every trainer.",
+  "actionZoneMode": "Trainer: Zone mode",
+  "zoneAlertBelow": "Below your zone: holding {watts} W in ERG",
+  "@zoneAlertBelow": {"placeholders": {"watts": {"type": "int"}}},
+  "zoneAlertAbove": "Above your zone: holding {watts} W in ERG",
+  "@zoneAlertAbove": {"placeholders": {"watts": {"type": "int"}}},
+  "zoneAlertBack": "Zone mode: back to SIM",
+  "zoneNeedsPro": "Zone mode needs Pro",
+  "zoneActionOn": "Zone mode on",
+  "zoneActionOff": "Zone mode off"
 }

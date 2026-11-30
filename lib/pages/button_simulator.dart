@@ -353,6 +353,7 @@ class _ButtonSimulatorState extends State<ButtonSimulator> {
     if (hasRideData) ...[
       if (_vsProxy?.fitnessBike?.frontShiftEnabled == true) InGameAction.frontShift,
       InGameAction.trainerSwitchMode,
+      InGameAction.zoneMode,
       InGameAction.trainerIntensityDown,
       InGameAction.trainerIntensityUp,
     ],
