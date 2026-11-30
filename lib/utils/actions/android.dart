@@ -2,9 +2,8 @@ import 'dart:async';
 
 import 'package:accessibility/accessibility.dart';
 import 'package:android_intent_plus/android_intent.dart';
-import 'package:bike_control/bluetooth/devices/gamepad/gamepad_device.dart';
-import 'package:bike_control/bluetooth/devices/hid/hid_device.dart';
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/utils/actions/android_hid_keys.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
@@ -13,7 +12,7 @@ import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/widgets/keymap_explanation.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show AppLifecycleListener, ValueNotifier, visibleForTesting;
+import 'package:flutter/widgets.dart' show ValueNotifier;
 
 import '../keymap/apps/supported_app.dart';
 import '../single_line_exception.dart';
@@ -21,84 +20,28 @@ import '../single_line_exception.dart';
 class AndroidActions extends BaseActions {
   WindowEvent? windowInfo;
 
-  final accessibilityHandler = Accessibility();
-  StreamSubscription<void>? _keymapUpdateSubscription;
+  Accessibility get accessibilityHandler => core.androidHidKeys.accessibility;
   StreamSubscription<WindowEvent>? _accessibilitySubscription;
-  StreamSubscription<AKeyEvent>? _hidKeyPressedSubscription;
-  AppLifecycleListener? _lifecycleListener;
 
   /// Whether BikeControl's accessibility service is switched on, null until
-  /// first checked. Rechecked whenever the app comes back to the front, since
-  /// it is switched on in the system settings.
-  final accessibilityEnabled = ValueNotifier<bool?>(null);
+  /// first checked (see [AndroidHidKeys.accessibilityEnabled]).
+  ValueNotifier<bool?> get accessibilityEnabled => core.androidHidKeys.accessibilityEnabled;
 
-  Future<void> refreshAccessibilityEnabled() async {
-    final bool enabled;
-    try {
-      enabled = await accessibilityHandler.hasPermission();
-    } on PlatformException {
-      return; // Unknown: no gamepad warning rather than a wrong one.
-    }
-    if (enabled == accessibilityEnabled.value) return;
-    accessibilityEnabled.value = enabled;
-    // Gamepads need it to work behind the trainer app (see GamepadDevice.setupNeed).
-    core.connection.gamepadDevices.forEach(core.connection.signalChange);
-  }
+  Future<void> refreshAccessibilityEnabled() => core.androidHidKeys.refreshAccessibilityEnabled();
 
   AndroidActions({super.supportedModes = const [SupportedMode.touch, SupportedMode.media]});
 
   @override
   void init(SupportedApp? supportedApp) {
     super.init(supportedApp);
-    unawaited(refreshAccessibilityEnabled());
-    _lifecycleListener ??= AppLifecycleListener(onResume: () => unawaited(refreshAccessibilityEnabled()));
+    _accessibilitySubscription?.cancel();
     _accessibilitySubscription = streamEvents().listen((windowEvent) {
       if (supportedApp != null) {
         windowInfo = windowEvent;
       }
     });
-
-    // Update handled keys list when keymap changes
-    updateHandledKeys();
-
-    // Listen to keymap changes and update handled keys
-    _keymapUpdateSubscription?.cancel();
-    _keymapUpdateSubscription = supportedApp?.keymap.updateStream.listen((_) {
-      updateHandledKeys();
-    });
-
-    _hidKeyPressedSubscription = hidKeyPressed().listen(handleHidKey);
-  }
-
-  /// A key the accessibility service caught from a HID device (keyboard,
-  /// remote, or a gamepad behind the trainer app).
-  @visibleForTesting
-  void handleHidKey(AKeyEvent keyPressed) {
-    final gamepad = core.connection.gamepadDevices.firstOrNullWhere((d) => d.name == keyPressed.source);
-    if (gamepad != null && (keyPressed.keyDown || keyPressed.keyUp)) {
-      if (gamepad.handleAccessibilityKey(keyPressed.hidKey, keyDown: keyPressed.keyDown)) return;
-      // Not a gamepad button: a HID keyboard or remote that Android also lists
-      // as a gamepad. Its keys are handled like any other HID keyboard's.
-    }
-    final hidDevice = HidDevice(keyPressed.source);
-    final button = hidDevice.getOrAddButton(keyPressed.hidKey, () => ControllerButton(keyPressed.hidKey));
-
-    // Not the gamepad of the same name: its buttons are the normalized gamepad
-    // ones, these keys get a HID device of their own.
-    var availableDevice = core.connection.controllerDevices.firstOrNullWhere(
-      (e) => e is! GamepadDevice && e.toString() == hidDevice.toString(),
-    );
-    if (availableDevice == null) {
-      core.connection.addDevices([hidDevice]);
-      availableDevice = hidDevice;
-    } else {
-      availableDevice.supportsLongPress = false;
-    }
-    if (keyPressed.keyDown) {
-      availableDevice.handleButtonsClicked([button]);
-    } else if (keyPressed.keyUp) {
-      availableDevice.handleButtonsClicked([]);
-    }
+    // HID keys are taken for any target, see AndroidHidKeys.
+    core.androidHidKeys.attach(supportedApp);
   }
 
   @override
@@ -226,10 +169,6 @@ class AndroidActions extends BaseActions {
     );
   }
 
-  void ignoreHidDevices() {
-    accessibilityHandler.ignoreHidDevices();
-  }
-
   Future<void> _launchAssistant() async {
     final intents = [
       AndroidIntent(action: 'android.intent.action.VOICE_COMMAND'),
@@ -253,32 +192,10 @@ class AndroidActions extends BaseActions {
     );
   }
 
-  void updateHandledKeys() {
-    if (supportedApp == null) {
-      accessibilityHandler.setHandledKeys([]);
-      return;
-    }
-
-    // Get all keys from the keymap that have a mapping defined
-    final handledKeys = supportedApp!.keymap.keyPairs
-        .filter((keyPair) => !keyPair.hasNoAction)
-        .expand((keyPair) => keyPair.buttons)
-        .filter((e) => e.action == null && e.icon == null)
-        // Gamepad buttons are named after the normalized button ("a"); the
-        // service sees the Android key ("KEYCODE_BUTTON_A").
-        .expand((button) => [button.name, ?GamepadDevice.androidKeyCodes[button.name]])
-        .toSet()
-        .toList();
-
-    accessibilityHandler.setHandledKeys(handledKeys);
-  }
-
   @override
   void cleanup() {
     _accessibilitySubscription?.cancel();
-    _keymapUpdateSubscription?.cancel();
-    _hidKeyPressedSubscription?.cancel();
-    _lifecycleListener?.dispose();
-    _lifecycleListener = null;
+    _accessibilitySubscription = null;
+    core.androidHidKeys.dispose();
   }
 }

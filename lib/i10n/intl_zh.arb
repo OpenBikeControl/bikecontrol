@@ -121,13 +121,16 @@
   },
   "accessibilityDescription": "BikeControl 需要辅助功能权限才能控制你的骑行软件。",
   "accessibilityDisclaimer": "BikeControl 只会访问你的屏幕，以执行你配置的手势。不会访问其他辅助功能或个人信息。",
+  "accessibilityDisclaimerKeys": "当你的骑行软件在另一台设备上运行时，BikeControl 不会触控你的屏幕，也不会读取屏幕内容。它只读取外接遥控器、键盘和游戏手柄的按键，并检查 BikeControl 是否为前台应用。",
   "accessibilityReasonControl": "• 让你用 Zwift 设备控制 MyWhoosh、TrainingPeaks 等应用",
+  "accessibilityReasonKeys": "• 接收连接到本设备的蓝牙媒体遥控器、键盘和游戏手柄的按键，即使其他应用在前台",
   "accessibilityReasonTouch": "• 在屏幕上模拟触控手势，以控制骑行软件",
   "accessibilityReasonWindow": "• 检测当前哪个骑行软件窗口处于活动状态",
   "accessibilityServiceExplanation": "BikeControl 需要使用安卓的 AccessibilityService API 才能正常工作。",
   "accessibilityServiceNotRunning": "辅助功能服务未运行。\n请按以下地址查看说明",
   "accessibilityServicePermissionRequired": "需要辅助功能服务权限",
   "accessibilityUsageGestures": "• 当你按下 Zwift Click、Zwift Ride 或 Zwift Play 设备上的按键时，BikeControl 会在屏幕的指定位置模拟触控手势",
+  "accessibilityUsageKeys": "• 当 BikeControl 在前台时，它会读取这些设备的按键，以便你进行分配。在后台时，它只接收你已分配的按键；其他按键照常工作",
   "accessibilityUsageMonitor": "• 应用会监测哪个骑行软件窗口处于活动状态，以确保手势发送到正确的应用",
   "accessibilityUsageNoData": "• 此服务不会访问或收集任何个人数据",
   "accessories": "配件",
@@ -147,7 +150,7 @@
   "allowsRunningInBackground": "允许 BikeControl 在后台持续运行",
   "alreadyBoughtTheApp": "已经买过这款应用？你不需要再为 BikeControl 付费。由于技术原因，应用无法判断是否已经购买。\n\n输入你的 Play Store 购买 ID（例如 GPA.3356-1337-1338-1339）以解锁基础版。如果找不到，请直接联系我。",
   "alreadyBoughtTheAppPreviously": "之前已经买过这款应用？",
-  "androidAccessibilityHint": "为了让它正常工作，即使 BikeControl 在后台也一样，请为 BikeControl 开启「辅助功能权限」。你可以通过启用本机连接方式来完成。",
+  "androidAccessibilityHint": "为了让它正常工作，即使 BikeControl 在后台也一样，请在 Android 设置中开启 BikeControl 的无障碍服务。无论使用哪种连接方式都需要它。",
   "androidSystemAction": "安卓系统动作",
   "anotherTriggerIsAlreadyAssignedForThisButton": "没有 Pro 时，每个按键只能做一件事。开通 Pro，即可在此按键上同时使用 {triggerTitle}，或替换它现在的功能。",
   "triggerConflictRemoves": "{trigger}：{action} 将被移除",
@@ -3655,6 +3658,10 @@
   "@devicesMediaRemotes": {
     "description": "Devices tab: toggle that listens to Bluetooth media remotes."
   },
+  "devicesAndroidMediaRemotes": "蓝牙媒体遥控器和键盘",
+  "devicesAndroidMediaRemotesOff": "需要 BikeControl 的无障碍服务。",
+  "devicesAndroidMediaRemotesOn": "在 BikeControl 打开时按下遥控器上的按钮，它就会作为控制器出现。",
+  "devicesAndroidMediaRemotesTurnOn": "开启",
   "devicesShareSensorsSubtitle": "心率、功率和踏频",
   "@devicesShareSensorsSubtitle": {
     "description": "Devices tab: subtitle of the Share sensors row."
@@ -4458,5 +4465,12 @@
   "ridesUploaded": "已上传",
   "ridesUploadError": "无法上传到 {service}",
   "ridesGarminTitle": "Garmin Connect",
-  "ridesGarminSub": "保存 .fit 文件，然后在 Garmin Connect 网站上导入"
+  "ridesGarminSub": "保存 .fit 文件，然后在 Garmin Connect 网站上导入",
+  "followAppGearsLabel": "使用 {app} 的挡位",
+  "followAppGearsDesc": "你的变速按钮在 {app} 中换挡，BikeControl 应用 {app} 发送的挡位。不会使用 BikeControl 的挡位表和前拨。",
+  "tpvGearReadoutTitle": "TrainingPeaks Virtual 中的档位",
+  "tpvGearReadoutDesc": "TrainingPeaks Virtual 的档位显示会跟随你在 BikeControl 中的档位。请在 TrainingPeaks Virtual 中保持兼容模式关闭（Settings › Trainer Settings）。",
+  "tpvCompatibilityModeOnTitle": "TrainingPeaks Virtual 的兼容模式已开启",
+  "tpvCompatibilityModeOnDesc": "它的档位显示不再跟随 BikeControl。请在 TrainingPeaks Virtual 的 Settings › Trainer Settings 中关闭兼容模式。",
+  "followAppGearsSetsGears": "开启“使用 {app} 的档位”时，档位由 {app} 决定，因此这些设置暂停生效。"
 }

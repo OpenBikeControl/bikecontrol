@@ -228,9 +228,12 @@ abstract class BaseActions {
   /// Reads the live entitlement / bridge state and decides whether the daily
   /// command count should be skipped for a trainer action whose [result] came
   /// back from [ProxyDevice.handleTrainerAction].
-  bool _shouldSkipCommandCountFor(ActionResult result) {
+  bool _shouldSkipCommandCountFor(ActionResult result, {bool forwardedShift = false}) {
     return isExemptInternalTrainerAction(
-      handledInternally: result is Ignored || result is Success,
+      // A shift handed on to the trainer app ([ProxyDevice.forwardsShiftsToApp])
+      // still moves the bridge's gear, through the ratio the app sends back,
+      // so it is exempt on the same terms as a shift made here.
+      handledInternally: result is Ignored || result is Success || forwardedShift,
       isProForDevice: IAPManager.instance.isProEnabledForCurrentDevice,
       hasFullVersion: IAPManager.instance.isPurchased.value,
       bridgeCountingDown: core.bridgeUsageTracker.isCountingDown,
@@ -257,7 +260,8 @@ abstract class BaseActions {
       final proxy = core.connection.proxyDevices.where((d) => d.isConnected).firstOrNull;
       if (proxy != null) {
         final result = proxy.handleTrainerAction(synthButton, action);
-        if (!_shouldSkipCommandCountFor(result)) {
+        final forwardedShift = result is NotHandled && proxy.forwardsShiftsToApp(action);
+        if (!_shouldSkipCommandCountFor(result, forwardedShift: forwardedShift)) {
           await IAPManager.instance.incrementCommandCount();
         }
         if (result is Ignored || result is Success) return result;
@@ -474,6 +478,7 @@ abstract class BaseActions {
     }
 
     // Handle trainer-control actions
+    var commandAlreadyCounted = false;
     if (trainerActions.contains(keyPair.inGameAction)) {
       final proxy = core.connection.proxyDevices.where((d) => d.isConnected).firstOrNull;
       if (proxy == null) {
@@ -483,21 +488,30 @@ abstract class BaseActions {
             button: keyPair.buttons.firstOrNull ?? button,
           );
         }
-      } else {
-        if (!isKeyDown) {
+      } else if (!isKeyDown) {
+        // A shift the trainer app makes needs its release too, or the app
+        // sees the controller's shift button held down. Already counted on
+        // the press: one command per click.
+        if (!proxy.forwardsShiftsToApp(keyPair.inGameAction!)) {
           return Ignored(
             '',
             button: keyPair.buttons.firstOrNull ?? button,
           );
         }
+        commandAlreadyCounted = true;
+      } else {
         final result = proxy.handleTrainerAction(keyPair.buttons.firstOrNull ?? button, keyPair.inGameAction!);
+        final forwardedShift = result is NotHandled && proxy.forwardsShiftsToApp(keyPair.inGameAction!);
         // Free testers changing gears on the bridge during their daily virtual-shifting
         // window don't spend their daily command budget on actions the active
         // FitnessBikeDefinition handles internally — see
         // [isExemptInternalTrainerAction].
-        if (!_shouldSkipCommandCountFor(result)) {
+        if (!_shouldSkipCommandCountFor(result, forwardedShift: forwardedShift)) {
           await IAPManager.instance.incrementCommandCount();
         }
+        // Decided above, counted or exempt: the delivery below must not count
+        // it a second time.
+        commandAlreadyCounted = forwardedShift;
         // Ignored e.g. when already in highest gear
         // Success when action was executed and the action should not be sent to connected trainer
         // NotHandled means the e.g. gear changes should still be sent to the trainer, so we continue with the regular flow
@@ -577,7 +591,7 @@ abstract class BaseActions {
       }
     } else {
       // Increment command count after successful execution
-      await IAPManager.instance.incrementCommandCount();
+      if (!commandAlreadyCounted) await IAPManager.instance.incrementCommandCount();
       // The trainer app owns the gears on this path, so all we know is that
       // the press was delivered — report it on the key-down only, else a
       // press/release pair would cue twice.

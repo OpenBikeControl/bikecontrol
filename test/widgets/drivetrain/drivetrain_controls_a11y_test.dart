@@ -1,4 +1,6 @@
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
+import 'package:bike_control/utils/actions/base_actions.dart';
+import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/widgets/drivetrain/drivetrain_controls.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
@@ -50,4 +52,27 @@ Future<void> main() async {
       });
     }
   }
+
+  // Riding the trainer app's gears, the app sets the gear: −/+ go to it as a
+  // controller's presses would, and the bridge's own gear does not move here.
+  testWidgets('following the app, + does not shift the bridge and the ring toggle is gone', (tester) async {
+    core.actionHandler = StubActions();
+    final def = definition()
+      ..setFrontShiftEnabled(true)
+      ..followAppGearRatio = () => true;
+    await captureWidget(
+      tester,
+      name: 'drivetrain_controls_follow_app',
+      width: 390,
+      settle: false,
+      builder: (_) => DrivetrainControls(definition: def),
+    );
+    final handle = tester.ensureSemantics();
+    final before = def.currentGear.value;
+    tester.semantics.tap(find.semantics.byLabel('Shift Up'));
+    await tester.pump();
+    expect(def.currentGear.value, before);
+    expect(find.byType(FrontRingToggle), findsNothing);
+    handle.dispose();
+  });
 }

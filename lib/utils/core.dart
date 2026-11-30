@@ -42,6 +42,7 @@ import 'package:bike_control/services/workout/trainer_metrics.dart';
 import 'package:bike_control/services/workout/workout_recorder.dart';
 import 'package:bike_control/services/workout/workout_repository.dart';
 import 'package:bike_control/utils/actions/android.dart';
+import 'package:bike_control/utils/actions/android_hid_keys.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/actions/remote.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
@@ -79,6 +80,9 @@ final core = Core();
 
 class Core {
   late BaseActions actionHandler;
+
+  /// HID keys from Android's accessibility service, for every target.
+  AndroidHidKeys androidHidKeys = AndroidHidKeys();
   final flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
   final settings = Settings();
   late final shiftingConfigs = ShiftingConfigsController(settings.prefs);
@@ -127,6 +131,18 @@ class Core {
   late final obcGear = ObcGearBroadcaster(
     sinks: () => logic.connectedTrainerConnections.whereType<GearStateSink>(),
     position: obcBridgeGear,
+  );
+
+  /// Keeps TrainingPeaks Virtual's gear readout in step with [obcBridgeGear].
+  /// Paused while the bridged trainer app sends no wind.
+  late final obcShiftMirror = ObcShiftMirror(
+    sinks: () => logic.connectedTrainerConnections.whereType<GearStateSink>(),
+    position: obcBridgeGear,
+    mirrorsTo: (app) =>
+        app.appId == 'trainingpeaks-virtual' &&
+        !connection.proxyDevices
+            .where((p) => p.isConnected)
+            .any((p) => p.fitnessBike?.appSendsNoWind.value ?? false),
   );
   late final remotePairing = RemotePairing();
   late final remoteKeyboardPairing = RemoteKeyboardPairing();

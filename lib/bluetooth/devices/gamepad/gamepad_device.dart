@@ -6,7 +6,6 @@ import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/services/obc_haptics/obc_haptic_pattern.dart';
 import 'package:bike_control/services/obc_haptics/obc_haptics_service.dart';
 import 'package:bike_control/services/shift_feedback/shift_feedback_service.dart';
-import 'package:bike_control/utils/actions/android.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
@@ -197,10 +196,7 @@ class GamepadDevice extends BaseDevice implements HapticTarget {
   /// Android only delivers gamepad input to the app in front; behind the
   /// trainer app, BikeControl only gets the buttons through its accessibility
   /// service. Without it the gamepad works only while BikeControl is open.
-  bool get _needsAccessibility {
-    final handler = core.actionHandler;
-    return handler is AndroidActions && handler.accessibilityEnabled.value == false;
-  }
+  bool get _needsAccessibility => core.androidHidKeys.needsAccessibility;
 
   @override
   DeviceSetupNeed? get setupNeed => _needsAccessibility ? DeviceSetupNeed.setup : null;
@@ -211,10 +207,9 @@ class GamepadDevice extends BaseDevice implements HapticTarget {
 
   @override
   Future<void> openSetup(BuildContext context) async {
-    final handler = core.actionHandler;
-    if (!_needsAccessibility || handler is! AndroidActions) return;
+    if (!_needsAccessibility) return;
     await AccessibilityRequirement().call(context, () {});
-    await handler.refreshAccessibilityEnabled();
+    await core.androidHidKeys.refreshAccessibilityEnabled();
   }
 
   @override

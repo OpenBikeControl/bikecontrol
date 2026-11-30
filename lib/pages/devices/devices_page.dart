@@ -13,6 +13,7 @@ import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
+import 'package:bike_control/utils/requirements/android.dart';
 import 'package:bike_control/widgets/ignored_devices_dialog.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
@@ -243,6 +244,7 @@ class _OtherInputsSectionState extends State<OtherInputsSection> {
                 },
               ),
             ),
+          if (HostPlatform.isAndroid) const AndroidMediaRemotesRow(),
           if (held > 0)
             BkGroupedRow(
               key: const ValueKey('devices-ignored'),
@@ -263,6 +265,62 @@ class _OtherInputsSectionState extends State<OtherInputsSection> {
           key: const ValueKey('devices-other-inputs'),
           header: l10n.devicesOtherInputs,
           children: rows,
+        );
+      },
+    );
+  }
+}
+
+/// Android's Bluetooth media remotes and keyboards: no switch, their keys come
+/// in through BikeControl's accessibility service whatever the target. Shows
+/// whether that is on and offers to turn it on.
+class AndroidMediaRemotesRow extends StatefulWidget {
+  const AndroidMediaRemotesRow({super.key});
+
+  @override
+  State<AndroidMediaRemotesRow> createState() => _AndroidMediaRemotesRowState();
+}
+
+class _AndroidMediaRemotesRowState extends State<AndroidMediaRemotesRow> {
+  // The handler refreshes it on resume too, but not without a target.
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _refresh);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _refresh() => unawaited(core.androidHidKeys.refreshAccessibilityEnabled());
+
+  Future<void> _turnOn() async {
+    await AccessibilityRequirement().call(context, () {});
+    await core.androidHidKeys.refreshAccessibilityEnabled();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ValueListenableBuilder<bool?>(
+      valueListenable: core.androidHidKeys.accessibilityEnabled,
+      builder: (context, enabled, _) {
+        final on = enabled == true;
+        return BkGroupedRow(
+          key: const ValueKey('devices-android-media-remotes'),
+          icon: LucideIcons.music,
+          title: l10n.devicesAndroidMediaRemotes,
+          subtitle: on ? l10n.devicesAndroidMediaRemotesOn : l10n.devicesAndroidMediaRemotesOff,
+          trailing: on
+              ? Text(l10n.statusOn)
+              : Button.secondary(onPressed: _turnOn, child: Text(l10n.devicesAndroidMediaRemotesTurnOn)),
+          onPressed: on ? null : _turnOn,
         );
       },
     );

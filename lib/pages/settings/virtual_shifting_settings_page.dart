@@ -9,6 +9,7 @@ import 'package:bike_control/pages/proxy_device_details/self_test_page.dart';
 import 'package:bike_control/services/trainer_self_test/self_test_result.dart';
 import 'package:bike_control/pages/proxy_device_details/vs_calibration_page.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
+import 'package:bike_control/utils/keymap/apps/training_peaks.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:bike_control/models/shifting_config.dart';
@@ -279,6 +280,14 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
               _shiftingConfig(context),
               const Gap(12),
               VirtualShiftingModeCard(definition: def, device: widget.device),
+              if (ProxyDevice.trainerAppHasOwnGears) ...[
+                const Gap(12),
+                _appGears(context),
+              ],
+              if (core.settings.getTrainerApp() is TrainingPeaks) ...[
+                const Gap(12),
+                _tpvGearReadout(context, def),
+              ],
               const Gap(24),
               _drivetrain(context),
               const Gap(20),
@@ -365,11 +374,13 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
 
   Widget _gears(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final app = core.settings.getTrainerApp()?.name ?? '';
     return BkGroupedSection(
       key: const ValueKey('vs-gears'),
       header: l10n.vsGroupGears,
+      footer: widget.device.followsAppGears ? l10n.followAppGearsSetsGears(app) : null,
       children: [
-        Padding(
+        _unlessFollowingApp(Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -379,9 +390,9 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
               GearRatioPresetChips(definition: def, device: widget.device),
             ],
           ),
-        ),
-        GearCountRow(definition: def, device: widget.device),
-        _frontDerailleur(context),
+        )),
+        _unlessFollowingApp(GearCountRow(definition: def, device: widget.device)),
+        _unlessFollowingApp(_frontDerailleur(context)),
         ValueListenableBuilder<bool>(
           valueListenable: def.gradeSmoothingEnabled,
           builder: (context, enabled, _) => _switchRow(
@@ -410,16 +421,74 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
         ),
         ValueListenableBuilder<List<double>>(
           valueListenable: def.gearRatios,
-          builder: (context, ratios, _) => BkGroupedRow(
+          builder: (context, ratios, _) => _unlessFollowingApp(BkGroupedRow(
             key: const ValueKey('vs-per-gear'),
             icon: LucideIcons.slidersHorizontal,
             title: l10n.perGearRatiosTitle,
             subtitle: l10n.perGearRatiosSubtitle,
             chevron: true,
             onPressed: () => openPerGearRatios(context, definition: def, device: widget.device),
-          ),
+          )),
         ),
       ],
+    );
+  }
+
+  /// Ride the trainer app's own gears: presses shift in the app, the bridge
+  /// follows the ratio it sends ([ShiftingConfig.followAppGears]).
+  Widget _appGears(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final app = core.settings.getTrainerApp()?.name ?? '';
+    final enabled = widget.device.activeShiftingConfig.followAppGears;
+    return BkGroupedSection(
+      key: const ValueKey('vs-follow-app-gears'),
+      children: [
+        _switchRow(
+          icon: LucideIcons.cog,
+          title: l10n.followAppGearsLabel(app),
+          subtitle: l10n.followAppGearsDesc(app),
+          value: enabled,
+          onChanged: (v) => _update((c) => c.copyWith(followAppGears: v)),
+        ),
+      ],
+    );
+  }
+
+  /// TrainingPeaks Virtual shows BikeControl's gear in its own readout, but
+  /// only while its Compatibility Mode is off; [FitnessBikeDefinition.appSendsNoWind]
+  /// tells when it seems to be on.
+  Widget _tpvGearReadout(BuildContext context, FitnessBikeDefinition def) {
+    final l10n = AppLocalizations.of(context);
+    return ValueListenableBuilder<bool>(
+      valueListenable: def.appSendsNoWind,
+      builder: (context, compatibilityMode, _) {
+        final warning = compatibilityMode ? BkStatusColors.of(context).warning : null;
+        return BkGroupedSection(
+          key: const ValueKey('vs-tpv-gear-readout'),
+          children: [
+            BkGroupedRow(
+              leading: BkIconTile(
+                icon: compatibilityMode ? LucideIcons.triangleAlert : LucideIcons.info,
+                color: warning,
+              ),
+              title: compatibilityMode ? l10n.tpvCompatibilityModeOnTitle : l10n.tpvGearReadoutTitle,
+              titleColor: warning,
+              subtitle: compatibilityMode ? l10n.tpvCompatibilityModeOnDesc : l10n.tpvGearReadoutDesc,
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Greys out and locks [child] while the bridge rides the trainer app's
+  /// gears ([ProxyDevice.followsAppGears]): the app sets the gear then, so
+  /// BikeControl's own gear settings have no effect.
+  Widget _unlessFollowingApp(Widget child) {
+    final following = widget.device.followsAppGears;
+    return IgnorePointer(
+      ignoring: following,
+      child: Opacity(opacity: following ? 0.4 : 1, child: child),
     );
   }
 

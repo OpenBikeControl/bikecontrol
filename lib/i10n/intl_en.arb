@@ -127,13 +127,16 @@
   },
   "accessibilityDescription": "BikeControl needs accessibility permission to control your training apps.",
   "accessibilityDisclaimer": "BikeControl will only access your screen to perform the gestures you configure. No other accessibility features or personal information will be accessed.",
+  "accessibilityDisclaimerKeys": "With your trainer app on another device, BikeControl does not touch your screen and reads no screen content. It only reads key presses from external remotes, keyboards and gamepads, and checks whether BikeControl is the app in front.",
   "accessibilityReasonControl": "• To enable you to control apps like MyWhoosh, TrainingPeaks, and others using your Zwift devices",
+  "accessibilityReasonKeys": "• To receive button presses from Bluetooth media remotes, keyboards and gamepads connected to this device, also while another app is in front",
   "accessibilityReasonTouch": "• To simulate touch gestures on your screen for controlling trainer apps",
   "accessibilityReasonWindow": "• To detect which training app window is currently active",
   "accessibilityServiceExplanation": "BikeControl needs to use Android's AccessibilityService API to function properly.",
   "accessibilityServiceNotRunning": "Accessibility Service is not running.\nFollow instructions at",
   "accessibilityServicePermissionRequired": "Accessibility Service Permission Required",
   "accessibilityUsageGestures": "• When you press buttons on your Zwift Click, Zwift Ride, or Zwift Play devices, BikeControl simulates touch gestures at specific screen locations",
+  "accessibilityUsageKeys": "• While BikeControl is in front, it reads the keys of these devices so you can assign them. In the background it only takes the keys you assigned; all other keys work as usual",
   "accessibilityUsageMonitor": "• The app monitors which training app window is active to ensure gestures are sent to the correct app",
   "accessibilityUsageNoData": "• No personal data is accessed or collected through this service",
   "accessories": "Accessories",
@@ -153,7 +156,7 @@
   "allowsRunningInBackground": "Allows BikeControl to keep running in background",
   "alreadyBoughtTheApp": "Already bought the app? You don't need to pay for BikeControl again. For technical reasons, the app can't tell whether it was bought already.\n\nEnter your Play Store purchase ID (e.g. GPA.3356-1337-1338-1339) to unlock Base. If you can't find it, please get in touch with me directly.",
   "alreadyBoughtTheAppPreviously": "Already bought the app previously?",
-  "androidAccessibilityHint": "For it to work properly, even when BikeControl is in the background, please enable the \"Accessibility Permission\" for BikeControl. You can do so by enabling the Local Connection Method.",
+  "androidAccessibilityHint": "For it to work properly, even when BikeControl is in the background, please enable BikeControl's Accessibility service in your Android settings. It is needed whichever connection method you use.",
   "androidSystemAction": "Android System Action",
   "anotherTriggerIsAlreadyAssignedForThisButton": "Without Pro, each button does one thing. Go Pro to also use {triggerTitle} on this button, or replace what it does now.",
   "triggerConflictRemoves": "{trigger}: {action} will be removed",
@@ -3266,6 +3269,14 @@
   "@devicesPhoneSteering": {"description": "Devices tab: toggle that steers with the phone's motion sensors."},
   "devicesMediaRemotes": "Bluetooth media remotes",
   "@devicesMediaRemotes": {"description": "Devices tab: toggle that listens to Bluetooth media remotes."},
+  "devicesAndroidMediaRemotes": "Bluetooth media remotes & keyboards",
+  "@devicesAndroidMediaRemotes": {"description": "Devices tab, Android: status row for Bluetooth media remotes and keyboards, which come in through the Accessibility service."},
+  "devicesAndroidMediaRemotesOff": "Needs BikeControl's Accessibility service.",
+  "@devicesAndroidMediaRemotesOff": {"description": "Devices tab, Android: subtitle of the media remotes row while BikeControl's Accessibility service is off."},
+  "devicesAndroidMediaRemotesOn": "Press a button on your remote while BikeControl is open. It then shows up as a controller.",
+  "@devicesAndroidMediaRemotesOn": {"description": "Devices tab, Android: subtitle of the media remotes row while the Accessibility service is on."},
+  "devicesAndroidMediaRemotesTurnOn": "Turn on",
+  "@devicesAndroidMediaRemotesTurnOn": {"description": "Devices tab, Android: button on the media remotes row that turns on the Accessibility service."},
   "devicesShareSensorsSubtitle": "Heart rate, power & cadence",
   "@devicesShareSensorsSubtitle": {"description": "Devices tab: subtitle of the Share sensors row."},
   "devicesSignalGood": "Signal good",
@@ -3865,5 +3876,23 @@
   "ridesUploadError": "Couldn't upload to {service}",
   "@ridesUploadError": {"placeholders": {"service": {"type": "String"}}},
   "ridesGarminTitle": "Garmin Connect",
-  "ridesGarminSub": "Save the .fit, then import it on Garmin Connect's website"
+  "ridesGarminSub": "Save the .fit, then import it on Garmin Connect's website",
+  "followAppGearsLabel": "Use {app}'s gears",
+  "followAppGearsDesc": "Your shift buttons shift in {app}, and BikeControl applies the gear {app} sends. BikeControl's gear table and front shifting are not used.",
+  "@followAppGearsLabel": {
+    "placeholders": {
+      "app": {"type": "String"}
+    }
+  },
+  "@followAppGearsDesc": {
+    "placeholders": {
+      "app": {"type": "String"}
+    }
+  },
+  "tpvGearReadoutTitle": "Gear in TrainingPeaks Virtual",
+  "tpvGearReadoutDesc": "TrainingPeaks Virtual's gear readout follows your BikeControl gear. Keep Compatibility Mode off in TrainingPeaks Virtual (Settings › Trainer Settings).",
+  "tpvCompatibilityModeOnTitle": "TrainingPeaks Virtual's Compatibility Mode is on",
+  "tpvCompatibilityModeOnDesc": "Its gear readout no longer follows BikeControl. Turn Compatibility Mode off in TrainingPeaks Virtual under Settings › Trainer Settings.",
+  "followAppGearsSetsGears": "{app} sets the gear while “Use {app}'s gears” is on, so these settings are paused.",
+  "@followAppGearsSetsGears": {"placeholders": {"app": {"type": "String"}}}
 }

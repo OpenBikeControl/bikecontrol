@@ -69,14 +69,14 @@ class PedallingSimulation {
     isRunning.value = false;
   }
 
-  /// One sample: power swings between about 140 and 260 W over a minute,
+  /// One sample: power swings between 20 and 60 W over a minute,
   /// cadence between about 80 and 96 rpm, with a little jitter on both.
   void _emit() {
     final t = _seconds++;
     int wave(double mid, double amplitude, double periodSeconds, int jitter) =>
         (mid + amplitude * math.sin(2 * math.pi * t / periodSeconds) + _random.nextInt(jitter * 2 + 1) - jitter)
             .round();
-    _source.emit(SensorQuantity.power, wave(200, 60, 60, 10));
+    _source.emit(SensorQuantity.power, wave(40, 17, 60, 3));
     _source.emit(SensorQuantity.cadence, wave(88, 8, 45, 2));
     _source.emit(SensorQuantity.heartRate, wave(135, 15, 120, 1));
     grade.value = simulatedGrade001(t);
