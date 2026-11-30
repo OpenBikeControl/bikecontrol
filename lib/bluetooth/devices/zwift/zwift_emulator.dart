@@ -32,7 +32,11 @@ import 'package:universal_ble/universal_ble.dart';
 class ZwiftEmulator extends TrainerConnection with PeripheralAdvertisingRecovery {
   bool get isLoading => _isLoading;
 
-  final _server = PeripheralServer();
+  final _server = PeripheralServer(role: 'zwift-emulator');
+
+  /// Whether this emulator added the (empty) OpenBikeControl service Rouvy
+  /// looks for — and so may remove it again.
+  bool _addedObcService = false;
   final _releaseDelay = RideReleaseDelay();
   bool _isLoading = false;
   bool _isServiceAdded = false;
@@ -68,10 +72,12 @@ class ZwiftEmulator extends TrainerConnection with PeripheralAdvertisingRecovery
         ],
       );
 
+  @override
+  bool get advertisingWanted => isStarted.value;
+
   Future<void> reconnect() async {
     await _server.stopAdvertising();
-    await _server.clearServices();
-    _isServiceAdded = false;
+    await _removeOwnServices();
     startAdvertising(() {});
   }
 
@@ -271,7 +277,9 @@ class ZwiftEmulator extends TrainerConnection with PeripheralAdvertisingRecovery
         ),
       );
 
-      if (isRouvy) {
+      // Not when the OpenBikeControl role hosts the real service already.
+      if (isRouvy && !SharedPeripheral.isProtected(OpenBikeControlConstants.SERVICE_UUID)) {
+        _addedObcService = true;
         await _server.addService(
           BlePeripheralService(
             uuid: OpenBikeControlConstants.SERVICE_UUID,
@@ -306,12 +314,31 @@ class ZwiftEmulator extends TrainerConnection with PeripheralAdvertisingRecovery
   }
 
   Future<void> stopAdvertising() async {
-    await _server.clearServices();
-    _isServiceAdded = false;
-    await _server.stopAdvertising();
     isStarted.value = false;
     isConnected.value = false;
     _isLoading = false;
+    // Its handlers go too: one it shadowed (the trainer bridge's Zwift
+    // definitions serve the same sync characteristic) answers again.
+    await _server.dispose();
+    _isSubscribedToEvents = false;
+    await _server.stopAdvertising();
+    await _removeOwnServices();
+  }
+
+  /// Only this emulator's services — not clearServices(): other roles (the
+  /// OpenBikeControl controller, the trainer bridge) share the peripheral.
+  Future<void> _removeOwnServices() async {
+    _isServiceAdded = false;
+    final own = [
+      if (!Platform.isWindows) '180A',
+      '180F',
+      ZwiftConstants.ZWIFT_CUSTOM_SERVICE_UUID,
+      if (_addedObcService) OpenBikeControlConstants.SERVICE_UUID,
+    ];
+    _addedObcService = false;
+    for (final uuid in own) {
+      await _server.removeService(uuid);
+    }
   }
 
   Future<void> _sendKeepAlive() async {
@@ -416,8 +443,15 @@ class ZwiftEmulator extends TrainerConnection with PeripheralAdvertisingRecovery
   }
 
   void cleanup() {
-    _server.stopAdvertising();
-    _server.clearServices();
+    unawaited(
+      () async {
+        await _server.dispose();
+        await _server.stopAdvertising();
+        await _removeOwnServices();
+      }().catchError((Object e, StackTrace s) {
+        recordError(e, s, context: 'Zwift emulator cleanup');
+      }),
+    );
     _isServiceAdded = false;
     _isSubscribedToEvents = false;
     _currentDeviceId = null;

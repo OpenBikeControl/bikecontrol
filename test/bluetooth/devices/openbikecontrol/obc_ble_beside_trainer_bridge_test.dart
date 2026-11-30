@@ -133,11 +133,12 @@ Future<void> main() async {
   test('OpenBikeControl registers its services again after a Bluetooth restart wiped them', () async {
     final bridge = BluetoothTransporter(definition: _TrainerDef(), advertisementName: bridgeName);
     await bridge.start();
+    await bridge.stop();
 
     // Bluetooth off and on: Android drops the GATT server and everything on it.
     fake.services.clear();
-    // The bridge comes back first and re-advertises with OpenBikeControl's UUID.
-    await bridge.stop();
+    // The bridge comes back first and advertises OpenBikeControl's UUID too:
+    // its start must not advertise that UUID with no service behind it.
     final again = BluetoothTransporter(definition: _TrainerDef(), advertisementName: bridgeName);
     await again.start();
 

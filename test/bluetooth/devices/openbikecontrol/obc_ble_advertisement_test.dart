@@ -31,6 +31,8 @@ Future<void> main() async {
   test('OBC advertisement moves the 128-bit service UUID to the scan response', () async {
     final server = _RecordingPeripheralServer();
     final emulator = OpenBikeControlBluetoothEmulator(server: server);
+    // Only a started role advertises.
+    emulator.isStarted.value = true;
 
     await emulator.startServiceAdvertising();
 
