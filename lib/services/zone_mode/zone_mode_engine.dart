@@ -43,8 +43,11 @@ class FitnessBikeZoneTrainer implements ZoneTrainer {
   @override
   void hold(int watts) => definition.setManualErgPower(watts);
 
+  /// Back to virtual shifting too when the rider shifted during the hold.
   @override
-  void handBack({required bool toVirtualShifting}) => definition.exitErgMode(toVirtualShifting: toVirtualShifting);
+  void handBack({required bool toVirtualShifting}) => definition.exitErgMode(
+    toVirtualShifting: toVirtualShifting || definition.resumesVirtualShiftingAfterErg,
+  );
 }
 
 /// Zone mode at work: once a second it compares the rider's power, averaged

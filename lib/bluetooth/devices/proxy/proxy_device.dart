@@ -1404,21 +1404,24 @@ class ProxyDevice extends BluetoothDevice {
         return NotHandled('', button: button);
       case InGameAction.shiftUp:
         // While Zone mode holds a limit the target is its; a shift moves the
-        // gear the rider gets back when it hands back.
-        if (def.trainerMode.value == TrainerMode.ergMode && !core.zoneMode.status.value.enforcing) {
+        // gear the rider gets back when it hands back, and the trainer stays
+        // on the hold.
+        final zoneHolds = core.zoneMode.status.value.enforcing;
+        if (def.trainerMode.value == TrainerMode.ergMode && !zoneHolds) {
           return _stepErg(def, l10n, button, up: true);
         } else {
-          final didChange = def.shiftUp();
+          final didChange = def.shiftUp(keepErg: zoneHolds);
           _reportShift(button, up: true, didChange: didChange);
           return didChange
               ? Ignored(l10n.trainerShiftedUp(def.currentGear.value), button: button)
               : Ignored(l10n.trainerAlreadyHighestGear, button: button);
         }
       case InGameAction.shiftDown:
-        if (def.trainerMode.value == TrainerMode.ergMode && !core.zoneMode.status.value.enforcing) {
+        final zoneHolds = core.zoneMode.status.value.enforcing;
+        if (def.trainerMode.value == TrainerMode.ergMode && !zoneHolds) {
           return _stepErg(def, l10n, button, up: false);
         } else {
-          final didChange = def.shiftDown();
+          final didChange = def.shiftDown(keepErg: zoneHolds);
           _reportShift(button, up: false, didChange: didChange);
           return didChange
               ? Ignored(l10n.trainerShiftedDown(def.currentGear.value), button: button)
@@ -1445,13 +1448,16 @@ class ProxyDevice extends BluetoothDevice {
         def.adjustIntensity(-0.05);
         return Success(l10n.trainerIntensityDecreased, button: button);
       case InGameAction.frontShift:
-        if (def.trainerMode.value == TrainerMode.ergMode || _defFollowsAppGears(def)) {
+        // During a Zone mode hold the ring moves for the hand-back, like a
+        // rear shift does.
+        final zoneHolds = core.zoneMode.status.value.enforcing;
+        if ((def.trainerMode.value == TrainerMode.ergMode && !zoneHolds) || _defFollowsAppGears(def)) {
           return Ignored(l10n.trainerFrontShiftUnavailable, button: button);
         }
         if (!def.frontShiftEnabled) {
           return Ignored(l10n.trainerFrontShiftNotEnabled, button: button);
         }
-        final didToggle = def.toggleFrontChainring();
+        final didToggle = def.toggleFrontChainring(keepErg: zoneHolds);
         if (!didToggle) {
           return Ignored(l10n.trainerFrontShiftUnavailable, button: button);
         }
