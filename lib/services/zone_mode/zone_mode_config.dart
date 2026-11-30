@@ -1,0 +1,236 @@
+import 'package:bike_control/services/rides/ride_zones.dart';
+
+/// How the rider sets Zone mode's range.
+enum ZoneUnit {
+  /// A floor and a ceiling in watts.
+  watts,
+
+  /// A floor and a ceiling in percent of FTP.
+  ftpPercent,
+
+  /// One of Coggan's seven power zones; it sets both limits.
+  zone;
+
+  static ZoneUnit fromName(String? name) => values.firstWhere((u) => u.name == name, orElse: () => ZoneUnit.watts);
+
+  /// Whether the range needs the rider's FTP to become watts.
+  bool get needsFtp => this != ZoneUnit.watts;
+}
+
+/// The range in watts that Zone mode holds the rider in. Either limit may
+/// be off (null), never both.
+class ZoneRange {
+  const ZoneRange({this.floorW, this.ceilingW}) : assert(floorW != null || ceilingW != null);
+
+  final int? floorW;
+  final int? ceilingW;
+
+  @override
+  bool operator ==(Object other) => other is ZoneRange && other.floorW == floorW && other.ceilingW == ceilingW;
+
+  @override
+  int get hashCode => Object.hash(floorW, ceilingW);
+
+  @override
+  String toString() => 'ZoneRange($floorW–$ceilingW W)';
+}
+
+/// The limits of [zone] in percent of FTP: the floor one percent above the
+/// zone below's edge (none for Active Recovery), the ceiling the zone's own
+/// edge (none for Neuromuscular).
+({int? floor, int? ceiling}) powerZonePercents(PowerZone zone) {
+  final i = zone.index;
+  return (
+    floor: i == 0 ? null : PowerZone.values[i - 1].upToPercent! + 1,
+    ceiling: zone.upToPercent,
+  );
+}
+
+/// Zone mode's settings. App-wide: a power range belongs to the rider, like
+/// FTP, not to a trainer.
+///
+/// Each unit keeps its own values, so switching W → % FTP → W gives the
+/// rider back what they had.
+class ZoneModeConfig {
+  const ZoneModeConfig({
+    this.enabled = false,
+    this.unit = ZoneUnit.watts,
+    this.floorOn = true,
+    this.ceilingOn = false,
+    this.floorW = 150,
+    this.ceilingW = 250,
+    this.floorPct = 56,
+    this.ceilingPct = 75,
+    this.zone = PowerZone.endurance,
+    this.triggerSeconds = defaultTriggerSeconds,
+    this.holdSeconds = defaultHoldSeconds,
+    this.sound = true,
+  });
+
+  static const int defaultTriggerSeconds = 10;
+  static const int defaultHoldSeconds = 30;
+
+  /// TUNABLE. What the rider picks from.
+  static const List<int> triggerChoices = [5, 10, 15, 20, 30, 60];
+  static const List<int> holdChoices = [15, 30, 45, 60, 90, 120];
+
+  /// TUNABLE. The watt and percent steppers.
+  static const int wattStep = 5;
+  static const int percentStep = 1;
+  static const ({int min, int max}) wattRange = (min: 50, max: 1000);
+  static const ({int min, int max}) percentRange = (min: 30, max: 200);
+
+  /// The least room between floor and ceiling.
+  static const int minGapW = 10;
+  static const int minGapPct = 5;
+
+  final bool enabled;
+  final ZoneUnit unit;
+  final bool floorOn;
+  final bool ceilingOn;
+  final int floorW;
+  final int ceilingW;
+  final int floorPct;
+  final int ceilingPct;
+  final PowerZone zone;
+  final int triggerSeconds;
+  final int holdSeconds;
+  final bool sound;
+
+  /// Whether the floor applies in the current unit. A zone decides both
+  /// limits itself (Active Recovery has no floor).
+  bool get hasFloor => unit == ZoneUnit.zone ? powerZonePercents(zone).floor != null : floorOn;
+
+  bool get hasCeiling => unit == ZoneUnit.zone ? powerZonePercents(zone).ceiling != null : ceilingOn;
+
+  /// The range in watts, or null when it cannot be worked out: both limits
+  /// off, or a unit that needs an FTP the rider has not set.
+  ZoneRange? resolve({required int? ftpWatts}) {
+    int pct(int percent) => (ftpWatts! * percent / 100).round();
+    switch (unit) {
+      case ZoneUnit.watts:
+        if (!floorOn && !ceilingOn) return null;
+        return ZoneRange(floorW: floorOn ? floorW : null, ceilingW: ceilingOn ? ceilingW : null);
+      case ZoneUnit.ftpPercent:
+        if (ftpWatts == null || ftpWatts <= 0 || (!floorOn && !ceilingOn)) return null;
+        return ZoneRange(floorW: floorOn ? pct(floorPct) : null, ceilingW: ceilingOn ? pct(ceilingPct) : null);
+      case ZoneUnit.zone:
+        if (ftpWatts == null || ftpWatts <= 0) return null;
+        final p = powerZonePercents(zone);
+        return ZoneRange(
+          floorW: p.floor == null ? null : pct(p.floor!),
+          ceilingW: p.ceiling == null ? null : pct(p.ceiling!),
+        );
+    }
+  }
+
+  ZoneModeConfig copyWith({
+    bool? enabled,
+    ZoneUnit? unit,
+    bool? floorOn,
+    bool? ceilingOn,
+    int? floorW,
+    int? ceilingW,
+    int? floorPct,
+    int? ceilingPct,
+    PowerZone? zone,
+    int? triggerSeconds,
+    int? holdSeconds,
+    bool? sound,
+  }) => ZoneModeConfig(
+    enabled: enabled ?? this.enabled,
+    unit: unit ?? this.unit,
+    floorOn: floorOn ?? this.floorOn,
+    ceilingOn: ceilingOn ?? this.ceilingOn,
+    floorW: floorW ?? this.floorW,
+    ceilingW: ceilingW ?? this.ceilingW,
+    floorPct: floorPct ?? this.floorPct,
+    ceilingPct: ceilingPct ?? this.ceilingPct,
+    zone: zone ?? this.zone,
+    triggerSeconds: triggerSeconds ?? this.triggerSeconds,
+    holdSeconds: holdSeconds ?? this.holdSeconds,
+    sound: sound ?? this.sound,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'enabled': enabled,
+    'unit': unit.name,
+    'floorOn': floorOn,
+    'ceilingOn': ceilingOn,
+    'floorW': floorW,
+    'ceilingW': ceilingW,
+    'floorPct': floorPct,
+    'ceilingPct': ceilingPct,
+    'zone': zone.name,
+    'triggerSeconds': triggerSeconds,
+    'holdSeconds': holdSeconds,
+    'sound': sound,
+  };
+
+  /// Permissive: anything missing or of the wrong type falls back to the
+  /// default, so a stored config from another version never breaks the app.
+  factory ZoneModeConfig.fromJson(Map<String, dynamic> json) {
+    const d = ZoneModeConfig();
+    T read<T>(String key, T fallback) => json[key] is T ? json[key] as T : fallback;
+    final zoneName = json['zone'];
+    return ZoneModeConfig(
+      enabled: read('enabled', d.enabled),
+      unit: ZoneUnit.fromName(json['unit'] as String?),
+      floorOn: read('floorOn', d.floorOn),
+      ceilingOn: read('ceilingOn', d.ceilingOn),
+      floorW: read('floorW', d.floorW),
+      ceilingW: read('ceilingW', d.ceilingW),
+      floorPct: read('floorPct', d.floorPct),
+      ceilingPct: read('ceilingPct', d.ceilingPct),
+      zone: PowerZone.values.firstWhere((z) => z.name == zoneName, orElse: () => d.zone),
+      triggerSeconds: read('triggerSeconds', d.triggerSeconds),
+      holdSeconds: read('holdSeconds', d.holdSeconds),
+      sound: read('sound', d.sound),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ZoneModeConfig &&
+      other.enabled == enabled &&
+      other.unit == unit &&
+      other.floorOn == floorOn &&
+      other.ceilingOn == ceilingOn &&
+      other.floorW == floorW &&
+      other.ceilingW == ceilingW &&
+      other.floorPct == floorPct &&
+      other.ceilingPct == ceilingPct &&
+      other.zone == zone &&
+      other.triggerSeconds == triggerSeconds &&
+      other.holdSeconds == holdSeconds &&
+      other.sound == sound;
+
+  @override
+  int get hashCode => Object.hash(
+    enabled,
+    unit,
+    floorOn,
+    ceilingOn,
+    floorW,
+    ceilingW,
+    floorPct,
+    ceilingPct,
+    zone,
+    triggerSeconds,
+    holdSeconds,
+    sound,
+  );
+}
+
+/// Zone mode's fixed timings (agreed for 8.0; the rider sets only the
+/// trigger and the hold).
+abstract final class ZoneModeTiming {
+  /// Below this cadence the rider has stopped on purpose: Zone mode pauses.
+  static const int pauseCadenceRpm = 20;
+
+  /// After a hand-back, how long before it may step in again.
+  static const int graceSeconds = 30;
+
+  /// The window power is averaged over before it is compared to the range.
+  static const int smoothingSeconds = 3;
+}

@@ -1,3 +1,4 @@
+import 'package:bike_control/pages/settings/zone_mode_settings_page.dart';
 import 'dart:async';
 
 import 'package:bike_control/pages/plan/plan_account_page.dart';
@@ -338,6 +339,9 @@ class _DuringRideSectionState extends State<DuringRideSection> {
         value: () => core.rides.prefs.maxHeartRateBpm,
         field: ({autofocus = false, onDone}) => RideMaxHeartRateField(autofocus: autofocus, onDone: onDone),
       ),
+      // SIM with a floor and a ceiling: app-wide, beside the FTP it may be
+      // set in.
+      ZoneModeLinkRow(onOpen: () => _open(const ZoneModeSettingsPage())),
       // The overlay draws the gear of a shifting trainer; without one there
       // is nothing for it to show.
       if (proxy != null && definition != null && TrainerOverlayService.isSupportedPlatform)

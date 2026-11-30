@@ -1,3 +1,4 @@
+import 'package:bike_control/pages/settings/zone_mode_settings_page.dart' show ZoneModeLinkSection;
 import 'dart:async';
 
 import 'package:bike_control/bluetooth/devices/base_device.dart';
@@ -301,6 +302,8 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
               _physics(context),
               const Gap(24),
               _erg(context),
+              const Gap(24),
+              const ZoneModeLinkSection(),
               if (!screenshotMode) ...[
                 const Gap(24),
                 _checkAndCalibrate(context),

@@ -1,3 +1,4 @@
+import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 
 enum OverlayField {
@@ -31,6 +32,10 @@ class TrainerOverlayState {
   final bool frontShiftEnabled;
   final bool frontRingLarge;
 
+  /// Zone mode, while it is on: the pill reads ZONE, and while it holds a
+  /// limit the label line counts down to the hand-back.
+  final ZoneModeStatus zone;
+
   const TrainerOverlayState({
     required this.gear,
     required this.maxGear,
@@ -42,6 +47,7 @@ class TrainerOverlayState {
     required this.fields,
     this.frontShiftEnabled = false,
     this.frontRingLarge = false,
+    this.zone = const ZoneModeStatus.off(),
   });
 
   Map<String, dynamic> toJson() => {
@@ -55,6 +61,7 @@ class TrainerOverlayState {
     'fields': fields.map((f) => f.name).toList(),
     'frontShiftEnabled': frontShiftEnabled,
     'frontRingLarge': frontRingLarge,
+    'zone': zone.toJson(),
   };
 
   /// Permissive parse — silently fills missing/wrong-typed fields with sane
@@ -81,6 +88,7 @@ class TrainerOverlayState {
       fields: fields,
       frontShiftEnabled: (json['frontShiftEnabled'] as bool?) ?? false,
       frontRingLarge: (json['frontRingLarge'] as bool?) ?? false,
+      zone: ZoneModeStatus.fromJson(json['zone']),
     );
   }
 
@@ -97,6 +105,7 @@ class TrainerOverlayState {
         other.ergTargetW == ergTargetW &&
         other.frontShiftEnabled == frontShiftEnabled &&
         other.frontRingLarge == frontRingLarge &&
+        other.zone == zone &&
         _setEquals(other.fields, fields);
   }
 
@@ -112,6 +121,7 @@ class TrainerOverlayState {
     Object.hashAllUnordered(fields),
     frontShiftEnabled,
     frontRingLarge,
+    zone,
   );
 
   static bool _setEquals(Set<OverlayField> a, Set<OverlayField> b) {

@@ -2,6 +2,7 @@ import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_tappable.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
+import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
 import 'package:bike_control/utils/gear_readout.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:flutter/foundation.dart';
@@ -14,6 +15,9 @@ class TrainerOverlayView extends StatelessWidget {
   /// On desktop, called to toggle ERG/SIM. Pass `null` to render the mode
   /// pill as a static label.
   final VoidCallback? onModeToggle;
+
+  /// While Zone mode holds a limit, tapping the pill hands back to SIM.
+  final VoidCallback? onZoneRelease;
 
   /// Called when the user starts dragging. Desktop wires this to
   /// `windowManager.startDragging()`. Pass `null` on Android (the package
@@ -39,6 +43,7 @@ class TrainerOverlayView extends StatelessWidget {
     super.key,
     required this.state,
     this.onModeToggle,
+    this.onZoneRelease,
     this.onDragStart,
     this.onPrimaryDecrement,
     this.onPrimaryIncrement,
@@ -179,14 +184,17 @@ class TrainerOverlayView extends StatelessWidget {
     required TextScaler textScaler,
     Typography typography = const Typography.geist(),
     String gearLabel = 'GEAR',
+    String zoneLabel = 'ZONE',
     bool? touch,
     bool drag = true,
   }) {
     final isErg = state.mode == TrainerMode.ergMode;
     final controls = state.fields.contains(OverlayField.controls);
     final hit = _hitFor(touch ?? _isTouchPlatform);
+    // Zone mode may step into ERG at any moment: keep room for its watts
+    // the whole time it is on, so the window doesn't jump when it does.
     final numeral = _measure(
-      _widestNumeral(state.mode, frontShift: state.frontShiftEnabled),
+      _widestNumeral(state.zone.active ? TrainerMode.ergMode : state.mode, frontShift: state.frontShiftEnabled),
       typography.sans.merge(_gearStyle(null)),
       textScaler,
     );
@@ -194,9 +202,21 @@ class TrainerOverlayView extends StatelessWidget {
     // In ERG the label line stays (empty), so the height doesn't jump.
     final labelHeight = _measure('GEAR', microStyle, textScaler).height;
     final label = isErg ? 0.0 : _measure(gearLabel, microStyle, textScaler).width;
-    final numeralWidth = numeral.width > label ? numeral.width : label;
+    final numeralWidth = [
+      numeral.width,
+      label,
+      if (state.zone.active) _measure('0:00', microStyle, textScaler).width,
+    ].reduce((a, b) => a > b ? a : b);
 
-    final pill = _measure(isErg ? 'ERG' : 'SIM', typography.sans.merge(_pillTextStyle(typography, null)), textScaler);
+    final zone = state.zone.active;
+    final pillText = _measure(
+      zone ? zoneLabel : (isErg ? 'ERG' : 'SIM'),
+      typography.sans.merge(_pillTextStyle(typography, null)),
+      textScaler,
+    );
+    // Zone mode's pill keeps room for its arrow all the while it is on, so
+    // the window does not jump when it steps in.
+    final pill = Size(pillText.width + (zone ? _pillIconSlot : 0), pillText.height);
     final readings = [
       if (state.fields.contains(OverlayField.power)) _widestPower,
       if (state.fields.contains(OverlayField.cadence)) _widestCadence,
@@ -250,7 +270,11 @@ class TrainerOverlayView extends StatelessWidget {
     textScaler: MediaQuery.textScalerOf(context),
     typography: Theme.of(context).typography,
     gearLabel: AppLocalizations.maybeOf(context)?.rideGear.toUpperCase() ?? 'GEAR',
+    zoneLabel: AppLocalizations.maybeOf(context)?.zoneModeSegment ?? 'ZONE',
   );
+
+  /// The arrow in Zone mode's pill and the gap before it.
+  static const double _pillIconSlot = 12 + 3;
 
   /// Space between two readings.
   static const double _readingGap = 10;
@@ -306,16 +330,34 @@ class TrainerOverlayView extends StatelessWidget {
             withTotal: false,
           );
     final microStyle = _microStyle(context.typography, cs.mutedForeground);
+    // While Zone mode is on it may step into ERG at any moment: the numeral
+    // keeps room for its watts all along, so + never slides out from under
+    // a thumb when "12" becomes "150 W".
+    final numeralMinWidth = s.zone.active
+        ? _measure(
+            _widestNumeral(TrainerMode.ergMode, frontShift: s.frontShiftEnabled),
+            DefaultTextStyle.of(context).style.merge(_gearStyle(null)),
+            MediaQuery.textScalerOf(context),
+          ).width
+        : 0.0;
+    // Zone mode's target is its own: − / + would fight it.
+    final holding = s.zone.enforcing;
     final numeral = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        SizedBox(width: numeralMinWidth),
         Text(primary, maxLines: 1, softWrap: false, style: _gearStyle(cs.foreground)),
         // In ERG the numeral carries its own unit; the label keeps its line
         // so the numeral doesn't jump when the mode changes.
         Text(
-          isErg ? '' : (l10n?.rideGear.toUpperCase() ?? 'GEAR'),
+          s.zone.enforcing
+              ? formatZoneCountdown(s.zone.remaining ?? Duration.zero)
+              : isErg
+              ? ''
+              : (l10n?.rideGear.toUpperCase() ?? 'GEAR'),
+          key: s.zone.enforcing ? const ValueKey('overlay-zone-countdown') : null,
           maxLines: 1,
-          style: microStyle,
+          style: s.zone.enforcing ? microStyle.copyWith(color: cs.foreground) : microStyle,
         ),
       ],
     );
@@ -327,7 +369,7 @@ class TrainerOverlayView extends StatelessWidget {
           _shiftButton(
             cs,
             LucideIcons.minus,
-            onPrimaryDecrement,
+            holding ? null : onPrimaryDecrement,
             label: isErg ? l10n?.a11yDecrease : l10n?.actionShiftDown,
           ),
           const SizedBox(width: _gap),
@@ -338,7 +380,7 @@ class TrainerOverlayView extends StatelessWidget {
           _shiftButton(
             cs,
             LucideIcons.plus,
-            onPrimaryIncrement,
+            holding ? null : onPrimaryIncrement,
             label: isErg ? l10n?.a11yIncrease : l10n?.actionShiftUp,
           ),
         ],
@@ -369,12 +411,23 @@ class TrainerOverlayView extends StatelessWidget {
   /// the readings go first (gear ratio, then cadence); the gear never does.
   Widget _side(BuildContext context, ColorScheme cs, TrainerOverlayState s) {
     final isErg = s.mode == TrainerMode.ergMode;
-    final pill = _modePill(context, cs, s.mode);
-    final pillWidget = onModeToggle != null
+    final pill = _modePill(context, cs, s);
+    // While Zone mode holds a limit the pill is the way back to SIM — on
+    // every platform, Android included, where it otherwise does nothing.
+    final onPill = s.zone.enforcing ? onZoneRelease : onModeToggle;
+    final pillWidget = onPill != null
         ? Button.ghost(
-            onPressed: onModeToggle,
+            key: s.zone.enforcing ? const ValueKey('overlay-zone-release') : null,
+            onPressed: onPill,
             style: ButtonStyle.ghost().withPadding(padding: EdgeInsets.zero),
-            child: pill,
+            child: s.zone.enforcing
+                ? Semantics(
+                    button: true,
+                    label: AppLocalizations.maybeOf(context)?.zoneBackToSim,
+                    excludeSemantics: true,
+                    child: pill,
+                  )
+                : pill,
           )
         : pill;
 
@@ -485,15 +538,43 @@ class TrainerOverlayView extends StatelessWidget {
   static TextStyle _pillTextStyle(Typography typography, Color? color) =>
       typography.caption.copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.7, color: color);
 
-  Widget _modePill(BuildContext context, ColorScheme cs, TrainerMode mode) {
-    final label = mode == TrainerMode.ergMode ? 'ERG' : 'SIM';
+  /// SIM, ERG, or ZONE while Zone mode is on — with an arrow for the way to
+  /// go while it holds a limit (up from the floor, down from the ceiling).
+  Widget _modePill(BuildContext context, ColorScheme cs, TrainerOverlayState s) {
+    final zone = s.zone;
+    final label = zone.active
+        ? (AppLocalizations.maybeOf(context)?.zoneModeSegment ?? 'ZONE')
+        : s.mode == TrainerMode.ergMode
+        ? 'ERG'
+        : 'SIM';
+    final style = _pillTextStyle(context.typography, cs.primaryForeground);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: cs.primary,
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(label, style: _pillTextStyle(context.typography, cs.primaryForeground)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: style),
+          // The window keeps room for the arrow all the while Zone mode is
+          // on (see [fitWindowSize]); the pill grows into it.
+          if (zone.enforcing)
+            SizedBox(
+              width: _pillIconSlot,
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Icon(
+                  zone.edge == ZoneEdge.floor ? LucideIcons.arrowUp : LucideIcons.arrowDown,
+                  key: const ValueKey('overlay-zone-arrow'),
+                  size: 12,
+                  color: cs.primaryForeground,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

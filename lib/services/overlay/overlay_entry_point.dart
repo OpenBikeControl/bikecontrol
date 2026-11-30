@@ -83,6 +83,13 @@ class _OverlayAppState extends State<_OverlayApp> {
               state: _state,
               // Mode toggle: not exposed (no pill tap on Android).
               onModeToggle: null,
+              // While Zone mode holds a limit, the pill hands back to SIM.
+              onZoneRelease: () {
+                _overlayActionsChannel.invokeMethod('push', 'zoneRelease').catchError((Object e, StackTrace s) {
+                  recordError(e, s, context: 'overlay.android.push.zoneRelease');
+                  return null;
+                });
+              },
               // flutter_overlay_window provides its own dragging.
               onDragStart: null,
               // Send action requests back to the main isolate, where the

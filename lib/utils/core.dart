@@ -40,6 +40,7 @@ import 'package:bike_control/services/sensors/sensor_hub.dart';
 import 'package:bike_control/services/shifting_configs_controller.dart';
 import 'package:bike_control/services/workout/trainer_metrics.dart';
 import 'package:bike_control/services/workout/workout_recorder.dart';
+import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
 import 'package:bike_control/services/workout/workout_repository.dart';
 import 'package:bike_control/utils/actions/android.dart';
 import 'package:bike_control/utils/actions/android_hid_keys.dart';
@@ -87,6 +88,13 @@ class Core {
   final settings = Settings();
   late final shiftingConfigs = ShiftingConfigsController(settings.prefs);
   late final rememberedDevices = RememberedDevicesRepository(settings.prefs);
+
+  /// Zone mode's settings and live status (SIM with an ERG floor/ceiling).
+  late final zoneMode = ZoneModeController(
+    settings.prefs,
+    ftpWatts: () => rides.prefs.ftpWatts,
+    proEnabled: () => IAPManager.instance.isProEnabledForCurrentDevice,
+  );
   final connection = Connection();
 
   /// Which trainer app connected in this session, next to [Connection]'s own
