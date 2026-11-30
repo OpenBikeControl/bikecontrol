@@ -16,7 +16,7 @@ import 'package:flutter/foundation.dart';
 ///   every bridged trainer's gear, ratio, mode and gear settings.
 /// - `ext.bikecontrol.press?action=<InGameAction name>`: one press, the way a
 ///   controller's goes (e.g. `shiftUp`, `shiftDown`, `frontShift`).
-/// - `ext.bikecontrol.set?key=followAppGears&value=true|false`: changes the
+/// - `ext.bikecontrol.set?key=followAppGears|frontShiftEnabled&value=true|false`: changes the
 ///   active shifting config of the first connected bridged trainer.
 /// - `ext.bikecontrol.pedalling?on=true|false`: the simulated rider.
 void registerDebugHooks() {
@@ -36,6 +36,8 @@ void registerDebugHooks() {
     switch (params['key']) {
       case 'followAppGears':
         await updateActiveShiftingConfig(proxy, (c) => c.copyWith(followAppGears: value));
+      case 'frontShiftEnabled':
+        await updateActiveShiftingConfig(proxy, (c) => c.copyWith(frontShiftEnabled: value));
       default:
         throw ArgumentError('unknown key ${params['key']}');
     }
