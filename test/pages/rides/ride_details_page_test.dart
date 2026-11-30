@@ -7,6 +7,7 @@ import 'package:bike_control/services/health/health_workout_channel.dart';
 import 'package:bike_control/services/rides/ride_files.dart';
 import 'package:bike_control/services/rides/ride_format.dart';
 import 'package:bike_control/services/workout/past_workout.dart';
+import 'package:bike_control/services/workout/ride_screenshot.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/widgets/rides/ride_chart.dart';
 import 'package:flutter/services.dart';
@@ -37,6 +38,11 @@ class _FakeFiles implements RideFileActions {
 
   @override
   Future<void> openFolder(Directory dir) async => folders.add(dir.path);
+
+  final opened = <String>[];
+
+  @override
+  Future<void> openFile(File file) async => opened.add(file.path);
 }
 
 Future<void> main() async {
@@ -437,6 +443,45 @@ Future<void> main() async {
       result = ''; // the platform's "dismissed"
       expect(await PlatformRideFileActions().share(ride, Uint8List.fromList([1, 2, 3])), isFalse);
     });
+  });
+
+  testWidgets('screenshots taken during the ride are listed and open; a deleted one is marked', (tester) async {
+    final rig = await RideRig.install(store: null);
+    final dir = await tester.runAsync(() => Directory.systemTemp.createTemp('ride-shots'));
+    addTearDown(() => dir!.deleteSync(recursive: true));
+    final kept = File('${dir!.path}${Platform.pathSeparator}BikeControl kept.jpg');
+    await tester.runAsync(() => kept.writeAsBytes(const [0xff, 0xd8, 0xff, 0xd9]));
+    final t0 = DateTime.now().subtract(const Duration(minutes: 50));
+    final ride = await saveSampleRide(
+      rig.repository,
+      start: t0,
+      screenshots: [
+        RideScreenshot(path: kept.path, takenAt: t0.add(const Duration(minutes: 10))),
+        RideScreenshot(
+          path: '${dir.path}${Platform.pathSeparator}BikeControl gone.jpg',
+          takenAt: t0.add(const Duration(minutes: 20)),
+        ),
+      ],
+    );
+    await pump(tester, ride);
+
+    expect(find.text(l10n.ridesScreenshots.toUpperCase()), findsOneWidget);
+    expect(find.text('BikeControl kept.jpg'), findsOneWidget);
+    expect(find.text(l10n.ridesScreenshotMissing), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('ride-screenshot-0')));
+    await tester.pumpAndSettle();
+    expect(files.opened, [kept.path]);
+
+    await tester.tap(find.byKey(const ValueKey('ride-screenshot-1')));
+    await tester.pumpAndSettle();
+    expect(files.opened, [kept.path], reason: 'a missing file opens nothing');
+  });
+
+  testWidgets('no screenshots: no section', (tester) async {
+    final rig = await RideRig.install(store: null);
+    await pump(tester, await saveSampleRide(rig.repository));
+    expect(find.byKey(const ValueKey('ride-screenshots')), findsNothing);
   });
 }
 

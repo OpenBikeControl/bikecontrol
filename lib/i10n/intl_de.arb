@@ -2947,6 +2947,8 @@
   "ridesChartA11y": "Leistung, Herzfrequenz, Trittfrequenz und Gang über die Fahrt",
   "ridesPause": "Pause",
   "ridesExport": "Exportieren",
+  "ridesScreenshots": "Screenshots",
+  "ridesScreenshotMissing": "Verschoben oder gelöscht",
   "ridesDetails": "Details",
   "ridesInHealth": "In {store}",
   "@ridesInHealth": {"placeholders": {"store": {"type": "String"}}},

@@ -233,6 +233,7 @@ class RideService {
       trainerName: _rideSourceName ?? trainerName(),
       appName: appName(),
       autoStarted: result.summary.autoStarted || detector.lastRideWasAutomatic,
+      screenshots: result.screenshots,
     );
     final bytes = FitFileWriter.encode(
       samples: result.samples,

@@ -1,3 +1,4 @@
+import 'package:bike_control/services/workout/ride_screenshot.dart';
 import 'package:bike_control/services/workout/workout_recorder.dart' show WorkoutPause;
 import 'package:bike_control/services/workout/workout_sample.dart';
 import 'package:bike_control/services/workout/workout_summary.dart';
@@ -271,5 +272,31 @@ void main() {
       expect(sum.savedToHealth, isFalse);
       expect(sum.maxCadenceRpm, 0);
     });
+  });
+
+  test('screenshots survive the sidecar and an export update; older sidecars have none', () {
+    final shots = [
+      RideScreenshot(path: '/Users/me/Pictures/BikeControl a.jpg', takenAt: DateTime.utc(2026, 11, 30, 10, 5)),
+      RideScreenshot(path: r'C:\Users\me\Pictures\BikeControl b.jpg', takenAt: DateTime.utc(2026, 11, 30, 10, 9)),
+    ];
+    final sum = WorkoutSummary.fromSamples(
+      [s(0, p: 100)],
+      startedAt: start,
+      activeDuration: const Duration(seconds: 1),
+      screenshots: shots,
+    );
+    final restored = WorkoutSummary.fromJson(sum.toJson());
+    expect(restored.screenshots, shots);
+    expect(restored.copyWith(fitExported: true).screenshots, shots);
+    expect(shots.last.fileName, 'BikeControl b.jpg');
+
+    final old = sum.toJson()..remove('screenshots');
+    expect(WorkoutSummary.fromJson(old).screenshots, isEmpty);
+    final plain = WorkoutSummary.fromSamples(
+      [s(0, p: 100)],
+      startedAt: start,
+      activeDuration: const Duration(seconds: 1),
+    );
+    expect(plain.toJson().containsKey('screenshots'), isFalse);
   });
 }

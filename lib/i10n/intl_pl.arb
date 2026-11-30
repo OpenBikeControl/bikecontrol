@@ -2947,6 +2947,8 @@
   "ridesChartA11y": "Moc, tętno, kadencja i bieg w trakcie przejażdżki",
   "ridesPause": "Pauza",
   "ridesExport": "Eksportuj",
+  "ridesScreenshots": "Zrzuty ekranu",
+  "ridesScreenshotMissing": "Przeniesiony lub usunięty",
   "ridesDetails": "Szczegóły",
   "ridesInHealth": "W {store}",
   "@ridesInHealth": {"placeholders": {"store": {"type": "String"}}},

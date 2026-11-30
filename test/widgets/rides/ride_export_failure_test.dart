@@ -31,6 +31,9 @@ class _FailingFiles implements RideFileActions {
 
   @override
   Future<void> openFolder(Directory dir) async => throw const FileSystemException('open');
+
+  @override
+  Future<void> openFile(File file) async => throw const FileSystemException('open');
 }
 
 Future<void> main() async {

@@ -2,6 +2,7 @@ import 'ride_upload_record.dart';
 import 'dart:math' as math;
 
 import 'elevation_track.dart';
+import 'ride_screenshot.dart';
 import 'workout_recorder.dart' show WorkoutPause;
 import 'workout_sample.dart';
 
@@ -271,6 +272,9 @@ class WorkoutSummary {
   /// `intervals`).
   final Map<String, RideUploadRecord> uploads;
 
+  /// Screenshots BikeControl captured during the ride, oldest first.
+  final List<RideScreenshot> screenshots;
+
   WorkoutSummary({
     required this.startedAt,
     required this.activeDuration,
@@ -295,6 +299,7 @@ class WorkoutSummary {
     this.healthSyncId,
     this.fitExported = false,
     this.uploads = const {},
+    this.screenshots = const [],
   }) : hasSpeed = hasSpeed ?? avgSpeedKph > 0,
        workKj = workKj ?? avgPowerW * activeDuration.inSeconds / 1000;
 
@@ -342,6 +347,7 @@ class WorkoutSummary {
     healthSyncId: healthSyncId ?? this.healthSyncId,
     fitExported: fitExported ?? this.fitExported,
     uploads: uploads ?? this.uploads,
+    screenshots: screenshots,
   );
 
   Map<String, Object?> toJson() => {
@@ -370,6 +376,7 @@ class WorkoutSummary {
     if (healthSyncId case final id?) 'healthSyncId': id,
     'fitExported': fitExported,
     if (uploads.isNotEmpty) 'uploads': {for (final e in uploads.entries) e.key: e.value.toJson()},
+    if (screenshots.isNotEmpty) 'screenshots': [for (final s in screenshots) s.toJson()],
   };
 
   factory WorkoutSummary.fromJson(Map<String, Object?> j) => WorkoutSummary(
@@ -396,6 +403,7 @@ class WorkoutSummary {
     healthSyncId: j['healthSyncId'] as String?,
     fitExported: j['fitExported'] as bool? ?? false,
     uploads: RideUploadRecord.mapFromJson(j['uploads']),
+    screenshots: RideScreenshot.listFromJson(j['screenshots']),
   );
 
   factory WorkoutSummary.fromSamples(
@@ -408,6 +416,7 @@ class WorkoutSummary {
     String? trainerName,
     String? appName,
     bool autoStarted = false,
+    List<RideScreenshot> screenshots = const [],
   }) {
     int aggregate(int? Function(WorkoutSample) pick, {bool max = false}) {
       int n = 0;
@@ -461,6 +470,7 @@ class WorkoutSummary {
       trainerName: trainerName,
       appName: appName,
       autoStarted: autoStarted,
+      screenshots: screenshots,
       chart: RideChart.build(samples, startedAt: startedAt, elapsed: end.difference(startedAt), pauses: pauses),
     );
   }

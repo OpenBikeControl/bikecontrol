@@ -9,6 +9,7 @@ import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/widgets/rides/ride_breakdown.dart';
 import 'package:bike_control/widgets/rides/ride_chart.dart';
 import 'package:bike_control/widgets/rides/ride_export.dart';
+import 'package:bike_control/widgets/rides/ride_screenshots.dart';
 import 'package:bike_control/widgets/rides/ride_stats.dart';
 import 'package:bike_control/widgets/rides/ride_zone_settings.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart' show BkComponentThemes;
@@ -180,6 +181,10 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                   _zones(context, l10n, chart),
                 ],
                 const Gap(24),
+                if (summary.screenshots.isNotEmpty) ...[
+                  RideScreenshots(screenshots: summary.screenshots),
+                  const Gap(24),
+                ],
               ],
               RideExportRows(
                 ride: _ride,

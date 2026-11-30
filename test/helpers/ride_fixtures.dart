@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:bike_control/services/workout/ride_screenshot.dart';
 import 'package:bike_control/services/workout/fit_writer.dart';
 import 'package:bike_control/services/workout/memory_workout_repository.dart';
 import 'package:bike_control/services/workout/past_workout.dart';
@@ -24,6 +25,7 @@ Future<PastWorkout> saveSampleRide(
   int seed = 7,
   int avgWatts = 212,
   bool grade = false,
+  List<RideScreenshot> screenshots = const [],
 }) async {
   final t0 = start ?? DateTime.now().subtract(const Duration(minutes: 50));
   final rnd = math.Random(seed);
@@ -65,6 +67,7 @@ Future<PastWorkout> saveSampleRide(
     trainerName: 'KICKR CORE',
     appName: 'MyWhoosh',
     autoStarted: true,
+    screenshots: screenshots,
   );
   final bytes = FitFileWriter.encode(samples: samples, summary: summary, pauses: pauses, endedAt: end);
   final file = await repo.save(startedAt: t0, fitBytes: bytes, summary: summary);

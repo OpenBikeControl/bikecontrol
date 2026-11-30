@@ -3440,6 +3440,8 @@
   "ridesChartA11y": "Power, heart rate, cadence and gear over the ride",
   "ridesPause": "Pause",
   "ridesExport": "Export",
+  "ridesScreenshots": "Screenshots",
+  "ridesScreenshotMissing": "Moved or deleted",
   "ridesDetails": "Details",
   "ridesInHealth": "In {store}",
   "@ridesInHealth": {"placeholders": {"store": {"type": "String"}}},

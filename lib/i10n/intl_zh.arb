@@ -3994,6 +3994,8 @@
   "ridesChartA11y": "骑行过程中的功率、心率、踏频和挡位",
   "ridesPause": "暂停",
   "ridesExport": "导出",
+  "ridesScreenshots": "截图",
+  "ridesScreenshotMissing": "已移动或删除",
   "ridesDetails": "详情",
   "ridesInHealth": "在 {store} 中",
   "@ridesInHealth": {

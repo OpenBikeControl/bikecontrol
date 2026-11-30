@@ -2947,6 +2947,8 @@
   "ridesChartA11y": "Potenza, frequenza cardiaca, cadenza e marcia durante l'uscita",
   "ridesPause": "Pausa",
   "ridesExport": "Esporta",
+  "ridesScreenshots": "Screenshot",
+  "ridesScreenshotMissing": "Spostato o eliminato",
   "ridesDetails": "Dettagli",
   "ridesInHealth": "In {store}",
   "@ridesInHealth": {"placeholders": {"store": {"type": "String"}}},

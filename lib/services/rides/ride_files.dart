@@ -30,6 +30,9 @@ abstract class RideFileActions {
   Future<String?> save(PastWorkout ride, Uint8List bytes, {required String dialogTitle});
 
   Future<void> openFolder(Directory dir);
+
+  /// Opens [file] in the system's default app (a ride's screenshot).
+  Future<void> openFile(File file);
 }
 
 class PlatformRideFileActions implements RideFileActions {
@@ -60,5 +63,10 @@ class PlatformRideFileActions implements RideFileActions {
   @override
   Future<void> openFolder(Directory dir) async {
     await launchUrl(Uri.file(dir.path));
+  }
+
+  @override
+  Future<void> openFile(File file) async {
+    await launchUrl(Uri.file(file.path));
   }
 }

@@ -352,4 +352,33 @@ void main() {
       });
     });
   });
+
+  test('screenshots taken during a ride end up in its result, none outside one', () {
+    fakeAsync((async) {
+      final fake = _Fake();
+      final t0 = DateTime.utc(2026, 11, 30, 10);
+      final rec = WorkoutRecorder(
+        nowProvider: () => t0.add(async.elapsed),
+        tick: const Duration(milliseconds: 100),
+      );
+
+      expect(rec.addScreenshot('/pics/before.jpg'), isFalse, reason: 'no ride yet');
+
+      rec.start(fake.metrics);
+      async.elapse(const Duration(seconds: 2));
+      expect(rec.addScreenshot('/pics/a.jpg'), isTrue);
+      rec.pause();
+      expect(rec.addScreenshot('/pics/b.jpg', at: t0.add(const Duration(seconds: 5))), isTrue);
+      final result = rec.stop();
+
+      expect(result.screenshots.map((s) => s.path), ['/pics/a.jpg', '/pics/b.jpg']);
+      expect(result.screenshots.first.takenAt, t0.add(const Duration(seconds: 2)));
+      expect(result.screenshots.last.takenAt, t0.add(const Duration(seconds: 5)));
+      expect(result.summary.screenshots, result.screenshots);
+
+      expect(rec.addScreenshot('/pics/after.jpg'), isFalse);
+      rec.start(fake.metrics);
+      expect(rec.stop().screenshots, isEmpty, reason: 'the next ride starts without the last one\'s');
+    });
+  });
 }

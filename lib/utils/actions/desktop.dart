@@ -99,6 +99,7 @@ class DesktopActions extends BaseActions {
           );
         }
 
+        final takenAt = DateTime.now();
         final screenshotFile = await saveScreenshotFile(
           screenshotDirectory,
           image_lib.encodeJpg(
@@ -109,8 +110,10 @@ class DesktopActions extends BaseActions {
               platform: defaultTargetPlatform,
             ),
           ),
-          DateTime.now(),
+          takenAt,
         );
+        // Listed with the ride it was taken during.
+        core.workoutRecorder.addScreenshot(screenshotFile.path, at: takenAt);
         await IAPManager.instance.incrementCommandCount();
         return Success(
           'Screenshot saved: ${screenshotFile.path}',
