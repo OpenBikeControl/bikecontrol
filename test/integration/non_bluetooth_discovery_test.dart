@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:bike_control/bluetooth/devices/gamepad/gamepad_device.dart';
@@ -5,6 +6,8 @@ import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
 import 'package:bike_control/bluetooth/wifi_trainer_scanner.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/host_platform.dart';
+import 'package:bike_control/utils/settings/settings.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nsd/nsd.dart';
@@ -144,7 +147,8 @@ void main() async {
       await core.connection.performScanning();
       await Future<void>.delayed(const Duration(seconds: 2));
 
-      expect(env.ble.startScanCalls, inInclusiveRange(2, 7));
+      // The first try and five retries (20+40+80+160+320 ms), then no more.
+      expect(env.ble.startScanCalls, 6);
       final calls = env.ble.startScanCalls;
       await Future<void>.delayed(const Duration(milliseconds: 500));
       expect(env.ble.startScanCalls, calls, reason: 'retries are bounded');
@@ -156,10 +160,62 @@ void main() async {
       env.ble.startScanError = PlatformException(code: 'failed', message: 'not ready');
       await core.connection.performScanning();
 
+      // Past onboarding, so Bluetooth coming on starts the scan.
+      await core.settings.setOnboardingState(Settings.onboardingStateCompleted);
       env.ble.startScanError = null;
+      env.ble.updateAvailability(AvailabilityState.poweredOn);
+
+      await IntegrationEnv.waitFor(() => env.ble.scanning, description: 'the BLE scan to start once Bluetooth is on');
+      expect(env.ble.startScanCalls, 2);
+    });
+
+    test('a start already under way is not started a second time', () async {
+      env.ble.startScanError = PlatformException(code: 'failed', message: 'not ready');
       await core.connection.performScanning();
 
-      expect(env.ble.scanning, isTrue);
+      // The retry's start is pending (the platform is slow to answer)...
+      final gate = Completer<void>();
+      env.ble.startScanGate = gate;
+      env.ble.startScanError = PlatformException(code: 'failed', message: 'already scanning');
+      await IntegrationEnv.waitFor(() => env.ble.startScanCalls == 2, description: 'the retry to start the scan');
+      // ...when Bluetooth reports it is on, which asks for a scan as well.
+      unawaited(core.connection.performScanning());
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(env.ble.startScanCalls, 2);
+
+      env.ble.startScanError = null;
+      gate.complete();
+      await IntegrationEnv.waitFor(() => env.ble.scanning, description: 'the pending start to finish');
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(env.ble.startScanCalls, 2, reason: 'no extra retries were scheduled');
+    });
+
+    test('stopping while a retry is starting the scan leaves it stopped', () async {
+      // Android restarts a running scan periodically: nothing may arm that
+      // for a scan that was stopped.
+      debugHostPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugHostPlatformOverride = null);
+      core.connection.bleScanRestartInterval = const Duration(milliseconds: 50);
+      env.ble.startScanError = PlatformException(code: 'failed', message: 'not ready');
+      await core.connection.performScanning();
+
+      final gate = Completer<void>();
+      env.ble.startScanGate = gate;
+      env.ble.startScanError = null;
+      await IntegrationEnv.waitFor(() => env.ble.startScanCalls == 2, description: 'the retry to start the scan');
+
+      // stop() drops the scan generation before its first await; the
+      // platform's command queue holds its own calls behind the pending start.
+      final stopping = core.connection.stop();
+      gate.complete();
+      await stopping;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      expect(env.ble.scanning, isFalse, reason: 'no native scan that nothing tracks');
+      expect(core.connection.describeBleScan(), 'not running');
+      final starts = env.ble.startScanCalls;
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(env.ble.startScanCalls, starts, reason: 'no periodic restart armed behind stop()');
     });
   });
 

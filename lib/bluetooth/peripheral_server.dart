@@ -12,6 +12,14 @@ import 'package:universal_ble/universal_ble.dart';
 /// with [SharedPeripheral]'s one router, which dispatches by characteristic
 /// UUID.
 class PeripheralServer {
+  PeripheralServer({String? role}) : _role = role;
+
+  final String? _role;
+
+  /// This server's key for [SharedPeripheral]'s advertising-error routing:
+  /// an advertising error reaches only the server that advertised last.
+  late final String role = _role ?? 'peripheral-${identityHashCode(this)}';
+
   final Map<String, OnPeripheralReadRequest> _readHandlers = {};
   final Map<String, OnPeripheralWriteRequest> _writeHandlers = {};
   StreamSubscription<BlePeripheralConnectionStateChanged>? _connectionSub;
@@ -34,17 +42,23 @@ class PeripheralServer {
 
   void onAdvertisingStateChanged(void Function(PeripheralAdvertisingState state, String? error) callback) {
     _advertisingSub?.cancel();
-    _advertisingSub = UniversalBlePeripheral.advertisingStateStream.listen((e) {
+    // Only this server's advertising errors (and the reports every role
+    // needs, like Bluetooth going away) — not another role's.
+    _advertisingSub = SharedPeripheral.advertisingStateStream(role).listen((e) {
       callback(e.state, e.error);
     });
   }
 
   void setReadHandler(String characteristicId, OnPeripheralReadRequest handler) {
+    final previous = _readHandlers[characteristicId.toLowerCase()];
+    if (previous != null) SharedPeripheral.removeReadHandler(characteristicId, previous);
     _readHandlers[characteristicId.toLowerCase()] = handler;
     SharedPeripheral.setReadHandler(characteristicId, handler);
   }
 
   void setWriteHandler(String characteristicId, OnPeripheralWriteRequest handler) {
+    final previous = _writeHandlers[characteristicId.toLowerCase()];
+    if (previous != null) SharedPeripheral.removeWriteHandler(characteristicId, previous);
     _writeHandlers[characteristicId.toLowerCase()] = handler;
     SharedPeripheral.setWriteHandler(characteristicId, handler);
   }
@@ -64,16 +78,23 @@ class PeripheralServer {
     '0000180f-0000-1000-8000-00805f9b34fb', // Battery
   };
 
-  static bool _hostedBySystem(String serviceId) =>
-      systemHostsStandardServices && _standardServices.contains(SharedPeripheral.normalize(serviceId));
+  static bool _isStandard(String serviceId) => _standardServices.contains(SharedPeripheral.normalize(serviceId));
 
+  static bool _hostedBySystem(String serviceId) => systemHostsStandardServices && _isStandard(serviceId);
+
+  /// Device Information and Battery are shared with the other roles that add
+  /// them (OpenBikeControl, BC2, the Zwift emulator): added once — Android
+  /// rejects a second addService of the same UUID — protected from the trainer
+  /// bridge while any role still needs them, and removed with the last.
   Future<void> addService(BlePeripheralService service) async {
     if (_hostedBySystem(service.uuid)) return;
+    if (_isStandard(service.uuid)) return SharedPeripheral.addSharedService(this, service);
     await UniversalBlePeripheral.addService(service);
   }
 
   Future<void> removeService(String serviceId) async {
     if (_hostedBySystem(serviceId)) return;
+    if (_isStandard(serviceId)) return SharedPeripheral.removeSharedService(this, serviceId);
     await UniversalBlePeripheral.removeService(serviceId);
   }
 
@@ -88,16 +109,19 @@ class PeripheralServer {
     // advertisement. Needed when a 128-bit UUID + name would overflow the
     // 31-byte primary packet (e.g. the Rouvy Zwift emulator advertisement).
     bool servicesInScanResponse = false,
-  }) => UniversalBlePeripheral.startAdvertising(
-    services: services,
-    localName: localName,
-    platformConfig: PeripheralPlatformConfig(
-      android: PeripheralAndroidOptions(
-        addManufacturerDataInScanResponse: true,
-        addServicesInScanResponse: servicesInScanResponse,
+  }) {
+    SharedPeripheral.willAdvertise(role);
+    return UniversalBlePeripheral.startAdvertising(
+      services: services,
+      localName: localName,
+      platformConfig: PeripheralPlatformConfig(
+        android: PeripheralAndroidOptions(
+          addManufacturerDataInScanResponse: true,
+          addServicesInScanResponse: servicesInScanResponse,
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Future<void> stopAdvertising() => UniversalBlePeripheral.stopAdvertising();
 
@@ -115,10 +139,18 @@ class PeripheralServer {
 
   Future<bool> get isReady async => (await getAvailabilityState()) == PeripheralReadinessState.ready;
 
+  /// Stops listening and drops this server's read/write handlers (a handler
+  /// another role's shadowed answers again). A role calls it when it stops,
+  /// so nothing — another role's advertising error, a central's disconnect —
+  /// reaches it any more.
   Future<void> dispose() async {
-    await _connectionSub?.cancel();
-    await _subscriptionSub?.cancel();
-    await _advertisingSub?.cancel();
+    final subs = [_connectionSub, _subscriptionSub, _advertisingSub];
+    _connectionSub = null;
+    _subscriptionSub = null;
+    _advertisingSub = null;
+    for (final sub in subs) {
+      await sub?.cancel();
+    }
     _readHandlers.forEach(SharedPeripheral.removeReadHandler);
     _writeHandlers.forEach(SharedPeripheral.removeWriteHandler);
     _readHandlers.clear();

@@ -1620,7 +1620,25 @@ class Connection {
     await _startBleScanIfAdapter();
   }
 
+  /// The [_bleScanGeneration] a start of the BLE scan is under way in, if
+  /// any: the retry timer and [performScanning] (Bluetooth reported on) can
+  /// both ask, and a second start fails with "already scanning" — which would
+  /// schedule yet more retries.
+  int? _bleScanStartInFlightGeneration;
+
   Future<void> _startBleScanIfAdapter() async {
+    final generation = _bleScanGeneration;
+    if (_bleScanStartInFlightGeneration == generation) return;
+    _bleScanStartInFlightGeneration = generation;
+    try {
+      await _startBleScanIfAdapterOnce(generation);
+    } finally {
+      if (_bleScanStartInFlightGeneration == generation) _bleScanStartInFlightGeneration = null;
+    }
+  }
+
+  Future<void> _startBleScanIfAdapterOnce(int generation) async {
+    bool stillCurrent() => generation == _bleScanGeneration && isScanning.value;
     // No adapter at all (common on Windows desktops): the scan gate lets this
     // through on purpose, so don't start a BLE scan that can only throw.
     if (!kIsWeb && await UniversalBle.getBluetoothAvailabilityState() == AvailabilityState.unsupported) {
@@ -1636,7 +1654,22 @@ class Connection {
       await _startBleScan();
     } catch (e, s) {
       if (kIsWeb) rethrow;
+      if (generation != _bleScanGeneration) {
+        // stop() ran meanwhile: this scan is no longer wanted, so no retry.
+        recordError(e, s, context: 'Connection.startBleScan (stopped meanwhile)');
+        return;
+      }
       _onBleScanStartFailed(e, s);
+      return;
+    }
+    if (!kIsWeb && !stillCurrent()) {
+      // stop() ran while the start was pending: don't leave a scan running
+      // that nothing tracks, nor arm its periodic restart. A scan a newer
+      // performScanning started (or is starting) owns the scanner — leave it.
+      if (_bleScanStartedInGeneration != _bleScanGeneration &&
+          _bleScanStartInFlightGeneration != _bleScanGeneration) {
+        await UniversalBle.stopScan();
+      }
       return;
     }
     _bleScanStartFailures = 0;

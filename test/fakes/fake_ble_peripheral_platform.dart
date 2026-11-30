@@ -18,6 +18,21 @@ class FakeUniversalBlePeripheralPlatform extends UniversalBlePeripheralPlatform 
   /// empty — models a peripheral stuck in a bad state where re-registering the
   /// services doesn't take, so recovery retries keep failing.
   bool rejectAllAdvertising = false;
+
+  /// Mirror Windows' GattServiceProvider: every advertised UUID must be a
+  /// hosted GATT service, else StartAdvertising throws not-found.
+  bool requireHostedAdvertisedServices = false;
+
+  /// Mirror Android: adding a service whose UUID is already hosted fails.
+  bool rejectDuplicateServices = false;
+
+  /// Thrown by the next [addService] calls while set.
+  Object? addServiceError;
+
+  /// Called with each removed service UUID, before it is removed.
+  void Function(String serviceId)? onRemoveService;
+
+  int startAdvertisingCalls = 0;
   bool advertising = false;
   String? advertisedLocalName;
   List<String> advertisedServices = [];
@@ -112,13 +127,19 @@ class FakeUniversalBlePeripheralPlatform extends UniversalBlePeripheralPlatform 
 
   @override
   Future<void> addService(PeripheralService service, {Duration? timeout}) async {
+    final error = addServiceError;
+    if (error != null) throw error;
+    if (rejectDuplicateServices && services.any((s) => _full(s.uuid) == _full(service.uuid))) {
+      throw PlatformException(code: 'failed', message: 'Service already added: ${service.uuid}');
+    }
     services.add(service);
     updateServiceAdded(BlePeripheralServiceAdded(service.uuid, null));
   }
 
   @override
   Future<void> removeService(String serviceId) async {
-    services.removeWhere((s) => s.uuid.toLowerCase() == serviceId.toLowerCase());
+    onRemoveService?.call(serviceId);
+    services.removeWhere((s) => _full(s.uuid) == _full(serviceId));
   }
 
   @override
@@ -139,8 +160,17 @@ class FakeUniversalBlePeripheralPlatform extends UniversalBlePeripheralPlatform 
     // services fails with PlatformException(failed, "No services added to
     // advertise") — regardless of the requested `services` argument. A
     // process-global clearServices() between addService and here reproduces it.
+    startAdvertisingCalls++;
     if (rejectAllAdvertising || this.services.isEmpty) {
       throw PlatformException(code: 'failed', message: 'No services added to advertise');
+    }
+    if (requireHostedAdvertisedServices) {
+      final hosted = this.services.map((s) => _full(s.uuid)).toSet();
+      for (final uuid in services) {
+        if (!hosted.contains(_full(uuid))) {
+          throw PlatformException(code: 'not-found', message: 'Service not found for advertising: $uuid');
+        }
+      }
     }
     advertising = true;
     advertisedLocalName = localName;
@@ -170,4 +200,12 @@ class FakeUniversalBlePeripheralPlatform extends UniversalBlePeripheralPlatform 
 
   @override
   Future<int?> getMaximumNotifyLength(String deviceId) async => 512;
+
+  static String _full(String uuid) {
+    var u = uuid.toLowerCase();
+    if (u.startsWith('0x')) u = u.substring(2);
+    if (u.length == 4) return '0000$u-0000-1000-8000-00805f9b34fb';
+    if (u.length == 8) return '$u-0000-1000-8000-00805f9b34fb';
+    return u;
+  }
 }

@@ -40,14 +40,33 @@ class CycplusBc2BluetoothEmulator extends TrainerConnection with PeripheralAdver
   PeripheralServer get advertisingServer => _server;
 
   CycplusBc2BluetoothEmulator({@visibleForTesting PeripheralServer? server})
-    : _server = server ?? PeripheralServer(),
+    : _server = server ?? PeripheralServer(role: _advertisingRole),
       super(
         title: () => AppLocalizations.current.connectUsingBluetooth,
         type: ConnectionMethodType.bluetooth,
         supportedActions: actions,
       );
 
+  @override
+  bool get advertisingWanted => isStarted.value;
+
+  /// Starts the role. A start that fails is undone ([stopServer]): the role
+  /// would otherwise stay registered, protected and "started" with nothing
+  /// behind it.
   Future<void> startServer() async {
+    try {
+      await _startServer();
+    } catch (e) {
+      try {
+        await stopServer();
+      } catch (stopError, s) {
+        recordError(stopError, s, context: 'BC2 BLE cleanup after a failed start');
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> _startServer() async {
     isStarted.value = true;
 
     _server.onConnectionChanged((deviceId, connected) {
@@ -89,6 +108,8 @@ class CycplusBc2BluetoothEmulator extends TrainerConnection with PeripheralAdver
 
     if (!_isServiceAdded) {
       await Future.delayed(const Duration(seconds: 1));
+      // Stopped while waiting.
+      if (!isStarted.value) return;
 
       if (!_isSubscribedToEvents) {
         _isSubscribedToEvents = true;
@@ -109,8 +130,10 @@ class CycplusBc2BluetoothEmulator extends TrainerConnection with PeripheralAdver
       }
 
       // Protected: the Bluetooth trainer bridge shares this peripheral and
-      // would otherwise wipe these services when it starts or stops.
-      SharedPeripheral.protectServices(_ownServiceUuids);
+      // would otherwise wipe this service when it starts or stops. (Device
+      // Information and Battery are protected by the server while any role
+      // uses them.)
+      SharedPeripheral.protectServices(const [CycplusBc2Emulator.SERVICE_UUID]);
       await _addServices();
     }
 
@@ -171,18 +194,40 @@ class CycplusBc2BluetoothEmulator extends TrainerConnection with PeripheralAdver
     return hosted.contains(SharedPeripheral.normalize(CycplusBc2Emulator.SERVICE_UUID));
   }
 
+  /// Registers our services again if they went missing (a Bluetooth restart)
+  /// — asked by the trainer bridge before it advertises our UUID.
+  Future<void> _ensureServicesHosted() async {
+    if (!isStarted.value || !_isServiceAdded || await _ownServiceHosted()) return;
+    if (isStarted.value) await _addServices();
+  }
+
   /// This role's key in [SharedPeripheral]'s one advertisement.
   static const _advertisingRole = 'cycplus-bc2';
 
   @override
   Future<void> startServiceAdvertising() async {
+    // A stopped role never advertises again — not even from a re-advertise
+    // another role asked for while it was stopping.
+    if (!isStarted.value) return;
     if (_isServiceAdded && !await _ownServiceHosted()) await _addServices();
+    if (!isStarted.value) return;
     const own = [CycplusBc2Emulator.SERVICE_UUID];
     // The phone has one advertisement: keep the trainer bridge's services in
     // it, or MyWhoosh finds only the shifter and no trainer.
-    SharedPeripheral.setAdvertisedServices(_advertisingRole, own, readvertise: restartAdvertising);
+    SharedPeripheral.setAdvertisedServices(
+      _advertisingRole,
+      own,
+      readvertise: restartAdvertising,
+      ensureServices: _ensureServicesHosted,
+    );
+    final services = SharedPeripheral.fitPacket(
+      // Windows: only UUIDs with a hosted service (another role may be mid-stop).
+      await SharedPeripheral.hostedOnWindows(SharedPeripheral.advertisedServices(_advertisingRole, own)),
+      inScanResponse: true,
+    );
+    if (!isStarted.value) return;
     await _server.startAdvertising(
-      services: SharedPeripheral.fitPacket(SharedPeripheral.advertisedServices(_advertisingRole, own)),
+      services: services,
       // Beside the trainer bridge this only adds our service: the bridge's
       // "<trainer> - BikeControl" name stays.
       // Windows rejects any local name in an advertisement (as the trainer
@@ -197,19 +242,26 @@ class CycplusBc2BluetoothEmulator extends TrainerConnection with PeripheralAdver
   }
 
   Future<void> stopServer() async {
-    SharedPeripheral.unprotectServices(_ownServiceUuids);
+    // First, before any await: nothing may bring this role back from here on
+    // (a re-advertise in flight, a recovery, another role's hand-back).
+    isStarted.value = false;
+    isConnected.value = false;
+    _currentDeviceId = null;
+    // Out of the shared advertisement before its service goes: on Windows an
+    // advertised UUID without a hosted service fails the whole advertisement.
+    SharedPeripheral.removeAdvertisedServices(_advertisingRole);
+    SharedPeripheral.unprotectServices(const [CycplusBc2Emulator.SERVICE_UUID]);
+    // No more events or requests for a stopped role.
+    await _server.dispose();
+    _isSubscribedToEvents = false;
+    await _server.stopAdvertising();
     for (final service in _ownServiceUuids) {
       await _server.removeService(service);
     }
     _isServiceAdded = false;
-    SharedPeripheral.removeAdvertisedServices(_advertisingRole);
-    await _server.stopAdvertising();
     // That ended the one shared advertisement: the trainer bridge, if still
     // serving, advertises again on its own.
     await SharedPeripheral.readvertiseOthers(_advertisingRole);
-    isStarted.value = false;
-    isConnected.value = false;
-    _currentDeviceId = null;
   }
 
   List<String> get _ownServiceUuids => [
