@@ -139,14 +139,15 @@ dependency_overrides:
   # - Windows: GATT services refresh and connect attempts run off the UI thread
   #   (Click V2 reboot froze the window; GattDeviceService::Close hangs), peripheral
   #   callbacks and error replies no longer end the app (#451, strlen(NULL)),
-  #   native errors and warnings reach Dart in release builds.
+  #   native errors and warnings reach Dart in release builds; a stopped
+  #   advertisement starts again although Windows still reports it started.
   # - Android: the phone's Bluetooth name comes back after a run killed while
   #   advertising, and an advertisement waits for the adapter rename to land.
   # Drop once a release contains all of them.
   universal_ble:
     git:
       url: https://github.com/jonasbark/universal_ble.git
-      ref: 1e766738b5683d284feddf2c02ed7cd1b988cd21
+      ref: 11861e38e5dd83b1ca7a96963fe61bcb5a691be4
   # universal_ble 3.4 needs dbus 0.8 (via bluez); file_picker 10 still asks for
   # 0.7 but only uses the client API, which 0.8 left unchanged.
   dbus: ^0.8.0

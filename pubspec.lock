@@ -2000,8 +2000,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "1e766738b5683d284feddf2c02ed7cd1b988cd21"
-      resolved-ref: "1e766738b5683d284feddf2c02ed7cd1b988cd21"
+      ref: "11861e38e5dd83b1ca7a96963fe61bcb5a691be4"
+      resolved-ref: "11861e38e5dd83b1ca7a96963fe61bcb5a691be4"
       url: "https://github.com/jonasbark/universal_ble.git"
     source: git
     version: "3.4.2"
