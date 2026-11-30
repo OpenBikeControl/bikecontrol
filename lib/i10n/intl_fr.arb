@@ -3256,5 +3256,9 @@
   "realBikeSummaryDouble": "{gears} vitesses par plateau · petit {small} · grand {large}",
   "realBikeApply": "Utiliser ces vitesses",
   "followAppGearsLabel": "Utiliser les vitesses de {app}",
-  "followAppGearsDesc": "Tes boutons de vitesse passent les vitesses dans {app}, et BikeControl applique la vitesse envoyée par {app}. La table de vitesses et le dérailleur avant de BikeControl ne sont pas utilisés."
+  "followAppGearsDesc": "Tes boutons de vitesse passent les vitesses dans {app}, et BikeControl applique la vitesse envoyée par {app}. La table de vitesses et le dérailleur avant de BikeControl ne sont pas utilisés.",
+  "tpvGearReadoutTitle": "Vitesse dans TrainingPeaks Virtual",
+  "tpvGearReadoutDesc": "L'indicateur de vitesse de TrainingPeaks Virtual suit ta vitesse BikeControl. Laisse le mode de compatibilité désactivé dans TrainingPeaks Virtual (Settings › Trainer Settings).",
+  "tpvCompatibilityModeOnTitle": "Le mode de compatibilité de TrainingPeaks Virtual est activé",
+  "tpvCompatibilityModeOnDesc": "Son indicateur de vitesse ne suit plus BikeControl. Désactive le mode de compatibilité dans TrainingPeaks Virtual sous Settings › Trainer Settings."
 }

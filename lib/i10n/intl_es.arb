@@ -3256,5 +3256,9 @@
   "realBikeSummaryDouble": "{gears} marchas por plato · pequeño {small} · grande {large}",
   "realBikeApply": "Usar estas marchas",
   "followAppGearsLabel": "Usar las marchas de {app}",
-  "followAppGearsDesc": "Tus botones de cambio cambian en {app} y BikeControl aplica la marcha que envía {app}. No se usan la tabla de marchas ni el cambio de plato de BikeControl."
+  "followAppGearsDesc": "Tus botones de cambio cambian en {app} y BikeControl aplica la marcha que envía {app}. No se usan la tabla de marchas ni el cambio de plato de BikeControl.",
+  "tpvGearReadoutTitle": "Marcha en TrainingPeaks Virtual",
+  "tpvGearReadoutDesc": "El indicador de marcha de TrainingPeaks Virtual sigue tu marcha de BikeControl. Mantén desactivado el modo de compatibilidad en TrainingPeaks Virtual (Settings › Trainer Settings).",
+  "tpvCompatibilityModeOnTitle": "El modo de compatibilidad de TrainingPeaks Virtual está activado",
+  "tpvCompatibilityModeOnDesc": "Su indicador de marcha ya no sigue a BikeControl. Desactiva el modo de compatibilidad en TrainingPeaks Virtual en Settings › Trainer Settings."
 }

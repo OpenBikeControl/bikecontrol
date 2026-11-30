@@ -3256,5 +3256,9 @@
   "realBikeSummaryDouble": "{gears} rapporti per corona · piccola {small} · grande {large}",
   "realBikeApply": "Usa questi rapporti",
   "followAppGearsLabel": "Usa le marce di {app}",
-  "followAppGearsDesc": "I tuoi pulsanti del cambio cambiano marcia in {app} e BikeControl applica la marcia inviata da {app}. La tabella marce e il deragliatore anteriore di BikeControl non vengono usati."
+  "followAppGearsDesc": "I tuoi pulsanti del cambio cambiano marcia in {app} e BikeControl applica la marcia inviata da {app}. La tabella marce e il deragliatore anteriore di BikeControl non vengono usati.",
+  "tpvGearReadoutTitle": "Marcia in TrainingPeaks Virtual",
+  "tpvGearReadoutDesc": "L'indicatore di marcia di TrainingPeaks Virtual segue la tua marcia BikeControl. Lascia disattivata la modalità di compatibilità in TrainingPeaks Virtual (Settings › Trainer Settings).",
+  "tpvCompatibilityModeOnTitle": "La modalità di compatibilità di TrainingPeaks Virtual è attiva",
+  "tpvCompatibilityModeOnDesc": "Il suo indicatore di marcia non segue più BikeControl. Disattiva la modalità di compatibilità in TrainingPeaks Virtual in Settings › Trainer Settings."
 }

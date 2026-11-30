@@ -4437,5 +4437,9 @@
   "realBikeSummaryDouble": "每个牙盘 {gears} 个挡位 · 小 {small} · 大 {large}",
   "realBikeApply": "使用这些挡位",
   "followAppGearsLabel": "使用 {app} 的挡位",
-  "followAppGearsDesc": "你的变速按钮在 {app} 中换挡，BikeControl 应用 {app} 发送的挡位。不会使用 BikeControl 的挡位表和前拨。"
+  "followAppGearsDesc": "你的变速按钮在 {app} 中换挡，BikeControl 应用 {app} 发送的挡位。不会使用 BikeControl 的挡位表和前拨。",
+  "tpvGearReadoutTitle": "TrainingPeaks Virtual 中的档位",
+  "tpvGearReadoutDesc": "TrainingPeaks Virtual 的档位显示会跟随你在 BikeControl 中的档位。请在 TrainingPeaks Virtual 中保持兼容模式关闭（Settings › Trainer Settings）。",
+  "tpvCompatibilityModeOnTitle": "TrainingPeaks Virtual 的兼容模式已开启",
+  "tpvCompatibilityModeOnDesc": "它的档位显示不再跟随 BikeControl。请在 TrainingPeaks Virtual 的 Settings › Trainer Settings 中关闭兼容模式。"
 }

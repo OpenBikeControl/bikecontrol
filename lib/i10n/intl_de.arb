@@ -3256,5 +3256,9 @@
   "realBikeSummaryDouble": "{gears} Gänge je Kettenblatt · klein {small} · groß {large}",
   "realBikeApply": "Gänge übernehmen",
   "followAppGearsLabel": "Gänge von {app} nutzen",
-  "followAppGearsDesc": "Deine Schalttasten schalten in {app}, und BikeControl übernimmt den Gang, den {app} sendet. BikeControls Gangtabelle und das Umwerfen werden dann nicht genutzt."
+  "followAppGearsDesc": "Deine Schalttasten schalten in {app}, und BikeControl übernimmt den Gang, den {app} sendet. BikeControls Gangtabelle und das Umwerfen werden dann nicht genutzt.",
+  "tpvGearReadoutTitle": "Gang in TrainingPeaks Virtual",
+  "tpvGearReadoutDesc": "Die Ganganzeige von TrainingPeaks Virtual folgt deinem BikeControl-Gang. Lass dazu den Kompatibilitätsmodus in TrainingPeaks Virtual aus (Settings › Trainer Settings).",
+  "tpvCompatibilityModeOnTitle": "Kompatibilitätsmodus in TrainingPeaks Virtual ist an",
+  "tpvCompatibilityModeOnDesc": "Die Ganganzeige folgt BikeControl dann nicht mehr. Schalte den Kompatibilitätsmodus in TrainingPeaks Virtual unter Settings › Trainer Settings aus."
 }

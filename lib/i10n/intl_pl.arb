@@ -3256,5 +3256,9 @@
   "realBikeSummaryDouble": "Biegi na tarczę: {gears} · mała {small} · duża {large}",
   "realBikeApply": "Użyj tych biegów",
   "followAppGearsLabel": "Używaj biegów z {app}",
-  "followAppGearsDesc": "Twoje przyciski zmieniają biegi w {app}, a BikeControl stosuje bieg wysłany przez {app}. Tabela biegów i przednia przerzutka BikeControl nie są wtedy używane."
+  "followAppGearsDesc": "Twoje przyciski zmieniają biegi w {app}, a BikeControl stosuje bieg wysłany przez {app}. Tabela biegów i przednia przerzutka BikeControl nie są wtedy używane.",
+  "tpvGearReadoutTitle": "Bieg w TrainingPeaks Virtual",
+  "tpvGearReadoutDesc": "Wskaźnik biegu w TrainingPeaks Virtual podąża za Twoim biegiem w BikeControl. Pozostaw tryb zgodności w TrainingPeaks Virtual wyłączony (Settings › Trainer Settings).",
+  "tpvCompatibilityModeOnTitle": "Tryb zgodności w TrainingPeaks Virtual jest włączony",
+  "tpvCompatibilityModeOnDesc": "Jego wskaźnik biegu nie podąża już za BikeControl. Wyłącz tryb zgodności w TrainingPeaks Virtual w Settings › Trainer Settings."
 }

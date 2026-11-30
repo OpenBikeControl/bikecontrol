@@ -9,6 +9,7 @@ import 'package:bike_control/pages/proxy_device_details/self_test_page.dart';
 import 'package:bike_control/services/trainer_self_test/self_test_result.dart';
 import 'package:bike_control/pages/proxy_device_details/vs_calibration_page.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
+import 'package:bike_control/utils/keymap/apps/training_peaks.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:bike_control/models/shifting_config.dart';
@@ -283,6 +284,10 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
                 const Gap(12),
                 _appGears(context),
               ],
+              if (core.settings.getTrainerApp() is TrainingPeaks) ...[
+                const Gap(12),
+                _tpvGearReadout(context, def),
+              ],
               const Gap(24),
               _drivetrain(context),
               const Gap(20),
@@ -444,6 +449,33 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
           onChanged: (v) => _update((c) => c.copyWith(followAppGears: v)),
         ),
       ],
+    );
+  }
+
+  /// TrainingPeaks Virtual shows BikeControl's gear in its own readout, but
+  /// only while its Compatibility Mode is off; [FitnessBikeDefinition.appSendsNoWind]
+  /// tells when it seems to be on.
+  Widget _tpvGearReadout(BuildContext context, FitnessBikeDefinition def) {
+    final l10n = AppLocalizations.of(context);
+    return ValueListenableBuilder<bool>(
+      valueListenable: def.appSendsNoWind,
+      builder: (context, compatibilityMode, _) {
+        final warning = compatibilityMode ? BkStatusColors.of(context).warning : null;
+        return BkGroupedSection(
+          key: const ValueKey('vs-tpv-gear-readout'),
+          children: [
+            BkGroupedRow(
+              leading: BkIconTile(
+                icon: compatibilityMode ? LucideIcons.triangleAlert : LucideIcons.info,
+                color: warning,
+              ),
+              title: compatibilityMode ? l10n.tpvCompatibilityModeOnTitle : l10n.tpvGearReadoutTitle,
+              titleColor: warning,
+              subtitle: compatibilityMode ? l10n.tpvCompatibilityModeOnDesc : l10n.tpvGearReadoutDesc,
+            ),
+          ],
+        );
+      },
     );
   }
 

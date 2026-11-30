@@ -3847,5 +3847,9 @@
     "placeholders": {
       "app": {"type": "String"}
     }
-  }
+  },
+  "tpvGearReadoutTitle": "Gear in TrainingPeaks Virtual",
+  "tpvGearReadoutDesc": "TrainingPeaks Virtual's gear readout follows your BikeControl gear. Keep Compatibility Mode off in TrainingPeaks Virtual (Settings › Trainer Settings).",
+  "tpvCompatibilityModeOnTitle": "TrainingPeaks Virtual's Compatibility Mode is on",
+  "tpvCompatibilityModeOnDesc": "Its gear readout no longer follows BikeControl. Turn Compatibility Mode off in TrainingPeaks Virtual under Settings › Trainer Settings."
 }
