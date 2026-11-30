@@ -3853,6 +3853,8 @@
   "activitySyncWaiting": "Finish connecting in your browser…",
   "activitySyncReconnect": "{service} needs you to connect again",
   "@activitySyncReconnect": {"placeholders": {"service": {"type": "String"}}},
+  "activitySyncSignInAgain": "Sign in again to upload to {service}",
+  "@activitySyncSignInAgain": {"placeholders": {"service": {"type": "String"}}},
   "activitySyncConnect": "Connect",
   "activitySyncDisconnect": "Disconnect",
   "activitySyncDisconnectTitle": "Disconnect {service}?",

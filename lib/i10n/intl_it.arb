@@ -3269,6 +3269,7 @@
   "activitySyncConnected": "Collegato",
   "activitySyncWaiting": "Completa il collegamento nel browser…",
   "activitySyncReconnect": "{service} richiede un nuovo collegamento",
+  "activitySyncSignInAgain": "Accedi di nuovo per caricare su {service}",
   "activitySyncConnect": "Collega",
   "activitySyncDisconnect": "Scollega",
   "activitySyncDisconnectTitle": "Scollegare {service}?",

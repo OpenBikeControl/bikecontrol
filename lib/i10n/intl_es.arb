@@ -3269,6 +3269,7 @@
   "activitySyncConnected": "Conectado",
   "activitySyncWaiting": "Termina de conectar en tu navegador…",
   "activitySyncReconnect": "{service} necesita que vuelvas a conectar",
+  "activitySyncSignInAgain": "Vuelve a iniciar sesión para subir a {service}",
   "activitySyncConnect": "Conectar",
   "activitySyncDisconnect": "Desconectar",
   "activitySyncDisconnectTitle": "¿Desconectar {service}?",

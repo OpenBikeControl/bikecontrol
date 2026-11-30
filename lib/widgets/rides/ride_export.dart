@@ -44,13 +44,16 @@ Iterable<ActivityService> uploadServices() {
 /// saving the .fit, and on desktop the rides folder. The same actions back the Details
 /// page's Export rows, the phone's export sheet and the desktop menu.
 class RideExportActions {
-  RideExportActions(this.context, this.ride, {this.onChanged});
+  RideExportActions(this.context, this.ride, {this.onChanged, this.signIn = openSignIn});
 
   final BuildContext context;
   final PastWorkout ride;
 
   /// The ride after an export changed its bookkeeping.
   final ValueChanged<PastWorkout>? onChanged;
+
+  /// Opens the sign-in page (a test seam).
+  final void Function(BuildContext context) signIn;
 
   static bool get isDesktop => HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux;
 
@@ -92,16 +95,21 @@ class RideExportActions {
   Future<void> openFolder() => openRidesFolder();
 
   /// Upload to [service], connecting it first (or signing in) when needed.
-  /// Done already: opens the activity there instead.
+  /// Done already (`ready` or `duplicate`): opens the activity there instead,
+  /// or just says so when the service never named it — never a second upload.
   Future<void> uploadTo(ActivityService service) async {
     final sync = core.activitySync;
     final record = ride.summary?.uploads[service.id];
-    if (record != null && record.isDone && record.activityUrl != null) {
-      await launchUrl(Uri.parse(record.activityUrl!), mode: LaunchMode.externalApplication);
+    if (record != null && record.isDone) {
+      if (record.activityUrl case final url?) {
+        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      } else {
+        buildToast(title: AppLocalizations.current.ridesUploaded);
+      }
       return;
     }
     if (!sync.isSignedIn()) {
-      openSignIn(context);
+      signIn(context);
       return;
     }
     if (!sync.isConnected(service) && !await connectActivityService(sync, service)) return;
@@ -114,9 +122,18 @@ class RideExportActions {
       if (state == 'failed') _uploadFailed(service, null);
     } on ActivitySyncException catch (e, s) {
       if (e.code != 'network' && !e.needsReconnect) await recordError(e, s, context: 'RideExport.upload.${service.id}');
+      if (e.needsSignIn) {
+        _uploadFailed(service, AppLocalizations.current.activitySyncSignInAgain(service.displayName));
+        if (context.mounted) signIn(context);
+        return;
+      }
       _uploadFailed(
         service,
-        e.needsReconnect ? AppLocalizations.current.activitySyncReconnect(service.displayName) : e.message,
+        e.needsReconnect
+            ? AppLocalizations.current.activitySyncReconnect(service.displayName)
+            // A network failure's message is the raw exception: nothing for
+            // the rider.
+            : (e.code == 'network' ? null : e.message),
       );
     } catch (e, s) {
       await recordError(e, s, context: 'RideExport.upload.${service.id}');
@@ -411,16 +428,26 @@ class RideExportMenuButton extends StatelessWidget {
                   child: Text(l10n.ridesSaveToHealth(healthStoreName(core.rides.healthStore!, l10n))),
                 ),
               for (final service in uploadServices())
-                MenuButton(
-                  leading: const Icon(LucideIcons.upload, size: 16),
-                  onPressed: (_) => unawaited(actions.uploadTo(service)),
-                  child: Text(
-                    ride.summary?.uploads[service.id]?.isDone == true &&
-                            ride.summary?.uploads[service.id]?.activityUrl != null
-                        ? l10n.ridesViewOn(service.displayName)
-                        : l10n.ridesUploadTo(service.displayName),
+                if (ride.summary?.uploads[service.id] case final record? when record.isDone)
+                  // Already there: link to it, or (no link) nothing to do —
+                  // like the phone's row, never a second upload.
+                  MenuButton(
+                    leading: Icon(record.activityUrl != null ? LucideIcons.externalLink : LucideIcons.check, size: 16),
+                    enabled: record.activityUrl != null,
+                    onPressed: (_) => unawaited(actions.uploadTo(service)),
+                    trailing: record.activityUrl != null ? null : Text(l10n.ridesUploaded).xSmall.muted,
+                    child: Text(
+                      record.activityUrl != null
+                          ? l10n.ridesViewOn(service.displayName)
+                          : l10n.ridesUploadTo(service.displayName),
+                    ),
+                  )
+                else
+                  MenuButton(
+                    leading: const Icon(LucideIcons.upload, size: 16),
+                    onPressed: (_) => unawaited(actions.uploadTo(service)),
+                    child: Text(l10n.ridesUploadTo(service.displayName)),
                   ),
-                ),
               MenuButton(
                 leading: const Icon(LucideIcons.watch, size: 16),
                 onPressed: (_) => unawaited(actions.toGarmin()),

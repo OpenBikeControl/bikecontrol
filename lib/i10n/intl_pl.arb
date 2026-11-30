@@ -3269,6 +3269,7 @@
   "activitySyncConnected": "Połączono",
   "activitySyncWaiting": "Dokończ łączenie w przeglądarce…",
   "activitySyncReconnect": "{service} wymaga ponownego połączenia",
+  "activitySyncSignInAgain": "Zaloguj się ponownie, aby przesłać do {service}",
   "activitySyncConnect": "Połącz",
   "activitySyncDisconnect": "Rozłącz",
   "activitySyncDisconnectTitle": "Rozłączyć {service}?",
