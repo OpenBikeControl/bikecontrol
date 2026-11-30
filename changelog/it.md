@@ -3,7 +3,7 @@
 - (Pro) Rouvy ora mostra la marcia di BikeControl nel proprio indicatore, con corona e pignone quando il deragliatore anteriore virtuale è attivo.
 - (Pro) L'indicatore di marcia di TrainingPeaks Virtual ora segue la marcia di BikeControl. Per questo lascia disattivata la modalità di compatibilità di TrainingPeaks Virtual.
 - (Pro) Zwift: nuova opzione «Usa le marce di Zwift» in Impostazioni › Virtual Shifting. I tuoi pulsanti cambiano marcia in Zwift, Zwift mostra la propria marcia e BikeControl la segue.
-- (Pro) Preimpostazioni delle marce: scegli Predefinito, Compatto, Ampio o 1×, oppure «Come la mia bici» per avere le marce della tua guarnitura e della tua cassetta.
+- (Pro) Nuova preimpostazione delle marce «Come la mia bici»: inserisci guarnitura e cassetta, e le tue marce virtuali corrispondono a quelle della tua bici. Con una doppia guarnitura, il deragliatore anteriore virtuale passa da una corona all'altra.
 - (Base) Account collegati: collega Strava o intervals.icu e le tue uscite vengono caricate automaticamente. Per Garmin Connect, BikeControl salva il file dell'uscita e apre la pagina di importazione di Garmin. Per collegarti serve un account BikeControl.
 - (Base) Android: telecomandi multimediali e tastiere Bluetooth ora funzionano come controller, anche quando l'app di allenamento gira su un altro dispositivo.
 

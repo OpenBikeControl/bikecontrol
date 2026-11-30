@@ -3,7 +3,7 @@
 - (Pro) Rouvy ahora muestra la marcha de BikeControl en su propio indicador de marcha, con plato y piñón cuando el desviador delantero virtual está activado.
 - (Pro) El indicador de marcha de TrainingPeaks Virtual ahora sigue la marcha de BikeControl. Para ello, deja desactivado el modo de compatibilidad de TrainingPeaks Virtual.
 - (Pro) Zwift: nueva opción «Usar las marchas de Zwift» en Ajustes › Virtual Shifting. Tus botones de cambio cambian en Zwift, Zwift muestra su propia marcha y BikeControl la sigue.
-- (Pro) Preajustes de marchas: elige Predeterminado, Compacto, Ancho o 1×, o «Como mi bici» para tener las marchas de tus propias bielas y casete.
+- (Pro) Nuevo preajuste de marchas «Como mi bici»: introduce tus bielas y tu casete, y tus marchas virtuales coinciden con las de tu bici. Con doble plato, el desviador delantero virtual cambia entre tus platos.
 - (Base) Cuentas conectadas: conecta Strava o intervals.icu y tus salidas se suben automáticamente. Para Garmin Connect, BikeControl guarda el archivo de la salida y abre la página de importación de Garmin. Para conectar necesitas una cuenta de BikeControl.
 - (Base) Android: los mandos multimedia y teclados Bluetooth ahora funcionan como controladores, también cuando la app de entrenamiento se ejecuta en otro dispositivo.
 

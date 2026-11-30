@@ -1,7 +1,7 @@
 8.0.0
 New: Rouvy and TrainingPeaks Virtual show BikeControl's gear (Pro)
 New: "Use Zwift's gears" – shift in Zwift, BikeControl follows (Pro)
-New: gear presets incl. "Like my bike" (Pro)
+New: gear preset "Like my bike" (Pro)
 New: rides upload to Strava and intervals.icu; Garmin via import
 New: Bluetooth media remotes and keyboards as controllers, also with the trainer app on another device
 Fixed:

@@ -1,7 +1,7 @@
 8.0.0
 Nouveau : Rouvy et TrainingPeaks Virtual affichent la vitesse de BikeControl (Pro)
 Nouveau : « Utiliser les vitesses de Zwift » : change dans Zwift, BikeControl suit (Pro)
-Nouveau : préréglages de vitesses, dont « Comme mon vélo » (Pro)
+Nouveau : préréglage de vitesses « Comme mon vélo » (Pro)
 Nouveau : envoi des sorties vers Strava et intervals.icu ; Garmin par import
 Nouveau : télécommandes multimédia et claviers Bluetooth comme contrôleurs
 Corrigé :

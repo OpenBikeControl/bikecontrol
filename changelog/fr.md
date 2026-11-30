@@ -3,7 +3,7 @@
 - (Pro) Rouvy affiche maintenant la vitesse de BikeControl dans son propre indicateur, avec plateau et pignon quand le dérailleur avant virtuel est activé.
 - (Pro) L'indicateur de vitesse de TrainingPeaks Virtual suit maintenant la vitesse de BikeControl. Laisse pour cela le mode de compatibilité de TrainingPeaks Virtual désactivé.
 - (Pro) Zwift : nouvelle option « Utiliser les vitesses de Zwift » dans Réglages › Virtual Shifting. Tes boutons changent de vitesse dans Zwift, Zwift affiche sa propre vitesse et BikeControl la suit.
-- (Pro) Préréglages de vitesses : choisis Par défaut, Compact, Large ou 1×, ou « Comme mon vélo » pour retrouver les vitesses de ton propre pédalier et de ta cassette.
+- (Pro) Nouveau préréglage de vitesses « Comme mon vélo » : indique ton pédalier et ta cassette, et tes vitesses virtuelles correspondent à celles de ton vélo. Avec un double plateau, le dérailleur avant virtuel passe d'un plateau à l'autre.
 - (Base) Comptes connectés : connecte Strava ou intervals.icu et tes sorties sont envoyées automatiquement. Pour Garmin Connect, BikeControl enregistre le fichier de la sortie et ouvre la page d'import de Garmin. La connexion nécessite un compte BikeControl.
 - (Base) Android : les télécommandes multimédia et claviers Bluetooth fonctionnent maintenant comme contrôleurs, même quand l'app d'entraînement tourne sur un autre appareil.
 

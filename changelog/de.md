@@ -3,7 +3,7 @@
 - (Pro) Rouvy zeigt jetzt den Gang von BikeControl in seiner eigenen Gangangabe, mit Kettenblatt und Ritzel, wenn der virtuelle Umwerfer an ist.
 - (Pro) Die Gangangabe von TrainingPeaks Virtual folgt jetzt dem Gang von BikeControl. Lass dafür den Kompatibilitätsmodus in TrainingPeaks Virtual aus.
 - (Pro) Zwift: neue Option „Gänge von Zwift nutzen“ unter Einstellungen › Virtuelles Schalten. Deine Schalttasten schalten in Zwift, Zwift zeigt seinen eigenen Gang, und BikeControl folgt ihm.
-- (Pro) Gang-Voreinstellungen: Wähle Standard, Kompakt, Breit oder 1× – oder „Wie mein Rad“, um die Gänge deiner eigenen Kurbel und Kassette zu bekommen.
+- (Pro) Neue Gang-Voreinstellung „Wie mein Rad“: Gib deine Kurbel und Kassette ein, und deine virtuellen Gänge entsprechen deinem eigenen Rad. Mit einer Zweifach-Kurbel wechselt der virtuelle Umwerfer zwischen deinen Kettenblättern.
 - (Base) Verbundene Konten: Verbinde Strava oder intervals.icu, und deine Fahrten werden automatisch hochgeladen. Für Garmin Connect speichert BikeControl die Fahrt-Datei und öffnet die Importseite von Garmin. Zum Verbinden brauchst du ein BikeControl-Konto.
 - (Base) Android: Bluetooth-Medienfernbedienungen und Tastaturen funktionieren jetzt als Controller, auch wenn die Trainer-App auf einem anderen Gerät läuft.
 

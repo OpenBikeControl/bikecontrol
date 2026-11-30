@@ -1,7 +1,7 @@
 8.0.0
 Novità: Rouvy e TrainingPeaks Virtual mostrano la marcia di BikeControl (Pro)
 Novità: «Usa le marce di Zwift»: cambia in Zwift, BikeControl segue (Pro)
-Novità: preimpostazioni delle marce, incl. «Come la mia bici» (Pro)
+Novità: preimpostazione delle marce «Come la mia bici» (Pro)
 Novità: caricamento delle uscite su Strava e intervals.icu; Garmin tramite importazione
 Novità: telecomandi multimediali e tastiere Bluetooth come controller
 Corretto:

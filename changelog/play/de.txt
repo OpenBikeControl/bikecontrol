@@ -1,7 +1,7 @@
 8.0.0
 Neu: Rouvy und TrainingPeaks Virtual zeigen den Gang von BikeControl (Pro)
 Neu: „Gänge von Zwift nutzen“ – schalte in Zwift, BikeControl folgt (Pro)
-Neu: Gang-Voreinstellungen inkl. „Wie mein Rad“ (Pro)
+Neu: Gang-Voreinstellung „Wie mein Rad“ (Pro)
 Neu: Fahrten-Upload zu Strava und intervals.icu; Garmin per Import
 Neu: Bluetooth-Medienfernbedienungen und Tastaturen als Controller, auch mit der Trainer-App auf einem anderen Gerät
 Behoben:

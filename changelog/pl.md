@@ -3,7 +3,7 @@
 - (Pro) Rouvy pokazuje teraz bieg BikeControl na własnym wskaźniku biegu, z tarczą i zębatką, gdy wirtualna przerzutka przednia jest włączona.
 - (Pro) Wskaźnik biegu w TrainingPeaks Virtual podąża teraz za biegiem BikeControl. W tym celu pozostaw tryb zgodności TrainingPeaks Virtual wyłączony.
 - (Pro) Zwift: nowa opcja „Używaj biegów z Zwift” w Ustawienia › Virtual Shifting. Twoje przyciski zmieniają biegi w Zwift, Zwift pokazuje własny bieg, a BikeControl za nim podąża.
-- (Pro) Ustawienia wstępne biegów: wybierz Domyślny, Zwarty, Szeroki lub 1× albo „Jak mój rower”, aby uzyskać biegi swojej korby i kasety.
+- (Pro) Nowe ustawienie wstępne biegów „Jak mój rower”: podaj swoją korbę i kasetę, a wirtualne biegi odpowiadają Twojemu rowerowi. Przy podwójnej korbie wirtualna przerzutka przednia przełącza między tarczami.
 - (Base) Połączone konta: połącz Strava lub intervals.icu, a Twoje jazdy będą przesyłane automatycznie. Dla Garmin Connect BikeControl zapisuje plik jazdy i otwiera stronę importu Garmin. Do połączenia potrzebujesz konta BikeControl.
 - (Base) Android: piloty multimedialne i klawiatury Bluetooth działają teraz jako kontrolery, także gdy aplikacja treningowa działa na innym urządzeniu.
 

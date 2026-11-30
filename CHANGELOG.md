@@ -3,7 +3,7 @@
 - (Pro) Rouvy now shows BikeControl's gear in its own gear display, with chainring and sprocket when the virtual front derailleur is on.
 - (Pro) TrainingPeaks Virtual's gear display now follows BikeControl's gear. Keep TrainingPeaks Virtual's Compatibility Mode off for this.
 - (Pro) Zwift: new option "Use Zwift's gears" under Settings › Virtual shifting. Your shift buttons shift in Zwift, Zwift shows its own gear, and BikeControl follows it.
-- (Pro) Gear presets: choose Default, Compact, Wide or 1×, or "Like my bike" to get the gears of your own crank and cassette.
+- (Pro) New gear preset "Like my bike": enter your crankset and cassette, and your virtual gears match your own bike. With a double crank, the virtual front derailleur switches between your chainrings.
 - (Base) Connected accounts: connect Strava or intervals.icu and your rides upload automatically. For Garmin Connect, BikeControl saves the ride file and opens Garmin's import page. Connecting needs a BikeControl account.
 - (Base) Android: Bluetooth media remotes and keyboards now work as controllers, also when the trainer app runs on another device.
 
