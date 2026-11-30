@@ -5,6 +5,7 @@ import 'package:bike_control/services/rides/ride_service.dart';
 import 'package:bike_control/services/sensors/health_kit_channel.dart';
 import 'package:bike_control/services/workout/memory_workout_repository.dart';
 import 'package:bike_control/services/workout/past_workout.dart';
+import 'package:bike_control/services/workout/ride_upload_record.dart';
 import 'package:bike_control/services/workout/trainer_metrics.dart';
 import 'package:bike_control/services/workout/workout_recorder.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
@@ -454,6 +455,51 @@ void main() {
         rig.service.markFitExported(rig.service.summaryRide.value!);
         async.flushMicrotasks();
         expect(rig.service.summaryRide.value!.summary!.fitExported, isTrue);
+        rig.dispose();
+      });
+    });
+
+    // ActivitySyncService holds its copy of the ride for up to ~90 s while
+    // Strava processes; a .fit share or another upload in the meantime must
+    // survive the record it writes from that stale copy.
+    test('sidecar updates from a stale copy keep what was written meanwhile', () {
+      fakeAsync((async) {
+        final rig = _Rig(async, prefs)..boot();
+        rig.ride(600);
+        final stale = rig.service.summaryRide.value!;
+        rig.service.markFitExported(stale);
+        async.flushMicrotasks();
+        rig.service.recordUpload(stale, 'intervals', const RideUploadRecord(state: 'ready'));
+        async.flushMicrotasks();
+        rig.service.recordUpload(stale, 'strava', const RideUploadRecord(state: 'ready', activityUrl: 'u'));
+        async.flushMicrotasks();
+
+        PastWorkout? stored;
+        rig.repository.find(stale.fileName).then((r) => stored = r);
+        async.flushMicrotasks();
+        final summary = stored!.summary!;
+        expect(summary.fitExported, isTrue);
+        expect(summary.uploads.keys, containsAll(['intervals', 'strava']));
+        expect(rig.service.summaryRide.value!.summary!.uploads.keys, containsAll(['intervals', 'strava']));
+        rig.dispose();
+      });
+    });
+
+    test('concurrent sidecar updates of one ride are serialized', () {
+      fakeAsync((async) {
+        final rig = _Rig(async, prefs)..boot();
+        rig.ride(600);
+        final stale = rig.service.summaryRide.value!;
+        rig.service.recordUpload(stale, 'intervals', const RideUploadRecord(state: 'ready'));
+        rig.service.recordUpload(stale, 'strava', const RideUploadRecord(state: 'duplicate'));
+        rig.service.markFitExported(stale);
+        async.flushMicrotasks();
+
+        PastWorkout? stored;
+        rig.repository.find(stale.fileName).then((r) => stored = r);
+        async.flushMicrotasks();
+        expect(stored!.summary!.fitExported, isTrue);
+        expect(stored!.summary!.uploads.keys, containsAll(['intervals', 'strava']));
         rig.dispose();
       });
     });

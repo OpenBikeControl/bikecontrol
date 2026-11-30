@@ -230,6 +230,34 @@ class IAPManager {
     return latest == null ? null : SubscriptionTerm.fromEntitlement(latest);
   }
 
+  /// Paid for Base or Pro — the riders the feedback/rating prompt is for.
+  /// A store's free Pro trial makes Pro active without anybody having paid,
+  /// so it does not count (unless Base or Pro was bought outright as well).
+  ///
+  /// Only the store builds can tell: their [storeTerm] comes from RevenueCat,
+  /// which says when the period is a trial. The Stripe builds' trial (yearly
+  /// checkouts) is not visible here — the account's entitlement carries only
+  /// a date — so it still counts.
+  bool get ownsPaidTier => ownsPaidTierFor(
+    basePurchased: isPurchased.value,
+    proEnabled: isProEnabled,
+    storeTerm: storeTerm.value,
+    hasLifetimePro: () => entitlements.hasActive(Entitlement.proLifetimeProductKey),
+  );
+
+  @visibleForTesting
+  static bool ownsPaidTierFor({
+    required bool basePurchased,
+    required bool proEnabled,
+    required SubscriptionTerm? storeTerm,
+    required bool Function() hasLifetimePro,
+  }) {
+    if (basePurchased) return true;
+    if (!proEnabled) return false;
+    if (storeTerm?.renewal != SubscriptionRenewal.trial) return true;
+    return hasLifetimePro();
+  }
+
   /// Test-only: stage the store's record of the subscription.
   @visibleForTesting
   void setSubscriptionTermForTesting(SubscriptionTerm? term) => storeTerm.value = term;

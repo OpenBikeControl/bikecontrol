@@ -224,6 +224,18 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
     }
   }
 
+  /// The card's "send to support instead" for text it took from the composer.
+  Future<bool> _sendRoutedTextToChat(String text) async {
+    try {
+      await _send(text, const [], routeAccountLinkInput: false);
+      return true;
+    } catch (_) {
+      // _send already recorded the error and showed a toast before
+      // rethrowing (the rethrow is the composer's restore signal).
+      return false;
+    }
+  }
+
   Future<void> _refresh() async {
     try {
       final fetched = await _service.fetchChat(skipLastSeen: false);
@@ -238,18 +250,16 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
     }
   }
 
-  Future<void> _send(String body, List<StagedAttachment> staged) async {
-    // An anonymous rider who sends just their email or the sign-in code
-    // meant it for the "Get the reply" card, not for support. Route it there
-    // instead of posting it to the chat.
-    if (staged.isEmpty && _messages.isNotEmpty && _accountService.isAnonymous) {
+  Future<void> _send(String body, List<StagedAttachment> staged, {bool routeAccountLinkInput = true}) async {
+    // An anonymous rider in the middle of the "Get the reply" flow who sends
+    // just their email or the requested sign-in code meant it for the card,
+    // not for support. Only then is it routed there; any other lone email or
+    // number (support asking "which email did you buy with?") is a message.
+    if (routeAccountLinkInput && staged.isEmpty && _messages.isNotEmpty && _accountService.isAnonymous) {
       final input = classifyAccountLinkInput(body);
-      if (input != null) {
-        setState(() {
-          _showAccountLink = true;
-          _accountLinkMounted = true;
-        });
-        WidgetsBinding.instance.addPostFrameCallback((_) => _accountLinkKey.currentState?.acceptFromChat(input));
+      final card = _accountLinkKey.currentState;
+      if (input != null && card != null && card.acceptFromChat(input, text: body, cardVisible: _showAccountLink)) {
+        setState(() => _showAccountLink = true);
         return;
       }
     }
@@ -575,6 +585,7 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
                       _showAccountLink = false;
                       _accountLinkDismissed = true;
                     }),
+                    onSendToChat: _sendRoutedTextToChat,
                   ),
                 ),
               ),

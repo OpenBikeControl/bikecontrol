@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:bike_control/services/feedback_prompt_service.dart';
 import 'package:bike_control/utils/rate_app.dart';
 import 'package:bike_control/utils/settings/settings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -92,6 +95,60 @@ void main() {
         isFalse,
         reason: 'nothing was shown, so a later launch must be free to try again',
       );
+      s.dispose();
+    });
+
+    // The session that makes the rider eligible often ends while BikeControl
+    // is in the background (the trainer app is in front). iOS/Play show
+    // nothing then, but the ask would count as done.
+    test('waits for the app to be in the foreground before asking', () async {
+      final binding = TestWidgetsFlutterBinding.instance;
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      addTearDown(() => binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+
+      final s = await service();
+      var asked = 0;
+      var done = false;
+      unawaited(
+        showAutomaticRatingPrompt(
+          s,
+          requestSheet: () async {
+            asked++;
+            return true;
+          },
+        ).then((_) => done = true),
+      );
+      await pumpEventQueue();
+      expect(asked, 0, reason: 'nothing can show while backgrounded');
+      expect(s.settings.getReviewCompleted(), isFalse);
+
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await pumpEventQueue();
+      expect(asked, 0, reason: 'inactive is not in front yet');
+
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await pumpEventQueue();
+      expect(asked, 1);
+      expect(done, isTrue);
+      expect(s.settings.getReviewCompleted(), isTrue);
+      s.dispose();
+    });
+
+    test('asks right away when already in the foreground', () async {
+      TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final s = await service();
+      var asked = 0;
+      await showAutomaticRatingPrompt(
+        s,
+        requestSheet: () async {
+          asked++;
+          return true;
+        },
+      );
+      expect(asked, 1);
       s.dispose();
     });
 
