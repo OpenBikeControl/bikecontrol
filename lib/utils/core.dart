@@ -41,6 +41,8 @@ import 'package:bike_control/services/shifting_configs_controller.dart';
 import 'package:bike_control/services/workout/trainer_metrics.dart';
 import 'package:bike_control/services/workout/workout_recorder.dart';
 import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
+import 'package:bike_control/services/zone_mode/zone_mode_engine.dart';
+import 'package:bike_control/services/zone_mode/zone_mode_feedback.dart';
 import 'package:bike_control/services/workout/workout_repository.dart';
 import 'package:bike_control/utils/actions/android.dart';
 import 'package:bike_control/utils/actions/android_hid_keys.dart';
@@ -91,10 +93,29 @@ class Core {
 
   /// Zone mode's settings and live status (SIM with an ERG floor/ceiling).
   late final zoneMode = ZoneModeController(
-    settings.prefs,
+    () => settings.isInitialized ? settings.prefs : null,
     ftpWatts: () => rides.prefs.ftpWatts,
     proEnabled: () => IAPManager.instance.isProEnabledForCurrentDevice,
   );
+
+  /// Zone mode at work on the trainer BikeControl drives: a trainer in proxy
+  /// mode has no fitness bike definition, so it is never touched.
+  late final zoneEngine = ZoneModeEngine(
+    zoneMode,
+    trainer: _zoneTrainer,
+    canControl: () => true,
+    onStepIn: ZoneModeFeedback.stepIn,
+    onHandBack: ZoneModeFeedback.handBack,
+  );
+  FitnessBikeZoneTrainer? _zoneTrainerCache;
+  ZoneTrainer? _zoneTrainer() {
+    final definition = connection.proxyDevices.map((p) => p.fitnessBike).nonNulls.firstOrNull;
+    if (definition == null) return _zoneTrainerCache = null;
+    final cached = _zoneTrainerCache;
+    if (cached != null && identical(cached.definition, definition)) return cached;
+    return _zoneTrainerCache = FitnessBikeZoneTrainer(definition);
+  }
+
   final connection = Connection();
 
   /// Which trainer app connected in this session, next to [Connection]'s own

@@ -21,7 +21,8 @@ import '../../widget_snapshot.dart';
 
 Future<ZoneModeController> _zone({ZoneModeConfig? config, ZoneModeStatus? status, int? ftp = 250}) async {
   SharedPreferences.setMockInitialValues({});
-  final c = ZoneModeController(await SharedPreferences.getInstance(), ftpWatts: () => ftp, proEnabled: () => true);
+  final prefs = await SharedPreferences.getInstance();
+  final c = ZoneModeController(() => prefs, ftpWatts: () => ftp, proEnabled: () => true);
   await c.update(
     (_) => config ?? const ZoneModeConfig(enabled: true, floorOn: true, ceilingOn: true, floorW: 150, ceilingW: 220),
   );

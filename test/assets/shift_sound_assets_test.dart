@@ -88,9 +88,17 @@ void main() {
   final up = _readWav(File('assets/sounds/shift_up.wav'));
   final down = _readWav(File('assets/sounds/shift_down.wav'));
   final limit = _readWav(File('assets/sounds/shift_limit.wav'));
+  final zoneIn = _readWav(File('assets/sounds/zone_in.wav'));
+  final zoneOut = _readWav(File('assets/sounds/zone_out.wav'));
 
   group('format constraints (winmm + phone speaker)', () {
-    for (final MapEntry(key: name, value: wav) in {'shift_up': up, 'shift_down': down, 'shift_limit': limit}.entries) {
+    for (final MapEntry(key: name, value: wav) in {
+      'shift_up': up,
+      'shift_down': down,
+      'shift_limit': limit,
+      'zone_in': zoneIn,
+      'zone_out': zoneOut,
+    }.entries) {
       test('$name.wav is mono 16-bit 44.1kHz, <= 0.5s, peak around -14 dBFS', () {
         expect(wav.channels, 1, reason: 'must be mono for winmm');
         expect(wav.sampleRate, 44100);

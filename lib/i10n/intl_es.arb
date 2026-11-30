@@ -3322,7 +3322,7 @@
   "zoneCeilingTitle": "Máximo",
   "zoneCeilingHint": "Tu máximo",
   "zoneGroupTiming": "Tiempos",
-  "zoneTimingFooter": "Por debajo de {rpm} rpm el modo zona se pausa, así que parar a beber nunca lo activa. Tras devolver el control, espera {seconds} s antes de volver a intervenir. Para volver antes, toca el overlay o «Volver a SIM» en Rodar.",
+  "zoneTimingFooter": "Por debajo de {rpm} rpm el modo zona se pausa, así que parar a beber nunca lo activa. Tras devolver el control, espera {seconds} s antes de volver a intervenir. Para volver antes, toca el overlay o «Volver a SIM» en Rodar, o pulsa un botón con «Modo zona».",
   "zoneTriggerTitle": "Intervenir tras",
   "zoneTriggerSubtitle": "Tiempo fuera de tu rango",
   "zoneHoldTitle": "Mantener el límite",
@@ -3331,5 +3331,12 @@
   "zoneUnitZone": "Zona",
   "zoneUnitLabel": "Rango en",
   "zoneModeRowSubtitle": "SIM con mínimo y máximo de potencia",
-  "zoneModeLinkFooter": "Tu rango se aplica a todos los rodillos."
+  "zoneModeLinkFooter": "Tu rango se aplica a todos los rodillos.",
+  "actionZoneMode": "Rodillo: modo zona",
+  "zoneAlertBelow": "Bajo tu zona: mantiene {watts} W en ERG",
+  "zoneAlertAbove": "Sobre tu zona: mantiene {watts} W en ERG",
+  "zoneAlertBack": "Modo zona: de vuelta a SIM",
+  "zoneNeedsPro": "El modo zona necesita Pro",
+  "zoneActionOn": "Modo zona activado",
+  "zoneActionOff": "Modo zona desactivado"
 }

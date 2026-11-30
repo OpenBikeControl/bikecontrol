@@ -933,6 +933,7 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
     core.connection.initialize();
     core.feedbackPromptService.start();
     unawaited(core.shiftFeedback.prepare());
+    core.zoneEngine.start();
     unawaited(core.rides.start());
     core.rides.addRideSavedListener((ride) => unawaited(core.activitySync.onRideSaved(ride)));
     unawaited(core.activitySync.refresh());

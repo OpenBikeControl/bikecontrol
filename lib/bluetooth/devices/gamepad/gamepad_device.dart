@@ -92,6 +92,9 @@ class GamepadDevice extends BaseDevice implements HapticTarget {
         await platform.rumble(id, lowFrequency: 0.7, highFrequency: 0.7, duration: pulse);
         await Future<void>.delayed(pulse + const Duration(milliseconds: 80));
         await platform.rumble(id, lowFrequency: 0.7, highFrequency: 0.7, duration: pulse);
+      case ShiftCue.zoneIn || ShiftCue.zoneOut:
+        // Not a shift: the controller in the rider's hand stays still.
+        return;
     }
   }
 

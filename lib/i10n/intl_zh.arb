@@ -4503,7 +4503,7 @@
   "zoneCeilingTitle": "上限",
   "zoneCeilingHint": "你的最高值",
   "zoneGroupTiming": "时间",
-  "zoneTimingFooter": "踏频低于 {rpm} rpm 时区间模式会暂停，停下喝水不会触发。交还控制后，会等待 {seconds} 秒再重新介入。要提前交还，请点按悬浮窗或骑行页上的“回到 SIM”。",
+  "zoneTimingFooter": "踏频低于 {rpm} rpm 时区间模式会暂停，停下喝水不会触发。交还控制后，会等待 {seconds} 秒再重新介入。要提前交还，请点按悬浮窗或骑行页上的“回到 SIM”，或按下设为“区间模式”的按钮。",
   "zoneTriggerTitle": "介入前等待",
   "zoneTriggerSubtitle": "超出区间的时间",
   "zoneHoldTitle": "保持边界",
@@ -4512,5 +4512,12 @@
   "zoneUnitZone": "区间",
   "zoneUnitLabel": "区间单位",
   "zoneModeRowSubtitle": "带功率下限和上限的 SIM",
-  "zoneModeLinkFooter": "你的区间适用于所有骑行台。"
+  "zoneModeLinkFooter": "你的区间适用于所有骑行台。",
+  "actionZoneMode": "骑行台：区间模式",
+  "zoneAlertBelow": "低于你的区间：ERG 保持 {watts} W",
+  "zoneAlertAbove": "高于你的区间：ERG 保持 {watts} W",
+  "zoneAlertBack": "区间模式：回到 SIM",
+  "zoneNeedsPro": "区间模式需要 Pro",
+  "zoneActionOn": "区间模式已开启",
+  "zoneActionOff": "区间模式已关闭"
 }

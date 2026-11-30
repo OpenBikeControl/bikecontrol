@@ -112,26 +112,34 @@ String formatZoneCountdown(Duration d) {
 /// The engine that watches power and drives the trainer publishes [status]
 /// and installs [onRelease]; the screens only read and ask.
 class ZoneModeController extends ChangeNotifier {
+  /// [prefs] is read lazily and may return null until settings are ready
+  /// (early startup, tests): the defaults apply until then, in memory.
   ZoneModeController(this._prefs, {int? Function()? ftpWatts, bool Function()? proEnabled})
     : _ftpWatts = ftpWatts,
       _proEnabled = proEnabled,
-      _config = _load(_prefs);
+      _config = null;
 
   static const _key = 'zone_mode_config';
 
-  final SharedPreferences _prefs;
+  final SharedPreferences? Function() _prefs;
   final int? Function()? _ftpWatts;
   final bool Function()? _proEnabled;
-  ZoneModeConfig _config;
+  ZoneModeConfig? _config;
 
-  ZoneModeConfig get config => _config;
+  ZoneModeConfig get config {
+    final loaded = _config;
+    if (loaded != null) return loaded;
+    final prefs = _prefs();
+    if (prefs == null) return const ZoneModeConfig();
+    return _config = _load(prefs);
+  }
 
   /// The rider's FTP, for ranges set in percent or as a zone.
   int? get ftpWatts => _ftpWatts?.call();
 
   /// The range in watts now, or null when there is none to hold (both
   /// limits off, or a percent or zone range with no FTP set).
-  ZoneRange? get range => _config.resolve(ftpWatts: ftpWatts);
+  ZoneRange? get range => config.resolve(ftpWatts: config.unit.needsFtp ? ftpWatts : null);
 
   /// Zone mode is Pro, like the virtual shifting it rides on.
   bool get proEnabled => _proEnabled?.call() ?? true;
@@ -157,11 +165,12 @@ class ZoneModeController extends ChangeNotifier {
   }
 
   Future<void> update(ZoneModeConfig Function(ZoneModeConfig) change) async {
-    final next = change(_config);
-    if (next == _config) return;
+    final current = config;
+    final next = change(current);
+    if (next == current) return;
     _config = next;
     notifyListeners();
-    await _prefs.setString(_key, jsonEncode(next.toJson()));
+    await _prefs()?.setString(_key, jsonEncode(next.toJson()));
   }
 
   Future<void> setEnabled(bool enabled) => update((c) => c.copyWith(enabled: enabled));

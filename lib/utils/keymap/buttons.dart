@@ -106,6 +106,7 @@ enum InGameAction {
     icon: LucideIcons.repeat,
     isOutsideTrainerApp: true,
   ),
+  zoneMode('Trainer: Zone Mode', icon: LucideIcons.foldVertical, isOutsideTrainerApp: true),
   trainerIntensityUp('Trainer: Intensity Up', icon: LucideIcons.trendingUp, isOutsideTrainerApp: true),
   trainerIntensityDown('Trainer: Intensity Down', icon: LucideIcons.trendingDown, isOutsideTrainerApp: true),
   workoutPauseResume('Workout: Pause/Resume', icon: LucideIcons.pause, isOutsideTrainerApp: true),
@@ -196,6 +197,7 @@ enum InGameAction {
       InGameAction.mapToggle => l.actionMapToggle,
       InGameAction.spectateRider => l.actionSpectateRider,
       InGameAction.trainerSwitchMode => l.actionTrainerSwitchMode,
+      InGameAction.zoneMode => l.actionZoneMode,
       InGameAction.trainerIntensityUp => l.actionTrainerIntensityUp,
       InGameAction.trainerIntensityDown => l.actionTrainerIntensityDown,
       InGameAction.workoutPauseResume => l.actionWorkoutPauseResume,
@@ -213,6 +215,7 @@ const trainerActions = [
   InGameAction.shiftUp,
   InGameAction.shiftDown,
   InGameAction.trainerSwitchMode,
+  InGameAction.zoneMode,
   InGameAction.trainerIntensityUp,
   InGameAction.trainerIntensityDown,
   InGameAction.workoutPauseResume,
@@ -221,6 +224,7 @@ const trainerActions = [
 
 const trainerOnlyActions = [
   InGameAction.trainerSwitchMode,
+  InGameAction.zoneMode,
   InGameAction.trainerIntensityUp,
   InGameAction.trainerIntensityDown,
   InGameAction.workoutPauseResume,
