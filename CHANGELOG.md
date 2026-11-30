@@ -1,3 +1,16 @@
+### 8.0.0 (30-11-2026)
+**Features**:
+- (Pro) Rouvy now shows BikeControl's gear in its own gear display, with chainring and sprocket when the virtual front derailleur is on.
+- (Pro) TrainingPeaks Virtual's gear display now follows BikeControl's gear. Keep TrainingPeaks Virtual's Compatibility Mode off for this.
+- (Pro) Zwift: new option "Use Zwift's gears" under Settings › Virtual shifting. Your shift buttons shift in Zwift, Zwift shows its own gear, and BikeControl follows it.
+- (Pro) Gear presets: choose Default, Compact, Wide or 1×, or "Like my bike" to get the gears of your own crank and cassette.
+- (Base) Connected accounts: connect Strava or intervals.icu and your rides upload automatically. For Garmin Connect, BikeControl saves the ride file and opens Garmin's import page. Connecting needs a BikeControl account.
+- (Base) Android: Bluetooth media remotes and keyboards now work as controllers, also when the trainer app runs on another device.
+
+**Fixes**:
+- (Base) Windows: a heart rate band or watch that is paired with Windows now connects to BikeControl.
+- (Base) Zwift Click V2 with only the right controller: B shifts down again. Before, every press failed with "not connected" when BikeControl reached the trainer app through the keyboard.
+
 ### 7.7.0 (24-11-2026)
 **Features**:
 - (Pro) The Wahoo app is now selectable as a trainer app: run BikeControl on an Android device or a Windows PC, and it shows up in the Wahoo app as a Bluetooth smart trainer and does the virtual shifting.

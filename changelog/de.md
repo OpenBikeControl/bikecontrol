@@ -1,3 +1,16 @@
+### 8.0.0 (30-11-2026)
+**Features**:
+- (Pro) Rouvy zeigt jetzt den Gang von BikeControl in seiner eigenen Gangangabe, mit Kettenblatt und Ritzel, wenn der virtuelle Umwerfer an ist.
+- (Pro) Die Gangangabe von TrainingPeaks Virtual folgt jetzt dem Gang von BikeControl. Lass dafür den Kompatibilitätsmodus in TrainingPeaks Virtual aus.
+- (Pro) Zwift: neue Option „Gänge von Zwift nutzen“ unter Einstellungen › Virtuelles Schalten. Deine Schalttasten schalten in Zwift, Zwift zeigt seinen eigenen Gang, und BikeControl folgt ihm.
+- (Pro) Gang-Voreinstellungen: Wähle Standard, Kompakt, Breit oder 1× – oder „Wie mein Rad“, um die Gänge deiner eigenen Kurbel und Kassette zu bekommen.
+- (Base) Verbundene Konten: Verbinde Strava oder intervals.icu, und deine Fahrten werden automatisch hochgeladen. Für Garmin Connect speichert BikeControl die Fahrt-Datei und öffnet die Importseite von Garmin. Zum Verbinden brauchst du ein BikeControl-Konto.
+- (Base) Android: Bluetooth-Medienfernbedienungen und Tastaturen funktionieren jetzt als Controller, auch wenn die Trainer-App auf einem anderen Gerät läuft.
+
+**Fixes**:
+- (Base) Windows: Ein Herzfrequenz-Band oder eine Uhr, die mit Windows gekoppelt ist, verbindet sich jetzt mit BikeControl.
+- (Base) Zwift Click V2 nur mit dem rechten Controller: B schaltet wieder runter. Bisher schlug jeder Druck mit „nicht verbunden“ fehl, wenn BikeControl die Trainer-App über die Tastatur erreicht.
+
 ### 7.7.0 (24-11-2026)
 **Features**:
 - (Pro) Die Wahoo App ist jetzt als Trainer-App wählbar: Läuft BikeControl auf einem Android-Gerät oder Windows-PC, erscheint es in der Wahoo App als Bluetooth-Smart-Trainer und übernimmt das virtuelle Schalten.

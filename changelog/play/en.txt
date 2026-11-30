@@ -1,9 +1,8 @@
-7.7.0
-New: Wahoo app as trainer app (Pro)
-New: gear overlay with Bluetooth-only apps like Grimpa (Pro)
-New: nine more apps via OpenBikeControl, incl. PedalCraft, Sueur and SaddleOut
-New: lock Trainer Controls to landscape
+8.0.0
+New: Rouvy and TrainingPeaks Virtual show BikeControl's gear (Pro)
+New: "Use Zwift's gears" – shift in Zwift, BikeControl follows (Pro)
+New: gear presets incl. "Like my bike" (Pro)
+New: rides upload to Strava and intervals.icu; Garmin via import
+New: Bluetooth media remotes and keyboards as controllers, also with the trainer app on another device
 Fixed:
-• "Close" in the notification removes the gear overlay
-• Custom mappings kept after a restart
-• Opening the Virtual shifting settings keeps you on the big ring
+• Click V2 right controller only: B shifts down again

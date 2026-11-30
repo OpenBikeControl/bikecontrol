@@ -1,3 +1,16 @@
+### 8.0.0 (30-11-2026)
+**Features**:
+- (Pro) Rouvy 现在会在自己的挡位显示中显示 BikeControl 的挡位；开启虚拟前拨时还会显示牙盘和飞轮。
+- (Pro) TrainingPeaks Virtual 的挡位显示现在会跟随 BikeControl 的挡位。为此请关闭 TrainingPeaks Virtual 的兼容模式。
+- (Pro) Zwift：在 设置 › 虚拟换挡 中新增“使用 Zwift 的挡位”选项。你的变速按键会在 Zwift 中换挡，Zwift 显示自己的挡位，BikeControl 随之跟随。
+- (Pro) 挡位预设：可选择默认、紧凑、宽或 1×，或选择“像我的车”来使用你自己的牙盘和飞轮的挡位。
+- (Base) 已连接的账户：连接 Strava 或 intervals.icu 后，你的骑行会自动上传。对于 Garmin Connect，BikeControl 会保存骑行文件并打开 Garmin 的导入页面。连接需要一个 BikeControl 账户。
+- (Base) Android：蓝牙媒体遥控器和键盘现在可以用作控制器，训练应用在另一台设备上运行时也可以。
+
+**Fixes**:
+- (Base) Windows：与 Windows 配对的心率带或手表现在可以连接到 BikeControl。
+- (Base) 只使用右侧 Zwift Click V2 控制器时：B 键又能降挡了。之前当 BikeControl 通过键盘连接训练应用时，每次按下都会提示“未连接”。
+
 ### 7.7.0 (24-11-2026)
 **Features**:
 - (Pro) 现在可以选择 Wahoo App 作为骑行软件：在安卓设备或 Windows 电脑上运行 BikeControl，它会在 Wahoo App 中作为蓝牙智能骑行台出现，并负责虚拟变速。

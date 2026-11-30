@@ -1,3 +1,16 @@
+### 8.0.0 (30-11-2026)
+**Features**:
+- (Pro) Rouvy pokazuje teraz bieg BikeControl na własnym wskaźniku biegu, z tarczą i zębatką, gdy wirtualna przerzutka przednia jest włączona.
+- (Pro) Wskaźnik biegu w TrainingPeaks Virtual podąża teraz za biegiem BikeControl. W tym celu pozostaw tryb zgodności TrainingPeaks Virtual wyłączony.
+- (Pro) Zwift: nowa opcja „Używaj biegów z Zwift” w Ustawienia › Virtual Shifting. Twoje przyciski zmieniają biegi w Zwift, Zwift pokazuje własny bieg, a BikeControl za nim podąża.
+- (Pro) Ustawienia wstępne biegów: wybierz Domyślny, Zwarty, Szeroki lub 1× albo „Jak mój rower”, aby uzyskać biegi swojej korby i kasety.
+- (Base) Połączone konta: połącz Strava lub intervals.icu, a Twoje jazdy będą przesyłane automatycznie. Dla Garmin Connect BikeControl zapisuje plik jazdy i otwiera stronę importu Garmin. Do połączenia potrzebujesz konta BikeControl.
+- (Base) Android: piloty multimedialne i klawiatury Bluetooth działają teraz jako kontrolery, także gdy aplikacja treningowa działa na innym urządzeniu.
+
+**Fixes**:
+- (Base) Windows: opaska lub zegarek z pomiarem tętna sparowany z Windows łączy się teraz z BikeControl.
+- (Base) Zwift Click V2 tylko z prawym kontrolerem: B znowu redukuje bieg. Wcześniej każde naciśnięcie kończyło się błędem „brak połączenia”, gdy BikeControl łączył się z aplikacją treningową przez klawiaturę.
+
 ### 7.7.0 (24-11-2026)
 **Features**:
 - (Pro) Aplikację Wahoo można teraz wybrać jako aplikację treningową: gdy BikeControl działa na urządzeniu z Androidem lub komputerze z Windows, pojawia się w aplikacji Wahoo jako trenażer smart Bluetooth i sam zajmuje się wirtualną zmianą biegów.

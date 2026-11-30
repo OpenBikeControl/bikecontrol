@@ -1,3 +1,16 @@
+### 8.0.0 (30-11-2026)
+**Features**:
+- (Pro) Rouvy ora mostra la marcia di BikeControl nel proprio indicatore, con corona e pignone quando il deragliatore anteriore virtuale è attivo.
+- (Pro) L'indicatore di marcia di TrainingPeaks Virtual ora segue la marcia di BikeControl. Per questo lascia disattivata la modalità di compatibilità di TrainingPeaks Virtual.
+- (Pro) Zwift: nuova opzione «Usa le marce di Zwift» in Impostazioni › Virtual Shifting. I tuoi pulsanti cambiano marcia in Zwift, Zwift mostra la propria marcia e BikeControl la segue.
+- (Pro) Preimpostazioni delle marce: scegli Predefinito, Compatto, Ampio o 1×, oppure «Come la mia bici» per avere le marce della tua guarnitura e della tua cassetta.
+- (Base) Account collegati: collega Strava o intervals.icu e le tue uscite vengono caricate automaticamente. Per Garmin Connect, BikeControl salva il file dell'uscita e apre la pagina di importazione di Garmin. Per collegarti serve un account BikeControl.
+- (Base) Android: telecomandi multimediali e tastiere Bluetooth ora funzionano come controller, anche quando l'app di allenamento gira su un altro dispositivo.
+
+**Fixes**:
+- (Base) Windows: una fascia cardio o un orologio associato a Windows ora si collega a BikeControl.
+- (Base) Zwift Click V2 solo con il controller destro: B scala di nuovo. Prima ogni pressione falliva con «non connesso» quando BikeControl raggiungeva l'app di allenamento tramite la tastiera.
+
 ### 7.7.0 (24-11-2026)
 **Features**:
 - (Pro) L'app Wahoo ora è selezionabile come app di allenamento: con BikeControl su un dispositivo Android o un PC Windows, compare nell'app Wahoo come rullo smart Bluetooth e gestisce il cambio virtuale.

@@ -1,3 +1,16 @@
+### 8.0.0 (30-11-2026)
+**Features**:
+- (Pro) Rouvy affiche maintenant la vitesse de BikeControl dans son propre indicateur, avec plateau et pignon quand le dérailleur avant virtuel est activé.
+- (Pro) L'indicateur de vitesse de TrainingPeaks Virtual suit maintenant la vitesse de BikeControl. Laisse pour cela le mode de compatibilité de TrainingPeaks Virtual désactivé.
+- (Pro) Zwift : nouvelle option « Utiliser les vitesses de Zwift » dans Réglages › Virtual Shifting. Tes boutons changent de vitesse dans Zwift, Zwift affiche sa propre vitesse et BikeControl la suit.
+- (Pro) Préréglages de vitesses : choisis Par défaut, Compact, Large ou 1×, ou « Comme mon vélo » pour retrouver les vitesses de ton propre pédalier et de ta cassette.
+- (Base) Comptes connectés : connecte Strava ou intervals.icu et tes sorties sont envoyées automatiquement. Pour Garmin Connect, BikeControl enregistre le fichier de la sortie et ouvre la page d'import de Garmin. La connexion nécessite un compte BikeControl.
+- (Base) Android : les télécommandes multimédia et claviers Bluetooth fonctionnent maintenant comme contrôleurs, même quand l'app d'entraînement tourne sur un autre appareil.
+
+**Fixes**:
+- (Base) Windows : une ceinture ou une montre cardio associée à Windows se connecte maintenant à BikeControl.
+- (Base) Zwift Click V2 avec seulement la manette droite : B rétrograde à nouveau. Avant, chaque appui échouait avec « non connecté » quand BikeControl atteignait l'app d'entraînement par le clavier.
+
 ### 7.7.0 (24-11-2026)
 **Features**:
 - (Pro) L'app Wahoo peut maintenant être choisie comme app d'entraînement : avec BikeControl sur un appareil Android ou un PC Windows, il apparaît dans l'app Wahoo comme home trainer Bluetooth et assure les vitesses virtuelles.
