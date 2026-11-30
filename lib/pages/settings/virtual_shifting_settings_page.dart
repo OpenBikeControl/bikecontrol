@@ -374,11 +374,13 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
 
   Widget _gears(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final app = core.settings.getTrainerApp()?.name ?? '';
     return BkGroupedSection(
       key: const ValueKey('vs-gears'),
       header: l10n.vsGroupGears,
+      footer: widget.device.followsAppGears ? l10n.followAppGearsSetsGears(app) : null,
       children: [
-        Padding(
+        _unlessFollowingApp(Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -388,9 +390,9 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
               GearRatioPresetChips(definition: def, device: widget.device),
             ],
           ),
-        ),
-        GearCountRow(definition: def, device: widget.device),
-        _frontDerailleur(context),
+        )),
+        _unlessFollowingApp(GearCountRow(definition: def, device: widget.device)),
+        _unlessFollowingApp(_frontDerailleur(context)),
         ValueListenableBuilder<bool>(
           valueListenable: def.gradeSmoothingEnabled,
           builder: (context, enabled, _) => _switchRow(
@@ -419,14 +421,14 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
         ),
         ValueListenableBuilder<List<double>>(
           valueListenable: def.gearRatios,
-          builder: (context, ratios, _) => BkGroupedRow(
+          builder: (context, ratios, _) => _unlessFollowingApp(BkGroupedRow(
             key: const ValueKey('vs-per-gear'),
             icon: LucideIcons.slidersHorizontal,
             title: l10n.perGearRatiosTitle,
             subtitle: l10n.perGearRatiosSubtitle,
             chevron: true,
             onPressed: () => openPerGearRatios(context, definition: def, device: widget.device),
-          ),
+          )),
         ),
       ],
     );
@@ -476,6 +478,17 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
           ],
         );
       },
+    );
+  }
+
+  /// Greys out and locks [child] while the bridge rides the trainer app's
+  /// gears ([ProxyDevice.followsAppGears]): the app sets the gear then, so
+  /// BikeControl's own gear settings have no effect.
+  Widget _unlessFollowingApp(Widget child) {
+    final following = widget.device.followsAppGears;
+    return IgnorePointer(
+      ignoring: following,
+      child: Opacity(opacity: following ? 0.4 : 1, child: child),
     );
   }
 

@@ -3260,5 +3260,6 @@
   "tpvGearReadoutTitle": "Bieg w TrainingPeaks Virtual",
   "tpvGearReadoutDesc": "Wskaźnik biegu w TrainingPeaks Virtual podąża za Twoim biegiem w BikeControl. Pozostaw tryb zgodności w TrainingPeaks Virtual wyłączony (Settings › Trainer Settings).",
   "tpvCompatibilityModeOnTitle": "Tryb zgodności w TrainingPeaks Virtual jest włączony",
-  "tpvCompatibilityModeOnDesc": "Jego wskaźnik biegu nie podąża już za BikeControl. Wyłącz tryb zgodności w TrainingPeaks Virtual w Settings › Trainer Settings."
+  "tpvCompatibilityModeOnDesc": "Jego wskaźnik biegu nie podąża już za BikeControl. Wyłącz tryb zgodności w TrainingPeaks Virtual w Settings › Trainer Settings.",
+  "followAppGearsSetsGears": "Gdy „Używaj biegów {app}” jest włączone, bieg ustawia {app}, więc te ustawienia są wstrzymane."
 }

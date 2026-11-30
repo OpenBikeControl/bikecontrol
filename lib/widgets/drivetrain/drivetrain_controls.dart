@@ -1,4 +1,10 @@
+import 'dart:async';
+
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/main.dart' show recordError;
+import 'package:bike_control/utils/actions/base_actions.dart';
+import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/window_size.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/widgets/drivetrain/trainer_drivetrain.dart';
@@ -67,6 +73,27 @@ class DrivetrainControls extends StatelessWidget {
   );
 
   /// The phone layout: the picture across the full width, the shifter under it.
+  /// The trainer app sets the gear ([FitnessBikeDefinition.followAppGearRatio]):
+  /// −/+ go to the app as shift presses, the way a controller's would, and
+  /// the bridge follows the gear the app then sends.
+  bool get _followsApp => definition.followAppGearRatio?.call() ?? false;
+
+  /// No virtual front derailleur while the app sets the gear.
+  bool get _showsFrontRing => definition.frontShiftEnabled && !_followsApp;
+
+  void _shiftUp() => _followsApp ? _sendToApp(InGameAction.shiftUp) : definition.shiftUp();
+
+  void _shiftDown() => _followsApp ? _sendToApp(InGameAction.shiftDown) : definition.shiftDown();
+
+  void _sendToApp(InGameAction action) {
+    unawaited(
+      core.actionHandler.performInGameAction(action, source: 'drivetrain').catchError((Object e, StackTrace s) {
+        recordError(e, s, context: 'drivetrain ${action.name}');
+        return NotHandled('', button: null);
+      }),
+    );
+  }
+
   Widget _stacked(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -81,7 +108,7 @@ class DrivetrainControls extends StatelessWidget {
             icon: LucideIcons.minus,
             filled: false,
             label: context.i18n.actionShiftDown,
-            onTap: definition.shiftDown,
+            onTap: _shiftDown,
           ),
           const Gap(22),
           _gearNumber(context),
@@ -91,11 +118,11 @@ class DrivetrainControls extends StatelessWidget {
             icon: LucideIcons.plus,
             filled: true,
             label: context.i18n.actionShiftUp,
-            onTap: definition.shiftUp,
+            onTap: _shiftUp,
           ),
         ],
       ),
-      if (definition.frontShiftEnabled) Align(child: _frontRing(context)),
+      if (_showsFrontRing) Align(child: _frontRing(context)),
     ],
   );
 
@@ -104,7 +131,7 @@ class DrivetrainControls extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       TrainerDrivetrain(definition: definition, showGear: false, framed: false, dim: dim),
-      if (definition.frontShiftEnabled) _frontRing(context),
+      if (_showsFrontRing) _frontRing(context),
     ],
   );
 
@@ -119,7 +146,7 @@ class DrivetrainControls extends StatelessWidget {
           icon: LucideIcons.minus,
           filled: false,
           label: context.i18n.actionShiftDown,
-          onTap: definition.shiftDown,
+          onTap: _shiftDown,
         ),
         Gap(_gap),
         _gearNumber(context),
@@ -129,7 +156,7 @@ class DrivetrainControls extends StatelessWidget {
           icon: LucideIcons.plus,
           filled: true,
           label: context.i18n.actionShiftUp,
-          onTap: definition.shiftUp,
+          onTap: _shiftUp,
         ),
       ],
     );

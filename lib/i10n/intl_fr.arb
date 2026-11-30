@@ -3260,5 +3260,6 @@
   "tpvGearReadoutTitle": "Vitesse dans TrainingPeaks Virtual",
   "tpvGearReadoutDesc": "L'indicateur de vitesse de TrainingPeaks Virtual suit ta vitesse BikeControl. Laisse le mode de compatibilité désactivé dans TrainingPeaks Virtual (Settings › Trainer Settings).",
   "tpvCompatibilityModeOnTitle": "Le mode de compatibilité de TrainingPeaks Virtual est activé",
-  "tpvCompatibilityModeOnDesc": "Son indicateur de vitesse ne suit plus BikeControl. Désactive le mode de compatibilité dans TrainingPeaks Virtual sous Settings › Trainer Settings."
+  "tpvCompatibilityModeOnDesc": "Son indicateur de vitesse ne suit plus BikeControl. Désactive le mode de compatibilité dans TrainingPeaks Virtual sous Settings › Trainer Settings.",
+  "followAppGearsSetsGears": "Tant que « Utiliser les vitesses de {app} » est activé, {app} choisit la vitesse : ces réglages sont en pause."
 }

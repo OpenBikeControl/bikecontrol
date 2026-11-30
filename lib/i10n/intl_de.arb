@@ -3260,5 +3260,6 @@
   "tpvGearReadoutTitle": "Gang in TrainingPeaks Virtual",
   "tpvGearReadoutDesc": "Die Ganganzeige von TrainingPeaks Virtual folgt deinem BikeControl-Gang. Lass dazu den Kompatibilitätsmodus in TrainingPeaks Virtual aus (Settings › Trainer Settings).",
   "tpvCompatibilityModeOnTitle": "Kompatibilitätsmodus in TrainingPeaks Virtual ist an",
-  "tpvCompatibilityModeOnDesc": "Die Ganganzeige folgt BikeControl dann nicht mehr. Schalte den Kompatibilitätsmodus in TrainingPeaks Virtual unter Settings › Trainer Settings aus."
+  "tpvCompatibilityModeOnDesc": "Die Ganganzeige folgt BikeControl dann nicht mehr. Schalte den Kompatibilitätsmodus in TrainingPeaks Virtual unter Settings › Trainer Settings aus.",
+  "followAppGearsSetsGears": "Solange „Gänge von {app} nutzen“ an ist, legt {app} den Gang fest – diese Einstellungen sind dann pausiert."
 }

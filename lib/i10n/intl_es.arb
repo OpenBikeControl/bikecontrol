@@ -3260,5 +3260,6 @@
   "tpvGearReadoutTitle": "Marcha en TrainingPeaks Virtual",
   "tpvGearReadoutDesc": "El indicador de marcha de TrainingPeaks Virtual sigue tu marcha de BikeControl. Mantén desactivado el modo de compatibilidad en TrainingPeaks Virtual (Settings › Trainer Settings).",
   "tpvCompatibilityModeOnTitle": "El modo de compatibilidad de TrainingPeaks Virtual está activado",
-  "tpvCompatibilityModeOnDesc": "Su indicador de marcha ya no sigue a BikeControl. Desactiva el modo de compatibilidad en TrainingPeaks Virtual en Settings › Trainer Settings."
+  "tpvCompatibilityModeOnDesc": "Su indicador de marcha ya no sigue a BikeControl. Desactiva el modo de compatibilidad en TrainingPeaks Virtual en Settings › Trainer Settings.",
+  "followAppGearsSetsGears": "Mientras «Usar las marchas de {app}» está activado, {app} fija la marcha, así que estos ajustes quedan en pausa."
 }
