@@ -54,6 +54,8 @@ class PeripheralServer {
 
   Future<void> clearServices() => UniversalBlePeripheral.clearServices();
 
+  Future<List<String>> getServices() => UniversalBlePeripheral.getServices();
+
   Future<void> startAdvertising({
     required List<String> services,
     String? localName,
