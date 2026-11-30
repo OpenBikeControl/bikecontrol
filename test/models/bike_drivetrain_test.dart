@@ -70,7 +70,7 @@ void main() {
     });
 
     test('a digit run too long for a number is rejected, not thrown', () {
-      expect(BikeDrivetrain.parseCogs('11-' + '9' * 40), isNull);
+      expect(BikeDrivetrain.parseCogs('11-${'9' * 40}'), isNull);
       expect(BikeDrivetrain.parseCogs('9' * 400), isNull);
     });
 
