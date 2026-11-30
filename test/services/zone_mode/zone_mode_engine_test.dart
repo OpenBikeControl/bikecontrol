@@ -260,14 +260,22 @@ void main() {
     });
   });
 
-  test('off, without a range, or without control: nothing happens', () {
-    fakeAsync((async) {
-      setUpEngine(async, canControl: false);
-      async.flushMicrotasks();
-      ride(async, 90, seconds: 30);
-      expect(trainer.holds, isEmpty);
-      expect(zone.status.value.phase, ZonePhase.off);
-    });
+  group('off, without a range, or without control: nothing happens', () {
+    for (final (name, config, canControl) in [
+      ('off', const ZoneModeConfig(enabled: false, floorOn: true, floorW: 150), true),
+      ('without a range', const ZoneModeConfig(enabled: true, floorOn: false, ceilingOn: false), true),
+      ('without control', const ZoneModeConfig(enabled: true, floorOn: true, floorW: 150), false),
+    ]) {
+      test(name, () {
+        fakeAsync((async) {
+          setUpEngine(async, config: config, canControl: canControl);
+          async.flushMicrotasks();
+          ride(async, 90, seconds: 30);
+          expect(trainer.holds, isEmpty);
+          expect(zone.status.value.phase, ZonePhase.off);
+        });
+      });
+    }
   });
 
   test('the trigger time comes from the settings', () {
