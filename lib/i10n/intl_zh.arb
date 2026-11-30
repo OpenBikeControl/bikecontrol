@@ -4520,5 +4520,6 @@
   "zoneAlertBack": "区间模式：回到 SIM",
   "zoneNeedsPro": "区间模式需要 Pro",
   "zoneActionOn": "区间模式已开启",
-  "zoneActionOff": "区间模式已关闭"
+  "zoneActionOff": "区间模式已关闭",
+  "zoneHoldsTarget": "区间模式正在锁定功率"
 }

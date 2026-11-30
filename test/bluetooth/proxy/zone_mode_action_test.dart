@@ -105,7 +105,45 @@ Future<void> main() async {
     );
     press(InGameAction.shiftUp);
     expect(def.ergTargetPower.value, 150);
+    expect(def.trainerMode.value, TrainerMode.ergMode, reason: 'the trainer stays on the hold');
+    expect(def.isManualErg, isTrue);
     expect(def.currentGear.value, 11);
+    press(InGameAction.shiftDown);
+    press(InGameAction.shiftDown);
+    expect(def.trainerMode.value, TrainerMode.ergMode);
+    expect(def.currentGear.value, 9);
+  });
+
+  test('the front shift while Zone mode holds moves the ring for later', () {
+    def.setChainringTeeth(34, 50);
+    def.setFrontShiftEnabled(true);
+    def.setManualErgPower(150);
+    core.zoneMode.status.value = const ZoneModeStatus.enforcing(
+      edge: ZoneEdge.floor,
+      targetW: 150,
+      remaining: Duration(seconds: 20),
+    );
+    final result = press(InGameAction.frontShift);
+    expect(result, isA<Success>());
+    expect(def.frontRing.value, FrontRing.large);
+    expect(def.trainerMode.value, TrainerMode.ergMode);
+    expect(def.ergTargetPower.value, 150);
+  });
+
+  test('intensity up / down while Zone mode holds leave its target alone', () {
+    def.setManualErgPower(150);
+    core.zoneMode.status.value = const ZoneModeStatus.enforcing(
+      edge: ZoneEdge.floor,
+      targetW: 150,
+      remaining: Duration(seconds: 20),
+    );
+    for (final action in [InGameAction.trainerIntensityUp, InGameAction.trainerIntensityDown]) {
+      final result = press(action);
+      expect(result, isA<Ignored>());
+      expect(result.message, AppLocalizations.current.zoneHoldsTarget);
+      expect(def.ergTargetPower.value, 150);
+      expect(def.isManualErg, isTrue);
+    }
   });
 
   test('SIM / ERG while Zone mode holds hands back', () {

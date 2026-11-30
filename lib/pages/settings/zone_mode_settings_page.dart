@@ -337,7 +337,7 @@ class _RangeSection extends StatelessWidget {
         // The floor stays a step under the ceiling while both are on.
         max: c.ceilingOn ? math.max(bounds.min, ceiling - gap) : bounds.max,
         onValue: (v) => zone.update((c) => percent ? c.copyWith(floorPct: v) : c.copyWith(floorW: v)),
-        onToggle: () => zone.update((c) => c.copyWith(floorOn: !c.floorOn)),
+        onToggle: () => zone.update((c) => c.toggleFloor()),
       ),
       limit(
         key: const ValueKey('zone-ceiling'),
@@ -349,7 +349,7 @@ class _RangeSection extends StatelessWidget {
         min: c.floorOn ? math.min(bounds.max, floor + gap) : bounds.min,
         max: bounds.max,
         onValue: (v) => zone.update((c) => percent ? c.copyWith(ceilingPct: v) : c.copyWith(ceilingW: v)),
-        onToggle: () => zone.update((c) => c.copyWith(ceilingOn: !c.ceilingOn)),
+        onToggle: () => zone.update((c) => c.toggleCeiling()),
       ),
     ];
   }

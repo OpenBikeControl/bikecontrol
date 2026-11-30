@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:bike_control/services/rides/ride_zones.dart';
 
 /// How the rider sets Zone mode's range.
@@ -116,21 +118,66 @@ class ZoneModeConfig {
   bool get hasCeiling => unit == ZoneUnit.zone ? powerZonePercents(zone).ceiling != null : ceilingOn;
 
   /// The range in watts, or null when it cannot be worked out: both limits
-  /// off, or a unit that needs an FTP the rider has not set.
+  /// off, a unit that needs an FTP the rider has not set, or a floor and
+  /// ceiling that leave no room between them (inverted, or closer than the
+  /// least gap) — such a range is never held.
   ZoneRange? resolve({required int? ftpWatts}) {
     int pct(int percent) => (ftpWatts! * percent / 100).round();
+    final bool both = floorOn && ceilingOn;
     switch (unit) {
       case ZoneUnit.watts:
         if (!floorOn && !ceilingOn) return null;
+        if (both && ceilingW - floorW < minGapW) return null;
         return ZoneRange(floorW: floorOn ? floorW : null, ceilingW: ceilingOn ? ceilingW : null);
       case ZoneUnit.ftpPercent:
         if (ftpWatts == null || ftpWatts <= 0 || (!floorOn && !ceilingOn)) return null;
+        if (both && ceilingPct - floorPct < minGapPct) return null;
         return ZoneRange(floorW: floorOn ? pct(floorPct) : null, ceilingW: ceilingOn ? pct(ceilingPct) : null);
       case ZoneUnit.zone:
         if (ftpWatts == null || ftpWatts <= 0) return null;
         final w = powerZoneWatts(zone, ftpWatts);
+        if (w.floor != null && w.ceiling != null && w.floor! >= w.ceiling!) return null;
         return ZoneRange(floorW: w.floor, ceilingW: w.ceiling);
     }
+  }
+
+  /// Turns the floor on or off. Turned on beside a ceiling that was lowered
+  /// past it meanwhile, it moves under the ceiling (in watts and in percent),
+  /// so the settings never hold an inverted range.
+  ZoneModeConfig toggleFloor() {
+    final next = copyWith(floorOn: !floorOn);
+    if (!next.floorOn || !next.ceilingOn) return next;
+    final w = _apart(floorW, ceilingW, minGapW, wattRange, moveFloor: true);
+    final p = _apart(floorPct, ceilingPct, minGapPct, percentRange, moveFloor: true);
+    return next.copyWith(floorW: w.floor, ceilingW: w.ceiling, floorPct: p.floor, ceilingPct: p.ceiling);
+  }
+
+  /// Turns the ceiling on or off; turned on, it moves over the floor if need
+  /// be, like [toggleFloor].
+  ZoneModeConfig toggleCeiling() {
+    final next = copyWith(ceilingOn: !ceilingOn);
+    if (!next.floorOn || !next.ceilingOn) return next;
+    final w = _apart(floorW, ceilingW, minGapW, wattRange, moveFloor: false);
+    final p = _apart(floorPct, ceilingPct, minGapPct, percentRange, moveFloor: false);
+    return next.copyWith(floorW: w.floor, ceilingW: w.ceiling, floorPct: p.floor, ceilingPct: p.ceiling);
+  }
+
+  /// [floor] and [ceiling] at least [gap] apart inside [bounds], moving the
+  /// floor (or the ceiling), and the other one only when that hits a bound.
+  static ({int floor, int ceiling}) _apart(
+    int floor,
+    int ceiling,
+    int gap,
+    ({int min, int max}) bounds, {
+    required bool moveFloor,
+  }) {
+    if (ceiling - floor >= gap) return (floor: floor, ceiling: ceiling);
+    if (moveFloor) {
+      final f = math.max(bounds.min, ceiling - gap);
+      return (floor: f, ceiling: math.max(ceiling, f + gap));
+    }
+    final c = math.min(bounds.max, floor + gap);
+    return (floor: math.min(floor, c - gap), ceiling: c);
   }
 
   ZoneModeConfig copyWith({

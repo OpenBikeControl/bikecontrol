@@ -3339,5 +3339,6 @@
   "zoneAlertBack": "Tryb strefy: powrót do SIM",
   "zoneNeedsPro": "Tryb strefy wymaga Pro",
   "zoneActionOn": "Tryb strefy włączony",
-  "zoneActionOff": "Tryb strefy wyłączony"
+  "zoneActionOff": "Tryb strefy wyłączony",
+  "zoneHoldsTarget": "Tryb strefy utrzymuje teraz moc"
 }

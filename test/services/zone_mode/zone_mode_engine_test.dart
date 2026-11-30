@@ -260,13 +260,38 @@ void main() {
     });
   });
 
-  test('off, without a range, or without control: nothing happens', () {
+  group('off, without a range, or without control: nothing happens', () {
+    for (final (name, config, canControl) in [
+      ('off', const ZoneModeConfig(enabled: false, floorOn: true, floorW: 150), true),
+      ('without a range', const ZoneModeConfig(enabled: true, floorOn: false, ceilingOn: false), true),
+      ('without control', const ZoneModeConfig(enabled: true, floorOn: true, floorW: 150), false),
+    ]) {
+      test(name, () {
+        fakeAsync((async) {
+          setUpEngine(async, config: config, canControl: canControl);
+          async.flushMicrotasks();
+          ride(async, 90, seconds: 30);
+          expect(trainer.holds, isEmpty);
+          expect(zone.status.value.phase, ZonePhase.off);
+        });
+      });
+    }
+  });
+
+  test('the trainer app setting its own ERG target mid-hold takes over, and the hold leaves it be', () {
     fakeAsync((async) {
-      setUpEngine(async, canControl: false);
+      setUpEngine(async);
       async.flushMicrotasks();
-      ride(async, 90, seconds: 30);
-      expect(trainer.holds, isEmpty);
-      expect(zone.status.value.phase, ZonePhase.off);
+      ride(async, 90, seconds: 14);
+      expect(zone.status.value.phase, ZonePhase.enforcing);
+      // The app's workout: still ERG, no longer the rider's (or Zone mode's)
+      // target, and the app's own target is not published as the manual one.
+      trainer.manual = false;
+      ride(async, 150, seconds: ZoneModeConfig.defaultHoldSeconds + 5);
+      expect(zone.status.value.phase, ZonePhase.standby);
+      expect(trainer.handBacks, isEmpty, reason: 'the ERG is the app\'s now');
+      expect(trainer.trainerMode.value, TrainerMode.ergMode);
+      expect(cues, ['in:floor:150']);
     });
   });
 

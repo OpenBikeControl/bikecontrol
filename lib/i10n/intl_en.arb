@@ -3952,5 +3952,6 @@
   "zoneAlertBack": "Zone mode: back to SIM",
   "zoneNeedsPro": "Zone mode needs Pro",
   "zoneActionOn": "Zone mode on",
-  "zoneActionOff": "Zone mode off"
+  "zoneActionOff": "Zone mode off",
+  "zoneHoldsTarget": "Zone mode is holding the power"
 }

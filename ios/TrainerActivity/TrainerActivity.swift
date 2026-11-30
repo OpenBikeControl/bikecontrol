@@ -93,6 +93,9 @@ struct TrainerActivity: Widget {
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
+                // Zone mode's target while it holds: the app ignores −/+ then.
+                .disabled(s.zoneEnforcing)
+                .opacity(s.zoneEnforcing ? 0.35 : 1)
 
                 Text(s.primaryText)
                     .font(.system(size: 30, weight: .heavy))
@@ -109,6 +112,9 @@ struct TrainerActivity: Widget {
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
+                // Zone mode's target while it holds: the app ignores −/+ then.
+                .disabled(s.zoneEnforcing)
+                .opacity(s.zoneEnforcing ? 0.35 : 1)
             }
         } else {
             HStack(spacing: 8) {

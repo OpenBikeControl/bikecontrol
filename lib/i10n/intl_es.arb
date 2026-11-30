@@ -3339,5 +3339,6 @@
   "zoneAlertBack": "Modo zona: de vuelta a SIM",
   "zoneNeedsPro": "El modo zona necesita Pro",
   "zoneActionOn": "Modo zona activado",
-  "zoneActionOff": "Modo zona desactivado"
+  "zoneActionOff": "Modo zona desactivado",
+  "zoneHoldsTarget": "El modo zona está fijando la potencia"
 }

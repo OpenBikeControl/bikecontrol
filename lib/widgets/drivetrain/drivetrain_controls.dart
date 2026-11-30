@@ -81,9 +81,12 @@ class DrivetrainControls extends StatelessWidget {
   /// No virtual front derailleur while the app sets the gear.
   bool get _showsFrontRing => definition.frontShiftEnabled && !_followsApp;
 
-  void _shiftUp() => _followsApp ? _sendToApp(InGameAction.shiftUp) : definition.shiftUp();
+  /// During a Zone mode hold a shift moves the gear for the hand-back.
+  bool get _zoneHolds => core.zoneMode.status.value.enforcing;
 
-  void _shiftDown() => _followsApp ? _sendToApp(InGameAction.shiftDown) : definition.shiftDown();
+  void _shiftUp() => _followsApp ? _sendToApp(InGameAction.shiftUp) : definition.shiftUp(keepErg: _zoneHolds);
+
+  void _shiftDown() => _followsApp ? _sendToApp(InGameAction.shiftDown) : definition.shiftDown(keepErg: _zoneHolds);
 
   void _sendToApp(InGameAction action) {
     unawaited(
@@ -294,7 +297,8 @@ class FrontRingToggle extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               ),
               onPressed: () {
-                definition.toggleFrontChainring();
+                // During a Zone mode hold the ring moves for the hand-back.
+                definition.toggleFrontChainring(keepErg: core.zoneMode.status.value.enforcing);
                 HapticFeedback.selectionClick();
               },
               child: Row(

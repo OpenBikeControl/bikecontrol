@@ -875,13 +875,16 @@ class _ModeSwitch extends StatelessWidget {
       zone!.release();
       zone.setEnabled(false);
     }
+    // Read now, not from the build: handing a hold back has just left ERG
+    // (to the gears it came from), and leaving it again would drop them.
+    final ergNow = definition.trainerMode.value == TrainerMode.ergMode;
     switch (to) {
       case _Mode.erg:
         definition.enterManualErg();
       case _Mode.sim:
-        if (erg) definition.exitErgMode();
+        if (ergNow) definition.exitErgMode();
       case _Mode.zone:
-        if (erg) definition.exitErgMode();
+        if (ergNow) definition.exitErgMode();
         zone!.setEnabled(true);
     }
     HapticFeedback.selectionClick();

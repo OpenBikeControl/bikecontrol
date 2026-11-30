@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bike_control/main.dart';
+import 'package:bike_control/services/overlay/overlay_primary_control.dart';
 import 'package:bike_control/services/overlay/ios_pip_controller.dart';
 import 'package:bike_control/services/overlay/overlay_definition_binding.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
@@ -8,7 +9,6 @@ import 'package:bike_control/services/overlay/trainer_overlay_controller.dart';
 import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/core.dart';
-import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:live_activities/live_activities.dart';
@@ -346,17 +346,8 @@ class IosOverlayController implements TrainerOverlayController {
   }
 
   /// Shift a gear (SIM mode) or step the ERG target power (see ErgPowerStepping).
-  void _adjustPrimary(FitnessBikeDefinition def, {required bool increment}) {
-    if (def.trainerMode.value == TrainerMode.ergMode) {
-      def.stepManualErgPower(up: increment);
-    } else {
-      if (increment) {
-        def.shiftUp();
-      } else {
-        def.shiftDown();
-      }
-    }
-  }
+  void _adjustPrimary(FitnessBikeDefinition def, {required bool increment}) =>
+      adjustOverlayPrimary(def, increment: increment, zone: core.zoneMode);
 
   /// Hands back the ActivityKit id of a live gear activity, reusing whatever
   /// iOS still has rather than asking for another one.
