@@ -3338,5 +3338,6 @@
   "zoneAlertBack": "Zonenmodus: zurück zu SIM",
   "zoneNeedsPro": "Der Zonenmodus braucht Pro",
   "zoneActionOn": "Zonenmodus an",
-  "zoneActionOff": "Zonenmodus aus"
+  "zoneActionOff": "Zonenmodus aus",
+  "zoneHoldsTarget": "Der Zonenmodus hält gerade die Leistung"
 }

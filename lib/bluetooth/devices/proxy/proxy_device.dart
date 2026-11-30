@@ -1441,6 +1441,9 @@ class ProxyDevice extends BluetoothDevice {
           final target = def.enterManualErg();
           return Success(l10n.trainerSwitchedToErg(target), button: button);
         }
+      case InGameAction.trainerIntensityUp || InGameAction.trainerIntensityDown when core.zoneMode.status.value.enforcing:
+        // The target is Zone mode's until it hands back.
+        return Ignored(l10n.zoneHoldsTarget, button: button);
       case InGameAction.trainerIntensityUp:
         def.adjustIntensity(0.05);
         return Success(l10n.trainerIntensityIncreased, button: button);

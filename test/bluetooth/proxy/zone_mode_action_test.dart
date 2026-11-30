@@ -130,6 +130,22 @@ Future<void> main() async {
     expect(def.ergTargetPower.value, 150);
   });
 
+  test('intensity up / down while Zone mode holds leave its target alone', () {
+    def.setManualErgPower(150);
+    core.zoneMode.status.value = const ZoneModeStatus.enforcing(
+      edge: ZoneEdge.floor,
+      targetW: 150,
+      remaining: Duration(seconds: 20),
+    );
+    for (final action in [InGameAction.trainerIntensityUp, InGameAction.trainerIntensityDown]) {
+      final result = press(action);
+      expect(result, isA<Ignored>());
+      expect(result.message, AppLocalizations.current.zoneHoldsTarget);
+      expect(def.ergTargetPower.value, 150);
+      expect(def.isManualErg, isTrue);
+    }
+  });
+
   test('SIM / ERG while Zone mode holds hands back', () {
     var released = 0;
     core.zoneMode.onRelease = () => released++;

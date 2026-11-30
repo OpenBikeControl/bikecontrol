@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:ui';
 
 import 'package:bike_control/main.dart' show recordError;
+import 'package:bike_control/services/overlay/overlay_primary_control.dart';
 import 'package:bike_control/services/overlay/desktop_overlay_window.dart';
 import 'package:bike_control/services/overlay/overlay_definition_binding.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
@@ -290,17 +291,8 @@ class DesktopOverlayController implements TrainerOverlayController {
   }
 
   /// Shift a gear (SIM mode) or step the ERG target power (see ErgPowerStepping).
-  void _adjustPrimary(FitnessBikeDefinition def, {required bool increment}) {
-    if (def.trainerMode.value == TrainerMode.ergMode) {
-      def.stepManualErgPower(up: increment);
-    } else {
-      if (increment) {
-        def.shiftUp();
-      } else {
-        def.shiftDown();
-      }
-    }
-  }
+  void _adjustPrimary(FitnessBikeDefinition def, {required bool increment}) =>
+      adjustOverlayPrimary(def, increment: increment, zone: core.zoneMode);
 
   void _onChange() {
     final now = DateTime.now();
