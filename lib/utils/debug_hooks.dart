@@ -38,6 +38,7 @@ void registerDebugHooks() {
         await updateActiveShiftingConfig(proxy, (c) => c.copyWith(followAppGears: value));
       case 'frontShiftEnabled':
         await updateActiveShiftingConfig(proxy, (c) => c.copyWith(frontShiftEnabled: value));
+        proxy.fitnessBike?.setFrontShiftEnabled(value);
       default:
         throw ArgumentError('unknown key ${params['key']}');
     }
