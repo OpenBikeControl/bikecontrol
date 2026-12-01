@@ -282,8 +282,8 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
               const Gap(20),
               _shiftingConfig(context),
               const Gap(12),
-              VirtualShiftingModeCard(definition: def, device: widget.device),
-              if (widget.device.offersTrainerGears && widget.device.readsTrainerOwnGear) ...[
+              _unlessTrainerGears(VirtualShiftingModeCard(definition: def, device: widget.device)),
+              if (widget.device.offersTrainerGears) ...[
                 const Gap(12),
                 _trainerGears(context),
               ],
@@ -296,7 +296,7 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
                 _tpvGearReadout(context, def),
               ],
               const Gap(24),
-              _drivetrain(context),
+              _unlessTrainerGears(_drivetrain(context)),
               const Gap(20),
               _gears(context),
               // A smart bike has no chain.
@@ -516,6 +516,16 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
   /// Greys out and locks [child] while the bridge rides the trainer app's
   /// gears ([ProxyDevice.followsAppGears]): the app sets the gear then, so
   /// BikeControl's own gear settings have no effect.
+  /// Paused while the trainer shifts by itself ([ProxyDevice.usesTrainerGears]):
+  /// it gets the plain terrain, so BikeControl's mode and gear do nothing.
+  Widget _unlessTrainerGears(Widget child) {
+    final paused = widget.device.usesTrainerGears;
+    return IgnorePointer(
+      ignoring: paused,
+      child: Opacity(opacity: paused ? 0.4 : 1, child: child),
+    );
+  }
+
   Widget _unlessFollowingApp(Widget child) {
     final following = widget.device.followsAppGears || widget.device.usesTrainerGears;
     return IgnorePointer(

@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
 import 'package:bike_control/bluetooth/devices/proxy/stale_bluetooth_link_watch.dart';
+import 'package:bike_control/bluetooth/devices/proxy/trainer_gear_app_sync.dart';
 import 'package:bike_control/bluetooth/devices/proxy/vs_trial_rules.dart';
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
@@ -548,7 +549,6 @@ class ProxyDevice extends BluetoothDevice {
   /// a trainer that shifts by itself and reports its gear. Beta testers only
   /// for now. Wins over [followsAppGears]: one system shifts.
   bool get usesTrainerGears =>
-      readsTrainerOwnGear &&
       core.shiftingConfigs.activeFor(trainerKey).useTrainerGears &&
       (fitnessBike?.hasTrainerOwnGearSource ?? false);
 
@@ -585,7 +585,9 @@ class ProxyDevice extends BluetoothDevice {
     if (action != InGameAction.shiftUp && action != InGameAction.shiftDown) return false;
     final def = emulator.fitnessBike;
     if (def == null || def.trainerMode.value == TrainerMode.ergMode) return false;
-    return _defFollowsAppGears(def);
+    // Riding the trainer's own gears in Zwift, a press only moves Zwift's gear
+    // display ([TrainerGearAppSync]); the trainer shifts by itself.
+    return _defFollowsAppGears(def) || (def.trainerGearsInEffect.value && trainerAppHasOwnGears);
   }
 
   /// Whether the bridge pushes its own gear to the trainer app
@@ -602,8 +604,8 @@ class ProxyDevice extends BluetoothDevice {
     // Read for every rider: it only asks, and it is what tells a rider whose
     // shifter is connected to the trainer why BikeControl cannot reach it.
     def.readTrainerOwnGear = () => true;
-    def.useTrainerOwnGears = () => readsTrainerOwnGear && core.shiftingConfigs.activeFor(trainerKey).useTrainerGears;
-    def.resetTrainerOwnGear = () => readsTrainerOwnGear && !core.shiftingConfigs.activeFor(trainerKey).useTrainerGears;
+    def.useTrainerOwnGears = () => core.shiftingConfigs.activeFor(trainerKey).useTrainerGears;
+    def.resetTrainerOwnGear = () => !core.shiftingConfigs.activeFor(trainerKey).useTrainerGears;
     // Leaving the app's gears (the setting, or another trainer app) puts the
     // rider's table gear back in effect at once rather than on the next shift.
     def.syncFollowAppGears();
@@ -623,7 +625,17 @@ class ProxyDevice extends BluetoothDevice {
     _followSyncListener = onConfigs;
     // Lives as long as the definition, which disposes its notifier.
     def.trainerOwnShifter.addListener(() => _noticeTrainerShifter(def));
+    _appGearSync?.dispose();
+    _appGearSync = TrainerGearAppSync(
+      definition: def,
+      active: () => identical(_followSyncedDef, def) && trainerAppHasOwnGears,
+      press: ({required bool up}) =>
+          core.actionHandler.performInGameAction(up ? InGameAction.shiftUp : InGameAction.shiftDown, source: 'trainerGearSync'),
+    );
   }
+
+  /// Steers Zwift's gear display to the trainer's own gear.
+  TrainerGearAppSync? _appGearSync;
 
   /// Once per connection: the trainer's own shifter is connected to the
   /// trainer, so BikeControl cannot reach it, and its presses shift the
@@ -638,19 +650,12 @@ class ProxyDevice extends BluetoothDevice {
     core.connection.signalNotification(
       AlertNotification(
         LogLevel.LOGLEVEL_INFO,
-        readsTrainerOwnGear ? '$text ${l10n.trainerShifterOnTrainerUseGears}' : text,
+        '$text ${l10n.trainerShifterOnTrainerUseGears}',
       ),
     );
   }
 
   bool _trainerShifterNoticed = false;
-
-  /// Whether this rider gets the beta trainer-gear features: riding the
-  /// trainer's own gears, and putting a stray trainer gear back to neutral.
-  /// The beta flag often arrives after the trainer connected; [IAPManager]
-  /// then calls [FitnessBikeDefinition.syncTrainerOwnGear]. A debug build
-  /// counts as a beta tester anyway, and asks no account for it.
-  bool get readsTrainerOwnGear => kDebugMode || IAPManager.instance.isBetaTester;
 
   /// The definition [_followSyncListener] keeps in step with the follow
   /// setting — one listener, however often the definition is re-seeded.
@@ -1866,6 +1871,8 @@ class ProxyDevice extends BluetoothDevice {
     if (followSync != null) core.shiftingConfigs.removeListener(followSync);
     _followSyncListener = null;
     _followSyncedDef = null;
+    _appGearSync?.dispose();
+    _appGearSync = null;
     _trainerShifterNoticed = false;
 
     // Detach FBD from shared emulator if we contributed one.

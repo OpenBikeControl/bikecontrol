@@ -407,12 +407,13 @@ class VirtualShiftingCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: pictureWidth),
-                  child: _picture(erg),
+              if (!_trainerShifts)
+                Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: pictureWidth),
+                    child: _picture(erg),
+                  ),
                 ),
-              ),
               if (_frontShift) Align(child: FrontRingToggle(definition: definition!)),
               if (statsBeside) ...[const Gap(8), _StatsRow(stats: stats)],
             ],
@@ -423,12 +424,14 @@ class VirtualShiftingCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             _number(context, erg, numeral),
-            const Gap(12),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 8,
-              children: [_down(context, erg, button), _up(context, erg, button)],
-            ),
+            if (!_trainerShifts || erg) ...[
+              const Gap(12),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [_down(context, erg, button), _up(context, erg, button)],
+              ),
+            ],
           ],
         ),
       ],
@@ -474,16 +477,17 @@ class VirtualShiftingCard extends StatelessWidget {
     return [
       Row(
         children: [
-          _down(context, erg, 56),
+          if (!_trainerShifts || erg) _down(context, erg, 56),
           Expanded(child: Center(child: _number(context, erg, numeral))),
-          _up(context, erg, 56),
+          if (!_trainerShifts || erg) _up(context, erg, 56),
         ],
       ),
       const Gap(16),
       // Full width would make the picture taller than the gear it explains.
-      Center(
-        child: SizedBox(width: (width * 0.8).clamp(0.0, 420.0), child: _picture(erg)),
-      ),
+      if (!_trainerShifts)
+        Center(
+          child: SizedBox(width: (width * 0.8).clamp(0.0, 420.0), child: _picture(erg)),
+        ),
       if (_frontShift) Align(child: FrontRingToggle(definition: definition!)),
       const Gap(12),
       _StatsRow(stats: _statItems(context, erg)),
@@ -507,6 +511,11 @@ class VirtualShiftingCard extends StatelessWidget {
   /// While Zone mode holds a limit the target is its, not the rider's: − / +
   /// would fight it.
   bool get _zoneHolds => _zone?.enforcing ?? false;
+
+  /// The trainer shifts by itself ([FitnessBikeDefinition.trainerGearsInEffect]):
+  /// BikeControl's own gear, its picture and its ratio say nothing, and − / +
+  /// would shift nothing.
+  bool get _trainerShifts => definition?.trainerGearsInEffect.value ?? false;
 
   // ── Parts ─────────────────────────────────────────────────────────────
 
@@ -553,7 +562,9 @@ class VirtualShiftingCard extends StatelessWidget {
         : erg
         ? '${definition.ergTargetPower.value ?? 0}'
         : trainerGear ?? '${definition.currentGear.value}';
-    final widest = erg ? '000' : '0' * math.max('$_maxGear'.length, trainerGear?.length ?? 0);
+    // A trainer gear like "50×17" is shrunk into the usual box rather than
+    // widening it and squeezing the readings beside it.
+    final widest = erg ? '000' : '0' * math.max('$_maxGear'.length, 2);
     return Column(
       key: const ValueKey('ride-vs-number'),
       mainAxisSize: MainAxisSize.min,
@@ -575,6 +586,10 @@ class VirtualShiftingCard extends StatelessWidget {
             if (definition == null)
               BkShimmer(
                 child: BkBone(width: size * 0.62, height: size * 0.6, radius: 14),
+              )
+            else if (trainerGear != null)
+              Positioned.fill(
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: style)),
               )
             else
               Text(value, style: style),
@@ -649,7 +664,7 @@ class VirtualShiftingCard extends StatelessWidget {
         RideStat(value: cadence?.toString() ?? '--', unit: 'rpm', label: l.sensorQuantityCadence),
         widest: '000',
       ),
-      erg
+      erg || _trainerShifts
           ? const _Stat.blank()
           : _Stat(
               RideStat(
