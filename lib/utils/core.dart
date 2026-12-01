@@ -718,6 +718,10 @@ class CoreLogic {
   Future<bool> isTrainerConnected() async {
     if (screenshotMode) {
       return true;
+    } else if (connectedNonLocalTrainerConnections.isNotEmpty) {
+      // A live network/BLE link reaches the trainer app whatever Local's state
+      // is — on Android a stopped accessibility service must not veto it.
+      return true;
     } else if (showLocalControl && core.settings.getLocalEnabled()) {
       if (canRunAndroidService) {
         return isAndroidServiceRunning();
