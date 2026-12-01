@@ -280,6 +280,17 @@ class Settings {
     await prefs.setBool(_autoConnectKey(trainerKey), autoConnect);
   }
 
+  static String _trainerUpstreamKey(String trainerKey) => 'trainer_upstream_$trainerKey';
+
+  /// Which path the rider reaches this trainer over — `wifi` or `bluetooth` —
+  /// for a trainer listed over both ([Connection.twinOf]). The consent in
+  /// [getAutoConnect] is shared by both entries, so this decides which one
+  /// auto-connects. Null when no path has been remembered yet.
+  String? getTrainerUpstream(String trainerKey) => prefs.getString(_trainerUpstreamKey(trainerKey));
+
+  Future<void> setTrainerUpstream(String trainerKey, {required bool wifi}) =>
+      prefs.setString(_trainerUpstreamKey(trainerKey), wifi ? 'wifi' : 'bluetooth');
+
   static String _controlProtocolKey(String trainerKey) => 'control_protocol_$trainerKey';
 
   /// The rider's forced trainer control protocol for this trainer as a

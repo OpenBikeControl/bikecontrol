@@ -1498,8 +1498,22 @@ class ProxyDevice extends BluetoothDevice {
   /// covers both entries, and honouring it twice opened two upstream paths to
   /// one trainer that fought over resistance. Read live rather than parked in
   /// a cooldown — the twin may hold the trainer for the whole ride.
+  ///
+  /// Nor while the rider uses the other path ([upstreamRemembered]): on
+  /// launch the Bluetooth scan finds a trainer long before mDNS does, so no
+  /// twin holds it yet and the shared consent alone brought up the path the
+  /// rider does not use.
   @override
-  bool get shouldAutoConnect => core.settings.getAutoConnect(trainerKey) && !twinHoldsTrainer;
+  bool get shouldAutoConnect =>
+      core.settings.getAutoConnect(trainerKey) && !twinHoldsTrainer && upstreamRemembered != false;
+
+  /// Whether this entry's path is the one the rider reaches the trainer over:
+  /// null when none is remembered yet, false when it is the other transport.
+  bool? get upstreamRemembered {
+    final remembered = core.settings.getTrainerUpstream(trainerKey);
+    if (remembered == null) return null;
+    return remembered == (isWifiUpstream ? 'wifi' : 'bluetooth');
+  }
 
   /// A trainer the trainer app already holds (Windows: service discovery
   /// fails with AccessDenied while MyWhoosh is connected) fails every

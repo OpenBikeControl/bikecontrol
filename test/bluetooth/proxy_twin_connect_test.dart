@@ -386,4 +386,66 @@ void main() {
       expect(ble.isConnected, isTrue);
     });
   });
+
+  // Support chat 62e9c937: FitSwitch advertises over WiFi and Bluetooth, the
+  // rider bridges the WiFi one. On every launch the Bluetooth scan finds the
+  // trainer long before mDNS does, so no twin held it yet and the shared
+  // consent auto-connected the Bluetooth entry, which then failed over and
+  // over (Windows "Catastrophic failure"). The path the rider uses is
+  // remembered, and only that entry auto-connects.
+  group('remembered path across launches', () {
+    /// A fresh launch: nothing listed, nothing connected, prefs kept.
+    void relaunch() {
+      core.connection.devices.clear();
+      events.clear();
+    }
+
+    test('the Bluetooth entry found first does not auto-connect when the rider bridges over WiFi', () async {
+      final wifi = wifiTrainer();
+      core.connection.devices.add(wifi);
+      await core.connection.connectDevice(wifi);
+      expect(wifi.startCalls, 1);
+
+      relaunch();
+      final ble = bleTrainer();
+      expect(ble.shouldAutoConnect, isFalse, reason: 'the rider uses the WiFi path');
+      core.connection.addDevices([ble]);
+      await drainQueue();
+      expect(ble.startCalls, 0);
+
+      // The WiFi entry turns up later and comes up as usual.
+      final wifiAgain = wifiTrainer();
+      core.connection.addDevices([wifiAgain]);
+      await drainQueue();
+      expect(wifiAgain.startCalls, 1);
+    });
+
+    test('picking the Bluetooth entry by hand makes it the remembered path', () async {
+      final wifi = wifiTrainer();
+      core.connection.devices.add(wifi);
+      await core.connection.connectDevice(wifi);
+
+      final ble = bleTrainer();
+      core.connection.devices.add(ble);
+      await core.connection.connectDevice(ble);
+      expect(ble.startCalls, 1, reason: 'a manual pick always connects');
+
+      relaunch();
+      final wifiAgain = wifiTrainer();
+      expect(wifiAgain.shouldAutoConnect, isFalse);
+      final bleAgain = bleTrainer();
+      expect(bleAgain.shouldAutoConnect, isTrue);
+    });
+
+    test('consent from before the path was remembered: the path that comes up is remembered', () async {
+      final wifi = wifiTrainer();
+      core.connection.addDevices([wifi]);
+      await drainQueue();
+      expect(wifi.startCalls, 1);
+
+      relaunch();
+      expect(bleTrainer().shouldAutoConnect, isFalse);
+      expect(wifiTrainer().shouldAutoConnect, isTrue);
+    });
+  });
 }
