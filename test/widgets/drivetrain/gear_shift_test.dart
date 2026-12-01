@@ -20,8 +20,7 @@ class _RecordingActions extends StubActions {
 }
 
 // Every on-screen shift (home card, drivetrain page, overlays) takes one path:
-// riding the trainer app's gears, a shift is the app's to make, and the
-// virtual front ring is not the rider's to toggle.
+// it moves the bridge's gear, never a press to the trainer app.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   core.actionHandler = StubActions();
@@ -34,21 +33,20 @@ void main() {
     ),
   )..services = [BleService(FitnessBikeDefinition.FITNESS_MACHINE_SERVICE_UUID, [])];
 
-  FitnessBikeDefinition definition({required bool follows}) =>
+  FitnessBikeDefinition definition() =>
       FitnessBikeDefinition(
           connectedDevice: device.scanResult,
           connectedDeviceServices: device.services!,
           data: ValueNotifier(''),
         )
         ..setMaxGear(24)
-        ..setFrontShiftEnabled(true)
-        ..followAppGearRatio = () => follows;
+        ..setFrontShiftEnabled(true);
 
   late _RecordingActions actions;
   setUp(() => core.actionHandler = actions = _RecordingActions());
 
-  test('own gears: a shift moves the bridge and nothing goes to the app', () {
-    final def = definition(follows: false);
+  test('a shift moves the bridge and nothing goes to the app', () {
+    final def = definition();
     final before = def.currentGear.value;
     shiftGear(def, up: true, source: 'test');
     expect(def.currentGear.value, before + 1);
@@ -57,34 +55,11 @@ void main() {
     expect(actions.sent, isEmpty);
   });
 
-  test('following the app: a shift goes to the app, the bridge gear stays', () {
-    final def = definition(follows: true);
-    final before = def.currentGear.value;
-    shiftGear(def, up: true, source: 'test');
-    shiftGear(def, up: false, source: 'test');
-    expect(def.currentGear.value, before);
-    expect(actions.sent, [InGameAction.shiftUp, InGameAction.shiftDown]);
-  });
-
-  test('following the app in ERG: the shift stays local, like a controller press', () {
-    final def = definition(follows: true)..trainerModeForTesting = TrainerMode.ergMode;
-    final before = def.currentGear.value;
-    shiftGear(def, up: true, source: 'test');
-    expect(def.currentGear.value, before + 1);
-    expect(actions.sent, isEmpty);
-  });
-
-  test('the ring toggle is hidden and inert while following the app', () {
-    final own = definition(follows: false);
-    expect(showsFrontRingToggle(own), isTrue);
-    final ownRing = own.frontRing.value;
-    expect(toggleFrontRing(own), isTrue);
-    expect(own.frontRing.value, isNot(ownRing));
-
-    final following = definition(follows: true);
-    final ring = following.frontRing.value;
-    expect(showsFrontRingToggle(following), isFalse);
-    expect(toggleFrontRing(following), isFalse);
-    expect(following.frontRing.value, ring);
+  test('the ring toggle shows and switches the virtual chainring', () {
+    final def = definition();
+    expect(showsFrontRingToggle(def), isTrue);
+    final ring = def.frontRing.value;
+    expect(toggleFrontRing(def), isTrue);
+    expect(def.frontRing.value, isNot(ring));
   });
 }

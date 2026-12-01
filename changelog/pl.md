@@ -1,8 +1,7 @@
 ### 8.0.0 (30-11-2026)
 **Features**:
-- (Pro) Rouvy pokazuje teraz bieg BikeControl na własnym wskaźniku biegu, z tarczą i zębatką, gdy wirtualna przerzutka przednia jest włączona.
+- (Pro) Zwift i Rouvy pokazują teraz bieg BikeControl na własnym wskaźniku biegu, z tarczą i zębatką, gdy wirtualna przerzutka przednia jest włączona.
 - (Pro) Wskaźnik biegu w TrainingPeaks Virtual podąża teraz za biegiem BikeControl. W tym celu pozostaw tryb zgodności TrainingPeaks Virtual wyłączony.
-- (Pro) Zwift: nowa opcja „Używaj biegów z Zwift” w Ustawienia › Virtual Shifting. Twoje przyciski zmieniają biegi w Zwift, Zwift pokazuje własny bieg, a BikeControl za nim podąża.
 - (Pro) Nowe ustawienie wstępne biegów „Jak mój rower”: podaj swoją korbę i kasetę, a wirtualne biegi odpowiadają Twojemu rowerowi. Przy podwójnej korbie wirtualna przerzutka przednia przełącza między tarczami.
 - (Pro) Tryb strefy: jedź w SIM z dolną granicą mocy, górną albo obiema. Jeśli za długo będziesz poza zakresem, trenażer na chwilę utrzyma granicę w ERG, a potem wróci do SIM. Zakres ustawisz w watach, % FTP lub jako strefę mocy w Ustawienia › Tryb strefy, a w Jeździe wybierz STREFA. To pomysł Trenta, zrobiony dla niego: SIM przy oglądaniu serialu, bez odpływania.
 - (Base) Połączone konta: połącz Strava lub intervals.icu, a Twoje jazdy będą przesyłane automatycznie. Dla Garmin Connect BikeControl zapisuje plik jazdy i otwiera stronę importu Garmin. Do połączenia potrzebujesz konta BikeControl.

@@ -1,6 +1,5 @@
 8.0.0
-Nuevo: Rouvy y TrainingPeaks Virtual muestran la marcha de BikeControl (Pro)
-Nuevo: «Usar las marchas de Zwift»: cambia en Zwift, BikeControl la sigue (Pro)
+Nuevo: Zwift, Rouvy y TrainingPeaks Virtual muestran la marcha de BikeControl (Pro)
 Nuevo: preajuste de marchas «Como mi bici» (Pro)
 Nuevo: modo zona – SIM con límites de potencia en ERG (Pro)
 Nuevo: subida de salidas a Strava e intervals.icu; Garmin por importación

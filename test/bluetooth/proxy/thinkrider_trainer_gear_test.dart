@@ -102,7 +102,7 @@ Future<void> main() async {
   group('wiring', () {
     test('the trainer gear is read for every rider; riding it is the setting', () async {
       await core.shiftingConfigs.upsert(ShiftingConfig.defaults(trainerKey: device.trainerKey));
-      device.debugWireFollowAppGears(def);
+      device.debugWireGears(def);
       expect(def.readTrainerOwnGear!(), isTrue);
       def.subscribeToTrainer();
       await pumpEventQueue();
@@ -115,7 +115,6 @@ Future<void> main() async {
       await useTrainerGears(true);
       expect(device.usesTrainerGears, isTrue);
       expect(def.trainerGearsInEffect.value, isTrue, reason: 'a settings change takes effect at once');
-      expect(device.followsAppGears, isFalse, reason: 'one system shifts');
 
       await useTrainerGears(false);
       expect(def.trainerGearsInEffect.value, isFalse);
@@ -135,7 +134,7 @@ Future<void> main() async {
       final sub = core.connection.actionStream.listen((n) {
         if (n is AlertNotification) notices.add(n.alertMessage);
       });
-      device.debugWireFollowAppGears(def);
+      device.debugWireGears(def);
       def.subscribeToTrainer();
       await pumpEventQueue();
       final name = 'THINK VS01'.codeUnits;

@@ -1,8 +1,7 @@
 ### 8.0.0 (30-11-2026)
 **Features**:
-- (Pro) Rouvy ora mostra la marcia di BikeControl nel proprio indicatore, con corona e pignone quando il deragliatore anteriore virtuale è attivo.
+- (Pro) Zwift e Rouvy ora mostrano la marcia di BikeControl nel proprio indicatore, con corona e pignone quando il deragliatore anteriore virtuale è attivo.
 - (Pro) L'indicatore di marcia di TrainingPeaks Virtual ora segue la marcia di BikeControl. Per questo lascia disattivata la modalità di compatibilità di TrainingPeaks Virtual.
-- (Pro) Zwift: nuova opzione «Usa le marce di Zwift» in Impostazioni › Virtual Shifting. I tuoi pulsanti cambiano marcia in Zwift, Zwift mostra la propria marcia e BikeControl la segue.
 - (Pro) Nuova preimpostazione delle marce «Come la mia bici»: inserisci guarnitura e cassetta, e le tue marce virtuali corrispondono a quelle della tua bici. Con una doppia guarnitura, il deragliatore anteriore virtuale passa da una corona all'altra.
 - (Pro) Modalità zona: pedala in SIM con un minimo di potenza, un massimo o entrambi. Se resti troppo a lungo fuori dal tuo intervallo, il rullo mantiene il limite in ERG per un momento, poi torna a SIM. Imposta l'intervallo in watt, % della FTP o come zona di potenza in Impostazioni › Modalità zona, e scegli ZONA in Pedala. L'idea è di Trent, ed è fatta per lui: SIM guardando una serie, senza distrarsi.
 - (Base) Account collegati: collega Strava o intervals.icu e le tue uscite vengono caricate automaticamente. Per Garmin Connect, BikeControl salva il file dell'uscita e apre la pagina di importazione di Garmin. Per collegarti serve un account BikeControl.

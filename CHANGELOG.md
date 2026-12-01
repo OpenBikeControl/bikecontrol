@@ -1,8 +1,7 @@
 ### 8.0.0 (30-11-2026)
 **Features**:
-- (Pro) Rouvy now shows BikeControl's gear in its own gear display, with chainring and sprocket when the virtual front derailleur is on.
+- (Pro) Zwift and Rouvy now show BikeControl's gear in their own gear display, with chainring and sprocket when the virtual front derailleur is on.
 - (Pro) TrainingPeaks Virtual's gear display now follows BikeControl's gear. Keep TrainingPeaks Virtual's Compatibility Mode off for this.
-- (Pro) Zwift: new option "Use Zwift's gears" under Settings › Virtual shifting. Your shift buttons shift in Zwift, Zwift shows its own gear, and BikeControl follows it.
 - (Pro) New gear preset "Like my bike": enter your crankset and cassette, and your virtual gears match your own bike. With a double crank, the virtual front derailleur switches between your chainrings.
 - (Pro) Zone mode: ride in SIM with a power floor, a ceiling or both. Stay outside your range for too long and the trainer holds the limit in ERG for a moment, then hands back to SIM. Set the range in watts, % of FTP or as a power zone under Settings › Zone mode, and pick ZONE on the Ride tab. Trent's idea, built for him: SIM while watching a show, without drifting off.
 - (Base) Connected accounts: connect Strava or intervals.icu and your rides upload automatically. For Garmin Connect, BikeControl saves the ride file and opens Garmin's import page. Connecting needs a BikeControl account.

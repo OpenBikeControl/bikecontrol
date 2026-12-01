@@ -17,7 +17,7 @@ import 'package:prop/emulators/definitions/trainer_own_gear.dart';
 ///   every bridged trainer's gear, ratio, mode and gear settings.
 /// - `ext.bikecontrol.press?action=<InGameAction name>`: one press, the way a
 ///   controller's goes (e.g. `shiftUp`, `shiftDown`, `frontShift`).
-/// - `ext.bikecontrol.set?key=followAppGears|frontShiftEnabled&value=true|false`: changes the
+/// - `ext.bikecontrol.set?key=useTrainerGears|frontShiftEnabled&value=true|false`: changes the
 ///   active shifting config of the first connected bridged trainer.
 /// - `ext.bikecontrol.pedalling?on=true|false`: the simulated rider.
 /// - `ext.bikecontrol.trainerGear?gear=N&min=N&max=N[&label=…]`: the first
@@ -39,8 +39,6 @@ void registerDebugHooks() {
     if (proxy == null) throw StateError('no connected bridged trainer');
     final value = params['value'] == 'true';
     switch (params['key']) {
-      case 'followAppGears':
-        await updateActiveShiftingConfig(proxy, (c) => c.copyWith(followAppGears: value));
       case 'useTrainerGears':
         await updateActiveShiftingConfig(proxy, (c) => c.copyWith(useTrainerGears: value));
       case 'frontShiftEnabled':
@@ -88,7 +86,6 @@ Map<String, Object?> _state() => {
       {
         'name': proxy.trainerKey,
         'connected': proxy.isConnected,
-        'followsAppGears': proxy.followsAppGears,
         'reportsGearToApp': proxy.reportsGearToApp,
         if (proxy.fitnessBike case final def?) ...{
           'mode': def.trainerMode.value.name,
@@ -100,7 +97,6 @@ Map<String, Object?> _state() => {
           'appSendsNoWind': def.appSendsNoWind.value,
           'trainerGearsInEffect': def.trainerGearsInEffect.value,
           'trainerOwnGear': def.trainerOwnGear.value?.toString(),
-          'appGear': def.appGear.value,
         },
       },
   ],

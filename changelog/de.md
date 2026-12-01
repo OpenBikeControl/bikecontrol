@@ -1,8 +1,7 @@
 ### 8.0.0 (30-11-2026)
 **Features**:
-- (Pro) Rouvy zeigt jetzt den Gang von BikeControl in seiner eigenen Gangangabe, mit Kettenblatt und Ritzel, wenn der virtuelle Umwerfer an ist.
+- (Pro) Zwift und Rouvy zeigen jetzt den Gang von BikeControl in ihrer eigenen Gangangabe, mit Kettenblatt und Ritzel, wenn der virtuelle Umwerfer an ist.
 - (Pro) Die Gangangabe von TrainingPeaks Virtual folgt jetzt dem Gang von BikeControl. Lass dafür den Kompatibilitätsmodus in TrainingPeaks Virtual aus.
-- (Pro) Zwift: neue Option „Gänge von Zwift nutzen“ unter Einstellungen › Virtuelles Schalten. Deine Schalttasten schalten in Zwift, Zwift zeigt seinen eigenen Gang, und BikeControl folgt ihm.
 - (Pro) Neue Gang-Voreinstellung „Wie mein Rad“: Gib deine Kurbel und Kassette ein, und deine virtuellen Gänge entsprechen deinem eigenen Rad. Mit einer Zweifach-Kurbel wechselt der virtuelle Umwerfer zwischen deinen Kettenblättern.
 - (Pro) Zonenmodus: Fahr in SIM mit einer Leistungs-Untergrenze, -Obergrenze oder beidem. Bist du zu lange außerhalb deines Bereichs, hält der Trainer die Grenze kurz in ERG und gibt dann wieder an SIM ab. Den Bereich legst du in Watt, % der FTP oder als Leistungszone unter Einstellungen › Zonenmodus fest, und unter Fahren wählst du ZONE. Die Idee kam von Trent, gebaut für ihn: SIM beim Serienschauen, ohne abzudriften.
 - (Base) Verbundene Konten: Verbinde Strava oder intervals.icu, und deine Fahrten werden automatisch hochgeladen. Für Garmin Connect speichert BikeControl die Fahrt-Datei und öffnet die Importseite von Garmin. Zum Verbinden brauchst du ein BikeControl-Konto.

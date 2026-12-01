@@ -1,8 +1,7 @@
 ### 8.0.0 (30-11-2026)
 **Features**:
-- (Pro) Rouvy 现在会在自己的挡位显示中显示 BikeControl 的挡位；开启虚拟前拨时还会显示牙盘和飞轮。
+- (Pro) Zwift 和 Rouvy 现在会在自己的挡位显示中显示 BikeControl 的挡位；开启虚拟前拨时还会显示牙盘和飞轮。
 - (Pro) TrainingPeaks Virtual 的挡位显示现在会跟随 BikeControl 的挡位。为此请关闭 TrainingPeaks Virtual 的兼容模式。
-- (Pro) Zwift：在 设置 › 虚拟换挡 中新增“使用 Zwift 的挡位”选项。你的变速按键会在 Zwift 中换挡，Zwift 显示自己的挡位，BikeControl 随之跟随。
 - (Pro) 新挡位预设“像我的车”：输入你的牙盘和飞轮，虚拟挡位就与你自己的车一致。使用双盘时，虚拟前拨会在两个牙盘之间切换。
 - (Pro) 区间模式：在 SIM 中骑行，并设置功率下限、上限或两者。超出区间太久时，骑行台会用 ERG 短暂保持边界，然后回到 SIM。在 设置 › 区间模式 中以瓦特、FTP 百分比或功率区间设置范围，并在 骑行 中选择“区间”。这是 Trent 的点子，也是为他打造的：边看剧边骑 SIM，不再掉功率。
 - (Base) 已连接的账户：连接 Strava 或 intervals.icu 后，你的骑行会自动上传。对于 Garmin Connect，BikeControl 会保存骑行文件并打开 Garmin 的导入页面。连接需要一个 BikeControl 账户。

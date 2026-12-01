@@ -71,12 +71,6 @@ class ShiftingConfig {
   /// pedalling ([FitnessBikeDefinition.setPowerLockAutoRelease]).
   final bool powerLockAutoRelease;
 
-  /// Ride the trainer app's own gears instead of BikeControl's: shift presses
-  /// go to Zwift as controller presses, Zwift runs its virtual shifting, and
-  /// the bridge applies the gear ratio it sends
-  /// ([FitnessBikeDefinition.followAppGearRatio]). No effect with other apps.
-  final bool followAppGears;
-
   /// Ride the trainer's own gears instead of BikeControl's, on a trainer that
   /// shifts by itself with its own shifter: BikeControl sends the plain grade
   /// and shows the trainer's gear
@@ -104,7 +98,6 @@ class ShiftingConfig {
     this.ergStartSource = ErgPowerStepping.defaultStartSource,
     this.ergStepW = ErgPowerStepping.defaultStepW,
     this.powerLockAutoRelease = true,
-    this.followAppGears = false,
     this.useTrainerGears = false,
   });
 
@@ -181,7 +174,6 @@ class ShiftingConfig {
       ),
       ergStepW: ErgPowerStepping.stepChoicesW.contains(rawErgStep) ? rawErgStep! : ErgPowerStepping.defaultStepW,
       powerLockAutoRelease: (json['powerLockAutoRelease'] as bool?) ?? true,
-      followAppGears: (json['followAppGears'] as bool?) ?? false,
       useTrainerGears: (json['useTrainerGears'] as bool?) ?? false,
     );
   }
@@ -207,7 +199,6 @@ class ShiftingConfig {
         'ergStart': ergStartSource.name,
         'ergStepW': ergStepW,
         'powerLockAutoRelease': powerLockAutoRelease,
-        'followAppGears': followAppGears,
         'useTrainerGears': useTrainerGears,
       };
 
@@ -234,7 +225,6 @@ class ShiftingConfig {
     ErgStartSource? ergStartSource,
     int? ergStepW,
     bool? powerLockAutoRelease,
-    bool? followAppGears,
     bool? useTrainerGears,
   }) {
     final resolvedMaxGear = maxGear ?? this.maxGear;
@@ -265,7 +255,6 @@ class ShiftingConfig {
       ergStartSource: ergStartSource ?? this.ergStartSource,
       ergStepW: ergStepW ?? this.ergStepW,
       powerLockAutoRelease: powerLockAutoRelease ?? this.powerLockAutoRelease,
-      followAppGears: followAppGears ?? this.followAppGears,
       useTrainerGears: useTrainerGears ?? this.useTrainerGears,
     );
   }
@@ -294,7 +283,6 @@ class ShiftingConfig {
           ergStartSource == other.ergStartSource &&
           ergStepW == other.ergStepW &&
           powerLockAutoRelease == other.powerLockAutoRelease &&
-          followAppGears == other.followAppGears &&
           useTrainerGears == other.useTrainerGears);
 
   @override
@@ -319,7 +307,6 @@ class ShiftingConfig {
         ergStartSource,
         ergStepW,
         powerLockAutoRelease,
-        followAppGears,
         useTrainerGears,
       ]);
 }

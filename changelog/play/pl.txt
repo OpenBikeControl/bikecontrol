@@ -1,6 +1,5 @@
 8.0.0
-Nowość: Rouvy i TrainingPeaks Virtual pokazują bieg BikeControl (Pro)
-Nowość: „Używaj biegów z Zwift” – zmieniaj w Zwift, BikeControl podąża (Pro)
+Nowość: Zwift, Rouvy i TrainingPeaks Virtual pokazują bieg BikeControl (Pro)
 Nowość: ustawienie wstępne biegów „Jak mój rower” (Pro)
 Nowość: tryb strefy – SIM z granicami mocy w ERG (Pro)
 Nowość: przesyłanie jazd do Strava i intervals.icu; Garmin przez import

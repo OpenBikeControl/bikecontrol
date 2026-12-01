@@ -1,6 +1,5 @@
 8.0.0
-New: Rouvy and TrainingPeaks Virtual show BikeControl's gear (Pro)
-New: "Use Zwift's gears" – shift in Zwift, BikeControl follows (Pro)
+New: Zwift, Rouvy and TrainingPeaks Virtual show BikeControl's gear (Pro)
 New: gear preset "Like my bike" (Pro)
 New: Zone mode – SIM with a power floor and ceiling, held in ERG (Pro)
 New: rides upload to Strava and intervals.icu; Garmin via import
