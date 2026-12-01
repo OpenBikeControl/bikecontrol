@@ -1596,21 +1596,20 @@ class Connection {
 
     // does not work on web, may not work on Windows
     if (!kIsWeb && !Platform.isWindows) {
-      UniversalBle.getSystemDevices(
-        withServices: BluetoothDevice.servicesToScan,
-      ).then((devices) async {
-        // getSystemDevices reports OS-connected/bonded devices, not live
-        // advertisements — isEligibleSystemDevice keeps that query from
-        // grabbing another app's power meter as if it were a trainer (see
-        // its doc comment; fix-wave-C).
-        final baseDevices = devices
-            .mapNotNull(BluetoothDevice.fromScanResult)
-            .where(BluetoothDevice.isEligibleSystemDevice)
-            .toList();
-        if (baseDevices.isNotEmpty) {
-          addDevices(baseDevices);
-        }
-      });
+      _systemDevices()
+          .then((devices) {
+            // getSystemDevices reports OS-connected/bonded devices, not live
+            // advertisements — isEligibleSystemDevice keeps that query from
+            // grabbing another app's power meter as if it were a trainer (see
+            // its doc comment; fix-wave-C).
+            final baseDevices = devices.where(BluetoothDevice.isEligibleSystemDevice).toList();
+            if (baseDevices.isNotEmpty) {
+              addDevices(baseDevices);
+            }
+          })
+          .catchError((Object e, StackTrace s) {
+            recordError(e, s, context: 'Connection.getSystemDevices');
+          });
     }
 
     // Before the Bluetooth scan: a machine without a usable adapter makes it
@@ -1618,6 +1617,65 @@ class Connection {
     startNonBluetoothDiscovery();
 
     await _startBleScanIfAdapter();
+  }
+
+  /// The services that make a device a smart trainer ([ProxyDevice.isSmartTrainer]).
+  static final List<String> _trainerServices = [
+    FitnessBikeDefinition.FITNESS_MACHINE_SERVICE_UUID,
+    FitnessBikeDefinition.FEC_BLE_SERVICE_UUID,
+  ];
+
+  /// The devices the OS already holds a connection to, built into their
+  /// device classes.
+  ///
+  /// A device BikeControl was connected to stays connected at the OS level
+  /// after the app is closed (Android keeps the link until Bluetooth is
+  /// toggled), so it stops advertising and the scan never sees it again; this
+  /// query is the only way back to it. On Android, though, its results carry
+  /// only the id and the name, no services. A device recognised by name is
+  /// fine, but a trainer whose name matches no rule (a ThinkRider XX02) can
+  /// only be classified by its services, so it was dropped and never came
+  /// back until the phone was rebooted (support chat df3a4116). For those,
+  /// ask once per trainer service which of them have it.
+  Future<List<BluetoothDevice>> _systemDevices() async {
+    final systemDevices = await UniversalBle.getSystemDevices(withServices: BluetoothDevice.servicesToScan);
+    final found = <BluetoothDevice>[];
+    final unclassified = <BleDevice>[];
+    for (final scanResult in systemDevices) {
+      final device = BluetoothDevice.fromScanResult(scanResult);
+      if (device != null) {
+        found.add(device);
+      } else if (scanResult.services.isEmpty) {
+        unclassified.add(scanResult);
+      }
+    }
+    if (unclassified.isEmpty) return found;
+
+    final servicesById = <String, List<String>>{};
+    for (final service in _trainerServices) {
+      for (final match in await UniversalBle.getSystemDevices(withServices: [service])) {
+        servicesById.putIfAbsent(match.deviceId, () => []).add(service);
+      }
+    }
+    for (final scanResult in unclassified) {
+      final services = servicesById[scanResult.deviceId];
+      if (services == null) continue;
+      final device = BluetoothDevice.fromScanResult(
+        BleDevice(
+          deviceId: scanResult.deviceId,
+          name: scanResult.rawName,
+          rssi: scanResult.rssi,
+          paired: scanResult.paired,
+          isSystemDevice: scanResult.isSystemDevice,
+          services: services,
+          timestamp: scanResult.timestamp,
+          timestampMicroseconds: scanResult.timestampMicroseconds,
+          connectable: scanResult.connectable,
+        ),
+      );
+      if (device != null) found.add(device);
+    }
+    return found;
   }
 
   /// The [_bleScanGeneration] a start of the BLE scan is under way in, if
@@ -1666,8 +1724,7 @@ class Connection {
       // stop() ran while the start was pending: don't leave a scan running
       // that nothing tracks, nor arm its periodic restart. A scan a newer
       // performScanning started (or is starting) owns the scanner — leave it.
-      if (_bleScanStartedInGeneration != _bleScanGeneration &&
-          _bleScanStartInFlightGeneration != _bleScanGeneration) {
+      if (_bleScanStartedInGeneration != _bleScanGeneration && _bleScanStartInFlightGeneration != _bleScanGeneration) {
         await UniversalBle.stopScan();
       }
       return;
