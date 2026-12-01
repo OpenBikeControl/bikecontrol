@@ -2806,6 +2806,11 @@
   "settingsSectionDuringRide": "Podczas jazdy",
   "rideGear": "Bieg",
   "rideTrainerGear": "Bieg trenażera",
+  "useTrainerGearsLabel": "Używaj biegów trenażera",
+  "useTrainerGearsDesc": "Zmieniaj biegi manetką sparowaną z trenażerem. Trenażer zmienia biegi sam; BikeControl pokazuje jego bieg i przekazuje teren bez zmian.",
+  "useTrainerGearsSetsGears": "Gdy „Używaj biegów trenażera” jest włączone, bieg ustala trenażer, więc te ustawienia są wstrzymane.",
+  "trainerShifterOnTrainer": "Twój {shifter} jest połączony bezpośrednio z trenażerem, więc BikeControl nie może go używać. Rozparuj go w aplikacji ThinkRider Tools, aby zmieniać biegi w BikeControl.",
+  "trainerShifterOnTrainerUseGears": "Albo włącz „Używaj biegów trenażera” w ustawieniach wirtualnej zmiany biegów.",
   "shellTrainerChipLabel": "{trainer}, wysyła do {app}",
   "@shellTrainerChipLabel": {
     "placeholders": {

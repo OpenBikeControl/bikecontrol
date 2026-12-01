@@ -3717,6 +3717,11 @@
   "rideGear": "挡位",
   "@rideGear": {
   "rideTrainerGear": "骑行台挡位",
+  "useTrainerGearsLabel": "使用骑行台自带挡位",
+  "useTrainerGearsDesc": "使用与骑行台配对的变速器换挡。骑行台自行换挡；BikeControl 显示其挡位，并原样发送地形坡度。",
+  "useTrainerGearsSetsGears": "开启“使用骑行台自带挡位”时由骑行台决定挡位，因此这些设置暂停。",
+  "trainerShifterOnTrainer": "你的 {shifter} 直接连接在骑行台上，BikeControl 无法使用它。请在 ThinkRider Tools 应用中解除配对，以便用 BikeControl 换挡。",
+  "trainerShifterOnTrainerUseGears": "或在虚拟变速设置中开启“使用骑行台自带挡位”。",
     "description": "Label under the current gear number (e.g. 12 / 24)."
   },
   "shellTrainerChipLabel": "{trainer}，正在发送到 {app}",

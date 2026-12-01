@@ -77,6 +77,12 @@ class ShiftingConfig {
   /// ([FitnessBikeDefinition.followAppGearRatio]). No effect with other apps.
   final bool followAppGears;
 
+  /// Ride the trainer's own gears instead of BikeControl's, on a trainer that
+  /// shifts by itself with its own shifter: BikeControl sends the plain grade
+  /// and shows the trainer's gear
+  /// ([FitnessBikeDefinition.useTrainerOwnGears]). No effect on other trainers.
+  final bool useTrainerGears;
+
   const ShiftingConfig({
     required this.name,
     required this.trainerKey,
@@ -99,6 +105,7 @@ class ShiftingConfig {
     this.ergStepW = ErgPowerStepping.defaultStepW,
     this.powerLockAutoRelease = true,
     this.followAppGears = false,
+    this.useTrainerGears = false,
   });
 
   factory ShiftingConfig.defaults({
@@ -175,6 +182,7 @@ class ShiftingConfig {
       ergStepW: ErgPowerStepping.stepChoicesW.contains(rawErgStep) ? rawErgStep! : ErgPowerStepping.defaultStepW,
       powerLockAutoRelease: (json['powerLockAutoRelease'] as bool?) ?? true,
       followAppGears: (json['followAppGears'] as bool?) ?? false,
+      useTrainerGears: (json['useTrainerGears'] as bool?) ?? false,
     );
   }
 
@@ -200,6 +208,7 @@ class ShiftingConfig {
         'ergStepW': ergStepW,
         'powerLockAutoRelease': powerLockAutoRelease,
         'followAppGears': followAppGears,
+        'useTrainerGears': useTrainerGears,
       };
 
   ShiftingConfig copyWith({
@@ -226,6 +235,7 @@ class ShiftingConfig {
     int? ergStepW,
     bool? powerLockAutoRelease,
     bool? followAppGears,
+    bool? useTrainerGears,
   }) {
     final resolvedMaxGear = maxGear ?? this.maxGear;
     final resolvedRatios = clearGearRatios ? null : (gearRatios ?? this.gearRatios);
@@ -256,6 +266,7 @@ class ShiftingConfig {
       ergStepW: ergStepW ?? this.ergStepW,
       powerLockAutoRelease: powerLockAutoRelease ?? this.powerLockAutoRelease,
       followAppGears: followAppGears ?? this.followAppGears,
+      useTrainerGears: useTrainerGears ?? this.useTrainerGears,
     );
   }
 
@@ -283,7 +294,8 @@ class ShiftingConfig {
           ergStartSource == other.ergStartSource &&
           ergStepW == other.ergStepW &&
           powerLockAutoRelease == other.powerLockAutoRelease &&
-          followAppGears == other.followAppGears);
+          followAppGears == other.followAppGears &&
+          useTrainerGears == other.useTrainerGears);
 
   @override
   int get hashCode => Object.hashAll([
@@ -308,5 +320,6 @@ class ShiftingConfig {
         ergStepW,
         powerLockAutoRelease,
         followAppGears,
+        useTrainerGears,
       ]);
 }

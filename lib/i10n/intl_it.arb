@@ -2806,6 +2806,11 @@
   "settingsSectionDuringRide": "Durante la pedalata",
   "rideGear": "Rapporto",
   "rideTrainerGear": "Rapporto del rullo",
+  "useTrainerGearsLabel": "Usa i rapporti del rullo",
+  "useTrainerGearsDesc": "Cambia con il comando abbinato al tuo rullo. Il rullo cambia da solo; BikeControl mostra il suo rapporto e invia il terreno invariato.",
+  "useTrainerGearsSetsGears": "Il tuo rullo imposta il rapporto finché «Usa i rapporti del rullo» è attivo, quindi queste impostazioni sono in pausa.",
+  "trainerShifterOnTrainer": "Il tuo {shifter} è collegato direttamente al rullo, quindi BikeControl non può usarlo. Disaccoppialo nell'app ThinkRider Tools per cambiare con BikeControl.",
+  "trainerShifterOnTrainerUseGears": "Oppure attiva «Usa i rapporti del rullo» nelle impostazioni del cambio virtuale.",
   "shellTrainerChipLabel": "{trainer}, invia a {app}",
   "@shellTrainerChipLabel": {
     "placeholders": {

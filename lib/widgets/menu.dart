@@ -216,6 +216,9 @@ String describeProxyDevice(ProxyDevice device) {
     } else if (def.hasTrainerOwnGearService) {
       parts.add('ownGear=off');
     }
+    // Riding the trainer's own gears: BikeControl sends the plain grade and
+    // ignores its own shifts.
+    if (def.trainerGearsInEffect.value) parts.add('trainerGears=on');
     final ctl = def.lastControlWrite;
     if (ctl != null) {
       final age = DateTime.now().difference(ctl.at).inSeconds;

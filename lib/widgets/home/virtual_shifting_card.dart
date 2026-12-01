@@ -143,7 +143,7 @@ class VirtualShiftingCard extends StatelessWidget {
         definition.gearRatio,
         definition.gearRatios,
         definition.trainerOwnGear,
-        definition.trainerOwnShifter,
+        definition.trainerGearsInEffect,
         definition.powerW,
         definition.cadenceRpm,
         definition.heartRateBpm,
@@ -546,11 +546,8 @@ class VirtualShiftingCard extends StatelessWidget {
       height: 0.8,
     );
     final definition = this.definition;
-    // The rider shifts on the trainer itself (a ThinkRider with its own
-    // shifter): its gear, around neutral 0, is the one in effect.
-    final trainerGear = !erg && definition != null && definition.trainerShiftsItself
-        ? definition.trainerOwnGear.value?.label
-        : null;
+    // The rider rides the trainer's own gears: its gear is the one in effect.
+    final trainerGear = erg ? null : definition?.shownTrainerOwnGear?.label;
     final value = definition == null
         ? '–'
         : erg

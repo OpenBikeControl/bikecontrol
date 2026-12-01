@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
+import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/models/shifting_config.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
@@ -93,15 +95,57 @@ Future<void> main() async {
 
   void notify(List<int> frame) => def.onNotification(thinkRiderNotifyUuid, Uint8List.fromList(frame));
 
+  Future<void> useTrainerGears(bool on) => core.shiftingConfigs.upsert(
+    ShiftingConfig.defaults(trainerKey: device.trainerKey).copyWith(useTrainerGears: on),
+  );
+
   group('wiring', () {
-    test('the definition reads the trainer gear for beta testers (debug builds count as one)', () async {
+    test('the trainer gear is read for every rider; riding it is the setting', () async {
+      await core.shiftingConfigs.upsert(ShiftingConfig.defaults(trainerKey: device.trainerKey));
       device.debugWireFollowAppGears(def);
-      expect(device.readsTrainerOwnGear, isTrue);
       expect(def.readTrainerOwnGear!(), isTrue);
       def.subscribeToTrainer();
       await pumpEventQueue();
       expect(transport.subscribed, contains(thinkRiderNotifyUuid));
       expect(transport.writes.map((w) => w[2]), contains(ThinkRiderCmd.gear));
+      expect(device.offersTrainerGears, isTrue);
+      expect(device.usesTrainerGears, isFalse);
+      expect(def.trainerGearsInEffect.value, isFalse);
+
+      await useTrainerGears(true);
+      expect(device.usesTrainerGears, isTrue);
+      expect(def.trainerGearsInEffect.value, isTrue, reason: 'a settings change takes effect at once');
+      expect(device.followsAppGears, isFalse, reason: 'one system shifts');
+
+      await useTrainerGears(false);
+      expect(def.trainerGearsInEffect.value, isFalse);
+    });
+
+    test('ShiftingConfig.useTrainerGears is off by default and round-trips through JSON', () {
+      final cfg = ShiftingConfig.defaults(trainerKey: 'k');
+      expect(cfg.useTrainerGears, isFalse);
+      final on = cfg.copyWith(useTrainerGears: true);
+      expect(ShiftingConfig.fromJson(on.toJson()).useTrainerGears, isTrue);
+      expect(on == cfg, isFalse);
+    });
+
+    test('a shifter connected to the trainer gets one notice per connection', () async {
+      await core.shiftingConfigs.upsert(ShiftingConfig.defaults(trainerKey: device.trainerKey));
+      final notices = <String>[];
+      final sub = core.connection.actionStream.listen((n) {
+        if (n is AlertNotification) notices.add(n.alertMessage);
+      });
+      device.debugWireFollowAppGears(def);
+      def.subscribeToTrainer();
+      await pumpEventQueue();
+      final name = 'THINK VS01'.codeUnits;
+      notify(reply(0x19, [1, 0, 0, 0, 7, name.length, ...name]));
+      notify(reply(0x19, [0, 0, 0, 0, 7, name.length, ...name]));
+      notify(reply(0x19, [1, 0, 0, 0, 7, name.length, ...name]));
+      await pumpEventQueue();
+      expect(notices.where((n) => n.contains('THINK VS01')), hasLength(1));
+      expect(notices.single, contains("Use the trainer's gears"));
+      await sub.cancel();
     });
   });
 
@@ -139,17 +183,16 @@ Future<void> main() async {
   });
 
   group('overlay', () {
-    test('trainerGearLabel only while the rider shifts on the trainer', () async {
+    test('trainerGearLabel only while the trainer\'s own gears are in effect', () async {
+      var own = false;
       def.readTrainerOwnGear = () => true;
+      def.useTrainerOwnGears = () => own;
       def.subscribeToTrainer();
       await pumpEventQueue();
-      expect(trainerGearLabel(def), isNull);
-      notify(reply(0x17, [8, 0]));
-      notify(reply(0x19, [0, 0, 0, 0, 7, 0]));
-      expect(trainerGearLabel(def), isNull, reason: 'shifter not connected, neutral gear');
-      notify(reply(0x19, [1, 0, 0, 0, 7, 0]));
-      expect(trainerGearLabel(def), '0');
       notify(reply(0x17, [8, 4]));
+      expect(trainerGearLabel(def), isNull, reason: 'BikeControl shifts');
+      own = true;
+      def.syncTrainerOwnGear();
       expect(trainerGearLabel(def), '+4');
     });
 
@@ -201,8 +244,9 @@ Future<void> main() async {
     });
   });
 
-  testWidgets('the home card shows the trainer gear while the rider shifts on the trainer', (tester) async {
+  testWidgets('the home card shows the trainer gear while its own gears are in effect', (tester) async {
     def.readTrainerOwnGear = () => true;
+    def.useTrainerOwnGears = () => true;
     def.subscribeToTrainer();
     await tester.pump();
     tester.view.physicalSize = const Size(420, 900);
@@ -220,12 +264,13 @@ Future<void> main() async {
         ),
       ),
     );
-    expect(find.text('Trainer gear'), findsNothing);
-    notify(reply(0x19, [1, 0, 0, 0, 7, 0]));
+    expect(find.text('Trainer gear'), findsNothing, reason: 'no gear reported yet');
     notify(reply(0x17, [12, 0xFF]));
     await tester.pump();
     expect(find.text('-1'), findsOneWidget);
     expect(find.text('Trainer gear'), findsOneWidget);
+    // Let the FTMS control-grant wait the plain-grade write started run out.
+    await tester.pump(const Duration(seconds: 2));
     def.dispose();
     await tester.pump();
   });

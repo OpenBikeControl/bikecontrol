@@ -283,7 +283,11 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
               _shiftingConfig(context),
               const Gap(12),
               VirtualShiftingModeCard(definition: def, device: widget.device),
-              if (ProxyDevice.trainerAppHasOwnGears) ...[
+              if (widget.device.offersTrainerGears && widget.device.readsTrainerOwnGear) ...[
+                const Gap(12),
+                _trainerGears(context),
+              ],
+              if (ProxyDevice.trainerAppHasOwnGears && !widget.device.usesTrainerGears) ...[
                 const Gap(12),
                 _appGears(context),
               ],
@@ -383,7 +387,11 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
     return BkGroupedSection(
       key: const ValueKey('vs-gears'),
       header: l10n.vsGroupGears,
-      footer: widget.device.followsAppGears ? l10n.followAppGearsSetsGears(app) : null,
+      footer: widget.device.usesTrainerGears
+          ? l10n.useTrainerGearsSetsGears
+          : widget.device.followsAppGears
+          ? l10n.followAppGearsSetsGears(app)
+          : null,
       children: [
         _unlessFollowingApp(Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
@@ -459,6 +467,25 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
     );
   }
 
+  /// Ride the trainer's own gears: a trainer that shifts by itself with its
+  /// own shifter ([ShiftingConfig.useTrainerGears]).
+  Widget _trainerGears(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final enabled = widget.device.activeShiftingConfig.useTrainerGears;
+    return BkGroupedSection(
+      key: const ValueKey('vs-trainer-gears'),
+      children: [
+        _switchRow(
+          icon: LucideIcons.cog,
+          title: l10n.useTrainerGearsLabel,
+          subtitle: l10n.useTrainerGearsDesc,
+          value: enabled,
+          onChanged: (v) => _update((c) => c.copyWith(useTrainerGears: v)),
+        ),
+      ],
+    );
+  }
+
   /// TrainingPeaks Virtual shows BikeControl's gear in its own readout, but
   /// only while its Compatibility Mode is off; [FitnessBikeDefinition.appSendsNoWind]
   /// tells when it seems to be on.
@@ -490,7 +517,7 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
   /// gears ([ProxyDevice.followsAppGears]): the app sets the gear then, so
   /// BikeControl's own gear settings have no effect.
   Widget _unlessFollowingApp(Widget child) {
-    final following = widget.device.followsAppGears;
+    final following = widget.device.followsAppGears || widget.device.usesTrainerGears;
     return IgnorePointer(
       ignoring: following,
       child: Opacity(opacity: following ? 0.4 : 1, child: child),

@@ -72,7 +72,7 @@ class OverlayDefinitionBinding {
       def.cadenceRpm,
       def.ergTargetPower,
       def.trainerOwnGear,
-      def.trainerOwnShifter,
+      def.trainerGearsInEffect,
       ...extra,
     ])..addListener(onChange);
   }

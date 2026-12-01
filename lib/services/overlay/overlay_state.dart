@@ -144,10 +144,9 @@ class TrainerOverlayState {
 }
 
 /// The trainer's own gear for [TrainerOverlayState.trainerGear]: set while the
-/// rider shifts on the trainer itself
-/// ([FitnessBikeDefinition.trainerShiftsItself]).
-String? trainerGearLabel(FitnessBikeDefinition def) =>
-    def.trainerShiftsItself ? def.trainerOwnGear.value?.label : null;
+/// rider rides the trainer's own gears
+/// ([FitnessBikeDefinition.shownTrainerOwnGear]).
+String? trainerGearLabel(FitnessBikeDefinition def) => def.shownTrainerOwnGear?.label;
 
 /// Serialize overlay state to the map shape consumed by the iOS Live Activity
 /// (via the live_activities plugin's App Group UserDefaults) AND by the PiP
