@@ -37,6 +37,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:prop/dircon/dircon_trainer_transport.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 import 'package:prop/emulators/definitions/proxy_bike_definition.dart';
+import 'package:prop/emulators/definitions/trainer_own_gear.dart';
 import 'package:prop/emulators/transporter/bluetooth_transporter.dart' show BluetoothPeripheralUnauthorizedException;
 import 'package:prop/prop.dart' hide TrainerMode;
 import 'package:prop/transports/ble_trainer_transport.dart';
@@ -551,6 +552,16 @@ class ProxyDevice extends BluetoothDevice {
       core.shiftingConfigs.activeFor(trainerKey).useTrainerGears &&
       (fitnessBike?.hasTrainerOwnGearSource ?? false);
 
+  /// The trainer's own gear as its host reports it (a smart bike's own
+  /// shifters, read on its vendor service): handed to the definition now and
+  /// to every one created later for this trainer.
+  void reportTrainerOwnGear(TrainerOwnGear? gear) {
+    _reportedOwnGear = gear;
+    fitnessBike?.reportTrainerOwnGear(gear);
+  }
+
+  TrainerOwnGear? _reportedOwnGear;
+
   /// Whether the trainer connected here can shift by itself and report its
   /// gear, so "Use the trainer's gears" has something to offer.
   bool get offersTrainerGears {
@@ -596,6 +607,9 @@ class ProxyDevice extends BluetoothDevice {
     // Leaving the app's gears (the setting, or another trainer app) puts the
     // rider's table gear back in effect at once rather than on the next shift.
     def.syncFollowAppGears();
+    if (_reportedOwnGear case final gear? when def.trainerOwnGear.value == null) {
+      def.reportTrainerOwnGear(gear);
+    }
     def.syncTrainerOwnGear();
     if (identical(_followSyncedDef, def)) return;
     final previous = _followSyncListener;

@@ -99,6 +99,31 @@ void main() {
   });
 
   group('TacxShiftDetector', () {
+    test('ownGear: rear position from the easiest cog, chainring from the smallest, in teeth', () {
+      final d = TacxShiftDetector()
+        ..frontTable = [34, 50]
+        ..rearTable = [32, 28, 25, 22, 19, 17, 15, 14, 13, 12, 11]
+        ..update(front: 50, rear: 17);
+      final g = d.ownGear()!;
+      expect(g.label, '50×17');
+      expect(g.index, 6);
+      expect(g.count, 11);
+      expect(g.front, 2);
+      expect(g.frontCount, 2);
+
+      // A table that comes smallest-first counts the same way.
+      final up = TacxShiftDetector()
+        ..rearTable = [11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30]
+        ..update(front: 34, rear: 30);
+      expect(up.ownGear()!.index, 1, reason: '30 teeth is the easiest cog');
+      expect(up.ownGear()!.front, isNull, reason: 'no front table yet');
+    });
+
+    test('ownGear is unknown without the rear table', () {
+      final d = TacxShiftDetector()..update(front: 50, rear: 17);
+      expect(d.ownGear(), isNull);
+    });
+
     test('the first gear seen is no shift', () {
       expect(TacxShiftDetector().update(front: 50, rear: 17), isEmpty);
     });
