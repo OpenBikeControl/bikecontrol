@@ -36,6 +36,11 @@ class TrainerOverlayState {
   /// limit the label line counts down to the hand-back.
   final ZoneModeStatus zone;
 
+  /// The gear the trainer shifts by itself (`+3`, `0`, `-2`), while the rider
+  /// shifts on the trainer ([trainerGearLabel]); null otherwise. Shown in
+  /// place of BikeControl's gear.
+  final String? trainerGear;
+
   const TrainerOverlayState({
     required this.gear,
     required this.maxGear,
@@ -48,6 +53,7 @@ class TrainerOverlayState {
     this.frontShiftEnabled = false,
     this.frontRingLarge = false,
     this.zone = const ZoneModeStatus.off(),
+    this.trainerGear,
   });
 
   Map<String, dynamic> toJson() => {
@@ -62,6 +68,7 @@ class TrainerOverlayState {
     'frontShiftEnabled': frontShiftEnabled,
     'frontRingLarge': frontRingLarge,
     'zone': zone.toJson(),
+    if (trainerGear != null) 'trainerGear': trainerGear,
   };
 
   /// Permissive parse — silently fills missing/wrong-typed fields with sane
@@ -89,6 +96,7 @@ class TrainerOverlayState {
       frontShiftEnabled: (json['frontShiftEnabled'] as bool?) ?? false,
       frontRingLarge: (json['frontRingLarge'] as bool?) ?? false,
       zone: ZoneModeStatus.fromJson(json['zone']),
+      trainerGear: json['trainerGear'] is String ? json['trainerGear'] as String : null,
     );
   }
 
@@ -106,6 +114,7 @@ class TrainerOverlayState {
         other.frontShiftEnabled == frontShiftEnabled &&
         other.frontRingLarge == frontRingLarge &&
         other.zone == zone &&
+        other.trainerGear == trainerGear &&
         _setEquals(other.fields, fields);
   }
 
@@ -122,6 +131,7 @@ class TrainerOverlayState {
     frontShiftEnabled,
     frontRingLarge,
     zone,
+    trainerGear,
   );
 
   static bool _setEquals(Set<OverlayField> a, Set<OverlayField> b) {
@@ -132,6 +142,11 @@ class TrainerOverlayState {
     return true;
   }
 }
+
+/// The trainer's own gear for [TrainerOverlayState.trainerGear]: set while the
+/// rider rides the trainer's own gears
+/// ([FitnessBikeDefinition.shownTrainerOwnGear]).
+String? trainerGearLabel(FitnessBikeDefinition def) => def.shownTrainerOwnGear?.label;
 
 /// Serialize overlay state to the map shape consumed by the iOS Live Activity
 /// (via the live_activities plugin's App Group UserDefaults) AND by the PiP

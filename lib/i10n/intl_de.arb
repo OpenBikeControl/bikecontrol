@@ -2805,6 +2805,12 @@
   "activityEmptyBody": "Drück eine Taste an deinem Controller – sie erscheint dann hier.",
   "settingsSectionDuringRide": "Während der Fahrt",
   "rideGear": "Gang",
+  "rideTrainerGear": "Trainer-Gang",
+  "useTrainerGearsLabel": "Gänge des Trainers verwenden",
+  "useTrainerGearsDesc": "Schalte mit dem Schalter, der mit deinem Trainer gekoppelt ist. Der Trainer schaltet selbst; BikeControl zeigt seinen Gang an und gibt das Gelände unverändert weiter.",
+  "useTrainerGearsSetsGears": "Dein Trainer bestimmt den Gang, solange „Gänge des Trainers verwenden“ an ist, daher sind diese Einstellungen pausiert.",
+  "trainerShifterOnTrainer": "Dein {shifter} ist direkt mit dem Trainer verbunden, daher kann BikeControl ihn nicht nutzen. Entkopple ihn in der ThinkRider-Tools-App, um mit BikeControl zu schalten.",
+  "trainerShifterOnTrainerUseGears": "Oder schalte in den Einstellungen für virtuelles Schalten „Gänge des Trainers verwenden“ ein.",
   "shellTrainerChipLabel": "{trainer}, sendet an {app}",
   "@shellTrainerChipLabel": {
     "placeholders": {

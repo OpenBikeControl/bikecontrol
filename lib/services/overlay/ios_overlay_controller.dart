@@ -252,6 +252,7 @@ class IosOverlayController implements TrainerOverlayController {
       frontShiftEnabled: def.frontShiftEnabled,
       frontRingLarge: def.frontRing.value == FrontRing.large,
       zone: core.zoneMode.config.enabled ? core.zoneMode.status.value : const ZoneModeStatus.off(),
+      trainerGear: trainerGearLabel(def),
     );
   }
 

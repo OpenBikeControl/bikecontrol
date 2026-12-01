@@ -2805,6 +2805,12 @@
   "activityEmptyBody": "Pulsa un botón de tu mando y aparecerá aquí.",
   "settingsSectionDuringRide": "Durante la ruta",
   "rideGear": "Marcha",
+  "rideTrainerGear": "Marcha del rodillo",
+  "useTrainerGearsLabel": "Usar las marchas del rodillo",
+  "useTrainerGearsDesc": "Cambia con el cambio emparejado con tu rodillo. El rodillo cambia por sí mismo; BikeControl muestra su marcha y envía el terreno sin cambios.",
+  "useTrainerGearsSetsGears": "Tu rodillo marca la marcha mientras «Usar las marchas del rodillo» esté activado, así que estos ajustes están en pausa.",
+  "trainerShifterOnTrainer": "Tu {shifter} está conectado al propio rodillo, así que BikeControl no puede usarlo. Desemparéjalo en la app ThinkRider Tools para cambiar con BikeControl.",
+  "trainerShifterOnTrainerUseGears": "O activa «Usar las marchas del rodillo» en los ajustes de cambio virtual.",
   "shellTrainerChipLabel": "{trainer}, enviando a {app}",
   "@shellTrainerChipLabel": {
     "placeholders": {

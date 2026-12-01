@@ -142,6 +142,8 @@ class VirtualShiftingCard extends StatelessWidget {
         definition.currentGear,
         definition.gearRatio,
         definition.gearRatios,
+        definition.trainerOwnGear,
+        definition.trainerGearsInEffect,
         definition.powerW,
         definition.cadenceRpm,
         definition.heartRateBpm,
@@ -544,12 +546,14 @@ class VirtualShiftingCard extends StatelessWidget {
       height: 0.8,
     );
     final definition = this.definition;
+    // The rider rides the trainer's own gears: its gear is the one in effect.
+    final trainerGear = erg ? null : definition?.shownTrainerOwnGear?.label;
     final value = definition == null
         ? '–'
         : erg
         ? '${definition.ergTargetPower.value ?? 0}'
-        : '${definition.currentGear.value}';
-    final widest = erg ? '000' : '0' * '$_maxGear'.length;
+        : trainerGear ?? '${definition.currentGear.value}';
+    final widest = erg ? '000' : '0' * math.max('$_maxGear'.length, trainerGear?.length ?? 0);
     return Column(
       key: const ValueKey('ride-vs-number'),
       mainAxisSize: MainAxisSize.min,
@@ -577,7 +581,11 @@ class VirtualShiftingCard extends StatelessWidget {
           ],
         ),
         Text(
-          erg ? 'W' : context.i18n.gearOfMax('$_maxGear'),
+          erg
+              ? 'W'
+              : trainerGear != null
+              ? context.i18n.rideTrainerGear
+              : context.i18n.gearOfMax('$_maxGear'),
           style: BkNumerals.display(
             (context.typography.base.fontSize ?? 16) * 1.1,
             color: cs.mutedForeground,

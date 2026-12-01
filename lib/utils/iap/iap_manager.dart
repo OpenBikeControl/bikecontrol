@@ -713,6 +713,11 @@ class IAPManager {
 
   void _onEntitlementsChanged() {
     unawaited(_syncPurchaseFlagFromEntitlements());
+    // Beta-only trainer features follow the beta flag on a trainer that is
+    // already connected (ProxyDevice.readsTrainerOwnGear).
+    for (final proxy in core.connection.proxyDevices) {
+      proxy.fitnessBike?.syncTrainerOwnGear();
+    }
   }
 
   Future<void> _syncPurchaseFlagFromEntitlements() => _entitlementPurchase.sync(

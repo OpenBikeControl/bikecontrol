@@ -318,9 +318,12 @@ class TrainerOverlayView extends StatelessWidget {
     // The overlay engine may run without localizations (older hosts); the
     // buttons are still buttons, just unlabelled, rather than a crash.
     final l10n = AppLocalizations.maybeOf(context);
+    // The rider shifts on the trainer itself: its gear is the one to show.
+    final trainerGear = isErg ? null : s.trainerGear;
     final primary = isErg
         ? '${s.ergTargetW ?? '--'} W'
-        : formatGearReadout(
+        : trainerGear ??
+              formatGearReadout(
             currentGear: s.gear,
             maxGear: s.maxGear,
             frontShiftEnabled: s.frontShiftEnabled,
@@ -354,6 +357,8 @@ class TrainerOverlayView extends StatelessWidget {
               ? formatZoneCountdown(s.zone.remaining ?? Duration.zero)
               : isErg
               ? ''
+              : trainerGear != null
+              ? (l10n?.rideTrainerGear.toUpperCase() ?? 'TRAINER GEAR')
               : (l10n?.rideGear.toUpperCase() ?? 'GEAR'),
           key: s.zone.enforcing ? const ValueKey('overlay-zone-countdown') : null,
           maxLines: 1,

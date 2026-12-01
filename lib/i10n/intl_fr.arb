@@ -2805,6 +2805,12 @@
   "activityEmptyBody": "Appuie sur un bouton de ta manette : il s'affichera ici.",
   "settingsSectionDuringRide": "Pendant la sortie",
   "rideGear": "Vitesse",
+  "rideTrainerGear": "Vitesse du home trainer",
+  "useTrainerGearsLabel": "Utiliser les vitesses du home trainer",
+  "useTrainerGearsDesc": "Change de vitesse avec la commande appairée à ton home trainer. Le home trainer change lui-même ; BikeControl affiche sa vitesse et transmet le terrain tel quel.",
+  "useTrainerGearsSetsGears": "Ton home trainer fixe la vitesse tant que « Utiliser les vitesses du home trainer » est activé : ces réglages sont donc en pause.",
+  "trainerShifterOnTrainer": "Ton {shifter} est connecté directement au home trainer, BikeControl ne peut donc pas l'utiliser. Dissocie-le dans l'app ThinkRider Tools pour changer de vitesse avec BikeControl.",
+  "trainerShifterOnTrainerUseGears": "Ou active « Utiliser les vitesses du home trainer » dans les réglages du changement de vitesse virtuel.",
   "shellTrainerChipLabel": "{trainer}, envoie à {app}",
   "@shellTrainerChipLabel": {
     "placeholders": {
