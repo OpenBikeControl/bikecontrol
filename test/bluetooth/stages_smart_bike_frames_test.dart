@@ -182,4 +182,28 @@ void main() {
     expect(names.intersection(others.toSet()), isEmpty);
     expect(ControllerButton.values, containsAll(StagesSmartBikeButtons.values));
   });
+
+  group('StagesGear.parse', () {
+    test('sub-type 02 carries one gear number at byte 4', () {
+      final g = StagesGear.parse([0x0C, 0x0B, 0x02, 0x00, 0x0B, 0x47, 0x09, 0x00, 0x00, 0x00, 0x00])!;
+      expect(g.gear, 11);
+      expect(g.front, isNull);
+      expect(g.toTrainerOwnGear().label, '11');
+    });
+
+    test('the other sub-type carries two u16 values, read as front and rear', () {
+      final g = StagesGear.parse([0x0C, 0x0B, 0x01, 0x00, 0x00, 0x02, 0x00, 0x07, 0x00, 0x00, 0x00])!;
+      expect(g.front, 2);
+      expect(g.gear, 7);
+      final own = g.toTrainerOwnGear();
+      expect(own.label, '2-7');
+      expect(own.front, 2);
+      expect(own.index, 7);
+    });
+
+    test('anything else is no gear', () {
+      expect(StagesGear.parse([0x0C, 0x0B, 0x02, 0x00, 0x0B]), isNull, reason: 'not 11 bytes');
+      expect(StagesGear.parse([0x12, 0x01, 0x02, 0x01, 0x0B, 0x47, 0x09, 0x00, 0x00, 0x00, 0x00]), isNull);
+    });
+  });
 }

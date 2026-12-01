@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:bike_control/bluetooth/devices/smart_bike/smart_bike_trainer.dart';
 import 'package:bike_control/bluetooth/messages/notification.dart';
+import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
+import 'package:prop/emulators/definitions/trainer_own_gear.dart';
+import 'package:prop/prop.dart' show Logger;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:universal_ble/universal_ble.dart';
 
@@ -19,6 +24,29 @@ class StagesSmartBike extends BluetoothDevice with SmartBikeHost {
   /// The buttons the bike reports as held right now.
   Set<ControllerButton> _held = const {};
 
+  /// Test seam for writes to the bike's API characteristic.
+  @visibleForTesting
+  Future<void> Function(Uint8List bytes)? debugApiWriteSink;
+
+  BleCharacteristic? _apiWrite;
+  String? _apiServiceUuid;
+  Timer? _gearResync;
+  Timer? _gearAfterPress;
+  StagesGear? _gear;
+  int _gearFrames = 0;
+
+  /// The bike's own gear, once it said.
+  @visibleForTesting
+  StagesGear? get gear => _gear;
+
+  /// The gear is asked again this often, in case the bike only answers.
+  static const gearResyncInterval = Duration(seconds: 10);
+
+  /// After a shift button, the gear is asked once this much later.
+  static const gearAfterPressDelay = Duration(milliseconds: 300);
+
+  void _log(String message) => actionStreamInternal.add(LogNotification('$this [Stages beta]: $message'));
+
   @override
   Set<String> get controllerServiceUuids => {
     StagesSmartBikeConstants.BUTTON_SERVICE_UUID,
@@ -26,7 +54,10 @@ class StagesSmartBike extends BluetoothDevice with SmartBikeHost {
   };
 
   @override
-  Set<String> get controllerCharacteristicUuids => {StagesSmartBikeConstants.BUTTON_CHARACTERISTIC_UUID};
+  Set<String> get controllerCharacteristicUuids => {
+    StagesSmartBikeConstants.BUTTON_CHARACTERISTIC_UUID,
+    StagesSmartBikeConstants.API_NOTIFY_UUID,
+  };
 
   @override
   Future<void> handleServices(List<BleService> services) async {
@@ -42,6 +73,7 @@ class StagesSmartBike extends BluetoothDevice with SmartBikeHost {
     }
 
     await attachTrainer(services);
+    await _startGearReading(services);
 
     if (characteristic == null) {
       final missing = service == null
@@ -53,13 +85,102 @@ class StagesSmartBike extends BluetoothDevice with SmartBikeHost {
     }
   }
 
+  /// Reads the bike's own gear on its API service: subscribe, then ask for
+  /// both gear readouts. The bike is expected to push a gear frame on every
+  /// shift; it is asked again after a shift button and every
+  /// [gearResyncInterval] in case it only answers.
+  Future<void> _startGearReading(List<BleService> services) async {
+    final service = services.firstOrNullWhere((s) => s.uuid.toLowerCase() == StagesSmartBikeConstants.API_SERVICE_UUID);
+    final notify = service?.characteristics.firstOrNullWhere(
+      (c) => c.uuid.toLowerCase() == StagesSmartBikeConstants.API_NOTIFY_UUID,
+    );
+    final write = service?.characteristics.firstOrNullWhere(
+      (c) => c.uuid.toLowerCase() == StagesSmartBikeConstants.API_WRITE_UUID,
+    );
+    if (service == null || notify == null || write == null) {
+      _log('no gear readout (API service ${service == null ? 'missing' : 'incomplete'})');
+      return;
+    }
+    _apiServiceUuid = service.uuid;
+    _apiWrite = write;
+    try {
+      await UniversalBle.subscribeNotifications(device.deviceId, service.uuid, notify.uuid);
+    } catch (e, s) {
+      _log('subscribe gear readout failed: $e');
+      await recordError(e, s, context: 'StagesSmartBike: subscribe beb0');
+      return;
+    }
+    await _requestGear(all: true);
+    _gearResync?.cancel();
+    _gearResync = Timer.periodic(gearResyncInterval, (_) => unawaited(_requestGear()));
+  }
+
+  Future<void> _requestGear({bool all = false}) async {
+    if (all) await _writeApi(StagesSmartBikeConstants.REQUEST_GEARS);
+    await _writeApi(StagesSmartBikeConstants.REQUEST_GEAR);
+  }
+
+  Future<void> _writeApi(List<int> bytes) async {
+    final data = Uint8List.fromList(bytes);
+    Logger.trace(() => '$this stages> beb1 ${_hex(bytes)}');
+    try {
+      if (debugApiWriteSink case final sink?) {
+        await sink(data);
+        return;
+      }
+      final characteristic = _apiWrite;
+      final serviceUuid = _apiServiceUuid;
+      if (characteristic == null || serviceUuid == null) return;
+      final props = characteristic.properties;
+      await UniversalBle.write(
+        device.deviceId,
+        serviceUuid,
+        characteristic.uuid,
+        data,
+        withoutResponse:
+            props.contains(CharacteristicProperty.writeWithoutResponse) &&
+            !props.contains(CharacteristicProperty.write),
+      );
+    } catch (e, s) {
+      _log('gear request ${_hex(bytes)} failed: $e');
+      await recordError(e, s, context: 'StagesSmartBike: write beb1');
+    }
+  }
+
+  void _handleApiFrame(Uint8List bytes) {
+    final hex = _hex(bytes);
+    Logger.trace(() => '$this stages< beb0 $hex');
+    final gear = StagesGear.parse(bytes);
+    _gearFrames++;
+    if (gear == null) {
+      if (_gearFrames <= 20) _log('beb0 frame not a gear readout: $hex');
+      return;
+    }
+    if (gear == _gear) return;
+    _log('bike gear ${_gear ?? '-'} → $gear ($hex)');
+    _gear = gear;
+    // The bike's gear is the trainer's own gear: shown, and ridden as it is
+    // when the rider picked "Use the trainer's gears".
+    trainer?.reportTrainerOwnGear(gear.toTrainerOwnGear());
+  }
+
   @override
   Future<void> processCharacteristic(String characteristic, Uint8List bytes) async {
     if (!isControllerCharacteristic(characteristic)) {
       return forwardToTrainer(characteristic, bytes);
     }
+    if (characteristic.toLowerCase() == StagesSmartBikeConstants.API_NOTIFY_UUID) {
+      _handleApiFrame(bytes);
+      return;
+    }
     final frame = StagesButtonFrame.parse(bytes);
     if (frame == null) return;
+    if (_apiWrite != null &&
+        frame.buttons.any((b) => b.action == InGameAction.shiftUp || b.action == InGameAction.shiftDown)) {
+      // If the bike only answers, this keeps its gear current after a shift.
+      _gearAfterPress?.cancel();
+      _gearAfterPress = Timer(gearAfterPressDelay, () => unawaited(_requestGear()));
+    }
 
     final held = frame.isRelease ? const <ControllerButton>{} : frame.buttons.toSet();
     // The bike streams the held frame for as long as a button is down; only a
@@ -73,8 +194,64 @@ class StagesSmartBike extends BluetoothDevice with SmartBikeHost {
   @override
   Future<void> disconnect() {
     _held = const {};
+    _gearResync?.cancel();
+    _gearResync = null;
+    _gearAfterPress?.cancel();
+    _gearAfterPress = null;
+    _apiWrite = null;
+    _apiServiceUuid = null;
+    _gear = null;
+    _gearFrames = 0;
+    trainer?.reportTrainerOwnGear(null);
     return super.disconnect();
   }
+
+  static String _hex(List<int> bytes) => bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ');
+}
+
+/// The bike's own gear, from an 11-byte `0C` frame on its API notify
+/// characteristic. Sub-type 02 (byte 2) carries one gear number at byte 4;
+/// the other carries two u16 LE values at bytes 5–6 and 7–8, read as front
+/// and rear.
+class StagesGear {
+  const StagesGear({required this.gear, this.front});
+
+  final int gear;
+
+  /// Set on the two-number readout.
+  final int? front;
+
+  static StagesGear? parse(List<int> bytes) {
+    if (bytes.length != 11 || bytes[0] != 0x0C) return null;
+    if (bytes[2] == 0x02) return StagesGear(gear: bytes[4]);
+    return StagesGear(front: bytes[5] | (bytes[6] << 8), gear: bytes[7] | (bytes[8] << 8));
+  }
+
+  /// The SB20 has 25 gears; the two-number readout's counts are not known.
+  /// A trainer app's readout gets a range that holds the gear either way.
+  TrainerOwnGear toTrainerOwnGear() {
+    final front = this.front;
+    if (front == null) {
+      return TrainerOwnGear(gear: gear, min: 1, max: gear > 25 ? gear : 25, label: '$gear');
+    }
+    return TrainerOwnGear(
+      gear: gear,
+      min: 1,
+      max: gear > 11 ? gear : 11,
+      label: '$front-$gear',
+      front: front,
+      frontCount: front > 2 ? front : 2,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) => other is StagesGear && other.gear == gear && other.front == front;
+
+  @override
+  int get hashCode => Object.hash(gear, front);
+
+  @override
+  String toString() => front == null ? '$gear' : '$front-$gear';
 }
 
 /// One frame from the button characteristic: `<type> 00 <bitmask u16 LE>`,
@@ -114,9 +291,17 @@ class StagesSmartBikeConstants {
   static const String BUTTON_SERVICE_UUID = '0c46be5f-9c22-48ff-ae0e-c6eae1a2f4e5';
   static const String BUTTON_CHARACTERISTIC_UUID = '0c46be60-9c22-48ff-ae0e-c6eae1a2f4e5';
 
-  /// The bike's own API (telemetry and settings). BikeControl never
-  /// subscribes or writes to it, and the trainer role does not mirror it.
+  /// The bike's own API (telemetry, settings, its gear). BikeControl only
+  /// reads the gear there; the trainer role does not mirror it.
   static const String API_SERVICE_UUID = '0c46beaf-9c22-48ff-ae0e-c6eae1a2f4e5';
+  static const String API_NOTIFY_UUID = '0c46beb0-9c22-48ff-ae0e-c6eae1a2f4e5';
+  static const String API_WRITE_UUID = '0c46beb1-9c22-48ff-ae0e-c6eae1a2f4e5';
+
+  /// Asks for the two-number gear readout.
+  static const List<int> REQUEST_GEARS = [0x0C, 0x00, 0x01];
+
+  /// Asks for the single gear number.
+  static const List<int> REQUEST_GEAR = [0x0C, 0x00, 0x02];
 
   /// The advertised name is `Stages Bike <4 digits>`.
   static bool matchesName(String name) => name.toUpperCase().startsWith('STAGES BIKE');
