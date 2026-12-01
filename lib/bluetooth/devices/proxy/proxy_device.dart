@@ -586,21 +586,30 @@ class ProxyDevice extends BluetoothDevice {
     final def = emulator.fitnessBike;
     if (def == null || def.trainerMode.value == TrainerMode.ergMode) return false;
     // Riding the trainer's own gears in Zwift, a press only moves Zwift's gear
-    // display ([TrainerGearAppSync]); the trainer shifts by itself.
-    return _defFollowsAppGears(def) || (def.trainerGearsInEffect.value && trainerAppHasOwnGears);
+    // display ([TrainerGearAppSync]); the trainer shifts by itself. Not while
+    // the bridge reports its gear ([reportsGearToApp]): Zwift then shows it.
+    return _defFollowsAppGears(def) ||
+        (def.trainerGearsInEffect.value && trainerAppHasOwnGears && !reportsGearToApp);
   }
 
   /// Whether the bridge pushes its own gear to the trainer app
-  /// ([FitnessBikeDefinition.reportGearToApp]): Rouvy shows that gear in its
-  /// readout, so the rider sees BikeControl's gear there while BikeControl
-  /// shifts. Rouvy's own on-screen shift buttons only move its readout — it
-  /// tells the bridge nothing — and its next gear poll puts BikeControl's
-  /// gear back.
-  bool get reportsGearToApp => core.settings.isInitialized && core.settings.getTrainerApp() is Rouvy;
+  /// ([FitnessBikeDefinition.reportGearToApp]): Rouvy and Zwift show that gear
+  /// in their readout ("GEAR 14", or "GEAR 2-14" with the front derailleur),
+  /// so the rider sees BikeControl's gear there while BikeControl shifts.
+  /// Rouvy's own on-screen shift buttons only move its readout — it tells the
+  /// bridge nothing — and its next gear poll puts BikeControl's gear back.
+  /// Not while the rider rides Zwift's own gears ([followsAppGears]).
+  bool get reportsGearToApp {
+    if (!core.settings.isInitialized) return false;
+    final app = core.settings.getTrainerApp();
+    return app is Rouvy || (app is Zwift && !followsAppGears);
+  }
 
   void _wireFollowAppGears(FitnessBikeDefinition def) {
     def.followAppGearRatio = () => followsAppGears;
     def.reportGearToApp = () => reportsGearToApp;
+    // Zwift reads the gear page of a GET reply bare, Rouvy wrapped.
+    def.gearIndexPageUnwrapped = () => core.settings.isInitialized && core.settings.getTrainerApp() is Zwift;
     // Read for every rider: it only asks, and it is what tells a rider whose
     // shifter is connected to the trainer why BikeControl cannot reach it.
     def.readTrainerOwnGear = () => true;
@@ -628,7 +637,7 @@ class ProxyDevice extends BluetoothDevice {
     _appGearSync?.dispose();
     _appGearSync = TrainerGearAppSync(
       definition: def,
-      active: () => identical(_followSyncedDef, def) && trainerAppHasOwnGears,
+      active: () => identical(_followSyncedDef, def) && trainerAppHasOwnGears && !reportsGearToApp,
       press: ({required bool up}) =>
           core.actionHandler.performInGameAction(up ? InGameAction.shiftUp : InGameAction.shiftDown, source: 'trainerGearSync'),
     );

@@ -159,7 +159,7 @@ Future<void> main() async {
     });
   });
 
-  test('the bridge reports its own gear to Rouvy, even with the setting left on', () async {
+  test('the bridge reports its own gear to Rouvy and Zwift, unless the rider rides Zwift\'s gears', () async {
     core.settings.setTrainerApp(Rouvy());
     expect(def.reportGearToApp!(), isTrue);
 
@@ -170,7 +170,11 @@ Future<void> main() async {
 
     await followAppGears(false);
     core.settings.setTrainerApp(Zwift());
-    expect(def.reportGearToApp!(), isFalse, reason: 'Zwift is not known to take it');
+    expect(def.reportGearToApp!(), isTrue);
+    expect(def.gearIndexPageUnwrapped!(), isTrue, reason: 'Zwift reads the gear page bare');
+
+    await followAppGears(true);
+    expect(def.reportGearToApp!(), isFalse, reason: "Zwift's readout is already right");
   });
 
   test('the definition follows the app ratio exactly when the rider follows the app', () async {
