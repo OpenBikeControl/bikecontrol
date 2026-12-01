@@ -3311,6 +3311,8 @@
   "@settingsSectionDuringRide": {"description": "Settings group header: overlay, shift feedback, saving rides."},
   "rideGear": "Gear",
   "@rideGear": {"description": "Label under the current gear number (e.g. 12 / 24)."},
+  "rideTrainerGear": "Trainer gear",
+  "@rideTrainerGear": {"description": "Label under the gear number when the trainer shifts by itself with its own shifter; the number is that gear around neutral 0 (e.g. +3)."},
   "shellTrainerChipLabel": "{trainer}, sending to {app}",
   "@shellTrainerChipLabel": {
     "description": "Spoken label of the desktop header chip showing the bridged trainer and the trainer app it sends to",

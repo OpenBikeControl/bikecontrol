@@ -2805,6 +2805,7 @@
   "activityEmptyBody": "Pulsa un botón de tu mando y aparecerá aquí.",
   "settingsSectionDuringRide": "Durante la ruta",
   "rideGear": "Marcha",
+  "rideTrainerGear": "Marcha del rodillo",
   "shellTrainerChipLabel": "{trainer}, enviando a {app}",
   "@shellTrainerChipLabel": {
     "placeholders": {

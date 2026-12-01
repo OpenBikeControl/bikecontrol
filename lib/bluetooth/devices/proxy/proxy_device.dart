@@ -572,9 +572,11 @@ class ProxyDevice extends BluetoothDevice {
   void _wireFollowAppGears(FitnessBikeDefinition def) {
     def.followAppGearRatio = () => followsAppGears;
     def.reportGearToApp = () => reportsGearToApp;
+    def.readTrainerOwnGear = () => readsTrainerOwnGear;
     // Leaving the app's gears (the setting, or another trainer app) puts the
     // rider's table gear back in effect at once rather than on the next shift.
     def.syncFollowAppGears();
+    def.syncTrainerOwnGear();
     if (identical(_followSyncedDef, def)) return;
     final previous = _followSyncListener;
     if (previous != null) core.shiftingConfigs.removeListener(previous);
@@ -583,6 +585,14 @@ class ProxyDevice extends BluetoothDevice {
     _followSyncedDef = def;
     _followSyncListener = onConfigs;
   }
+
+  /// Whether the definition reads the gear a ThinkRider trainer shifts by
+  /// itself ([FitnessBikeDefinition.readTrainerOwnGear]). Beta testers only
+  /// for now: it sends the trainer requests on its vendor service. The beta
+  /// flag often arrives after the trainer connected; [IAPManager] then calls
+  /// [FitnessBikeDefinition.syncTrainerOwnGear]. A debug build counts as a
+  /// beta tester anyway, and asks no account for it.
+  bool get readsTrainerOwnGear => kDebugMode || IAPManager.instance.isBetaTester;
 
   /// The definition [_followSyncListener] keeps in step with the follow
   /// setting — one listener, however often the definition is re-seeded.

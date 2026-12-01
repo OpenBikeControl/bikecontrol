@@ -2805,6 +2805,7 @@
   "activityEmptyBody": "Premi un pulsante del controller e comparirà qui.",
   "settingsSectionDuringRide": "Durante la pedalata",
   "rideGear": "Rapporto",
+  "rideTrainerGear": "Rapporto del rullo",
   "shellTrainerChipLabel": "{trainer}, invia a {app}",
   "@shellTrainerChipLabel": {
     "placeholders": {

@@ -2805,6 +2805,7 @@
   "activityEmptyBody": "Drück eine Taste an deinem Controller – sie erscheint dann hier.",
   "settingsSectionDuringRide": "Während der Fahrt",
   "rideGear": "Gang",
+  "rideTrainerGear": "Trainer-Gang",
   "shellTrainerChipLabel": "{trainer}, sendet an {app}",
   "@shellTrainerChipLabel": {
     "placeholders": {

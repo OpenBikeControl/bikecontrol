@@ -3716,6 +3716,7 @@
   },
   "rideGear": "挡位",
   "@rideGear": {
+  "rideTrainerGear": "骑行台挡位",
     "description": "Label under the current gear number (e.g. 12 / 24)."
   },
   "shellTrainerChipLabel": "{trainer}，正在发送到 {app}",

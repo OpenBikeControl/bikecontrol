@@ -2805,6 +2805,7 @@
   "activityEmptyBody": "Appuie sur un bouton de ta manette : il s'affichera ici.",
   "settingsSectionDuringRide": "Pendant la sortie",
   "rideGear": "Vitesse",
+  "rideTrainerGear": "Vitesse du home trainer",
   "shellTrainerChipLabel": "{trainer}, envoie à {app}",
   "@shellTrainerChipLabel": {
     "placeholders": {

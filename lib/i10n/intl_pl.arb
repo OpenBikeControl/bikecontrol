@@ -2805,6 +2805,7 @@
   "activityEmptyBody": "Naciśnij przycisk na kontrolerze — pojawi się tutaj.",
   "settingsSectionDuringRide": "Podczas jazdy",
   "rideGear": "Bieg",
+  "rideTrainerGear": "Bieg trenażera",
   "shellTrainerChipLabel": "{trainer}, wysyła do {app}",
   "@shellTrainerChipLabel": {
     "placeholders": {

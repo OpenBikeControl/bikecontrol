@@ -208,6 +208,14 @@ String describeProxyDevice(ProxyDevice device) {
     // Whether the measured power follows the power targets; `no` is the
     // trainer acknowledging targets it does not apply.
     if (def.ergFollowSummary case final follow?) parts.add('ergFollow=$follow');
+    // The trainer's own gear (ThinkRider with a VS200 paired to the trainer):
+    // what the trainer answers on its vendor service, or `off` when it has the
+    // service but reading it is not enabled for this rider.
+    if (def.trainerOwnGearSummary case final ownGear?) {
+      parts.add('ownGear=$ownGear');
+    } else if (def.hasTrainerOwnGearService) {
+      parts.add('ownGear=off');
+    }
     final ctl = def.lastControlWrite;
     if (ctl != null) {
       final age = DateTime.now().difference(ctl.at).inSeconds;
