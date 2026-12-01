@@ -1637,12 +1637,20 @@ class Connection {
   /// only be classified by its services, so it was dropped and never came
   /// back until the phone was rebooted (support chat df3a4116). For those,
   /// ask once per trainer service which of them have it.
+  ///
+  /// iOS reports neither services nor manufacturer data here, and its
+  /// CoreBluetooth state restoration hands BikeControl's own connections back
+  /// after iOS ended the app in the background. A Zwift controller is told
+  /// apart (Click V2 left or right, Play, Ride) only by its manufacturer data,
+  /// so a Click V2 held that way was dropped and the scan never saw it again
+  /// (support chat 02c2546e). A device BikeControl connected to before is
+  /// rebuilt from its remembered advertisement instead.
   Future<List<BluetoothDevice>> _systemDevices() async {
     final systemDevices = await UniversalBle.getSystemDevices(withServices: BluetoothDevice.servicesToScan);
     final found = <BluetoothDevice>[];
     final unclassified = <BleDevice>[];
     for (final scanResult in systemDevices) {
-      final device = BluetoothDevice.fromScanResult(scanResult);
+      final device = BluetoothDevice.fromScanResult(scanResult) ?? _fromRememberedAdvertisement(scanResult);
       if (device != null) {
         found.add(device);
       } else if (scanResult.services.isEmpty) {
@@ -1676,6 +1684,31 @@ class Connection {
       if (device != null) found.add(device);
     }
     return found;
+  }
+
+  /// [systemDevice] rebuilt from the advertisement remembered when BikeControl
+  /// last connected to it, or null when it never did.
+  BluetoothDevice? _fromRememberedAdvertisement(BleDevice systemDevice) {
+    final id = systemDevice.deviceId.toLowerCase();
+    final remembered = core.rememberedDevices.load().firstOrNullWhere(
+      (d) => d.deviceId.toLowerCase() == id && (d.services.isNotEmpty || d.manufacturerData.isNotEmpty),
+    );
+    if (remembered == null) return null;
+    final advert = remembered.toScanResult();
+    return BluetoothDevice.fromScanResult(
+      BleDevice(
+        deviceId: systemDevice.deviceId,
+        name: systemDevice.rawName ?? advert.rawName,
+        rssi: systemDevice.rssi,
+        paired: systemDevice.paired,
+        isSystemDevice: systemDevice.isSystemDevice,
+        services: advert.services,
+        manufacturerDataList: advert.manufacturerDataList,
+        timestamp: systemDevice.timestamp,
+        timestampMicroseconds: systemDevice.timestampMicroseconds,
+        connectable: systemDevice.connectable,
+      ),
+    );
   }
 
   /// The [_bleScanGeneration] a start of the BLE scan is under way in, if
