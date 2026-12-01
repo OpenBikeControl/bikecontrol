@@ -42,7 +42,8 @@ enum PurchaseChannel {
   playStore,
   microsoftStore,
 
-  /// The Windows download from the website: Stripe, behind a sign-in.
+  /// Windows with Base through Stripe, behind a sign-in: the download from
+  /// the website, and the Microsoft Store build once its listing is free.
   windowsDirect,
 
   /// Linux: Base is free, Pro goes through Stripe behind a sign-in.
@@ -67,6 +68,7 @@ class IAPManager {
   static const String premiumYearlyProductKey = 'premium_yearly';
   static const String fullVersionProductKey = Entitlement.fullVersionProductKey;
   static const String betaAccessProductKey = 'beta_access';
+
   /// Button presses a day during the trial period.
   static const int trialDailyCommandLimit = 120;
 
@@ -167,8 +169,7 @@ class IAPManager {
   /// before the first entitlements fetch.
   bool get isBetaTester => (isLoggedIn && entitlements.hasActive(betaAccessProductKey) || kDebugMode);
 
-  bool get hasActiveSubscription =>
-      (isLoggedIn && entitlements.hasActivePro) || (!isLoggedIn && isLocalPro.value);
+  bool get hasActiveSubscription => (isLoggedIn && entitlements.hasActivePro) || (!isLoggedIn && isLocalPro.value);
 
   bool get isProEnabled => hasActiveSubscription && (isLoggedIn || (!isLoggedIn && isLocalPro.value));
 
@@ -271,7 +272,8 @@ class IAPManager {
       if (HostPlatform.isMacOS) return PurchaseChannel.macAppStore;
       if (HostPlatform.isAndroid) return PurchaseChannel.playStore;
     }
-    if (isWindows) return isOutsideStoreWindowsBuild ? PurchaseChannel.windowsDirect : PurchaseChannel.microsoftStore;
+    // A free Store listing sells like the download: Stripe, behind a sign-in.
+    if (isWindows) return sellsBaseThroughStripe ? PurchaseChannel.windowsDirect : PurchaseChannel.microsoftStore;
     if (_linuxIapService != null) return PurchaseChannel.linuxDirect;
     return PurchaseChannel.none;
   }
@@ -349,7 +351,7 @@ class IAPManager {
 
   /// Check if the trial period has started.
   bool get hasTrialStarted {
-    if (isOutsideStoreWindowsBuild) {
+    if (sellsBaseThroughStripe) {
       return true;
     }
     if (_revenueCatService != null) {
@@ -369,7 +371,7 @@ class IAPManager {
 
   /// Get the number of days remaining in the trial.
   int get trialDaysRemaining {
-    if (isOutsideStoreWindowsBuild) {
+    if (sellsBaseThroughStripe) {
       return 0;
     }
     if (_revenueCatService != null) {
@@ -396,7 +398,7 @@ class IAPManager {
     if (isProEnabled) {
       return false;
     }
-    if (isOutsideStoreWindowsBuild && !isPurchased.value) {
+    if (sellsBaseThroughStripe && !isPurchased.value) {
       return true;
     }
     if (_revenueCatService != null) {
@@ -467,7 +469,7 @@ class IAPManager {
       return l10n.proNotOnThisDevice;
     } else if (isPurchased.value) {
       return l10n.fullVersion;
-    } else if (isOutsideStoreWindowsBuild) {
+    } else if (sellsBaseThroughStripe) {
       return l10n.trialExpired(dailyCommandLimit);
     } else if (!hasTrialStarted) {
       return l10n.trialDaysAvailable(
@@ -487,7 +489,7 @@ class IAPManager {
       if (!fromPaywall) return _showPaywall(context, true);
       return;
     }
-    if (isOutsideStoreWindowsBuild) {
+    if (sellsBaseThroughStripe) {
       if (!fromPaywall) {
         return _showPaywall(context, false);
       }
@@ -590,6 +592,22 @@ class IAPManager {
 
   bool get isOutsideStoreWindowsBuild =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.windows && WindowsStoreEnvironment.isOutsideStoreCached;
+
+  /// The Microsoft Store build (packaged), whatever its listing costs.
+  bool get isMicrosoftStoreBuild => isWindows && !isOutsideStoreWindowsBuild;
+
+  bool? _sellsBaseThroughStripeForTesting;
+
+  /// Test-only: force [sellsBaseThroughStripe] (null restores the real one).
+  @visibleForTesting
+  set sellsBaseThroughStripeForTesting(bool? value) => _sellsBaseThroughStripeForTesting = value;
+
+  /// Base is a Stripe purchase on the account, with the daily limit and no
+  /// trial until it's bought: the Windows download, and the Microsoft Store
+  /// build once its listing is free.
+  bool get sellsBaseThroughStripe =>
+      _sellsBaseThroughStripeForTesting ??
+      (isOutsideStoreWindowsBuild || (_windowsIapService?.storeListingIsFree ?? false));
 
   /// Check if user is logged in (Windows Stripe requires this)
   bool get isWindowsLoggedIn => _windowsIapService?.isLoggedIn ?? false;
@@ -721,7 +739,8 @@ class IAPManager {
         entitlementsGrantBase(
           entitlements: entitlements.current,
           isLoggedIn: isLoggedIn,
-          isOutsideStoreWindowsBuild: isOutsideStoreWindowsBuild,
+          sellsBaseThroughStripe: sellsBaseThroughStripe,
+          isMicrosoftStoreBuild: isMicrosoftStoreBuild,
         ),
   );
 

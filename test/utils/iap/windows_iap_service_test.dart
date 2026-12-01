@@ -1,3 +1,4 @@
+import 'package:bike_control/utils/iap/ms_store_listing.dart';
 import 'package:bike_control/utils/iap/windows_iap_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,6 +39,33 @@ void main() {
         WindowsIAPService.checkoutToResume(pending: 'full', isLoggedIn: true, isAlreadyPro: true),
         isNull,
       );
+    });
+  });
+
+  group('WindowsIAPService.licenceGrantsBase', () {
+    bool grants(MsStoreListing listing, {bool active = true, bool trial = false, int days = 0}) =>
+        WindowsIAPService.licenceGrantsBase(
+          listing: listing,
+          licenceActive: active,
+          isTrial: trial,
+          trialDaysRemaining: days,
+        );
+
+    test('a full licence from the paid listing is Base', () {
+      expect(grants(MsStoreListing.paid), isTrue);
+    });
+
+    test('a trial or inactive licence is not Base', () {
+      expect(grants(MsStoreListing.paid, trial: true, days: 3), isFalse);
+      expect(grants(MsStoreListing.paid, active: false), isFalse);
+    });
+
+    test('once the listing is free, a full licence is not Base', () {
+      expect(grants(MsStoreListing.free), isFalse);
+    });
+
+    test('while the Store cannot say what the listing costs, the licence is not Base', () {
+      expect(grants(MsStoreListing.unknown), isFalse);
     });
   });
 }
