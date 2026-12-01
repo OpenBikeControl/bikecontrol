@@ -45,16 +45,16 @@ enum _PaywallPlan {
 }
 
 /// The storefront the one-time Base purchase is bound to, for the note under
-/// the Base card. Store brands stay as-is in every language; only the
-/// outside-store Windows build's [directDownload] wording is translated.
+/// the Base card. Store brands stay as-is in every language. Base bought
+/// through Stripe is on the account and works on both Windows builds, so it
+/// is bound to Windows rather than to a store.
 String paywallStoreName(
   TargetPlatform platform, {
-  required bool isOutsideStoreWindowsBuild,
-  required String directDownload,
+  required bool sellsBaseThroughStripe,
 }) {
   return switch (platform) {
     TargetPlatform.android => 'Google Play',
-    TargetPlatform.windows => isOutsideStoreWindowsBuild ? directDownload : 'Microsoft Store',
+    TargetPlatform.windows => sellsBaseThroughStripe ? 'Windows' : 'Microsoft Store',
     // iOS and macOS — the only other platforms the app ships on.
     _ => 'App Store',
   };
@@ -1388,7 +1388,6 @@ class _PaywallState extends State<Paywall> {
 
   String _storeName(BuildContext context) => paywallStoreName(
     defaultTargetPlatform,
-    isOutsideStoreWindowsBuild: _iapManager.isOutsideStoreWindowsBuild,
-    directDownload: AppLocalizations.of(context).paywall_storeDirectDownload,
+    sellsBaseThroughStripe: _iapManager.sellsBaseThroughStripe,
   );
 }

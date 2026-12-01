@@ -2839,7 +2839,6 @@
     }
   },
   "paywall_baseFreeOnLinux": "基础版在 Linux 上免费 — 无需购买。",
-  "paywall_storeDirectDownload": "直接下载",
   "purchaseBaseDoneTitle": "你现在拥有基础版",
   "purchaseBaseDoneBody": "在骑行软件中不限次数的按键操作。BikeControl 自己的虚拟换挡属于 Pro — 你每天仍可以试用 30 分钟。",
   "purchaseBaseDoneTrainerHandedBack": "你的智能骑行台已与 BikeControl 断开，骑行软件会直接连接它并无限制地换挡。你可以在骑行台设置中重新开启。",

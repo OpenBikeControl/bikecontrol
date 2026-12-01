@@ -127,13 +127,12 @@ Future<void> main() async {
   });
 
   test('paywallStoreName picks the storefront per platform and Windows build', () {
-    String name(TargetPlatform p, {bool outsideStore = false}) =>
-        paywallStoreName(p, isOutsideStoreWindowsBuild: outsideStore, directDownload: 'direct download');
+    String name(TargetPlatform p, {bool stripe = false}) => paywallStoreName(p, sellsBaseThroughStripe: stripe);
     expect(name(TargetPlatform.iOS), 'App Store');
     expect(name(TargetPlatform.macOS), 'App Store');
     expect(name(TargetPlatform.android), 'Google Play');
     expect(name(TargetPlatform.windows), 'Microsoft Store');
-    expect(name(TargetPlatform.windows, outsideStore: true), 'direct download');
+    expect(name(TargetPlatform.windows, stripe: true), 'Windows');
   });
 
   // Which confirmation a finished purchase/restore calls for. Base bought →

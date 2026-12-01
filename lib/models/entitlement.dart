@@ -19,8 +19,14 @@ class Entitlement {
   /// The one-time Pro purchase, same id on every store and Stripe.
   static const String proLifetimeProductKey = 'pro_lifetime';
 
-  /// Base bought through Stripe (Windows download).
+  /// Base bought through Stripe (both Windows builds once the Microsoft
+  /// Store listing is free; Linux has Base for free).
   static const String fullVersionProductKey = 'full_version';
+
+  /// Base bought in the Microsoft Store while the app was paid there,
+  /// recorded by `ms-store-sync` (which ignores licences acquired after the
+  /// listing went free).
+  static const String msStoreBaseProductKey = 'ms_store_base';
 
   /// Granted by the backend (never stored) for a Base bought during a
   /// cross-platform promotion: unlocks Base on every platform the rider

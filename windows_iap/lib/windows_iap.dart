@@ -94,4 +94,10 @@ class WindowsIap {
   Future<String?> getStoreId() {
     return WindowsIapPlatform.instance.getStoreId();
   }
+
+  /// The app's listing price without any sale, as the Store formats it
+  /// ("5,99 €", "Free"). Throws a PlatformException when the Store can't say.
+  Future<String> getAppBasePrice() {
+    return WindowsIapPlatform.instance.getAppBasePrice();
+  }
 }

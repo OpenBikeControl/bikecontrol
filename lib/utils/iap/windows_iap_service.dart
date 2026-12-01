@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:bike_control/utils/auth/account_session.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/iap/ms_store_collections_sync.dart';
+import 'package:bike_control/utils/iap/ms_store_listing.dart';
 import 'package:bike_control/utils/iap/stripe_checkout_flow.dart';
 import 'package:bike_control/utils/iap/windows_stripe_service.dart';
 import 'package:bike_control/utils/windows_store_environment.dart';
@@ -67,6 +68,20 @@ class WindowsIAPService {
 
   bool _isInitialized = false;
 
+  /// What the Microsoft Store charges for the app (unknown on the Windows
+  /// download, which never asks).
+  MsStoreListing listing = MsStoreListing.unknown;
+
+  /// The Store listing is free: Base is sold through Stripe, as on the
+  /// Windows download, and the app's licence no longer means Base.
+  bool get storeListingIsFree => listing == MsStoreListing.free;
+
+  late final MsStoreListingCheck _listingCheck = MsStoreListingCheck(
+    basePrice: _windowsIapPlugin.getAppBasePrice,
+    readFlag: (key) => _prefs.read(key: key),
+    writeFlag: (key, value) => _prefs.write(key: key, value: value),
+  );
+
   String? _lastCommandDate;
   int? _dailyCommandCount;
 
@@ -99,8 +114,13 @@ class WindowsIAPService {
 
   /// Check if the user has already purchased the app
   Future<void> _checkExistingPurchase() async {
+    if (!IAPManager.instance.isOutsideStoreWindowsBuild && !storeListingIsFree) {
+      listing = await _listingCheck.check();
+      core.connection.signalNotification(LogNotification('Microsoft Store listing: ${listing.name}'));
+    }
+
     if (_entitlementsService.hasActive(IAPManager.fullVersionProductKey) &&
-        IAPManager.instance.isOutsideStoreWindowsBuild) {
+        IAPManager.instance.sellsBaseThroughStripe) {
       IAPManager.instance.isPurchased.value = true;
       return;
     }
@@ -114,8 +134,19 @@ class WindowsIAPService {
 
     final storedStatus = await _prefs.read(key: _purchaseStatusKey);
     core.connection.signalNotification(LogNotification('Is purchased status: $storedStatus'));
+    // Written while the Store listing was paid: riders who bought the app
+    // keep Base after it went free.
     if (storedStatus == "true") {
       IAPManager.instance.isPurchased.value = true;
+      return;
+    }
+
+    // A free listing hands every install a full licence and has no Store
+    // trial: Base is bought through Stripe, and without it the daily limit
+    // of the Windows download applies.
+    if (storeListingIsFree) {
+      trialDaysRemaining = 0;
+      IAPManager.instance.isPurchased.value = false;
       return;
     }
 
@@ -135,7 +166,12 @@ class WindowsIAPService {
       trialDaysRemaining = 0;
     }
 
-    if (trial.isActive && !trial.isTrial && trialDaysRemaining <= 0) {
+    if (licenceGrantsBase(
+      listing: listing,
+      licenceActive: trial.isActive,
+      isTrial: trial.isTrial,
+      trialDaysRemaining: trialDaysRemaining,
+    )) {
       IAPManager.instance.isPurchased.value = true;
       await _prefs.write(key: _purchaseStatusKey, value: "true");
     } else {
@@ -143,12 +179,24 @@ class WindowsIAPService {
     }
   }
 
+  /// Whether the app's Store licence is Base: a full (not trial) licence,
+  /// and only from a listing known to be paid. A free listing gives everyone
+  /// a full licence, and while the Store can't say, the licence may be one.
+  @visibleForTesting
+  static bool licenceGrantsBase({
+    required MsStoreListing listing,
+    required bool licenceActive,
+    required bool isTrial,
+    required int trialDaysRemaining,
+  }) => listing == MsStoreListing.paid && licenceActive && !isTrial && trialDaysRemaining <= 0;
+
   /// Purchase and then sync subscription state to Supabase.
   Future<void> purchaseFullVersion() async {
     try {
       final status = await _windowsIapPlugin.makePurchase(productId);
       if (status == StorePurchaseStatus.succeeded || status == StorePurchaseStatus.alreadyPurchased) {
         IAPManager.instance.isPurchased.value = true;
+        await _prefs.write(key: _purchaseStatusKey, value: "true");
         if (!IAPManager.instance.isOutsideStoreWindowsBuild) unawaited(storeCollections.sync());
         buildToast(
           title: AppLocalizations.current.purchaseSuccessfulTitle,

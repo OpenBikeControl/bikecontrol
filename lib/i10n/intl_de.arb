@@ -2365,7 +2365,6 @@
   "paywall_baseStoreNote": "Einmalkauf für die {store}-Version. Er gilt nicht in anderen Stores oder auf anderen Plattformen – Pro schon.",
   "paywall_baseFreeOnLinux": "Base ist unter Linux kostenlos – kein Kauf nötig.",
   "@paywall_baseStoreNote": {"placeholders": {"store": {"type": "String"}}},
-  "paywall_storeDirectDownload": "Direktdownload",
   "purchaseBaseDoneTitle": "Du hast jetzt die Basis-Version",
   "purchaseBaseDoneBody": "Unbegrenzt viele Tastendrücke in deiner Trainer-App. Das virtuelle Schalten von BikeControl selbst gehört zu Pro – du kannst es weiter 30 Min. am Tag testen.",
   "purchaseBaseDoneTrainerHandedBack": "Dein Smart Trainer ist jetzt von BikeControl getrennt. So verbindet sich deine Trainer-App direkt mit ihm und schaltet ohne Limit. In den Einstellungen des Trainers kannst du ihn wieder einschalten.",
