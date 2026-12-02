@@ -23,6 +23,7 @@ import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/utils/gear_readout.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
+import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart' show SupportedApp, TrainerConnectionType;
 import 'package:bike_control/utils/keymap/apps/tacx.dart';
@@ -882,6 +883,7 @@ class ProxyDevice extends BluetoothDevice {
 
     _wireGearEchoLog(def);
     _wireSimRefusalLog(def);
+    _wireForeignControllerWarning(def);
     _wireChainHintLog(def);
   }
 
@@ -983,6 +985,40 @@ class ProxyDevice extends BluetoothDevice {
     def.trackResistanceRefused.addListener(onRefused);
     _simRefusalLoggedDef = def;
     _simRefusalLogListener = onRefused;
+  }
+
+  /// Same idempotency contract as [_wireGearEchoLog], for the second-controller
+  /// verdict: the trainer reports grade/power changes BikeControl never sent,
+  /// which is what a rider who picked the real trainer in MyWhoosh (instead of
+  /// BikeControl's virtual one) looks like from here.
+  ///
+  /// POC: English-only copy, not yet in the ARB files.
+  FitnessBikeDefinition? _foreignCtlDef;
+  VoidCallback? _foreignCtlListener;
+
+  void _wireForeignControllerWarning(FitnessBikeDefinition def) {
+    if (identical(_foreignCtlDef, def)) return;
+    final previous = _foreignCtlListener;
+    if (previous != null) {
+      _foreignCtlDef?.foreignControllerSuspected.removeListener(previous);
+    }
+    void onSuspected() {
+      if (!def.foreignControllerSuspected.value) return;
+      final app = core.settings.getTrainerApp();
+      final appName = app?.name ?? 'your trainer app';
+      final body = app is MyWhoosh || app == null
+          ? 'It looks like $appName is connected to ${scanResult.name} directly. '
+                'In $appName, pick the BikeControl trainer instead, or shifting will not work.'
+          : 'Another app seems to be controlling ${scanResult.name} directly. '
+                'Connect $appName to BikeControl instead of the trainer.';
+      core.connection.signalNotification(
+        AlertNotification(LogLevel.LOGLEVEL_WARNING, 'Trainer connected twice — $body'),
+      );
+    }
+
+    def.foreignControllerSuspected.addListener(onSuspected);
+    _foreignCtlDef = def;
+    _foreignCtlListener = onSuspected;
   }
 
   /// Same idempotency contract as [_wireGearEchoLog], for the chain-position
