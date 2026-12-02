@@ -692,7 +692,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// locked at all. See [ZwiftUnlock.requiresZwiftUnlock].
   bool? _unlockState(BaseDevice device) {
     if (device is! ZwiftUnlock || !device.requiresZwiftUnlock) return null;
-    return device.isPersistedUnlocked;
+    return device.isUnlockedForStatus;
   }
 
   /// When this controller's unlock runs out, or null if it isn't unlocked.
