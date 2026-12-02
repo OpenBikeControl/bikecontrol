@@ -59,12 +59,18 @@ final ValueNotifier<bool> zwiftUnlockInProgress = ValueNotifier(false);
 /// it advertises. The advertised name and TXT record are read on every
 /// advertisement, so a restart is what puts the change on the wire. A failed
 /// restart is recorded; the state changes regardless.
+///
+/// Connected controllers follow it onto or off the bridge (see
+/// [ZwiftUnlock.attachesClickDefToBridge]), so a changed set of services
+/// re-advertises as well.
 Future<void> setZwiftUnlockInProgress(bool value, {DirconEmulator? emulator}) async {
   if (zwiftUnlockInProgress.value == value) return;
   final bridge = emulator ?? ftmsEmulator;
   final before = bridge.advertisementName;
+  final servicesBefore = bridge.composite.advertiseServiceUUIDs;
   zwiftUnlockInProgress.value = value;
-  if (!bridge.isStarted.value || bridge.advertisementName == before) return;
+  final servicesChanged = !listEquals(servicesBefore, bridge.composite.advertiseServiceUUIDs);
+  if (!bridge.isStarted.value || (bridge.advertisementName == before && !servicesChanged)) return;
   try {
     await bridge.restart();
   } catch (e, s) {
@@ -178,9 +184,38 @@ mixin ZwiftUnlock on ZwiftDevice {
   }
 
   void _listenForUnlock() {
+    _followUnlockInProgress(true);
     if (_listensForUnlock) return;
     _listensForUnlock = true;
     isUnlocked.addListener(_leaveBridgeOnceUnlocked);
+  }
+
+  bool _followsUnlockInProgress = false;
+
+  /// [zwiftUnlockInProgress] is global: listen while this controller is
+  /// connected, and let go of it on disconnect.
+  void _followUnlockInProgress(bool follow) {
+    if (follow == _followsUnlockInProgress) return;
+    _followsUnlockInProgress = follow;
+    if (follow) {
+      zwiftUnlockInProgress.addListener(_followBridgeMembership);
+    } else {
+      zwiftUnlockInProgress.removeListener(_followBridgeMembership);
+    }
+  }
+
+  /// Puts the definition on or takes it off the shared composite to match
+  /// [_clickDefBelongsOnBridge]. Composite-only: whoever changed the rule
+  /// re-advertises the bridge.
+  void _followBridgeMembership() {
+    final def = _clickDef;
+    if (def == null) return;
+    final attached = ftmsEmulator.composite.children.contains(def);
+    if (_clickDefBelongsOnBridge && !attached) {
+      ftmsEmulator.composite.attach(def);
+    } else if (!_clickDefBelongsOnBridge && attached) {
+      ftmsEmulator.composite.detach(def);
+    }
   }
 
   /// Whether this controller's definition rides on the shared bridge composite.
@@ -190,7 +225,18 @@ mixin ZwiftUnlock on ZwiftDevice {
   /// controller service alongside the trainer (the pairing dialog spins
   /// forever), and it takes its controller input from the standalone
   /// controller endpoint, where this controller is served anyway.
-  bool get attachesClickDefToBridge => core.settings.getTrainerApp() is! Rouvy;
+  ///
+  /// An app that reads no controller input at all (Kinomap, FulGaz) only
+  /// pairs the bridge as a Bluetooth trainer. The controller's Wahoo and Zwift
+  /// UUIDs would leave the advertisement no room for the bridge's name, and
+  /// such an app never lists it (support chat e80d85b7). There the controller
+  /// joins the bridge only while it is unlocked through Zwift.
+  bool get attachesClickDefToBridge {
+    final app = core.settings.getTrainerApp();
+    if (app is Rouvy) return false;
+    if (app != null && !app.receivesButtonEvents) return zwiftUnlockInProgress.value;
+    return true;
+  }
 
   /// Whether the controller itself should be on the bridge right now. Only
   /// while it still needs unlocking: while it is there, it answers the
@@ -224,21 +270,14 @@ mixin ZwiftUnlock on ZwiftDevice {
     } else {
       core.rouvyMdnsEmulator.clearUnlockChallenge(_onRouvyUnlockReply);
     }
-    final def = _clickDef;
-    if (def == null) return;
-    final attached = ftmsEmulator.composite.children.contains(def);
-    if (_clickDefBelongsOnBridge && !attached) {
-      ftmsEmulator.composite.attach(def);
-    } else if (!_clickDefBelongsOnBridge && attached) {
-      ftmsEmulator.composite.detach(def);
-    }
+    _followBridgeMembership();
   }
 
   /// Whether the unlock runs through the trainer app's controller endpoint
   /// instead of the bridge: Rouvy unlocks the controller itself, but talks to
   /// BikeControl's controller endpoint, not to the controller. So the
   /// controller's challenge is relayed there and Rouvy's answer back.
-  bool get _relaysUnlockThroughRouvy => usesZwiftUnlock && !attachesClickDefToBridge;
+  bool get _relaysUnlockThroughRouvy => usesZwiftUnlock && core.settings.getTrainerApp() is Rouvy;
 
   /// Hands the captured challenge to the Rouvy endpoint while still locked.
   void _offerChallengeToRouvy() {
@@ -473,6 +512,7 @@ mixin ZwiftUnlock on ZwiftDevice {
   Future<void> disconnect() async {
     _unlockProofTimer?.cancel();
     core.rouvyMdnsEmulator.clearUnlockChallenge(_onRouvyUnlockReply);
+    _followUnlockInProgress(false);
     if (usesZwiftUnlock || _clickDef != null) {
       if (_clickDef != null) {
         await ftmsEmulator.detachDefinition(_clickDef!).catchError((Object e, StackTrace s) {
