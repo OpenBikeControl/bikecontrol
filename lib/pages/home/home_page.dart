@@ -27,6 +27,7 @@ import 'package:bike_control/widgets/ui/bk_motion.dart';
 import 'package:bike_control/widgets/ui/bk_touch_target.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:intl/intl.dart';
+import 'package:bike_control/pages/home/trainer_connected_twice_banner.dart';
 import 'package:bike_control/pages/home/chain_builder.dart';
 import 'package:bike_control/pages/home/chain_inputs.dart';
 import 'package:bike_control/pages/home/chain_state.dart';
@@ -1101,6 +1102,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
 
     final status = <Widget>[
+      // Trainer app paired to the real trainer instead of BikeControl: shifting
+      // can't work, so it leads the stack until fixed. Carries its own gap.
+      const TrainerConnectedTwiceBanner(),
       ReadyBanner(
         banner: shownBanner,
         appName: inputs.app.name,

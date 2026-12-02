@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
+import 'package:bike_control/bluetooth/devices/proxy/trainer_connected_twice.dart';
 import 'package:bike_control/bluetooth/devices/proxy/stale_bluetooth_link_watch.dart';
 import 'package:bike_control/bluetooth/devices/proxy/vs_trial_rules.dart';
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
@@ -23,7 +24,6 @@ import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/utils/gear_readout.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
-import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart' show SupportedApp, TrainerConnectionType;
 import 'package:bike_control/utils/keymap/apps/tacx.dart';
@@ -1003,23 +1003,25 @@ class ProxyDevice extends BluetoothDevice {
       _foreignCtlDef?.foreignControllerSuspected.removeListener(previous);
     }
     void onSuspected() {
-      if (!def.foreignControllerSuspected.value) return;
-      final app = core.settings.getTrainerApp();
-      final appName = app?.name ?? 'your trainer app';
-      final body = app is MyWhoosh || app == null
-          ? 'It looks like $appName is connected to ${scanResult.name} directly. '
-                'In $appName, pick the BikeControl trainer instead, or shifting will not work.'
-          : 'Another app seems to be controlling ${scanResult.name} directly. '
-                'Connect $appName to BikeControl instead of the trainer.';
-      const title = 'Trainer connected twice';
-      core.connection.signalNotification(
-        AlertNotification(LogLevel.LOGLEVEL_WARNING, '$title — $body'),
+      if (!def.foreignControllerSuspected.value) {
+        _clearTrainerConnectedTwice();
+        return;
+      }
+      final notice = TrainerConnectedTwice(
+        trainerId: scanResult.deviceId,
+        trainerName: scanResult.name ?? 'your trainer',
+        // Same fallback as the onboarding guides: the bridge's default name.
+        bridgeName: bridgeAdvertisementName() ?? '${scanResult.name ?? ''} - BikeControl',
+        appName: core.settings.getTrainerApp()?.name,
       );
-      // The trainer app is in front (MyWhoosh usually fullscreen), so the
-      // in-app toast alone goes unseen: raise a system notification too.
+      trainerConnectedTwiceNotice.value = notice;
+      final body = trainerConnectedTwiceBody(notice);
+      core.connection.signalNotification(LogNotification('$trainerConnectedTwiceTitle — $body'));
+      // The home banner stays until it is fixed, but the trainer app is in
+      // front (MyWhoosh usually fullscreen), so raise a system notification too.
       core.flutterLocalNotificationsPlugin.show(
         id: 1342,
-        title: title,
+        title: trainerConnectedTwiceTitle,
         body: body,
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails('TrainerConnectedTwice', 'Trainer connected twice'),
@@ -1032,6 +1034,13 @@ class ProxyDevice extends BluetoothDevice {
     def.foreignControllerSuspected.addListener(onSuspected);
     _foreignCtlDef = def;
     _foreignCtlListener = onSuspected;
+  }
+
+  /// Drops the home banner if this trainer raised it.
+  void _clearTrainerConnectedTwice() {
+    if (trainerConnectedTwiceNotice.value?.trainerId == scanResult.deviceId) {
+      trainerConnectedTwiceNotice.value = null;
+    }
   }
 
   /// Same idempotency contract as [_wireGearEchoLog], for the chain-position
@@ -1850,6 +1859,8 @@ class ProxyDevice extends BluetoothDevice {
 
   @override
   Future<void> disconnect() async {
+    // The warning is about this trainer's connection; it goes with it.
+    _clearTrainerConnectedTwice();
     _transportNotificationSub?.cancel();
     _transportNotificationSub = null;
     transport.onDisconnected = null;
