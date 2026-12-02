@@ -2372,6 +2372,8 @@ class Connection {
         // a genuine drop; one arriving after a deliberate disconnect (which
         // already cleared the flag) is the platform's late echo of it.
         final wasConnected = device.isConnected;
+        // Read before [_noteConnected] records this connect.
+        final connectedBefore = wasConnectedThisSession(device.uniqueId);
         device.isConnected = state;
         if (state) _noteConnected(device);
         _connectionStreams.add(device);
@@ -2414,7 +2416,9 @@ class Connection {
             ),
           );
         }
-        if (!isSilentReset && !isSilentBackoff) {
+        if (!isSilentReset &&
+            !isSilentBackoff &&
+            notifiesConnectionChange(connected: state, connectedBeforeThisSession: connectedBefore)) {
           core.flutterLocalNotificationsPlugin.show(
             id: 1338,
             title:
@@ -2744,3 +2748,11 @@ class _ClimbRelaySink implements InclineSink {
   @override
   Future<bool> writeInclineRaw(int g) => _fbd.writeClimbInclineUpstream(g);
 }
+
+/// Whether a connection change raises an OS notification. Every device
+/// connecting at app start ("KICKR connected", "Zwift Click connected", …)
+/// was just noise, so a device's first connect of the session stays quiet. A
+/// reconnect after a drop is still announced: it answers the earlier
+/// "disconnected — trying to connect again" notification.
+bool notifiesConnectionChange({required bool connected, required bool connectedBeforeThisSession}) =>
+    !connected || connectedBeforeThisSession;
