@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
+import 'package:bike_control/bluetooth/devices/proxy/trainer_connected_twice.dart';
 import 'package:bike_control/bluetooth/devices/proxy/stale_bluetooth_link_watch.dart';
 import 'package:bike_control/bluetooth/devices/proxy/vs_trial_rules.dart';
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
@@ -882,6 +883,7 @@ class ProxyDevice extends BluetoothDevice {
 
     _wireGearEchoLog(def);
     _wireSimRefusalLog(def);
+    _wireForeignControllerWarning(def);
     _wireChainHintLog(def);
   }
 
@@ -983,6 +985,62 @@ class ProxyDevice extends BluetoothDevice {
     def.trackResistanceRefused.addListener(onRefused);
     _simRefusalLoggedDef = def;
     _simRefusalLogListener = onRefused;
+  }
+
+  /// Same idempotency contract as [_wireGearEchoLog], for the second-controller
+  /// verdict: the trainer reports grade/power changes BikeControl never sent,
+  /// which is what a rider who picked the real trainer in MyWhoosh (instead of
+  /// BikeControl's virtual one) looks like from here.
+  ///
+  /// POC: English-only copy, not yet in the ARB files.
+  FitnessBikeDefinition? _foreignCtlDef;
+  VoidCallback? _foreignCtlListener;
+
+  void _wireForeignControllerWarning(FitnessBikeDefinition def) {
+    if (identical(_foreignCtlDef, def)) return;
+    final previous = _foreignCtlListener;
+    if (previous != null) {
+      _foreignCtlDef?.foreignControllerSuspected.removeListener(previous);
+    }
+    void onSuspected() {
+      if (!def.foreignControllerSuspected.value) {
+        _clearTrainerConnectedTwice();
+        return;
+      }
+      final notice = TrainerConnectedTwice(
+        trainerId: scanResult.deviceId,
+        trainerName: scanResult.name ?? 'your trainer',
+        // Same fallback as the onboarding guides: the bridge's default name.
+        bridgeName: bridgeAdvertisementName() ?? '${scanResult.name ?? ''} - BikeControl',
+        appName: core.settings.getTrainerApp()?.name,
+      );
+      trainerConnectedTwiceNotice.value = notice;
+      final body = trainerConnectedTwiceBody(notice);
+      core.connection.signalNotification(LogNotification('$trainerConnectedTwiceTitle — $body'));
+      // The home banner stays until it is fixed, but the trainer app is in
+      // front (MyWhoosh usually fullscreen), so raise a system notification too.
+      core.flutterLocalNotificationsPlugin.show(
+        id: 1342,
+        title: trainerConnectedTwiceTitle,
+        body: body,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails('TrainerConnectedTwice', 'Trainer connected twice'),
+          iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
+          macOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
+        ),
+      );
+    }
+
+    def.foreignControllerSuspected.addListener(onSuspected);
+    _foreignCtlDef = def;
+    _foreignCtlListener = onSuspected;
+  }
+
+  /// Drops the home banner if this trainer raised it.
+  void _clearTrainerConnectedTwice() {
+    if (trainerConnectedTwiceNotice.value?.trainerId == scanResult.deviceId) {
+      trainerConnectedTwiceNotice.value = null;
+    }
   }
 
   /// Same idempotency contract as [_wireGearEchoLog], for the chain-position
@@ -1801,6 +1859,8 @@ class ProxyDevice extends BluetoothDevice {
 
   @override
   Future<void> disconnect() async {
+    // The warning is about this trainer's connection; it goes with it.
+    _clearTrainerConnectedTwice();
     _transportNotificationSub?.cancel();
     _transportNotificationSub = null;
     transport.onDisconnected = null;

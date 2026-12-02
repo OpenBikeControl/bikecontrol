@@ -201,6 +201,11 @@ String describeProxyDevice(ProxyDevice device) {
     // switched to power — the line that explains vsMode=targetPower on a
     // bundle whose rider picked Track Resistance.
     if (def.trackResistanceRefused.value) parts.add('simGrade=refused→power');
+    // Fitness Machine Status changes BikeControl never caused: another app is
+    // (or was) controlling the trainer directly; `!` once that is the verdict.
+    if (def.foreignControlSummary case final n?) {
+      parts.add('foreignCtl=$n${def.foreignControllerSuspected.value ? '!' : ''}');
+    }
     // The trainer refused to start its FTMS session while the rider pedalled:
     // every target is then acknowledged and none reaches the brake, which
     // lastCtl=ok below cannot show.
