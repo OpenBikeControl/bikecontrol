@@ -1011,8 +1011,21 @@ class ProxyDevice extends BluetoothDevice {
                 'In $appName, pick the BikeControl trainer instead, or shifting will not work.'
           : 'Another app seems to be controlling ${scanResult.name} directly. '
                 'Connect $appName to BikeControl instead of the trainer.';
+      const title = 'Trainer connected twice';
       core.connection.signalNotification(
-        AlertNotification(LogLevel.LOGLEVEL_WARNING, 'Trainer connected twice — $body'),
+        AlertNotification(LogLevel.LOGLEVEL_WARNING, '$title — $body'),
+      );
+      // The trainer app is in front (MyWhoosh usually fullscreen), so the
+      // in-app toast alone goes unseen: raise a system notification too.
+      core.flutterLocalNotificationsPlugin.show(
+        id: 1342,
+        title: title,
+        body: body,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails('TrainerConnectedTwice', 'Trainer connected twice'),
+          iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
+          macOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
+        ),
       );
     }
 
