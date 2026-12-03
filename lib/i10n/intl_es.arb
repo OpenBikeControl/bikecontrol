@@ -1039,6 +1039,7 @@
   "trainerShiftedDown": "Bajaste a la marcha {gear}",
   "trainerAlreadyHighestGear": "Ya estás en la marcha más alta",
   "trainerAlreadyLowestGear": "Ya estás en la marcha más baja",
+  "trainerShiftsByItself": "Tu rodillo cambia por sí mismo: cambia con su propio cambio",
   "trainerSwitchedToSim": "Cambiado al modo SIM",
   "trainerSwitchedToErg": "Cambiado al modo ERG @ {watts} W",
   "trainerIntensityIncreased": "Intensidad +5%",

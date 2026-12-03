@@ -75,7 +75,10 @@ class ShiftingConfig {
   /// shifts by itself with its own shifter: BikeControl sends the plain grade
   /// and shows the trainer's gear
   /// ([FitnessBikeDefinition.useTrainerOwnGears]). No effect on other trainers.
-  final bool useTrainerGears;
+  /// Null until the rider chooses: then it is on for a trainer that shifts by
+  /// itself whatever BikeControl sends
+  /// ([FitnessBikeDefinition.trainerShiftsByItself]) and off otherwise.
+  final bool? useTrainerGears;
 
   const ShiftingConfig({
     required this.name,
@@ -98,7 +101,7 @@ class ShiftingConfig {
     this.ergStartSource = ErgPowerStepping.defaultStartSource,
     this.ergStepW = ErgPowerStepping.defaultStepW,
     this.powerLockAutoRelease = true,
-    this.useTrainerGears = false,
+    this.useTrainerGears,
   });
 
   factory ShiftingConfig.defaults({
@@ -174,7 +177,9 @@ class ShiftingConfig {
       ),
       ergStepW: ErgPowerStepping.stepChoicesW.contains(rawErgStep) ? rawErgStep! : ErgPowerStepping.defaultStepW,
       powerLockAutoRelease: (json['powerLockAutoRelease'] as bool?) ?? true,
-      useTrainerGears: (json['useTrainerGears'] as bool?) ?? false,
+      // 8.0 saved `useTrainerGears: false` for every rider, chosen or not, so
+      // only its true counts as a choice.
+      useTrainerGears: (json['trainerGears'] as bool?) ?? (json['useTrainerGears'] == true ? true : null),
     );
   }
 
@@ -199,7 +204,7 @@ class ShiftingConfig {
         'ergStart': ergStartSource.name,
         'ergStepW': ergStepW,
         'powerLockAutoRelease': powerLockAutoRelease,
-        'useTrainerGears': useTrainerGears,
+        if (useTrainerGears != null) 'trainerGears': useTrainerGears,
       };
 
   ShiftingConfig copyWith({

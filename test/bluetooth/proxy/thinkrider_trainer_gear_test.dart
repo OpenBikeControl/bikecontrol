@@ -120,9 +120,9 @@ Future<void> main() async {
       expect(def.trainerGearsInEffect.value, isFalse);
     });
 
-    test('ShiftingConfig.useTrainerGears is off by default and round-trips through JSON', () {
+    test('ShiftingConfig.useTrainerGears is unset by default and round-trips through JSON', () {
       final cfg = ShiftingConfig.defaults(trainerKey: 'k');
-      expect(cfg.useTrainerGears, isFalse);
+      expect(cfg.useTrainerGears, isNull, reason: 'unset until the rider chooses');
       final on = cfg.copyWith(useTrainerGears: true);
       expect(ShiftingConfig.fromJson(on.toJson()).useTrainerGears, isTrue);
       expect(on == cfg, isFalse);

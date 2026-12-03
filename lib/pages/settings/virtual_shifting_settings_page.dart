@@ -440,7 +440,7 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
   /// own shifter ([ShiftingConfig.useTrainerGears]).
   Widget _trainerGears(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final enabled = widget.device.activeShiftingConfig.useTrainerGears;
+    final enabled = widget.device.trainerGearsSetting;
     return BkGroupedSection(
       key: const ValueKey('vs-trainer-gears'),
       children: [
