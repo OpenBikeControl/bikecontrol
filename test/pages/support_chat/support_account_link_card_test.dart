@@ -577,6 +577,100 @@ void main() {
     });
   });
 
+  // Chat d0b7e017: a Windows rider tapped the header's "Sign In" before
+  // writing anything and chose Apple. The card created an anonymous session
+  // just to link Apple onto it, and GoTrue refused with
+  // `manual_linking_disabled` (manual identity linking is off for the
+  // project). Linking also could never have reached the purchase, because
+  // that Apple ID already was its own account. With no chat written yet there
+  // is nothing to orphan, so the card signs in with the provider instead,
+  // exactly like LoginPage.
+  group('no chat yet: signs in instead of linking', () {
+    Future<void> pumpCardBeforeFirstMessage(
+      WidgetTester tester, {
+      Future<AppleIdTokenResult> Function()? appleIdTokenFetcher,
+    }) {
+      return tester.pumpWidget(
+        ShadcnApp(
+          debugShowCheckedModeBanner: false,
+          localizationsDelegates: const [AppLocalizations.delegate],
+          supportedLocales: AppLocalizations.delegate.supportedLocales,
+          home: Scaffold(
+            child: SupportAccountLinkCard(
+              accountService: accountService,
+              hasChat: () => false,
+              appleIdTokenFetcher: appleIdTokenFetcher,
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('Apple on Windows opens the normal sign-in page, not the identity-link endpoint', (tester) async {
+      await withPlatform(TargetPlatform.windows, () async {
+        expect(client.auth.currentSession, isNull);
+
+        await pumpCardBeforeFirstMessage(tester);
+        await tester.pump();
+
+        await tester.tap(signInButtonFor(Buttons.apple));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(fakeHttp.authorizeRequests, isEmpty, reason: 'linkIdentity needs manual linking, which is off');
+        expect(fakeHttp.signupRequests, isEmpty, reason: 'no throwaway anonymous user just to link onto');
+        expect(fakeLauncher.launchedUrls, hasLength(1));
+        final launched = Uri.parse(fakeLauncher.launchedUrls.single);
+        expect(launched.path, '/auth/v1/authorize');
+        expect(launched.queryParameters['provider'], 'apple');
+        expect(find.text(l10n.supportAccountLinkFailed), findsNothing);
+      });
+    });
+
+    testWidgets('Apple on iOS signs in with the id token instead of linking it', (tester) async {
+      await withPlatform(TargetPlatform.iOS, () async {
+        await pumpCardBeforeFirstMessage(
+          tester,
+          appleIdTokenFetcher: () async => const AppleIdTokenResult(idToken: 'fake-apple-id-token', rawNonce: 'nonce'),
+        );
+        await tester.pump();
+
+        await tester.tap(signInButtonFor(Buttons.apple));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(fakeHttp.signupRequests, isEmpty);
+        expect(fakeHttp.idTokenRequests, hasLength(1));
+        final body = jsonDecode(fakeHttp.idTokenRequests.single.body) as Map<String, dynamic>;
+        expect(body['link_identity'], isNull, reason: 'a sign-in, not a link');
+        expect(find.byKey(const ValueKey('support-account-linked')), findsOneWidget);
+      });
+    });
+
+    testWidgets('once a chat exists it still links, so the chat is not orphaned', (tester) async {
+      await withPlatform(TargetPlatform.windows, () async {
+        await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
+
+        await tester.pumpWidget(
+          ShadcnApp(
+            debugShowCheckedModeBanner: false,
+            localizationsDelegates: const [AppLocalizations.delegate],
+            supportedLocales: AppLocalizations.delegate.supportedLocales,
+            home: Scaffold(
+              child: SupportAccountLinkCard(accountService: accountService, hasChat: () => true),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        await tester.tap(signInButtonFor(Buttons.apple));
+        await tester.pumpAndSettle();
+
+        expect(fakeHttp.authorizeRequests.single.url.queryParameters['provider'], 'apple');
+      });
+    });
+  });
+
   group('email already belongs to another account', () {
     Future<void> sendEmail(WidgetTester tester, String email) async {
       await tester.enterText(find.byKey(const ValueKey('support-account-email-field')), email);
