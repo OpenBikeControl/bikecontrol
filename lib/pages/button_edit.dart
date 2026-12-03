@@ -428,7 +428,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                                     _keyPair.command = null;
                                     _keyPair.screenshotPath = null;
 
-                                    setState(() {});
+                                    if (mounted) setState(() {});
                                     widget.onUpdate();
                                   },
                                   child: _buildProMenuItemLabel(
@@ -455,7 +455,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                                     _keyPair.command = null;
                                     _keyPair.screenshotPath = null;
 
-                                    setState(() {});
+                                    if (mounted) setState(() {});
                                     widget.onUpdate();
                                   },
                                   child: _buildProMenuItemLabel(context.i18n.stop, isAllowedForOldPurchases: true),
@@ -479,7 +479,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                                     _keyPair.command = null;
                                     _keyPair.screenshotPath = null;
 
-                                    setState(() {});
+                                    if (mounted) setState(() {});
                                     widget.onUpdate();
                                   },
                                   child: _buildProMenuItemLabel(
@@ -506,7 +506,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                                     _keyPair.command = null;
                                     _keyPair.screenshotPath = null;
 
-                                    setState(() {});
+                                    if (mounted) setState(() {});
                                     widget.onUpdate();
                                   },
                                   child: _buildProMenuItemLabel(context.i18n.next, isAllowedForOldPurchases: true),
@@ -530,7 +530,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                                     _keyPair.command = null;
                                     _keyPair.screenshotPath = null;
 
-                                    setState(() {});
+                                    if (mounted) setState(() {});
                                     widget.onUpdate();
                                   },
                                   child: _buildProMenuItemLabel(
@@ -561,7 +561,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                                     _keyPair.command = null;
                                     _keyPair.screenshotPath = null;
 
-                                    setState(() {});
+                                    if (mounted) setState(() {});
                                     widget.onUpdate();
                                   },
                                 ),
@@ -617,7 +617,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                                         _keyPair.inGameActionValue = null;
                                         _keyPair.command = null;
                                         _keyPair.screenshotPath = null;
-                                        setState(() {});
+                                        if (mounted) setState(() {});
                                         widget.onUpdate();
                                       },
                                       child: _buildProMenuItemLabel(action.title),
@@ -1361,7 +1361,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     }
 
     widget.onUpdate();
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   Future<void> _showScreenshotDialog() async {
@@ -1427,7 +1427,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     }
 
     widget.onUpdate();
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   Future<void> _showCustomIntentDialog(BuildContext context) async {
@@ -1515,7 +1515,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     }
 
     widget.onUpdate();
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   Widget _buildProMenuItemLabel(String text, {bool isAllowedForOldPurchases = false}) {
@@ -1665,6 +1665,10 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     }
   }
 
+  /// The picker can be gone by the time the dialog or page closes (the
+  /// embedded one is rebuilt when a press picks another button, the drawer
+  /// can be closed): the edit is still applied and saved, only the rebuild
+  /// is skipped.
   Future<void> _editAction(SupportedMode supportedMode) async {
     if (supportedMode == SupportedMode.keyboard) {
       await showDialog<void>(
@@ -1680,7 +1684,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
       _keyPair.androidIntentAction = null;
       _keyPair.command = null;
       _keyPair.screenshotPath = null;
-      setState(() {});
+      if (mounted) setState(() {});
       widget.onUpdate();
     } else if (supportedMode == SupportedMode.touch) {
       if (_keyPair.touchPosition == Offset.zero) {
@@ -1693,7 +1697,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
       _keyPair.command = null;
       _keyPair.screenshotPath = null;
       await context.push(TouchAreaSetupPage(keyPair: _keyPair));
-      setState(() {});
+      if (mounted) setState(() {});
       widget.onUpdate();
     }
   }
