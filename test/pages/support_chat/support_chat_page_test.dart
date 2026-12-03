@@ -10,6 +10,7 @@ import 'dart:convert';
 
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/support_chat/support_chat_page.dart';
+import 'package:bike_control/pages/support_chat/widgets/support_account_link_card.dart';
 import 'package:bike_control/pages/support_chat/widgets/support_composer.dart';
 import 'package:bike_control/services/feedback_submission_service.dart';
 import 'package:bike_control/services/support_chat_service.dart';
@@ -394,6 +395,19 @@ Future<void> main() async {
       expect(find.text(l10n.supportAccountLinkTitle), findsOneWidget);
     });
 
+    testWidgets('tells the card a chat now exists, so it links instead of signing in', (tester) async {
+      await tester.pumpWidget(app());
+      await tester.pump();
+      await selectSomethingElseAndContinue(tester);
+      await tester.enterText(find.byKey(supportComposerFieldKey), 'help please, nothing shifts');
+      await tester.pump();
+      await tester.tap(find.byIcon(LucideIcons.send));
+      await tester.pumpAndSettle();
+
+      final card = tester.widget<SupportAccountLinkCard>(find.byType(SupportAccountLinkCard));
+      expect(card.hasChat?.call(), isTrue);
+    });
+
     // On macOS the card's four sign-in buttons, email
     // row and the composer filled the window, so the rider could neither see
     // nor scroll to the message they had just sent — and the card had no way
@@ -657,6 +671,19 @@ Future<void> main() async {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('support-account-link-card')), findsOneWidget);
+    });
+
+    // Chat d0b7e017: Sign In before the first message must sign in, not link
+    // onto a throwaway anonymous session (see support_account_link_card_test).
+    testWidgets('before the first message the card is told there is no chat yet', (tester) async {
+      await tester.pumpWidget(app());
+      await tester.pump();
+
+      await tester.tap(find.byKey(const ValueKey('support-header-sign-in')));
+      await tester.pumpAndSettle();
+
+      final card = tester.widget<SupportAccountLinkCard>(find.byType(SupportAccountLinkCard));
+      expect(card.hasChat?.call(), isFalse);
     });
   });
 

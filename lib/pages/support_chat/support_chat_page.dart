@@ -581,6 +581,9 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
                     key: _accountLinkKey,
                     accountService: _accountService,
                     onLinked: () => setState(() {}),
+                    // A sign-in replaces the session, so it is only safe while
+                    // nothing (not even a message on its way) belongs to it.
+                    hasChat: () => _chat != null || _sending || _messages.isNotEmpty || _pendingMessages.isNotEmpty,
                     onDismiss: () => setState(() {
                       _showAccountLink = false;
                       _accountLinkDismissed = true;

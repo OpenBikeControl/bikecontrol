@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/utils/auth/account_session.dart';
+import 'package:bike_control/utils/auth/social_sign_in.dart' show AppleIdTokenResult, GoogleIdTokenResult;
 import 'package:bike_control/utils/core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
@@ -51,8 +52,7 @@ class IdentityAlreadyLinkedException extends FeedbackSubmissionException {
 /// GoTrue's error code for linking an identity that another user owns.
 const _identityAlreadyExistsCode = 'identity_already_exists';
 
-bool _isIdentityAlreadyLinked(Object error) =>
-    error is AuthException && error.code == _identityAlreadyExistsCode;
+bool _isIdentityAlreadyLinked(Object error) => error is AuthException && error.code == _identityAlreadyExistsCode;
 
 /// Submits rider feedback to the `submit-feedback` edge function, creating an
 /// anonymous Supabase session on demand, and offers a follow-up flow that
@@ -203,6 +203,45 @@ class FeedbackSubmissionService {
     } catch (e, s) {
       await recordError(e, s, context: 'FeedbackSubmissionService.linkOAuthIdentity.${provider.name}');
       throw FeedbackSubmissionException('Failed to link your ${provider.name} account');
+    }
+  }
+
+  /// Signs in with [provider] the way `LoginPage` does, replacing whatever
+  /// session is there. Only for a rider with no support chat yet, where there
+  /// is nothing to orphan: unlike the link methods above it needs no manual
+  /// identity linking on the project, and an identity that already is its own
+  /// account (one holding a purchase, say) signs in to that account rather
+  /// than failing. Pass [googleToken]/[appleToken] on the platforms with a
+  /// native sheet; without one the provider's page opens in the browser and
+  /// the result arrives later on [authStateChanges].
+  Future<void> signInWithProvider(
+    OAuthProvider provider, {
+    GoogleIdTokenResult? googleToken,
+    AppleIdTokenResult? appleToken,
+  }) async {
+    try {
+      if (googleToken != null) {
+        await _client.auth.signInWithIdToken(
+          provider: OAuthProvider.google,
+          idToken: googleToken.idToken,
+          accessToken: googleToken.accessToken,
+        );
+      } else if (appleToken != null) {
+        await _client.auth.signInWithIdToken(
+          provider: OAuthProvider.apple,
+          idToken: appleToken.idToken,
+          nonce: appleToken.rawNonce,
+        );
+      } else {
+        await _client.auth.signInWithOAuth(
+          provider,
+          redirectTo: kIsWeb ? null : 'bikecontrol://login/',
+          authScreenLaunchMode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
+        );
+      }
+    } catch (e, s) {
+      await recordError(e, s, context: 'FeedbackSubmissionService.signInWithProvider.${provider.name}');
+      throw FeedbackSubmissionException('Failed to sign in with your ${provider.name} account');
     }
   }
 

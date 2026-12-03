@@ -77,6 +77,14 @@ class SupportAccountLinkCard extends StatefulWidget {
   /// with?"). Resolves to whether the message went out. No button when null.
   final Future<bool> Function(String text)? onSendToChat;
 
+  /// Whether this session already has a support chat (read at tap time).
+  /// Without one there is nothing to orphan, so every provider signs in the
+  /// way `LoginPage` does instead of linking onto the session: that needs no
+  /// manual identity linking on the project, and an identity that is already
+  /// its own account (the one holding a purchase, say) lands the rider on
+  /// that account instead of failing. Null counts as having a chat.
+  final bool Function()? hasChat;
+
   /// Test seam: replaces the real Google-SDK token fetch — see
   /// support_account_link_card_test.dart.
   final Future<GoogleIdTokenResult> Function()? googleIdTokenFetcher;
@@ -90,6 +98,7 @@ class SupportAccountLinkCard extends StatefulWidget {
     this.onLinked,
     this.onDismiss,
     this.onSendToChat,
+    this.hasChat,
     this.googleIdTokenFetcher,
     this.appleIdTokenFetcher,
   });
@@ -290,6 +299,9 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
     }
   }
 
+  /// See [SupportAccountLinkCard.hasChat].
+  bool get _signInInstead => !(widget.hasChat?.call() ?? true);
+
   // Dispatchers: Google/Apple each pick the native id-token path where it
   // exists on this platform, falling back to the browser-redirect link
   // exactly like LoginPage's own `_nativeGoogleSignIn`/`_signInWithApple`
@@ -317,7 +329,11 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
     try {
       final fetch = widget.googleIdTokenFetcher ?? fetchGoogleIdToken;
       final token = await fetch();
-      await widget.accountService.linkGoogleIdentity(idToken: token.idToken, accessToken: token.accessToken);
+      if (_signInInstead) {
+        await widget.accountService.signInWithProvider(OAuthProvider.google, googleToken: token);
+      } else {
+        await widget.accountService.linkGoogleIdentity(idToken: token.idToken, accessToken: token.accessToken);
+      }
       if (!mounted) return;
       setState(() {
         _linked = true;
@@ -345,7 +361,11 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
     try {
       final fetch = widget.appleIdTokenFetcher ?? fetchAppleIdToken;
       final token = await fetch();
-      await widget.accountService.linkAppleIdentity(idToken: token.idToken, nonce: token.rawNonce);
+      if (_signInInstead) {
+        await widget.accountService.signInWithProvider(OAuthProvider.apple, appleToken: token);
+      } else {
+        await widget.accountService.linkAppleIdentity(idToken: token.idToken, nonce: token.rawNonce);
+      }
       if (!mounted) return;
       setState(() {
         _linked = true;
@@ -377,7 +397,11 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
       _alreadyLinked = false;
     });
     try {
-      await widget.accountService.linkOAuthIdentity(provider);
+      if (_signInInstead) {
+        await widget.accountService.signInWithProvider(provider);
+      } else {
+        await widget.accountService.linkOAuthIdentity(provider);
+      }
     } catch (e, s) {
       await recordError(e, s, context: 'SupportAccountLinkCard.linkViaOAuthRedirect.${provider.name}');
       if (!mounted) return;
