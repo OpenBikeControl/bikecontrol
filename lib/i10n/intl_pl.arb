@@ -1039,6 +1039,7 @@
   "trainerShiftedDown": "Niższy bieg: {gear}",
   "trainerAlreadyHighestGear": "Już na najwyższym biegu",
   "trainerAlreadyLowestGear": "Już na najniższym biegu",
+  "trainerShiftsByItself": "Twój trenażer zmienia biegi sam – zmieniaj je jego własną manetką",
   "trainerSwitchedToSim": "Przełączono na tryb SIM",
   "trainerSwitchedToErg": "Przełączono na tryb ERG @ {watts} W",
   "trainerIntensityIncreased": "Intensywność +5%",

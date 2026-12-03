@@ -1039,6 +1039,7 @@
   "trainerShiftedDown": "Cambio ridotto al rapporto {gear}",
   "trainerAlreadyHighestGear": "Sei già nel rapporto più alto",
   "trainerAlreadyLowestGear": "Sei già nel rapporto più basso",
+  "trainerShiftsByItself": "Il tuo rullo cambia da solo: cambia con il suo comando",
   "trainerSwitchedToSim": "Passato in modalità SIM",
   "trainerSwitchedToErg": "Passato in modalità ERG @ {watts} W",
   "trainerIntensityIncreased": "Intensità +5%",

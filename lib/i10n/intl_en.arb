@@ -1722,6 +1722,8 @@
   },
   "trainerAlreadyHighestGear": "Already in highest gear",
   "trainerAlreadyLowestGear": "Already in lowest gear",
+  "trainerShiftsByItself": "Your trainer shifts by itself – shift with its own shifter",
+  "@trainerShiftsByItself": {"description": "Toast when a BikeControl shift is ignored because the trainer's own gears are in effect (it shifts on its own shifter)."},
   "trainerSwitchedToSim": "Switched to sim mode",
   "trainerSwitchedToErg": "Switched to erg mode @ {watts} W",
   "@trainerSwitchedToErg": {

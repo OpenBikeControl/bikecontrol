@@ -1055,6 +1055,7 @@
   "trainerShiftedDown": "Runtergeschaltet auf Gang {gear}",
   "trainerAlreadyHighestGear": "Bereits im höchsten Gang",
   "trainerAlreadyLowestGear": "Bereits im niedrigsten Gang",
+  "trainerShiftsByItself": "Dein Trainer schaltet selbst – schalte mit seinem eigenen Schalter",
   "trainerSwitchedToSim": "In den SIM-Modus gewechselt",
   "trainerSwitchedToErg": "In den ERG-Modus gewechselt @ {watts} W",
   "trainerIntensityIncreased": "Intensität +5%",

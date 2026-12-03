@@ -1039,6 +1039,7 @@
   "trainerShiftedDown": "Descendu en vitesse {gear}",
   "trainerAlreadyHighestGear": "Déjà sur la vitesse la plus haute",
   "trainerAlreadyLowestGear": "Déjà sur la vitesse la plus basse",
+  "trainerShiftsByItself": "Ton home trainer change lui-même de vitesse : utilise sa propre commande",
   "trainerSwitchedToSim": "Basculé en mode SIM",
   "trainerSwitchedToErg": "Basculé en mode ERG @ {watts} W",
   "trainerIntensityIncreased": "Intensité +5 %",

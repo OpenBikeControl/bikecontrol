@@ -1762,6 +1762,7 @@
   },
   "trainerAlreadyHighestGear": "已在最高挡位",
   "trainerAlreadyLowestGear": "已在最低挡位",
+  "trainerShiftsByItself": "骑行台自行换挡——请使用它自带的变速器",
   "trainerSwitchedToSim": "已切换到 SIM 模式",
   "trainerSwitchedToErg": "已切换到 ERG 模式 @ {watts} W",
   "@trainerSwitchedToErg": {

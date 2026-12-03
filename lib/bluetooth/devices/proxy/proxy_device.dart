@@ -541,9 +541,16 @@ class ProxyDevice extends BluetoothDevice {
   /// Whether the rider rides the trainer's own gears ([ShiftingConfig.useTrainerGears]):
   /// a trainer that shifts by itself and reports its gear. Beta testers only
   /// for now.
-  bool get usesTrainerGears =>
-      core.shiftingConfigs.activeFor(trainerKey).useTrainerGears &&
-      (fitnessBike?.hasTrainerOwnGearSource ?? false);
+  bool get usesTrainerGears => trainerGearsSetting && (fitnessBike?.hasTrainerOwnGearSource ?? false);
+
+  /// What "Use the trainer's gears" stands at: the rider's choice, or until
+  /// they make one, whether the trainer shifts by itself whatever BikeControl
+  /// sends ([FitnessBikeDefinition.trainerShiftsByItself]) — BikeControl's
+  /// gear would only stack on top of it.
+  bool get trainerGearsSetting => _trainerGearsSetting(fitnessBike);
+
+  bool _trainerGearsSetting(FitnessBikeDefinition? def) =>
+      core.shiftingConfigs.activeFor(trainerKey).useTrainerGears ?? (def?.trainerShiftsByItself ?? false);
 
   /// The trainer's own gear as its host reports it (a smart bike's own
   /// shifters, read on its vendor service): handed to the definition now and
@@ -581,8 +588,8 @@ class ProxyDevice extends BluetoothDevice {
     // Read for every rider: it only asks, and it is what tells a rider whose
     // shifter is connected to the trainer why BikeControl cannot reach it.
     def.readTrainerOwnGear = () => true;
-    def.useTrainerOwnGears = () => core.shiftingConfigs.activeFor(trainerKey).useTrainerGears;
-    def.resetTrainerOwnGear = () => !core.shiftingConfigs.activeFor(trainerKey).useTrainerGears;
+    def.useTrainerOwnGears = () => _trainerGearsSetting(def);
+    def.resetTrainerOwnGear = () => !_trainerGearsSetting(def);
     if (_reportedOwnGear case final gear? when def.trainerOwnGear.value == null) {
       def.reportTrainerOwnGear(gear);
     }
@@ -1513,6 +1520,7 @@ class ProxyDevice extends BluetoothDevice {
         } else {
           final didChange = def.shiftUp(keepErg: zoneHolds);
           _reportShift(button, up: true, didChange: didChange);
+          if (!didChange && def.trainerGearsInEffect.value) return Ignored(l10n.trainerShiftsByItself, button: button);
           return didChange
               ? Ignored(l10n.trainerShiftedUp(def.currentGear.value), button: button)
               : Ignored(l10n.trainerAlreadyHighestGear, button: button);
@@ -1524,6 +1532,7 @@ class ProxyDevice extends BluetoothDevice {
         } else {
           final didChange = def.shiftDown(keepErg: zoneHolds);
           _reportShift(button, up: false, didChange: didChange);
+          if (!didChange && def.trainerGearsInEffect.value) return Ignored(l10n.trainerShiftsByItself, button: button);
           return didChange
               ? Ignored(l10n.trainerShiftedDown(def.currentGear.value), button: button)
               : Ignored(l10n.trainerAlreadyLowestGear, button: button);
