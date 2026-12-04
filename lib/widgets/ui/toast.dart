@@ -217,8 +217,8 @@ class BkToastCard extends StatelessWidget {
   final Widget title;
   final String? body;
 
-  /// Shown as an accent text button; runs [onAction]. Without it, the close
-  /// button runs [onAction].
+  /// Shown as an accent text button; runs [onAction], as does a tap on the
+  /// message. Without it, the close button runs [onAction].
   final String? actionLabel;
   final VoidCallback? onAction;
   final bool showClose;
@@ -262,25 +262,31 @@ class BkToastCard extends StatelessWidget {
           Icon(icon, size: 20, color: tone),
           const Gap(12),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                spacing: 2,
-                children: [
-                  DefaultTextStyle.merge(
-                    style: context.typography.small.copyWith(fontWeight: FontWeight.w600, color: cs.foreground),
-                    child: title,
-                  ),
-                  if (body case final body? when body.isNotEmpty)
-                    Text(
-                      body,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.typography.xSmall.copyWith(color: cs.mutedForeground),
+            // With an action, the message is part of it: tapping what the
+            // toast says runs the same fix as its button.
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: action != null ? onAction : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 2,
+                  children: [
+                    DefaultTextStyle.merge(
+                      style: context.typography.small.copyWith(fontWeight: FontWeight.w600, color: cs.foreground),
+                      child: title,
                     ),
-                ],
+                    if (body case final body? when body.isNotEmpty)
+                      Text(
+                        body,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.typography.xSmall.copyWith(color: cs.mutedForeground),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

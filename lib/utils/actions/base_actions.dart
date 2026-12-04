@@ -53,6 +53,11 @@ enum ErrorType {
   noActionAssigned,
   noConnectionMethod,
   trainerNotConnected,
+
+  /// A connection method is set up, but the trainer app itself hasn't
+  /// connected to it — the fix is in the trainer app's pairing screen, not in
+  /// BikeControl's connection settings.
+  trainerAppNotConnected,
   proRequired,
   deviceRegistrationNeeded,
   headwindNotConnected,
@@ -573,7 +578,7 @@ abstract class BaseActions {
           if (core.logic.enabledNonLocalTrainerConnections.isNotEmpty) {
             return Error(
               AppLocalizations.current.trainerAppNotConnectedForButton(buttonName, appName),
-              type: ErrorType.trainerNotConnected,
+              type: ErrorType.trainerAppNotConnected,
               button: keyPair.buttons.firstOrNull ?? button,
             );
           }
@@ -600,7 +605,7 @@ abstract class BaseActions {
           appConnected
               ? AppLocalizations.current.trainerAppActionUnsupportedForButton(buttonName, appName)
               : AppLocalizations.current.trainerAppNotConnectedForButton(buttonName, appName),
-          type: appConnected ? ErrorType.other : ErrorType.trainerNotConnected,
+          type: appConnected ? ErrorType.other : ErrorType.trainerAppNotConnected,
           button: keyPair.buttons.firstOrNull ?? button,
         );
       }
