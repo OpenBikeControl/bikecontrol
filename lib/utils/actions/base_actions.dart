@@ -6,6 +6,7 @@ import 'package:accessibility/accessibility.dart';
 import 'package:bike_control/bluetooth/devices/gyroscope/gyroscope_steering.dart';
 import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/bluetooth/devices/wahoo/wahoo_kickr_headwind.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/services/workout/workout_recorder.dart';
 import 'package:bike_control/utils/actions/android.dart';
@@ -374,8 +375,8 @@ abstract class BaseActions {
         keyPair.inGameAction == InGameAction.headwindSpeedCyclicInc ||
         keyPair.inGameAction == InGameAction.headwindSpeedCyclicDec ||
         keyPair.inGameAction == InGameAction.headwindHeartRateMode) {
-      final headwind = core.connection.accessories.where((h) => h.isConnected).firstOrNull;
-      if (headwind == null) {
+      final headwinds = core.connection.accessories.where((h) => h.isConnected).toList();
+      if (headwinds.isEmpty) {
         return Error(
           'No Headwind connected',
           type: ErrorType.headwindNotConnected,
@@ -385,7 +386,7 @@ abstract class BaseActions {
 
       // Increment command count after successful execution
       await IAPManager.instance.incrementCommandCount();
-      return await headwind.handleKeypair(keyPair, isKeyDown: isKeyDown);
+      return await WahooKickrHeadwind.handleKeypairOnAll(headwinds, keyPair, isKeyDown: isKeyDown);
     }
 
     // Handle incline device (KICKR Climb / Elite Rizer) manual actions
