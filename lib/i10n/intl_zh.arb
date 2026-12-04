@@ -223,6 +223,7 @@
   "chooseBikeControlInConnectionScreen": "在连接界面中选择 BikeControl。",
   "clear": "清除",
   "clickAButtonOnYourController": "单击控制器上的按键以编辑其动作，或点按编辑图标。",
+  "pressButtonToAddIt": "还没有按键。按一下此设备上的按键，它就会显示在这里。",
   "clickV2EventInfo": "你的 Click V2 可能不再发送按键事件。请点按几个按键，看看它们是否在 BikeControl 中显示。",
   "clickV2Instructions": "为了让 Zwift Click V2 达到最佳效果，你应在每次训练前在 Zwift 应用中连接它。\n如果不这样做，Click V2 会在一分钟后停止工作。\n\n1. 打开 Zwift 应用（不是 Companion！）\n2. 登录（无需订阅）并打开设备连接界面\n3. 连接你的骑行台，然后连接 Zwift Click V2\n4. 再次关闭 Zwift 应用，然后在 BikeControl 中重新连接",
   "clickV2Onboarding_cardTitle": "来设置你的 Zwift Click V2",

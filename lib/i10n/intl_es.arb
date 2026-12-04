@@ -219,6 +219,7 @@
   "chooseBikeControlInConnectionScreen": "Seleccione BikeControl en la pantalla de conexión.",
   "clear": "Borrar",
   "clickAButtonOnYourController": "Pulsa un botón de tu controlador para editar su acción o toca el icono de edición.",
+  "pressButtonToAddIt": "Aún no hay botones. Pulsa uno en este dispositivo y aparecerá aquí.",
   "clickV2EventInfo": "Es posible que tu Click V2 ya no esté enviando eventos de botón. Compruébalo pulsando algunos botones y viendo si aparecen en BikeControl.",
   "clickV2Instructions": "Para que tu Zwift Click V2 funcione lo mejor posible, deberías conectarlo en la app de Zwift antes de cada sesión de entrenamiento.\nSi no lo haces, el Click V2 dejará de funcionar al cabo de un minuto.\n\n1. Abre la app de Zwift (no Companion)\n2. Inicia sesión (no hace falta suscripción) y abre la pantalla de conexión de dispositivos\n3. Conecta tu rodillo y luego conecta el Zwift Click V2\n4. Vuelve a cerrar la app de Zwift y conéctate otra vez en BikeControl",
   "clickV2Onboarding_cardTitle": "Vamos a configurar tu Zwift Click V2",
