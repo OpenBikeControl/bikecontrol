@@ -5,6 +5,7 @@ import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/apps/custom_app.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -285,6 +286,47 @@ Future<void> main() async {
       );
 
       await device.handleButtonsClicked([]);
+    });
+
+    test('stops repeating on its own when the release never arrives', () {
+      // Regression: a Zwift Ride's release got lost
+      // while the link stayed up, and the repeat kept shifting down every
+      // 250 ms for minutes — undoing every upshift — until the app was
+      // restarted. A hold must not repeat forever on a lost release.
+      fakeAsync((async) {
+        final stubActions = core.actionHandler as StubActions;
+        core.actionHandler.init(
+          buildApp(
+            hasSingle: true,
+            hasDouble: false,
+            hasLong: false,
+          ),
+        );
+        final device = _ProTestDevice(button: testButton);
+        activeDevices.add(device);
+
+        device.handleButtonsClicked([testButton]);
+        async.elapse(const Duration(seconds: 2));
+        expect(stubActions.performedActions, isNotEmpty);
+
+        // No release ever arrives.
+        async.elapse(BaseDevice.maxRepeatDuration);
+        final countAtLimit = stubActions.performedActions.length;
+
+        async.elapse(const Duration(minutes: 1));
+        expect(stubActions.performedActions.length, countAtLimit);
+
+        // The release that finally arrives fires nothing extra, and the next
+        // hold repeats again.
+        device.handleButtonsClicked([]);
+        async.flushMicrotasks();
+        expect(stubActions.performedActions.length, countAtLimit);
+        device.handleButtonsClicked([testButton]);
+        async.elapse(const Duration(seconds: 1));
+        expect(stubActions.performedActions.length, greaterThan(countAtLimit));
+        device.handleButtonsClicked([]);
+        async.flushMicrotasks();
+      });
     });
 
     test('does not repeat for non-Pro users', () async {
