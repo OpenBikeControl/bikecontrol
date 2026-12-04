@@ -354,6 +354,32 @@ class WahooKickrHeadwind extends BluetoothDevice with Accessory {
     _currentMode = HeadwindMode.heartRate;
   }
 
+  /// Runs a Headwind button on every connected fan, so a rider with two
+  /// Headwinds moves both with one press. The first fan works the new speed
+  /// out from its own; the others are set to that same speed, which also
+  /// brings fans that drifted apart back in step.
+  static Future<ActionResult> handleKeypairOnAll(
+    List<WahooKickrHeadwind> fans,
+    KeyPair keyPair, {
+    required bool isKeyDown,
+  }) async {
+    final leader = fans.first;
+    final result = await leader.handleKeypair(keyPair, isKeyDown: isKeyDown);
+    if (!isKeyDown || result is! Success) return result;
+    for (final fan in fans.skip(1)) {
+      try {
+        if (keyPair.inGameAction == InGameAction.headwindHeartRateMode) {
+          await fan.setFollowHeartRate(true);
+        } else {
+          await fan.setSpeed(leader.speed.value);
+        }
+      } catch (e, s) {
+        recordError(e, s, context: 'Headwind ${fan.device.deviceId}: ${keyPair.inGameAction?.name}');
+      }
+    }
+    return result;
+  }
+
   Future<ActionResult> handleKeypair(KeyPair keyPair, {required bool isKeyDown}) async {
     if (!isKeyDown) {
       return NotHandled(
