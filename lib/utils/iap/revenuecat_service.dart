@@ -91,6 +91,10 @@ class RevenueCatService {
 
   bool _isInitialized = false;
   bool _isConfigured = false;
+
+  /// Whether `Purchases.configure` ran. Every other `Purchases` call is a
+  /// native fatal error (not a catchable exception) until it has.
+  bool get isConfigured => _isConfigured;
   String? _trialStartDate;
   String? _lastCommandDate;
   int? _dailyCommandCount;
