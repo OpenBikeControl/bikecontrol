@@ -105,7 +105,10 @@ abstract class BaseDevice {
 
   String get name => _name ?? runtimeType.toString();
 
-  String get buttonExplanation => isConnected ? 'Connecting...' : 'Click a button on this device to configure them.';
+  /// Shown under Button Mapping while no button of this device is known yet.
+  /// Some controllers (SRAM AXS) only reveal their buttons with the first
+  /// press, so a connected one must ask for a press, not read "Connecting...".
+  String get buttonExplanation => AppLocalizations.current.pressButtonToAddIt;
 
   @override
   bool operator ==(Object other) =>

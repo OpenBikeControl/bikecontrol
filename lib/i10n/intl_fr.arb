@@ -219,6 +219,7 @@
   "chooseBikeControlInConnectionScreen": "Sélectionne BikeControl dans l'écran de connexion.",
   "clear": "Effacer",
   "clickAButtonOnYourController": "Clique sur un bouton de ta manette pour modifier son action ou appuie sur l'icône de modification.",
+  "pressButtonToAddIt": "Aucun bouton pour l'instant. Appuie sur un bouton de cet appareil et il apparaîtra ici.",
   "clickV2EventInfo": "Ton Click V2 n'envoie peut-être plus les événements liés aux boutons. Vérifie en appuyant sur quelques boutons et regarde s'ils apparaissent dans BikeControl.",
   "clickV2Instructions": "Pour que ton Zwift Click V2 marche super bien, tu dois le connecter à l'appli Zwift une fois par jour.\nSi tu ne le fais pas, le Click V2 s'arrêtera de fonctionner au bout d'une minute.\n\n1. Ouvre l'appli Zwift (pas Companion!)\n2. Connecte-toi (pas besoin d'abonnement) et ouvre l'écran de connexion des appareils.\n3. Connecte ton home trainer, puis connecte le Zwift Click V2.\n4. Ferme l'appli Zwift et reconnecte-toi dans BikeControl.",
   "clickV2Onboarding_cardTitle": "Configurons ton Zwift Click V2",
