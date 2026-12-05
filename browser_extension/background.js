@@ -3,6 +3,8 @@
 //
 // One port per page (bridge.js); one WebSocket per connected virtual device,
 // keyed by the page's connection id.
+// Safari's `browser` returns promises everywhere; Chrome's `chrome` does too.
+const api = globalThis.browser ?? globalThis.chrome;
 
 const BIKECONTROL_URL = 'ws://127.0.0.1:36880';
 const PROBE_TIMEOUT_MS = 1500;
@@ -16,11 +18,17 @@ function probe() {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      try { ws.close(); } catch (_) {}
+      try { ws?.close(); } catch (_) {}
       resolve(result);
     };
-    const ws = new WebSocket(`${BIKECONTROL_URL}?probe=1`);
-    const timer = setTimeout(() => done({ ok: false }), PROBE_TIMEOUT_MS);
+    let ws;
+    const timer = setTimeout(() => done({ ok: false, error: 'BikeControl did not answer' }), PROBE_TIMEOUT_MS);
+    try {
+      ws = new WebSocket(`${BIKECONTROL_URL}?probe=1`);
+    } catch (e) {
+      done({ ok: false, error: String(e) });
+      return;
+    }
     ws.onmessage = (event) => {
       try {
         done({ ok: true, hello: JSON.parse(event.data) });
@@ -42,20 +50,20 @@ const APPROVED_KEY = 'approved';
 const approvedNow = new Map(); // origin -> Set of targets
 
 async function approvedTargets(origin) {
-  const { [APPROVED_KEY]: approved = {} } = await chrome.storage.local.get(APPROVED_KEY);
+  const { [APPROVED_KEY]: approved = {} } = await api.storage.local.get(APPROVED_KEY);
   return [...(approved[origin] || []), ...(approvedNow.get(origin) || [])];
 }
 
 async function approve(origin, target) {
   if (!approvedNow.has(origin)) approvedNow.set(origin, new Set());
   approvedNow.get(origin).add(target);
-  const { [APPROVED_KEY]: approved = {} } = await chrome.storage.local.get(APPROVED_KEY);
+  const { [APPROVED_KEY]: approved = {} } = await api.storage.local.get(APPROVED_KEY);
   const list = approved[origin] || [];
   if (!list.includes(target)) approved[origin] = [...list, target];
-  await chrome.storage.local.set({ [APPROVED_KEY]: approved });
+  await api.storage.local.set({ [APPROVED_KEY]: approved });
 }
 
-chrome.runtime.onConnect.addListener((port) => {
+api.runtime.onConnect.addListener((port) => {
   if (port.name !== 'bikecontrol') return;
   const origin = port.sender && port.sender.origin;
   const sockets = new Map(); // conn -> { ws, keepAlive }
@@ -146,7 +154,7 @@ chrome.runtime.onConnect.addListener((port) => {
 const siteScriptId = (origin) => `site:${origin}`;
 
 async function registeredSites() {
-  const scripts = await chrome.scripting.getRegisteredContentScripts();
+  const scripts = await api.scripting.getRegisteredContentScripts();
   return scripts.filter((s) => s.id.startsWith('site:') && s.world === 'MAIN').map((s) => s.id.slice(5));
 }
 
@@ -159,7 +167,7 @@ async function enableSite(origin) {
   const matches = [`${origin}/*`];
   const existing = await registeredSites();
   if (existing.includes(origin)) return;
-  await chrome.scripting.registerContentScripts([
+  await api.scripting.registerContentScripts([
     { id: siteScriptId(origin), matches, js: ['page.js'], world: 'MAIN', runAt: 'document_start', allFrames: true },
     { id: `${siteScriptId(origin)}:bridge`, matches, js: ['bridge.js'], runAt: 'document_start', allFrames: true },
   ]);
@@ -168,37 +176,41 @@ async function enableSite(origin) {
 async function disableSite(origin) {
   if (!isSiteOrigin(origin)) return;
   const ids = [siteScriptId(origin), `${siteScriptId(origin)}:bridge`];
-  try { await chrome.scripting.unregisterContentScripts({ ids }); } catch (_) {}
-  try { await chrome.permissions.remove({ origins: [`${origin}/*`] }); } catch (_) {}
+  try { await api.scripting.unregisterContentScripts({ ids }); } catch (_) {}
+  try { await api.permissions.remove({ origins: [`${origin}/*`] }); } catch (_) {}
 }
 
 // A site permission revoked in Chrome's settings takes its scripts with it.
-chrome.permissions.onRemoved.addListener(async ({ origins = [] }) => {
+api.permissions?.onRemoved?.addListener(async ({ origins = [] }) => {
   for (const pattern of origins) {
     const origin = pattern.replace(/\/\*$/, '');
     try {
-      await chrome.scripting.unregisterContentScripts({ ids: [siteScriptId(origin), `${siteScriptId(origin)}:bridge`] });
+      await api.scripting.unregisterContentScripts({ ids: [siteScriptId(origin), `${siteScriptId(origin)}:bridge`] });
     } catch (_) {}
   }
 });
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+// Every popup request gets an answer, also when an API is missing in this
+// browser: a request left unanswered keeps the popup waiting forever.
+const answer = (work, sendResponse, fallback) => {
+  Promise.resolve()
+    .then(work)
+    .then(sendResponse, (e) => sendResponse(Array.isArray(fallback) ? fallback : { ...fallback, error: String(e) }));
+  return true;
+};
+
+api.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!message) return false;
-  if (message.op === 'status') {
-    probe().then(sendResponse);
-    return true;
+  switch (message.op) {
+    case 'status':
+      return answer(probe, sendResponse, { ok: false });
+    case 'sites':
+      return answer(registeredSites, sendResponse, []);
+    case 'enableSite':
+      return answer(() => enableSite(message.origin).then(() => ({ ok: true })), sendResponse, { ok: false });
+    case 'disableSite':
+      return answer(() => disableSite(message.origin).then(() => ({ ok: true })), sendResponse, { ok: false });
+    default:
+      return false;
   }
-  if (message.op === 'sites') {
-    registeredSites().then(sendResponse);
-    return true;
-  }
-  if (message.op === 'enableSite') {
-    enableSite(message.origin).then(() => sendResponse({ ok: true }), (e) => sendResponse({ ok: false, error: String(e) }));
-    return true;
-  }
-  if (message.op === 'disableSite') {
-    disableSite(message.origin).then(() => sendResponse({ ok: true }));
-    return true;
-  }
-  return false;
 });

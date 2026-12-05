@@ -1,3 +1,5 @@
+// Safari's `browser` returns promises everywhere; Chrome's `chrome` does too.
+const api = globalThis.browser ?? globalThis.chrome;
 const state = document.getElementById('state');
 const stateText = document.getElementById('state-text');
 const running = document.getElementById('running');
@@ -26,7 +28,18 @@ function el(tag, className, text) {
   return node;
 }
 
-chrome.runtime.sendMessage({ op: 'status' }, (status) => {
+// Asks the background, and gives up after a moment: an unanswered request
+// must not leave the popup on "Looking for BikeControl…".
+function ask(message, fallback, timeoutMs = 3000) {
+  return Promise.race([
+    Promise.resolve()
+      .then(() => api.runtime.sendMessage(message))
+      .catch((e) => ({ ...fallback, error: String(e) })),
+    new Promise((resolve) => setTimeout(() => resolve({ ...fallback, error: "The extension's background did not answer." }), timeoutMs)),
+  ]);
+}
+
+ask({ op: 'status' }, { ok: false }).then((status) => {
   if (status && status.ok) {
     state.className = 'state ok';
     const version = status.hello && status.hello.version ? ` ${status.hello.version}` : '';
@@ -53,12 +66,17 @@ chrome.runtime.sendMessage({ op: 'status' }, (status) => {
     state.className = 'state off';
     stateText.textContent = 'BikeControl is not running';
     setup.hidden = false;
+    if (status && status.error) {
+      const detail = document.getElementById('setup-error');
+      detail.textContent = status.error;
+      detail.hidden = false;
+    }
   }
 });
 
 // Trainer apps not listed in the manifest: the rider allows the extension on
 // the open site, and it runs there from the next page load on.
-chrome.tabs.query({ active: true, currentWindow: true }, async ([tab]) => {
+api.tabs.query({ active: true, currentWindow: true }, async ([tab]) => {
   let origin;
   try {
     const url = new URL(tab.url);
@@ -67,29 +85,30 @@ chrome.tabs.query({ active: true, currentWindow: true }, async ([tab]) => {
   } catch (_) {
     return;
   }
-  const builtIn = chrome.runtime.getManifest().content_scripts[0].matches;
+  const builtIn = api.runtime.getManifest().content_scripts[0].matches;
   if (builtIn.some((pattern) => matchesPattern(pattern, tab.url))) return;
 
-  const sites = await chrome.runtime.sendMessage({ op: 'sites' });
+  const sites = await ask({ op: 'sites' }, {});
+  if (!Array.isArray(sites)) return; // per-site scripts unavailable here
   site.hidden = false;
   siteLabel.textContent = new URL(origin).host;
   siteToggle.checked = sites.includes(origin);
   siteToggle.addEventListener('change', async () => {
     if (siteToggle.checked) {
-      const granted = await chrome.permissions.request({ origins: [`${origin}/*`] });
+      const granted = await api.permissions.request({ origins: [`${origin}/*`] });
       if (!granted) {
         siteToggle.checked = false;
         return;
       }
-      const result = await chrome.runtime.sendMessage({ op: 'enableSite', origin });
+      const result = await api.runtime.sendMessage({ op: 'enableSite', origin });
       if (!result || !result.ok) {
         siteToggle.checked = false;
         return;
       }
     } else {
-      await chrome.runtime.sendMessage({ op: 'disableSite', origin });
+      await api.runtime.sendMessage({ op: 'disableSite', origin });
     }
-    chrome.tabs.reload(tab.id);
+    api.tabs.reload(tab.id);
   });
 });
 

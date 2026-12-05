@@ -2,6 +2,8 @@
 // own world, no extension APIs) and background.js, and shows the device
 // chooser — here, where the page's scripts can't click it for the rider.
 (() => {
+  // Safari's `browser` returns promises everywhere; Chrome's `chrome` does too.
+  const api = globalThis.browser ?? globalThis.chrome;
   const PAGE = 'bikecontrol-page';
   const EXTENSION = 'bikecontrol-extension';
   // What the page may ask for. 'approve' is the chooser's alone.
@@ -12,7 +14,7 @@
 
   const ensurePort = () => {
     if (port) return port;
-    port = chrome.runtime.connect({ name: 'bikecontrol' });
+    port = api.runtime.connect({ name: 'bikecontrol' });
     port.onMessage.addListener(toPage);
     port.onDisconnect.addListener(() => {
       port = null;
@@ -29,7 +31,7 @@
   // Barlow Condensed, BikeControl's display face, from the extension itself.
   let fontLoaded = null;
   function loadFont() {
-    fontLoaded ??= fetch(chrome.runtime.getURL('fonts/BarlowCondensed-ExtraBold.ttf'))
+    fontLoaded ??= fetch(api.runtime.getURL('fonts/BarlowCondensed-ExtraBold.ttf'))
       .then((r) => r.arrayBuffer())
       .then((data) => {
         const face = new FontFace('BikeControl Display', data, { weight: '800' });
@@ -250,7 +252,7 @@
       // The list comes from BikeControl itself; the page's candidates only
       // narrow it down, so a page can't name or invent devices here.
       const wanted = new Set(candidates.map((c) => String(c && c.id)));
-      const status = await chrome.runtime.sendMessage({ op: 'status' });
+      const status = await api.runtime.sendMessage({ op: 'status' });
       const offered = (status && status.ok && status.hello && status.hello.devices) || [];
       const shown = offered
         .filter((d) => wanted.has(String(d.id)))
