@@ -41,6 +41,7 @@ class MainFlutterWindow: NSWindow {
     self.setFrame(windowFrame, display: true)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    SafariExtensionChannel.register(with: flutterViewController.engine.binaryMessenger)
 
     MultiWindowNativePlugin.onEngineCreatedCallback = { engine in
       // Re-register every plugin on each new sub-window engine so the

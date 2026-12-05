@@ -2,6 +2,7 @@ import 'package:bike_control/main.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
+import 'package:bike_control/utils/safari_extension.dart';
 import 'package:bike_control/widgets/ui/connection_method.dart';
 import 'package:bike_control/widgets/ui/toast.dart';
 import 'package:dartx/dartx.dart';
@@ -44,13 +45,17 @@ class OpenBikeControlBrowserTile extends StatelessWidget {
               : context.i18n.letsAppConnectViaBrowserExtension(appName),
           requirements: const [],
           instructionLink: 'INSTRUCTIONS_BROWSER_EXTENSION.md',
-          additionalChild: Align(
-            alignment: Alignment.centerLeft,
-            child: Button.ghost(
-              onPressed: () => launchUrlString(extensionUrl, mode: LaunchMode.externalApplication),
-              leading: const Icon(LucideIcons.puzzle),
-              child: Text(context.i18n.getBrowserExtension),
-            ),
+          additionalChild: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              if (SafariExtension.isAvailable) const SafariExtensionButton(),
+              Button.ghost(
+                onPressed: () => launchUrlString(extensionUrl, mode: LaunchMode.externalApplication),
+                leading: const Icon(LucideIcons.puzzle),
+                child: Text(context.i18n.getBrowserExtension),
+              ),
+            ],
           ),
           onChange: (value) async {
             await core.settings.setObpBrowserEnabled(value);
@@ -68,6 +73,60 @@ class OpenBikeControlBrowserTile extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// macOS: the Safari extension ships inside the app; Safari turns it on in
+/// its own settings. Shows whether it is on, and opens those settings if not.
+class SafariExtensionButton extends StatefulWidget {
+  const SafariExtensionButton({super.key});
+
+  @override
+  State<SafariExtensionButton> createState() => _SafariExtensionButtonState();
+}
+
+class _SafariExtensionButtonState extends State<SafariExtensionButton> with WidgetsBindingObserver {
+  bool? _enabled;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Back from Safari's settings: the rider may have turned it on there.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final enabled = await SafariExtension.isEnabled();
+    if (mounted) setState(() => _enabled = enabled);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_enabled == null) return const SizedBox.shrink();
+    if (_enabled!) {
+      return Button.ghost(
+        onPressed: SafariExtension.openSettings,
+        leading: const Icon(LucideIcons.circleCheck),
+        child: Text(context.i18n.safariExtensionIsOn),
+      );
+    }
+    return Button.ghost(
+      onPressed: SafariExtension.openSettings,
+      leading: const Icon(LucideIcons.compass),
+      child: Text(context.i18n.turnOnSafariExtension),
     );
   }
 }

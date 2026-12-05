@@ -11,11 +11,14 @@ The trainer app doesn't need any changes, and your login stays as it is. Your he
 
 ## Which browsers work?
 
-Chrome, Microsoft Edge, Brave and Opera on macOS, Windows and Linux.
+Chrome, Microsoft Edge, Brave and Opera on macOS, Windows and Linux, and Safari on macOS.
+
+Safari has no Bluetooth for websites at all. With the extension, the trainer app finds BikeControl's devices in Safari, but no other Bluetooth device: connect your heart rate monitor and other sensors to BikeControl instead.
 
 ## Setup
 
 1. Install the BikeControl extension in your browser.
+   On a Mac, the Safari extension comes with BikeControl: in BikeControl, click **Turn on the Safari extension**, then tick **BikeControl** in Safari's settings. Allow it on the trainer app's website when Safari asks.
 2. Open BikeControl on the same computer, choose your trainer app and "This device", and turn on **Connect using the browser extension**.
 3. Open the trainer app in your browser. When it asks you to pair a controller or a trainer, a small window appears: choose the BikeControl device.
    To pair a real Bluetooth device instead, choose **Another Bluetooth device…**.
@@ -33,4 +36,5 @@ The extension's toolbar button shows whether it can see BikeControl.
 ## Troubleshooting
 
 - **No BikeControl window appears in the trainer app:** check that BikeControl is open and **Connect using the browser extension** is on. The extension's toolbar button should say "BikeControl is running".
+- **Safari doesn't list the extension:** open BikeControl once, then check Safari › Settings › Extensions again.
 - **The trainer app is not on the extension's list:** the extension runs on the browser trainer apps listed on smarttrainerapps.com. For any other app, open it, click the extension's toolbar button and turn on **Use BikeControl on this site**.

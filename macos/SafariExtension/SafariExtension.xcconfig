@@ -1,0 +1,4 @@
+// The extension ships inside BikeControl.app and must carry the app's
+// version and build number, which Flutter writes here.
+#include? "../Flutter/ephemeral/Flutter-Generated.xcconfig"
+#include "../Runner/Configs/AppInfo.xcconfig"

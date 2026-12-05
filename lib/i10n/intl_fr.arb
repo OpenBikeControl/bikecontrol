@@ -3350,7 +3350,7 @@
   "zoneActionOff": "Mode zone désactivé",
   "zoneHoldsTarget": "Le mode zone maintient la puissance",
   "connectUsingBrowserExtension": "Se connecter via l'extension de navigateur",
-  "letsAppConnectViaBrowserExtension": "Permet à {appName} dans Chrome, Edge ou Brave sur cet ordinateur de se connecter à BikeControl via l'extension de navigateur BikeControl.",
+  "letsAppConnectViaBrowserExtension": "Permet à {appName} dans ton navigateur sur cet ordinateur de se connecter à BikeControl via l'extension de navigateur BikeControl.",
   "@letsAppConnectViaBrowserExtension": {
     "placeholders": {
       "appName": {
@@ -3366,5 +3366,7 @@
       }
     }
   },
-  "getBrowserExtension": "Obtenir l'extension de navigateur"
+  "getBrowserExtension": "Obtenir l'extension de navigateur",
+  "turnOnSafariExtension": "Activer l'extension Safari",
+  "safariExtensionIsOn": "L'extension Safari est activée"
 }

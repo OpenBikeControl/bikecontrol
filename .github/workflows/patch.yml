@@ -101,6 +101,7 @@ jobs:
           appstore-profile-dev-ios-base64: ${{ secrets.APPSTORE_PROFILE_DEV_IOS_BASE64 }}
           appstore-profile-liveactivity-base64: ${{ secrets.APPSTORE_PROFILE_LIVEACTIVITY_BASE64 }}
           appstore-profile-liveactivity-debug-base64: ${{ secrets.APPSTORE_PROFILE_LIVEACTIVITY_DEBUG_BASE64 }}
+          appstore-profile-safari-extension-macos-base64: ${{ secrets.APPSTORE_PROFILE_SAFARI_EXTENSION_MACOS_BASE64 }}
 
 
       - name: Decode Keystore

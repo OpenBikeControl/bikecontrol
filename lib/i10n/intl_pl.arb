@@ -3350,7 +3350,7 @@
   "zoneActionOff": "Tryb strefy wyłączony",
   "zoneHoldsTarget": "Tryb strefy utrzymuje teraz moc",
   "connectUsingBrowserExtension": "Połącz przez rozszerzenie przeglądarki",
-  "letsAppConnectViaBrowserExtension": "Pozwala {appName} w Chrome, Edge lub Brave na tym komputerze połączyć się z BikeControl przez rozszerzenie przeglądarki BikeControl.",
+  "letsAppConnectViaBrowserExtension": "Pozwala {appName} w Twojej przeglądarce na tym komputerze połączyć się z BikeControl przez rozszerzenie przeglądarki BikeControl.",
   "@letsAppConnectViaBrowserExtension": {
     "placeholders": {
       "appName": {
@@ -3366,5 +3366,7 @@
       }
     }
   },
-  "getBrowserExtension": "Pobierz rozszerzenie przeglądarki"
+  "getBrowserExtension": "Pobierz rozszerzenie przeglądarki",
+  "turnOnSafariExtension": "Włącz rozszerzenie Safari",
+  "safariExtensionIsOn": "Rozszerzenie Safari jest włączone"
 }

@@ -29,6 +29,9 @@ inputs:
   appstore-profile-liveactivity-debug-base64:
     description: "Base64-encoded Live Activity Debug provisioning profile"
     required: true
+  appstore-profile-safari-extension-macos-base64:
+    description: "Base64-encoded App Store macOS provisioning profile for the Safari extension (de.jonasbark.swiftcontrol.darwin.SafariExtension)"
+    required: true
 
 runs:
   using: "composite"
@@ -45,6 +48,7 @@ runs:
         APPSTORE_PROFILE_DEV_IOS_BASE64: ${{ inputs.appstore-profile-dev-ios-base64 }}
         APPSTORE_PROFILE_LIVEACTIVITY_BASE64: ${{ inputs.appstore-profile-liveactivity-base64 }}
         APPSTORE_PROFILE_LIVEACTIVITY_DEBUG_BASE64: ${{ inputs.appstore-profile-liveactivity-debug-base64 }}
+        APPSTORE_PROFILE_SAFARI_EXTENSION_MACOS_BASE64: ${{ inputs.appstore-profile-safari-extension-macos-base64 }}
       run: |
         # create variables
         DEVELOPER_ID_APPLICATION_CERTIFICATE_PATH=$RUNNER_TEMP/build_developerID_application_certificate.p12
@@ -54,6 +58,7 @@ runs:
         PP_PATH_LIVEACTIVITY_DEBUG_IOS=$RUNNER_TEMP/build_pp_liveactivity_debug_ios.mobileprovision
         PP_PATH_IOS_DEV=$RUNNER_TEMP/build_pp_ios_dev.mobileprovision
         PP_PATH_MACOS=$RUNNER_TEMP/build_pp_macos.provisionprofile
+        PP_PATH_SAFARI_EXTENSION_MACOS=$RUNNER_TEMP/build_pp_safari_extension_macos.provisionprofile
         KEYCHAIN_PATH=$RUNNER_TEMP/pg-signing.keychain-db
 
         # import certificate and provisioning profile from secrets
@@ -64,6 +69,7 @@ runs:
         echo -n "$APPSTORE_PROFILE_LIVEACTIVITY_DEBUG_BASE64" | base64 --decode -o $PP_PATH_LIVEACTIVITY_DEBUG_IOS
         echo -n "$APPSTORE_PROFILE_DEV_IOS_BASE64" | base64 --decode -o $PP_PATH_IOS_DEV
         echo -n "$APPSTORE_PROFILE_MACOS_BASE64" | base64 --decode -o $PP_PATH_MACOS
+        echo -n "$APPSTORE_PROFILE_SAFARI_EXTENSION_MACOS_BASE64" | base64 --decode -o $PP_PATH_SAFARI_EXTENSION_MACOS
 
         # create temporary keychain
         security create-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
@@ -83,3 +89,4 @@ runs:
         cp $PP_PATH_LIVEACTIVITY_IOS ~/Library/MobileDevice/Provisioning\ Profiles
         cp $PP_PATH_LIVEACTIVITY_DEBUG_IOS ~/Library/MobileDevice/Provisioning\ Profiles
         cp $PP_PATH_MACOS ~/Library/MobileDevice/Provisioning\ Profiles
+        cp $PP_PATH_SAFARI_EXTENSION_MACOS ~/Library/MobileDevice/Provisioning\ Profiles
