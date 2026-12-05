@@ -1095,6 +1095,15 @@ class Settings {
 
   Future<void> clearSramBackup(String serial) async => prefs.remove('sram_config_backup_$serial');
 
+  /// True while this device holds SRAM state (key / backup / shifting flag)
+  /// that it changed but hasn't yet written to the rider's account — e.g. setup
+  /// ran offline. Until it's pushed, the local copy wins over the account's.
+  bool getSramCloudDirty(String serial) => prefs.getBool('sram_cloud_dirty_$serial') ?? false;
+
+  Future<void> setSramCloudDirty(String serial, bool dirty) async => dirty
+      ? prefs.setBool('sram_cloud_dirty_$serial', true)
+      : prefs.remove('sram_cloud_dirty_$serial');
+
   bool getSramShiftingDisabled(String serial) => prefs.getBool('sram_disabled_$serial') ?? false;
 
   Future<void> setSramShiftingDisabled(String serial, bool disabled) async =>

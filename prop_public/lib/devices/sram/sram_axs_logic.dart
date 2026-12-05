@@ -36,6 +36,8 @@ class SramAxsLogic {
 
   Future<void> ensureBonded() async {}
 
+  Future<bool> keyWorks(Uint8List key) async => false;
+
   void onComponentEvent(Uint8List plaintext) {}
 
   Future<SramPress> handleTrigger() async => const SramPress();
