@@ -5,6 +5,7 @@ import 'package:bike_control/bluetooth/app_connection_latch.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/bluetooth/devices/cycplus/cycplus_bc2_ble_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_ble_emulator.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_browser_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_mdns_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_gear.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_steering_angle.dart';
@@ -144,6 +145,7 @@ class Core {
   late final obpMdnsEmulator = OpenBikeControlMdnsEmulator();
   late final local = Local();
   late final obpBluetoothEmulator = OpenBikeControlBluetoothEmulator();
+  late final obpBrowserEmulator = OpenBikeControlBrowserEmulator();
   late final bc2BluetoothEmulator = CycplusBc2BluetoothEmulator();
 
   /// Streams steering devices' calibrated angle to connected OpenBikeControl
@@ -458,6 +460,10 @@ class CoreLogic {
     return core.settings.getObpBleEnabled() && showObpBluetoothEmulator;
   }
 
+  bool get isObpBrowserEnabled {
+    return core.settings.getObpBrowserEnabled() && showObpBrowserExtension;
+  }
+
   bool get isBc2BleEnabled {
     return core.settings.getBc2BleEnabled() && showBc2BluetoothEmulator;
   }
@@ -494,6 +500,18 @@ class CoreLogic {
         core.settings.getLastTarget() != Target.thisDevice;
   }
 
+  /// A browser trainer app (Grimpa) on this computer can't see this
+  /// computer's own Bluetooth peripheral; the BikeControl browser extension
+  /// carries OpenBikeControl to it over loopback instead. Desktop only: that
+  /// is where browser extensions exist.
+  bool get showObpBrowserExtension {
+    final app = core.settings.getTrainerApp();
+    return app != null &&
+        app.supports(AppConnectionMethod.obpBle) &&
+        core.settings.getLastTarget() == Target.thisDevice &&
+        (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux);
+  }
+
   /// BC2 is a Bluetooth peripheral the trainer app pairs with, so the app
   /// has to run on another device.
   bool get showBc2BluetoothEmulator {
@@ -527,7 +545,9 @@ class CoreLogic {
       core.actionHandler is RemoteActions && !kIsWeb && Platform.isIOS && core.remotePairing.isConnected.value;
 
   AppInfo? get obpConnectedApp =>
-      core.obpMdnsEmulator.connectedApp.value ?? core.obpBluetoothEmulator.connectedApp.value;
+      core.obpMdnsEmulator.connectedApp.value ??
+      core.obpBluetoothEmulator.connectedApp.value ??
+      core.obpBrowserEmulator.connectedApp.value;
 
   /// Supported OBP buttons for the currently-selected trainer app.
   /// Order: last-persisted list (overwritten on every AppInfo) → trainer-app
@@ -548,11 +568,13 @@ class CoreLogic {
       (core.settings.getZwiftBleEmulatorEnabled() && showZwiftBleEmulator) ||
       (core.settings.getZwiftMdnsEmulatorEnabled() && showZwiftMsdnEmulator) ||
       (core.settings.getObpBleEnabled() && showObpBluetoothEmulator) ||
+      isObpBrowserEnabled ||
       isBc2BleEnabled ||
       (core.settings.getObpMdnsEnabled() && showObpMdnsEmulator);
 
   bool get showObpActions =>
       (core.settings.getObpBleEnabled() && showObpBluetoothEmulator) ||
+      isObpBrowserEnabled ||
       (core.settings.getObpMdnsEnabled() && showObpMdnsEmulator);
 
   bool get ignoreWarnings => core.settings.getTrainerApp()?.connections.isNotEmpty == true;
@@ -607,6 +629,7 @@ class CoreLogic {
 
   bool get hasRecommendedConnectionMethods =>
       showObpBluetoothEmulator ||
+      showObpBrowserExtension ||
       showBc2BluetoothEmulator ||
       showObpMdnsEmulator ||
       showLocalControl ||
@@ -616,6 +639,7 @@ class CoreLogic {
 
   bool get hasOfficialConnectionMethods =>
       showObpBluetoothEmulator ||
+      showObpBrowserExtension ||
       showBc2BluetoothEmulator ||
       showObpMdnsEmulator ||
       showZwiftBleEmulator ||
@@ -624,6 +648,7 @@ class CoreLogic {
   List<TrainerConnection> get connectedTrainerConnections => <TrainerConnection>[
     if (isObpMdnsEnabled) core.obpMdnsEmulator,
     if (isObpBleEnabled) core.obpBluetoothEmulator,
+    if (isObpBrowserEnabled) core.obpBrowserEmulator,
     if (isBc2BleEnabled) core.bc2BluetoothEmulator,
     if (core.settings.getLocalEnabled()) core.local,
     if (isMyWhooshLinkEnabled) core.whooshLink,
@@ -636,6 +661,7 @@ class CoreLogic {
   List<TrainerConnection> get connectedNonLocalTrainerConnections => <TrainerConnection>[
     if (isObpMdnsEnabled) core.obpMdnsEmulator,
     if (isObpBleEnabled) core.obpBluetoothEmulator,
+    if (isObpBrowserEnabled) core.obpBrowserEmulator,
     if (isBc2BleEnabled) core.bc2BluetoothEmulator,
     if (isMyWhooshLinkEnabled) core.whooshLink,
     if (isZwiftBleEnabled) core.zwiftEmulator,
@@ -646,6 +672,7 @@ class CoreLogic {
 
   List<TrainerConnection> get enabledTrainerConnections => <TrainerConnection>[
     if (isObpBleEnabled) core.obpBluetoothEmulator,
+    if (isObpBrowserEnabled) core.obpBrowserEmulator,
     if (isBc2BleEnabled) core.bc2BluetoothEmulator,
     if (isObpMdnsEnabled) core.obpMdnsEmulator,
     if (core.settings.getLocalEnabled() && showLocalControl) core.local,
@@ -695,6 +722,7 @@ class CoreLogic {
 
   List<TrainerConnection> get enabledNonLocalTrainerConnections => <TrainerConnection>[
     if (isObpBleEnabled) core.obpBluetoothEmulator,
+    if (isObpBrowserEnabled) core.obpBrowserEmulator,
     if (isBc2BleEnabled) core.bc2BluetoothEmulator,
     if (isObpMdnsEnabled) core.obpMdnsEmulator,
     if (isMyWhooshLinkEnabled) core.whooshLink,
@@ -707,6 +735,7 @@ class CoreLogic {
   List<TrainerConnection> get trainerConnections => <TrainerConnection>[
     if (showObpMdnsEmulator) core.obpMdnsEmulator,
     if (showObpBluetoothEmulator) core.obpBluetoothEmulator,
+    if (showObpBrowserExtension) core.obpBrowserEmulator,
     if (showBc2BluetoothEmulator) core.bc2BluetoothEmulator,
     if (showMyWhooshLink) core.whooshLink,
     if (showZwiftBleEmulator) core.zwiftEmulator,
@@ -839,6 +868,15 @@ class CoreLogic {
         core.settings.setObpBleEnabled(false);
         core.connection.signalNotification(
           AlertNotification(LogLevel.LOGLEVEL_WARNING, 'Failed to start OpenBikeControl BLE Emulator: $e'),
+        );
+      });
+    }
+
+    if (isObpBrowserEnabled && !core.obpBrowserEmulator.isStarted.value) {
+      core.obpBrowserEmulator.startServer().catchError((e, s) {
+        recordError(e, s, context: 'OBP browser emulator');
+        core.connection.signalNotification(
+          AlertNotification(LogLevel.LOGLEVEL_WARNING, 'Failed to start the OpenBikeControl browser connection: $e'),
         );
       });
     }

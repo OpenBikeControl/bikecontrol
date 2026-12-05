@@ -668,6 +668,14 @@ class Settings {
     await prefs.setBool('openbikeprotocol_ble_enabled', enabled);
   }
 
+  bool getObpBrowserEnabled() {
+    return prefs.getBool('openbikeprotocol_browser_enabled') ?? false;
+  }
+
+  Future<void> setObpBrowserEnabled(bool enabled) async {
+    await prefs.setBool('openbikeprotocol_browser_enabled', enabled);
+  }
+
   bool getBc2BleEnabled() {
     return prefs.getBool('cycplus_bc2_ble_enabled') ?? false;
   }

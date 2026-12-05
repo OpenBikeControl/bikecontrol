@@ -3348,5 +3348,23 @@
   "zoneNeedsPro": "Der Zonenmodus braucht Pro",
   "zoneActionOn": "Zonenmodus an",
   "zoneActionOff": "Zonenmodus aus",
-  "zoneHoldsTarget": "Der Zonenmodus hält gerade die Leistung"
+  "zoneHoldsTarget": "Der Zonenmodus hält gerade die Leistung",
+  "connectUsingBrowserExtension": "Über die Browser-Erweiterung verbinden",
+  "letsAppConnectViaBrowserExtension": "Lässt {appName} in Chrome, Edge oder Brave auf diesem Computer über die BikeControl-Browser-Erweiterung eine Verbindung zu BikeControl herstellen.",
+  "@letsAppConnectViaBrowserExtension": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseBikeControlInBrowser": "Öffne {appName} in deinem Browser und wähle BikeControl, wenn nach einem Controller gefragt wird.",
+  "@chooseBikeControlInBrowser": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "getBrowserExtension": "Browser-Erweiterung holen"
 }

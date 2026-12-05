@@ -3348,5 +3348,23 @@
   "zoneNeedsPro": "La modalità zona richiede Pro",
   "zoneActionOn": "Modalità zona attiva",
   "zoneActionOff": "Modalità zona disattivata",
-  "zoneHoldsTarget": "La modalità zona sta mantenendo la potenza"
+  "zoneHoldsTarget": "La modalità zona sta mantenendo la potenza",
+  "connectUsingBrowserExtension": "Connetti tramite l'estensione del browser",
+  "letsAppConnectViaBrowserExtension": "Consente a {appName} in Chrome, Edge o Brave su questo computer di connettersi a BikeControl tramite l'estensione del browser di BikeControl.",
+  "@letsAppConnectViaBrowserExtension": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseBikeControlInBrowser": "Apri {appName} nel browser e scegli BikeControl quando chiede un controller.",
+  "@chooseBikeControlInBrowser": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "getBrowserExtension": "Ottieni l'estensione del browser"
 }

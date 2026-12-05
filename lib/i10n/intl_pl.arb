@@ -3348,5 +3348,23 @@
   "zoneNeedsPro": "Tryb strefy wymaga Pro",
   "zoneActionOn": "Tryb strefy włączony",
   "zoneActionOff": "Tryb strefy wyłączony",
-  "zoneHoldsTarget": "Tryb strefy utrzymuje teraz moc"
+  "zoneHoldsTarget": "Tryb strefy utrzymuje teraz moc",
+  "connectUsingBrowserExtension": "Połącz przez rozszerzenie przeglądarki",
+  "letsAppConnectViaBrowserExtension": "Pozwala {appName} w Chrome, Edge lub Brave na tym komputerze połączyć się z BikeControl przez rozszerzenie przeglądarki BikeControl.",
+  "@letsAppConnectViaBrowserExtension": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseBikeControlInBrowser": "Otwórz {appName} w przeglądarce i wybierz BikeControl, gdy poprosi o kontroler.",
+  "@chooseBikeControlInBrowser": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "getBrowserExtension": "Pobierz rozszerzenie przeglądarki"
 }

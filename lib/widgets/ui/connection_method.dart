@@ -341,7 +341,11 @@ class _ConnectionMethodState extends State<ConnectionMethod> with WidgetsBinding
                 BkIconTile(
                   icon:
                       connection.type.icon ??
-                      (identical(connection, core.obpBluetoothEmulator) ? LucideIcons.bluetooth : LucideIcons.wifi),
+                      (identical(connection, core.obpBluetoothEmulator)
+                          ? LucideIcons.bluetooth
+                          : identical(connection, core.obpBrowserEmulator)
+                          ? LucideIcons.globe
+                          : LucideIcons.wifi),
                 ),
                 const Gap(BkGroupedRow.gap),
                 Expanded(
@@ -544,6 +548,7 @@ String? connectionMethodSummary(BuildContext context) {
   for (final method in methods) {
     final label = switch (method) {
       _ when identical(method, core.local) => l.onboardingMethodLocal,
+      _ when identical(method, core.obpBrowserEmulator) => l.connectUsingBrowserExtension,
       _
           when identical(method, core.obpBluetoothEmulator) ||
               identical(method, core.bc2BluetoothEmulator) ||

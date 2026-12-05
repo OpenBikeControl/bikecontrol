@@ -4529,5 +4529,23 @@
   "zoneNeedsPro": "区间模式需要 Pro",
   "zoneActionOn": "区间模式已开启",
   "zoneActionOff": "区间模式已关闭",
-  "zoneHoldsTarget": "区间模式正在锁定功率"
+  "zoneHoldsTarget": "区间模式正在锁定功率",
+  "connectUsingBrowserExtension": "通过浏览器扩展连接",
+  "letsAppConnectViaBrowserExtension": "让本电脑上 Chrome、Edge 或 Brave 中的 {appName} 通过 BikeControl 浏览器扩展连接到 BikeControl。",
+  "@letsAppConnectViaBrowserExtension": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseBikeControlInBrowser": "在浏览器中打开 {appName}，当它要求选择控制器时选择 BikeControl。",
+  "@chooseBikeControlInBrowser": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "getBrowserExtension": "获取浏览器扩展"
 }

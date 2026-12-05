@@ -1,0 +1,31 @@
+## What is the browser extension?
+
+Some trainer apps run in the browser, for example [Grimpa](https://www.grimpa.cc). They find controllers over Bluetooth, but a computer's browser cannot see a Bluetooth device that the same computer pretends to be. So when Grimpa and BikeControl run on the same computer, BikeControl can't reach Grimpa over Bluetooth.
+
+The BikeControl browser extension closes that gap. It adds a "BikeControl" device to the trainer app's Bluetooth device list, and passes your button presses from BikeControl to the trainer app. The trainer app doesn't need any changes, and your login stays as it is.
+
+Your trainer, heart rate monitor and other sensors still connect through the browser's normal Bluetooth device chooser.
+
+## Which browsers work?
+
+Chrome, Microsoft Edge, Brave and Opera on macOS, Windows and Linux.
+
+## Setup
+
+1. Install the BikeControl extension in your browser.
+2. Open BikeControl on the same computer, choose your trainer app and "This device", and turn on **Connect using the browser extension**.
+3. Open the trainer app in your browser. When it asks you to pair a controller, a small window appears: choose **Use BikeControl**.
+   To pair a real Bluetooth device instead, choose **Another Bluetooth device…**.
+
+The extension's toolbar button shows whether it can see BikeControl.
+
+## Install the extension before it is in the store (developer mode)
+
+1. Download the `browser_extension` folder of the BikeControl repository.
+2. Open `chrome://extensions` (in Edge: `edge://extensions`) and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the `browser_extension` folder.
+
+## Troubleshooting
+
+- **No BikeControl window appears in the trainer app:** check that BikeControl is open and **Connect using the browser extension** is on. The extension's toolbar button should say "BikeControl is running".
+- **The trainer app is not supported by the extension yet:** the extension only runs on the trainer apps it lists. Let us know which app you use.

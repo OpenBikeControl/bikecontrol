@@ -184,6 +184,7 @@ flutter:
     - INSTRUCTIONS_ROUVY.md
     - INSTRUCTIONS_ZWIFT.md
     - INSTRUCTIONS_LOCAL.md
+    - INSTRUCTIONS_BROWSER_EXTENSION.md
     - shorebird.yaml
     - assets/silence.mp3
     - assets/splash/splash.png

@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body { font: 13px/1.4 system-ui, -apple-system, sans-serif; margin: 0; padding: 14px; width: 260px; color: #111; background: #fff; }
+      @media (prefers-color-scheme: dark) { body { color: #f2f2f7; background: #1c1c1e; } }
+      h1 { font-size: 14px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+      img { width: 20px; height: 20px; border-radius: 5px; }
+      .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #8e8e93; }
+      .ok .dot { background: #34c759; }
+      .off .dot { background: #ff3b30; }
+      p { margin: 6px 0 0; opacity: .75; }
+    </style>
+  </head>
+  <body>
+    <h1><img src="icons/icon32.png" alt="" />BikeControl</h1>
+    <div id="status"><span class="dot"></span><span id="text">Looking for BikeControl…</span></div>
+    <p id="hint"></p>
+    <script src="popup.js"></script>
+  </body>
+</html>
