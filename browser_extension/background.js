@@ -11,9 +11,10 @@ const PROBE_TIMEOUT_MS = 1500;
 // A WebSocket message every 20 s keeps an MV3 service worker alive.
 const KEEPALIVE_MS = 20000;
 
-function probe() {
+function probeSocket() {
   return new Promise((resolve) => {
     let settled = false;
+    let ws;
     const done = (result) => {
       if (settled) return;
       settled = true;
@@ -21,7 +22,6 @@ function probe() {
       try { ws?.close(); } catch (_) {}
       resolve(result);
     };
-    let ws;
     const timer = setTimeout(() => done({ ok: false, error: 'BikeControl did not answer' }), PROBE_TIMEOUT_MS);
     try {
       ws = new WebSocket(`${BIKECONTROL_URL}?probe=1`);
@@ -39,6 +39,20 @@ function probe() {
     ws.onerror = () => done({ ok: false });
     ws.onclose = () => done({ ok: false });
   });
+}
+
+// A failed WebSocket doesn't say why. A plain request to the same port does:
+// any HTTP answer means BikeControl runs but turned this browser away (an
+// older BikeControl that doesn't know this browser's extensions yet).
+async function probe() {
+  const result = await probeSocket();
+  if (result.ok) return result;
+  try {
+    await fetch(BIKECONTROL_URL.replace(/^ws/, 'http'), { cache: 'no-store' });
+    return { ok: false, refused: true, error: 'BikeControl is running but refused the connection from this browser. Update BikeControl to the latest version.' };
+  } catch (_) {
+    return { ok: false, error: result.error || 'BikeControl is not running on this computer, or "Connect using the browser extension" is off.' };
+  }
 }
 
 // Devices the rider picked in the chooser, per site. A page reaches only

@@ -64,10 +64,18 @@ ask({ op: 'status' }, { ok: false }).then((status) => {
       : 'Turn on "Connect using the browser extension" in BikeControl, and connect your trainer for virtual shifting.';
   } else {
     state.className = 'state off';
-    stateText.textContent = 'BikeControl is not running';
-    setup.hidden = false;
+    const detail = document.getElementById('setup-error');
+    if (status && status.refused) {
+      // Running, but too old to know this browser's extensions.
+      stateText.textContent = 'BikeControl needs an update';
+      setup.hidden = false;
+      setup.querySelector('.label').hidden = true;
+      setup.querySelector('ol').hidden = true;
+    } else {
+      stateText.textContent = 'BikeControl is not running';
+      setup.hidden = false;
+    }
     if (status && status.error) {
-      const detail = document.getElementById('setup-error');
       detail.textContent = status.error;
       detail.hidden = false;
     }

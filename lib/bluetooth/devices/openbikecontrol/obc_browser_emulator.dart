@@ -175,6 +175,7 @@ class OpenBikeControlBrowserEmulator extends TrainerConnection implements Steeri
   Future<void> _handleRequest(HttpRequest request) async {
     final origin = request.headers.value('origin');
     if (!WebSocketTransformer.isUpgradeRequest(request) || !isAllowedOrigin(origin)) {
+      if (WebSocketTransformer.isUpgradeRequest(request)) debugPrint('OBC browser: refused origin $origin');
       request.response.statusCode = HttpStatus.forbidden;
       await request.response.close();
       return;

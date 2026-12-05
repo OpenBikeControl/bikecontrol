@@ -551,8 +551,10 @@
   const nativeGetDevices = native && native.getDevices ? native.getDevices.bind(native) : null;
   const nativeGetAvailability = native && native.getAvailability ? native.getAvailability.bind(native) : null;
 
+  let lastProbeError = null;
   async function offeredDevices() {
-    const status = await request('probe', {}, 2500);
+    const status = await request('probe', {}, 4000);
+    lastProbeError = status.ok ? null : status.error || null;
     return status.ok ? (status.hello && status.hello.devices) || [] : null;
   }
 
@@ -563,7 +565,7 @@
       // Says in the console why BikeControl's chooser stayed away.
       console.info(
         offered === null
-          ? '[BikeControl] BikeControl is not running or "Connect using the browser extension" is off.'
+          ? `[BikeControl] ${lastProbeError || 'BikeControl is not running or "Connect using the browser extension" is off.'}`
           : '[BikeControl] None of BikeControl\'s devices fits this request.',
         { request: options, offered: offered || [] },
       );
