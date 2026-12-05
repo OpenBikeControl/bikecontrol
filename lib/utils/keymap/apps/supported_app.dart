@@ -75,11 +75,20 @@ enum VsSameDeviceBlock {
 /// and [SupportedApp.windowsStoreApp].
 VsSameDeviceBlock? vsSameDeviceBlock(SupportedApp app) {
   if (!app.virtualShiftingTransportsHere.contains(TrainerConnectionType.wifi)) {
+    // A browser app reaches the bridge through the BikeControl browser
+    // extension, which speaks DirCon to it over loopback.
+    if (_browserExtensionCarriesBridge(app)) return null;
     return VsSameDeviceBlock.bluetoothOnly;
   }
   if (HostPlatform.isWindows && app.windowsStoreApp) return VsSameDeviceBlock.storeAppIsolation;
   return null;
 }
+
+bool _browserExtensionCarriesBridge(SupportedApp app) =>
+    app.supports(AppConnectionMethod.obpBle) &&
+    (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux) &&
+    core.settings.isInitialized &&
+    core.settings.getObpBrowserEnabled();
 
 abstract class SupportedApp {
   final String packageName;

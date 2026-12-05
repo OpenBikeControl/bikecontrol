@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/app_info_reassembler.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_gear.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_steering_angle.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/openbikecontrol_device.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.dart';
 import 'package:bike_control/bluetooth/devices/trainer_connection.dart';
 import 'package:bike_control/bluetooth/messages/notification.dart';
@@ -22,6 +23,18 @@ import 'package:flutter/foundation.dart';
 import 'package:prop/prop.dart' show LogLevel, bytesToHex;
 import 'package:shadcn_flutter/shadcn_flutter.dart' show Widget;
 
+/// A virtual device the extension can offer besides the BikeControl
+/// controller: a trainer bridge reachable over DirCon on [port].
+class BrowserBridgeTarget {
+  const BrowserBridgeTarget({required this.id, required this.name, required this.services, required this.port});
+
+  final String id;
+  final String name;
+  final List<String> services;
+  final int port;
+  Map<String, Object> toJson() => {'id': id, 'name': name, 'services': services, 'kind': 'dircon'};
+}
+
 /// OpenBikeControl for trainer apps that run in a browser on this computer
 /// (Grimpa), through the BikeControl browser extension.
 ///
@@ -35,15 +48,24 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' show Widget;
 /// * extension → app: one byte naming the characteristic written, then the
 ///   bytes the page wrote — [channelAppInfo] or [channelHaptic].
 /// * app → extension: a Button State notification, as is.
-/// Text frames: the app greets with a JSON hello; the extension's `ping`
-/// keep-alives (they keep its service worker running) are ignored.
+/// Text frames: the app greets with a JSON hello naming the virtual devices on
+/// offer; the extension's `ping` keep-alives (they keep its service worker
+/// running) are ignored.
+///
+/// BikeControl's trainer bridge (virtual shifting) is offered too: a socket
+/// opened with `?target=<bridge id>` is piped as is to that bridge's local
+/// DirCon port, and the extension speaks DirCon (GATT over TCP) on it — the
+/// same path Zwift and MyWhoosh take to the WiFi bridge.
 class OpenBikeControlBrowserEmulator extends TrainerConnection implements SteeringAngleSink, GearStateSink {
-  OpenBikeControlBrowserEmulator({@visibleForTesting this.port = defaultPort})
-    : super(
-        title: () => AppLocalizations.current.connectUsingBrowserExtension,
-        type: ConnectionMethodType.openBikeControl,
-        supportedActions: InGameAction.values,
-      );
+  OpenBikeControlBrowserEmulator({
+    @visibleForTesting this.port = defaultPort,
+    @visibleForTesting List<BrowserBridgeTarget> Function()? bridgeTargets,
+  }) : _bridgeTargets = bridgeTargets ?? _runningBridges,
+       super(
+         title: () => AppLocalizations.current.connectUsingBrowserExtension,
+         type: ConnectionMethodType.openBikeControl,
+         supportedActions: InGameAction.values,
+       );
 
   /// Fixed: a browser extension has no way to discover a port.
   static const int defaultPort = 36880;
@@ -53,6 +75,40 @@ class OpenBikeControlBrowserEmulator extends TrainerConnection implements Steeri
   static const int channelAppInfo = 0x83;
 
   final int port;
+  final List<BrowserBridgeTarget> Function() _bridgeTargets;
+
+  /// The id of the BikeControl controller itself in the hello's device list.
+  static const controllerId = 'obc';
+
+  /// Every trainer bridge that serves DirCon right now (WiFi bridge or Proxy
+  /// mode — the mode a same-device setup runs in).
+  static List<BrowserBridgeTarget> _runningBridges() => [
+    for (final proxy in core.connection.proxyDevices)
+      if (proxy.emulator.isStarted.value && proxy.emulator.boundPort != null)
+        BrowserBridgeTarget(
+          id: 'bridge:${proxy.trainerKey}',
+          name: proxy.emulator.deviceName?.call() ?? proxy.toString(),
+          services: proxy.emulator.composite.serviceUUIDs.map((u) => u.toLowerCase()).toList(),
+          port: proxy.emulator.boundPort!,
+        ),
+  ];
+
+  Map<String, Object> _hello() => {
+    't': 'hello',
+    'app': 'BikeControl',
+    'version': packageInfoValue?.version ?? '',
+    'protocol': 2,
+    'devices': [
+      if (isStarted.value)
+        {
+          'id': controllerId,
+          'name': 'BikeControl',
+          'services': [OpenBikeControlConstants.SERVICE_UUID],
+          'kind': 'obc',
+        },
+      for (final bridge in _bridgeTargets()) bridge.toJson(),
+    ],
+  };
 
   @override
   final ValueNotifier<AppInfo?> connectedApp = ValueNotifier(null);
@@ -108,13 +164,16 @@ class OpenBikeControlBrowserEmulator extends TrainerConnection implements Steeri
       recordError(e, s, context: 'OBC browser upgrade');
       return;
     }
-    socket.add(
-      jsonEncode({'t': 'hello', 'app': 'BikeControl', 'version': packageInfoValue?.version ?? '', 'protocol': 1}),
-    );
+    socket.add(jsonEncode(_hello()));
     // A probe only asks whether BikeControl is there (the extension's device
     // chooser): it must not take the app's place.
     if (request.uri.queryParameters['probe'] == '1') {
       await socket.close(WebSocketStatus.normalClosure);
+      return;
+    }
+    final target = request.uri.queryParameters['target'] ?? controllerId;
+    if (target != controllerId) {
+      await _pipeToBridge(socket, target);
       return;
     }
     // The newest page wins: a reloaded tab reconnects before the old socket
@@ -128,6 +187,44 @@ class OpenBikeControlBrowserEmulator extends TrainerConnection implements Steeri
       },
       onDone: () => _onClientGone(socket),
       onError: (Object _) => _onClientGone(socket),
+      cancelOnError: true,
+    );
+  }
+
+  /// Pipes [socket] byte for byte to the DirCon port of the bridge [target].
+  /// The bridge takes several clients at once, so this never displaces the
+  /// trainer app's other connections.
+  Future<void> _pipeToBridge(WebSocket socket, String target) async {
+    final bridge = _bridgeTargets().firstOrNullWhere((b) => b.id == target);
+    if (bridge == null) {
+      await socket.close(WebSocketStatus.policyViolation, 'No such device');
+      return;
+    }
+    final Socket tcp;
+    try {
+      tcp = await Socket.connect(InternetAddress.loopbackIPv4, bridge.port, timeout: const Duration(seconds: 3));
+    } catch (e) {
+      await socket.close(WebSocketStatus.internalServerError, 'Bridge unreachable');
+      return;
+    }
+    try {
+      tcp.setOption(SocketOption.tcpNoDelay, true);
+    } catch (_) {}
+    var closed = false;
+    void closeBoth() {
+      if (closed) return;
+      closed = true;
+      tcp.destroy();
+      unawaited(socket.close());
+    }
+
+    tcp.listen((data) => socket.add(data), onDone: closeBoth, onError: (Object _) => closeBoth(), cancelOnError: true);
+    socket.listen(
+      (data) {
+        if (data is List<int>) tcp.add(data);
+      },
+      onDone: closeBoth,
+      onError: (Object _) => closeBoth(),
       cancelOnError: true,
     );
   }

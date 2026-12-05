@@ -11,12 +11,17 @@
       .ok .dot { background: #34c759; }
       .off .dot { background: #ff3b30; }
       p { margin: 6px 0 0; opacity: .75; }
+      ul { margin: 6px 0 0; padding-left: 18px; }
+      #site { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(127,127,127,.3); display: flex; gap: 8px; align-items: center; }
+      #site[hidden] { display: none; }
     </style>
   </head>
   <body>
     <h1><img src="icons/icon32.png" alt="" />BikeControl</h1>
     <div id="status"><span class="dot"></span><span id="text">Looking for BikeControl…</span></div>
+    <ul id="devices"></ul>
     <p id="hint"></p>
+    <label id="site" hidden><input type="checkbox" id="site-toggle" /><span id="site-label"></span></label>
     <script src="popup.js"></script>
   </body>
 </html>

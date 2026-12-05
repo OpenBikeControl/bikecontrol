@@ -1,10 +1,14 @@
-// Runs in the page's own world before its scripts: adds a virtual
-// "BikeControl" OpenBikeControl device to navigator.bluetooth.
+// Runs in the page's own world before its scripts: adds BikeControl's virtual
+// devices to navigator.bluetooth.
 //
-// When the page asks for a device that may be an OpenBikeControl controller
-// and BikeControl runs on this computer, a small chooser offers BikeControl
-// next to Chrome's own device chooser. Everything else — the trainer, a heart
-// rate strap — goes to Chrome's Web Bluetooth untouched.
+// * "BikeControl" — the OpenBikeControl controller (button presses).
+// * BikeControl's trainer bridge — the virtual trainer for virtual shifting,
+//   spoken to in DirCon (GATT over TCP), the protocol BikeControl's WiFi
+//   bridge already serves to Zwift and MyWhoosh.
+//
+// When the page asks for a device one of them can be and BikeControl runs on
+// this computer, a small chooser offers them next to Chrome's own device
+// chooser. Anything else goes to Chrome's Web Bluetooth untouched.
 (() => {
   if (window.__bikeControlObc) return;
   window.__bikeControlObc = true;
@@ -17,18 +21,16 @@
   const BUTTON_STATE = 'd273f681-d548-419d-b9d1-fa0472345229';
   const HAPTIC = 'd273f682-d548-419d-b9d1-fa0472345229';
   const APP_INFO = 'd273f683-d548-419d-b9d1-fa0472345229';
-  // Channel bytes of writes, see obc_browser_emulator.dart.
-  const CHANNEL = { [HAPTIC]: 0x82, [APP_INFO]: 0x83 };
+  // Channel bytes of OpenBikeControl writes, see obc_browser_emulator.dart.
+  const OBC_CHANNEL = { [HAPTIC]: 0x82, [APP_INFO]: 0x83 };
 
-  const DEVICE_ID = 'bikecontrol-obc';
-  const DEVICE_NAME = 'BikeControl';
-  const PICKED_KEY = '__bikecontrol_obc_picked';
+  const PICKED_KEY = '__bikecontrol_picked_devices';
 
   // --- messaging with bridge.js --------------------------------------------
 
   let nextId = 1;
   const pending = new Map();
-  const listeners = new Set();
+  const connListeners = new Map(); // conn -> { onData, onClosed }
 
   window.addEventListener('message', (event) => {
     if (event.source !== window) return;
@@ -40,7 +42,15 @@
       resolve(message);
       return;
     }
-    for (const listener of listeners) listener(message);
+    if (message.op === 'closed' && message.conn === undefined) {
+      // The extension's port went away: every connection with it.
+      for (const listener of [...connListeners.values()]) listener.onClosed();
+      return;
+    }
+    const listener = connListeners.get(message.conn);
+    if (!listener) return;
+    if (message.op === 'data') listener.onData(message.data);
+    else if (message.op === 'closed') listener.onClosed();
   });
 
   function request(op, payload = {}, timeoutMs = 4000) {
@@ -64,16 +74,236 @@
     if (typeof value === 'number') {
       return `0000${value.toString(16).padStart(4, '0')}-0000-1000-8000-00805f9b34fb`;
     }
-    const text = String(value).toLowerCase();
+    let text = String(value).toLowerCase();
+    if (text.startsWith('0x')) text = text.slice(2);
     if (/^[0-9a-f]{4}$/.test(text)) return `0000${text}-0000-1000-8000-00805f9b34fb`;
     if (/^[0-9a-f]{8}$/.test(text)) return `${text}-0000-1000-8000-00805f9b34fb`;
+    if (/^[0-9a-f]{32}$/.test(text)) {
+      return `${text.slice(0, 8)}-${text.slice(8, 12)}-${text.slice(12, 16)}-${text.slice(16, 20)}-${text.slice(20)}`;
+    }
+    // GATT names ('fitness_machine', 'indoor_bike_data'), as Chrome takes them.
+    const lookup = window.BluetoothUUID;
+    if (lookup) {
+      for (const kind of ['getService', 'getCharacteristic', 'getDescriptor']) {
+        try { return lookup[kind](text); } catch (_) {}
+      }
+    }
     return text;
   }
 
-  const notFound = (what) => new DOMException(`No ${what} matching UUID found on the device.`, 'NotFoundError');
-  const disconnected = () => new DOMException('GATT Server is disconnected. Cannot perform GATT operations.', 'NetworkError');
+  const uuidToBytes = (uuid) => canonicalUuid(uuid).replace(/-/g, '').match(/../g).map((h) => parseInt(h, 16));
+  const bytesToUuid = (bytes) => canonicalUuid(Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(''));
 
-  // --- the virtual device --------------------------------------------------
+  const notFound = (what) => new DOMException(`No ${what} matching UUID found on the device.`, 'NotFoundError');
+  const disconnected = () =>
+    new DOMException('GATT Server is disconnected. Cannot perform GATT operations.', 'NetworkError');
+  const notPermitted = () => new DOMException('GATT operation not permitted.', 'NotSupportedError');
+
+  function propertiesFrom({ read = false, write = false, writeWithoutResponse = false, notify = false, indicate = false }) {
+    return {
+      broadcast: false, read, writeWithoutResponse, write, notify, indicate,
+      authenticatedSignedWrites: false, reliableWrite: false, writableAuxiliaries: false,
+    };
+  }
+
+  // --- transports ----------------------------------------------------------
+  // A transport is one connection to BikeControl for one virtual device:
+  //   open(), close(), services(), characteristics(service), read(uuid),
+  //   write(uuid, bytes), subscribe(uuid), onNotify(uuid, bytes), onClosed().
+
+  let nextConn = 1;
+
+  class Connection {
+    constructor(target) {
+      this.target = target;
+      this.conn = `c${nextConn++}`;
+      this.onData = () => {};
+      this.onClosed = () => {};
+    }
+
+    async open() {
+      connListeners.set(this.conn, { onData: (d) => this.onData(d), onClosed: () => this._closed() });
+      const reply = await request('connect', { conn: this.conn, target: this.target }, 6000);
+      if (!reply.ok) {
+        connListeners.delete(this.conn);
+        throw new DOMException(reply.error || 'BikeControl is not running on this computer.', 'NetworkError');
+      }
+    }
+
+    write(bytes) {
+      send('write', { conn: this.conn, data: Array.from(bytes) });
+    }
+
+    close() {
+      send('disconnect', { conn: this.conn });
+      connListeners.delete(this.conn);
+    }
+
+    _closed() {
+      connListeners.delete(this.conn);
+      this.onClosed();
+    }
+  }
+
+  /** The BikeControl controller: a fixed OpenBikeControl GATT table. */
+  class ObcTransport {
+    constructor(info) {
+      this.connection = new Connection(info.id);
+      this.connection.onData = (bytes) => this.onNotify(BUTTON_STATE, bytes);
+      this.connection.onClosed = () => this.onClosed();
+      this.onNotify = () => {};
+      this.onClosed = () => {};
+    }
+
+    open() { return this.connection.open(); }
+    close() { this.connection.close(); }
+    async services() { return [OBC_SERVICE]; }
+
+    async characteristics(service) {
+      if (service !== OBC_SERVICE) return [];
+      return [
+        { uuid: BUTTON_STATE, properties: propertiesFrom({ read: true, notify: true }) },
+        { uuid: HAPTIC, properties: propertiesFrom({ write: true, writeWithoutResponse: true }) },
+        { uuid: APP_INFO, properties: propertiesFrom({ write: true, writeWithoutResponse: true }) },
+      ];
+    }
+
+    async read() { return new Uint8Array(0); }
+
+    async write(uuid, bytes) {
+      const channel = OBC_CHANNEL[uuid];
+      if (channel === undefined) throw notPermitted();
+      this.connection.write([channel, ...bytes]);
+    }
+
+    async subscribe() {}
+  }
+
+  /** A BikeControl trainer bridge, spoken to in DirCon. */
+  class DirconTransport {
+    constructor(info) {
+      this.connection = new Connection(info.id);
+      this.connection.onData = (bytes) => this._receive(bytes);
+      this.connection.onClosed = () => this._closedByPeer();
+      this.onNotify = () => {};
+      this.onClosed = () => {};
+      this._buffer = [];
+      this._seq = 0;
+      this._pending = new Map();
+      this._services = null;
+      this._characteristics = new Map();
+    }
+
+    async open() {
+      this._buffer = [];
+      this._services = null;
+      this._characteristics.clear();
+      await this.connection.open();
+    }
+
+    close() {
+      this.connection.close();
+      this._failPending();
+    }
+
+    _closedByPeer() {
+      this._failPending();
+      this.onClosed();
+    }
+
+    _failPending() {
+      for (const { reject } of this._pending.values()) reject(disconnected());
+      this._pending.clear();
+    }
+
+    _send(msgId, body = []) {
+      this._seq = (this._seq + 1) & 0xff;
+      const seq = this._seq;
+      const frame = [0x01, msgId, seq, 0x00, (body.length >> 8) & 0xff, body.length & 0xff, ...body];
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          if (!this._pending.has(seq)) return;
+          this._pending.delete(seq);
+          reject(new DOMException('GATT operation timed out.', 'NetworkError'));
+        }, 5000);
+        this._pending.set(seq, {
+          msgId,
+          resolve: (value) => { clearTimeout(timer); resolve(value); },
+          reject: (error) => { clearTimeout(timer); reject(error); },
+        });
+        this.connection.write(frame);
+      });
+    }
+
+    _receive(bytes) {
+      this._buffer.push(...bytes);
+      while (this._buffer.length >= 6) {
+        const length = (this._buffer[4] << 8) | this._buffer[5];
+        if (this._buffer.length < 6 + length) break;
+        const frame = this._buffer.splice(0, 6 + length);
+        const [, msgId, seq, respCode] = frame;
+        const body = frame.slice(6);
+        if (msgId === 0x06) {
+          if (body.length >= 16) this.onNotify(bytesToUuid(body.slice(0, 16)), new Uint8Array(body.slice(16)));
+          continue;
+        }
+        const waiter = this._pending.get(seq);
+        if (!waiter || waiter.msgId !== msgId) continue;
+        this._pending.delete(seq);
+        if (respCode === 0) waiter.resolve(body);
+        else if (respCode === 3) waiter.reject(notFound('Services'));
+        else if (respCode === 4) waiter.reject(notFound('Characteristics'));
+        else waiter.reject(new DOMException(`GATT operation failed (${respCode}).`, 'NotSupportedError'));
+      }
+    }
+
+    async services() {
+      if (!this._services) {
+        const body = await this._send(0x01);
+        const uuids = [];
+        for (let i = 0; i + 16 <= body.length; i += 16) uuids.push(bytesToUuid(body.slice(i, i + 16)));
+        this._services = uuids;
+      }
+      return this._services;
+    }
+
+    async characteristics(service) {
+      if (!this._characteristics.has(service)) {
+        const body = await this._send(0x02, uuidToBytes(service));
+        const list = [];
+        for (let i = 16; i + 17 <= body.length; i += 17) {
+          const bits = body[i + 16];
+          list.push({
+            uuid: bytesToUuid(body.slice(i, i + 16)),
+            properties: propertiesFrom({
+              read: !!(bits & 0x01),
+              write: !!(bits & 0x02),
+              writeWithoutResponse: !!(bits & 0x02),
+              notify: !!(bits & 0x04),
+              indicate: !!(bits & 0x08),
+            }),
+          });
+        }
+        this._characteristics.set(service, list);
+      }
+      return this._characteristics.get(service);
+    }
+
+    async read(uuid) {
+      const body = await this._send(0x03, uuidToBytes(uuid));
+      return new Uint8Array(body.slice(16));
+    }
+
+    async write(uuid, bytes) {
+      await this._send(0x04, [...uuidToBytes(uuid), ...bytes]);
+    }
+
+    async subscribe(uuid, enabled = true) {
+      await this._send(0x05, [...uuidToBytes(uuid), enabled ? 0x01 : 0x00]);
+    }
+  }
+
+  // --- Web Bluetooth objects -------------------------------------------------
 
   class VirtualCharacteristic extends EventTarget {
     constructor(service, uuid, properties) {
@@ -83,20 +313,26 @@
       this.properties = properties;
       this.value = null;
       this.oncharacteristicvaluechanged = null;
+      this._notifying = false;
     }
+
+    get _gatt() { return this.service.device.gatt; }
 
     async getDescriptor() { throw notFound('Descriptors'); }
     async getDescriptors() { throw notFound('Descriptors'); }
 
     async readValue() {
-      if (!this.service.device.gatt.connected) throw disconnected();
-      if (!this.properties.read) throw new DOMException('GATT operation not permitted.', 'NotSupportedError');
-      return this.value || new DataView(new ArrayBuffer(0));
+      if (!this._gatt.connected) throw disconnected();
+      if (!this.properties.read) throw notPermitted();
+      const bytes = await this._gatt._transport.read(this.uuid);
+      this.value = new DataView(bytes.slice().buffer);
+      return this.value;
     }
 
     async startNotifications() {
-      if (!this.service.device.gatt.connected) throw disconnected();
-      if (!this.properties.notify) throw new DOMException('GATT operation not permitted.', 'NotSupportedError');
+      if (!this._gatt.connected) throw disconnected();
+      if (!this.properties.notify && !this.properties.indicate) throw notPermitted();
+      await this._gatt._transport.subscribe(this.uuid, true);
       this._notifying = true;
       return this;
     }
@@ -111,14 +347,12 @@
     async writeValueWithoutResponse(value) { return this._write(value); }
 
     async _write(value) {
-      if (!this.service.device.gatt.connected) throw disconnected();
-      const channel = CHANNEL[this.uuid];
-      if (channel === undefined) throw new DOMException('GATT operation not permitted.', 'NotSupportedError');
+      if (!this._gatt.connected) throw disconnected();
+      if (!this.properties.write && !this.properties.writeWithoutResponse) throw notPermitted();
       const bytes = ArrayBuffer.isView(value)
         ? new Uint8Array(value.buffer, value.byteOffset, value.byteLength)
         : new Uint8Array(value);
-      const reply = await request('write', { channel, data: Array.from(bytes) });
-      if (!reply.ok) throw disconnected();
+      await this._gatt._transport.write(this.uuid, Array.from(bytes));
     }
 
     _deliver(bytes) {
@@ -131,30 +365,32 @@
   }
 
   class VirtualService extends EventTarget {
-    constructor(device) {
+    constructor(device, uuid) {
       super();
       this.device = device;
-      this.uuid = OBC_SERVICE;
+      this.uuid = uuid;
       this.isPrimary = true;
-      const notify = { broadcast: false, read: true, writeWithoutResponse: false, write: false, notify: true, indicate: false, authenticatedSignedWrites: false, reliableWrite: false, writableAuxiliaries: false };
-      const write = { broadcast: false, read: false, writeWithoutResponse: true, write: true, notify: false, indicate: false, authenticatedSignedWrites: false, reliableWrite: false, writableAuxiliaries: false };
-      this._characteristics = new Map([
-        [BUTTON_STATE, new VirtualCharacteristic(this, BUTTON_STATE, notify)],
-        [HAPTIC, new VirtualCharacteristic(this, HAPTIC, write)],
-        [APP_INFO, new VirtualCharacteristic(this, APP_INFO, write)],
-      ]);
+      this._characteristics = null;
+    }
+
+    async _load() {
+      if (!this._characteristics) {
+        const list = await this.device.gatt._transport.characteristics(this.uuid);
+        this._characteristics = new Map(list.map((c) => [c.uuid, new VirtualCharacteristic(this, c.uuid, c.properties)]));
+      }
+      return this._characteristics;
     }
 
     async getCharacteristic(uuid) {
       if (!this.device.gatt.connected) throw disconnected();
-      const characteristic = this._characteristics.get(canonicalUuid(uuid));
+      const characteristic = (await this._load()).get(canonicalUuid(uuid));
       if (!characteristic) throw notFound('Characteristics');
       return characteristic;
     }
 
     async getCharacteristics(uuid) {
       if (!this.device.gatt.connected) throw disconnected();
-      if (uuid === undefined) return [...this._characteristics.values()];
+      if (uuid === undefined) return [...(await this._load()).values()];
       return [await this.getCharacteristic(uuid)];
     }
 
@@ -163,56 +399,72 @@
   }
 
   class VirtualGattServer {
-    constructor(device) {
+    constructor(device, transport) {
       this.device = device;
       this.connected = false;
-      this._service = new VirtualService(device);
+      this._transport = transport;
+      this._services = new Map();
+      transport.onNotify = (uuid, bytes) => {
+        for (const service of this._services.values()) {
+          const characteristic = service._characteristics && service._characteristics.get(uuid);
+          if (characteristic) characteristic._deliver(bytes);
+        }
+      };
+      transport.onClosed = () => this._onClosed();
     }
 
     async connect() {
       if (this.connected) return this;
-      const reply = await request('connect', {}, 5000);
-      if (!reply.ok) {
-        throw new DOMException(reply.error || 'BikeControl is not running on this computer.', 'NetworkError');
-      }
+      await this._transport.open();
+      this._services.clear();
       this.connected = true;
       return this;
     }
 
     disconnect() {
       if (!this.connected) return;
-      send('disconnect');
+      this._transport.close();
       this._onClosed();
     }
 
     _onClosed() {
       if (!this.connected) return;
       this.connected = false;
-      for (const characteristic of this._service._characteristics.values()) characteristic._notifying = false;
+      for (const service of this._services.values()) {
+        for (const characteristic of (service._characteristics || new Map()).values()) characteristic._notifying = false;
+      }
       const event = new Event('gattserverdisconnected', { bubbles: true });
       this.device.dispatchEvent(event);
       if (typeof this.device.ongattserverdisconnected === 'function') this.device.ongattserverdisconnected(event);
     }
 
+    _service(uuid) {
+      if (!this._services.has(uuid)) this._services.set(uuid, new VirtualService(this.device, uuid));
+      return this._services.get(uuid);
+    }
+
     async getPrimaryService(uuid) {
       if (!this.connected) throw disconnected();
-      if (canonicalUuid(uuid) !== OBC_SERVICE) throw notFound('Services');
-      return this._service;
+      const wanted = canonicalUuid(uuid);
+      if (!(await this._transport.services()).includes(wanted)) throw notFound('Services');
+      return this._service(wanted);
     }
 
     async getPrimaryServices(uuid) {
       if (!this.connected) throw disconnected();
-      if (uuid === undefined) return [this._service];
-      return [await this.getPrimaryService(uuid)];
+      if (uuid !== undefined) return [await this.getPrimaryService(uuid)];
+      return (await this._transport.services()).map((s) => this._service(s));
     }
   }
 
   class VirtualDevice extends EventTarget {
-    constructor() {
+    constructor(info) {
       super();
-      this.id = DEVICE_ID;
-      this.name = DEVICE_NAME;
-      this.gatt = new VirtualGattServer(this);
+      this.id = `bikecontrol:${info.id}`;
+      this.name = info.name;
+      this._info = info;
+      const transport = info.kind === 'dircon' ? new DirconTransport(info) : new ObcTransport(info);
+      this.gatt = new VirtualGattServer(this, transport);
       this.watchingAdvertisements = false;
       this.ongattserverdisconnected = null;
       this.onadvertisementreceived = null;
@@ -224,7 +476,10 @@
       setTimeout(() => {
         if (!this.watchingAdvertisements) return;
         const event = new Event('advertisementreceived', { bubbles: true });
-        Object.assign(event, { device: this, uuids: [OBC_SERVICE], name: DEVICE_NAME, rssi: -40, txPower: null, manufacturerData: new Map(), serviceData: new Map() });
+        Object.assign(event, {
+          device: this, uuids: this._info.services, name: this.name, rssi: -40, txPower: null,
+          manufacturerData: new Map(), serviceData: new Map(),
+        });
         this.dispatchEvent(event);
         if (typeof this.onadvertisementreceived === 'function') this.onadvertisementreceived(event);
       }, 50);
@@ -234,76 +489,113 @@
 
     async forget() {
       this.gatt.disconnect();
-      try { localStorage.removeItem(PICKED_KEY); } catch (_) {}
+      savePicked(loadPicked().filter((info) => info.id !== this._info.id));
     }
   }
 
-  const device = new VirtualDevice();
-
-  listeners.add((message) => {
-    if (message.op === 'notify') {
-      device.gatt._service._characteristics.get(BUTTON_STATE)._deliver(message.data);
-    } else if (message.op === 'closed') {
-      device.gatt._onClosed();
+  // One object per virtual device, so a page comparing devices sees the same one.
+  const devices = new Map();
+  function deviceFor(info) {
+    let device = devices.get(info.id);
+    if (!device) {
+      device = new VirtualDevice(info);
+      devices.set(info.id, device);
+    } else {
+      device._info = info;
+      device.name = info.name;
     }
-  });
+    return device;
+  }
 
-  // --- the chooser ---------------------------------------------------------
+  function loadPicked() {
+    try { return JSON.parse(localStorage.getItem(PICKED_KEY) || '[]'); } catch (_) { return []; }
+  }
 
-  /** Whether a requestDevice() call may be looking for an OpenBikeControl controller. */
-  function asksForObc(options) {
+  function savePicked(list) {
+    try { localStorage.setItem(PICKED_KEY, JSON.stringify(list)); } catch (_) {}
+  }
+
+  // --- choosing -------------------------------------------------------------
+
+  /** Whether the virtual device [info] can answer a requestDevice() call. */
+  function matches(options, info) {
     if (!options) return false;
+    const offered = info.services.map(canonicalUuid);
     if (options.acceptAllDevices) return true;
-    const services = [
-      ...(options.optionalServices || []),
-      ...(options.filters || []).flatMap((filter) => filter.services || []),
-    ].map(canonicalUuid);
-    if (services.includes(OBC_SERVICE)) return true;
-    const names = (options.filters || []).flatMap((filter) => [filter.name, filter.namePrefix]).filter(Boolean);
-    return names.some((name) => DEVICE_NAME.toLowerCase().startsWith(String(name).toLowerCase()));
+    return (options.filters || []).some((filter) => {
+      if (filter.services && !filter.services.map(canonicalUuid).every((s) => offered.includes(s))) return false;
+      if (filter.name && filter.name !== info.name) return false;
+      if (filter.namePrefix && !info.name.startsWith(filter.namePrefix)) return false;
+      if (filter.manufacturerData || filter.serviceData) return false;
+      return !!(filter.services || filter.name || filter.namePrefix);
+    });
   }
 
-  function showChooser(hello, canChooseOther) {
+  /** Lets the rider pick one of [candidates], Chrome's chooser, or nothing. */
+  function showChooser(candidates, canChooseOther) {
     return new Promise((resolve) => {
       const host = document.createElement('div');
       host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;';
       const root = host.attachShadow({ mode: 'closed' });
-      root.innerHTML = `
-        <style>
-          .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; font: 14px/1.4 system-ui, -apple-system, sans-serif; }
-          .card { background: #fff; color: #111; border-radius: 14px; padding: 20px; width: min(360px, calc(100vw - 32px)); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
-          @media (prefers-color-scheme: dark) { .card { background: #1c1c1e; color: #f2f2f7; } .other { color: #f2f2f7; border-color: #3a3a3c; } }
-          h2 { font-size: 16px; margin: 0 0 4px; }
-          p { margin: 0 0 16px; opacity: .7; }
-          button { display: block; width: 100%; padding: 11px 14px; margin-top: 8px; border-radius: 10px; font: inherit; cursor: pointer; border: 1px solid transparent; }
-          .bikecontrol { background: #ff6a00; color: #fff; font-weight: 600; }
-          .other { background: transparent; color: #111; border-color: #ddd; }
-          .cancel { background: transparent; border: none; opacity: .6; }
-        </style>
-        <div class="scrim" part="scrim">
-          <div class="card" role="dialog" aria-modal="true" aria-label="Choose a device">
-            <h2>Choose a device</h2>
-            <p class="status"></p>
-            <button class="bikecontrol">Use BikeControl</button>
-            <button class="other">Another Bluetooth device…</button>
-            <button class="cancel">Cancel</button>
-          </div>
-        </div>`;
-      const version = hello && typeof hello.version === 'string' ? ` ${hello.version}` : '';
-      root.querySelector('.status').textContent = `BikeControl${version} is running on this computer.`;
-      if (!canChooseOther) root.querySelector('.other').remove();
+      const style = document.createElement('style');
+      style.textContent = `
+        .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; font: 14px/1.4 system-ui, -apple-system, sans-serif; }
+        .card { background: #fff; color: #111; border-radius: 14px; padding: 20px; width: min(380px, calc(100vw - 32px)); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+        h2 { font-size: 16px; margin: 0 0 4px; }
+        p { margin: 0 0 12px; opacity: .7; }
+        button { display: block; width: 100%; padding: 11px 14px; margin-top: 8px; border-radius: 10px; font: inherit; cursor: pointer; border: 1px solid transparent; text-align: left; }
+        .device { background: #ff6a00; color: #fff; font-weight: 600; }
+        .device small { display: block; font-weight: 400; opacity: .85; }
+        .other { background: transparent; color: #111; border-color: #ddd; }
+        .cancel { background: transparent; color: inherit; border: none; opacity: .6; text-align: center; }
+        @media (prefers-color-scheme: dark) { .card { background: #1c1c1e; color: #f2f2f7; } .other { color: #f2f2f7; border-color: #3a3a3c; } }
+      `;
+      const scrim = document.createElement('div');
+      scrim.className = 'scrim';
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.setAttribute('role', 'dialog');
+      card.setAttribute('aria-modal', 'true');
+      const title = document.createElement('h2');
+      title.textContent = 'Choose a device';
+      const lede = document.createElement('p');
+      lede.textContent = 'From BikeControl on this computer:';
+      card.append(title, lede);
+
       const finish = (choice) => {
         host.remove();
         resolve(choice);
       };
-      root.querySelector('.bikecontrol').addEventListener('click', () => finish('bikecontrol'));
-      root.querySelector('.other')?.addEventListener('click', () => finish('other'));
-      root.querySelector('.cancel').addEventListener('click', () => finish('cancel'));
-      root.querySelector('.scrim').addEventListener('click', (event) => {
-        if (event.target === event.currentTarget) finish('cancel');
+      const buttons = candidates.map((info) => {
+        const button = document.createElement('button');
+        button.className = 'device';
+        button.textContent = info.name;
+        const detail = document.createElement('small');
+        detail.textContent = info.kind === 'dircon' ? 'Virtual trainer with virtual shifting' : 'Controller';
+        button.append(detail);
+        button.addEventListener('click', () => finish(info));
+        return button;
       });
+      card.append(...buttons);
+      if (canChooseOther) {
+        const other = document.createElement('button');
+        other.className = 'other';
+        other.textContent = 'Another Bluetooth device…';
+        other.addEventListener('click', () => finish('other'));
+        card.append(other);
+      }
+      const cancel = document.createElement('button');
+      cancel.className = 'cancel';
+      cancel.textContent = 'Cancel';
+      cancel.addEventListener('click', () => finish(null));
+      card.append(cancel);
+      scrim.append(card);
+      scrim.addEventListener('click', (event) => {
+        if (event.target === scrim) finish(null);
+      });
+      root.append(style, scrim);
       (document.body || document.documentElement).appendChild(host);
-      root.querySelector('.bikecontrol').focus();
+      buttons[0]?.focus();
     });
   }
 
@@ -316,39 +608,36 @@
   const nativeGetDevices = native && native.getDevices ? native.getDevices.bind(native) : null;
   const nativeGetAvailability = native && native.getAvailability ? native.getAvailability.bind(native) : null;
 
+  async function offeredDevices() {
+    const status = await request('probe', {}, 2500);
+    return status.ok ? (status.hello && status.hello.devices) || [] : null;
+  }
+
   async function requestDevice(options) {
-    if (!asksForObc(options)) {
+    const offered = await offeredDevices();
+    const candidates = (offered || []).filter((info) => matches(options, info));
+    if (candidates.length === 0) {
       if (!nativeRequestDevice) throw new DOMException('Web Bluetooth is not available.', 'NotFoundError');
       return nativeRequestDevice(options);
     }
-    const status = await request('probe', {}, 2500);
-    if (!status.ok) {
-      if (!nativeRequestDevice) throw new DOMException('BikeControl is not running on this computer.', 'NotFoundError');
-      return nativeRequestDevice(options);
-    }
-    // Always asked, not assumed: the rider may own a real OpenBikeControl
-    // controller. The click on "Another Bluetooth device…" is the user
-    // gesture Chrome's own chooser needs.
-    const choice = await showChooser(status.hello, !!nativeRequestDevice);
-    if (choice === 'bikecontrol') {
-      try { localStorage.setItem(PICKED_KEY, '1'); } catch (_) {}
-      return device;
-    }
+    // Always asked, not assumed: the rider may own a real device of the
+    // kind. The click on "Another Bluetooth device…" is the user gesture
+    // Chrome's own chooser needs.
+    const choice = await showChooser(candidates, !!nativeRequestDevice);
     if (choice === 'other' && nativeRequestDevice) return nativeRequestDevice(options);
-    throw userCancelled();
+    if (!choice || choice === 'other') throw userCancelled();
+    savePicked([...loadPicked().filter((info) => info.id !== choice.id), choice]);
+    return deviceFor(choice);
   }
 
   async function getDevices() {
-    const devices = nativeGetDevices ? await nativeGetDevices() : [];
-    let picked = false;
-    try { picked = localStorage.getItem(PICKED_KEY) === '1'; } catch (_) {}
-    return picked ? [...devices, device] : devices;
+    const real = nativeGetDevices ? await nativeGetDevices() : [];
+    return [...real, ...loadPicked().map(deviceFor)];
   }
 
   async function getAvailability() {
     if (nativeGetAvailability && (await nativeGetAvailability())) return true;
-    const status = await request('probe', {}, 2500);
-    return !!status.ok;
+    return (await offeredDevices()) !== null;
   }
 
   if (native) {
@@ -363,7 +652,7 @@
     patch('getDevices', getDevices);
     patch('getAvailability', getAvailability);
   } else {
-    // No Web Bluetooth in this browser: BikeControl is still reachable.
+    // No Web Bluetooth in this browser: BikeControl's devices are still reachable.
     const bluetooth = new EventTarget();
     Object.assign(bluetooth, { requestDevice, getDevices, getAvailability });
     try {

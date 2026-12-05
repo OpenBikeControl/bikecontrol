@@ -117,6 +117,84 @@ Future<void> main() async {
     expect(await oldQueue.hasNext, isFalse, reason: 'the old page was let go');
     expect(emulator.isConnected.value, isTrue);
   });
+
+  group('trainer bridge', () {
+    late ServerSocket bridge;
+    late OpenBikeControlBrowserEmulator withBridge;
+    final bridgeClients = <Socket>[];
+
+    setUp(() async {
+      bridge = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      // A stand-in DirCon bridge: echoes what it gets, prefixed with 0xEE.
+      bridge.listen((client) {
+        bridgeClients.add(client);
+        client.listen((data) => client.add([0xEE, ...data]));
+      });
+      withBridge = OpenBikeControlBrowserEmulator(
+        port: 0,
+        bridgeTargets: () => [
+          BrowserBridgeTarget(
+            id: 'bridge:kickr',
+            name: 'KICKR BC',
+            services: ['00001826-0000-1000-8000-00805f9b34fb'],
+            port: bridge.port,
+          ),
+        ],
+      );
+      await withBridge.startServer();
+    });
+
+    tearDown(() async {
+      for (final client in bridgeClients) {
+        client.destroy();
+      }
+      bridgeClients.clear();
+      await withBridge.stopServer();
+      await bridge.close();
+    });
+
+    Future<(WebSocket, StreamQueue)> open(String query) async {
+      final socket = await WebSocket.connect(
+        'ws://127.0.0.1:${withBridge.boundPort}?$query',
+        headers: {'Origin': 'chrome-extension://abcdef'},
+      );
+      sockets.add(socket);
+      return (socket, StreamQueue(socket));
+    }
+
+    test('the hello offers the controller and every running bridge', () async {
+      final (_, queue) = await open('probe=1');
+      final hello = jsonDecode(await queue.next as String) as Map<String, dynamic>;
+      final devices = (hello['devices'] as List).cast<Map<String, dynamic>>();
+      expect(devices.map((d) => d['id']), ['obc', 'bridge:kickr']);
+      expect(devices.last['kind'], 'dircon');
+      expect(devices.last['name'], 'KICKR BC');
+      expect(devices.last['services'], ['00001826-0000-1000-8000-00805f9b34fb']);
+    });
+
+    test('a bridge connection is piped byte for byte to its DirCon port', () async {
+      final (socket, queue) = await open('target=bridge%3Akickr');
+      await queue.next; // hello
+      socket.add([0x01, 0x01, 0x01, 0x00, 0x00, 0x00]);
+      expect(await queue.next, [0xEE, 0x01, 0x01, 0x01, 0x00, 0x00, 0x00]);
+      expect(withBridge.isConnected.value, isFalse, reason: 'not the controller page');
+    });
+
+    test('the bridge going away closes the page side', () async {
+      final (_, queue) = await open('target=bridge%3Akickr');
+      await queue.next; // hello
+      await IntegrationEnv.waitFor(() => bridgeClients.isNotEmpty, description: 'bridge client');
+      bridgeClients.single.destroy();
+      expect(await queue.hasNext, isFalse);
+    });
+
+    test('an unknown device is turned away', () async {
+      final (socket, queue) = await open('target=bridge%3Anone');
+      await queue.next; // hello
+      expect(await queue.hasNext, isFalse);
+      expect(socket.closeReason, 'No such device');
+    });
+  });
 }
 
 /// Minimal pull-style reader over a stream, enough for these tests.
