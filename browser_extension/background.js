@@ -33,8 +33,31 @@ function probe() {
   });
 }
 
+// Devices the rider picked in the chooser, per site. A page reaches only
+// those: the chooser runs in bridge.js, where page scripts can't click it.
+const APPROVED_KEY = 'approved';
+
+// Kept in memory too: a page connects right after the rider picks, before
+// the storage write has landed.
+const approvedNow = new Map(); // origin -> Set of targets
+
+async function approvedTargets(origin) {
+  const { [APPROVED_KEY]: approved = {} } = await chrome.storage.local.get(APPROVED_KEY);
+  return [...(approved[origin] || []), ...(approvedNow.get(origin) || [])];
+}
+
+async function approve(origin, target) {
+  if (!approvedNow.has(origin)) approvedNow.set(origin, new Set());
+  approvedNow.get(origin).add(target);
+  const { [APPROVED_KEY]: approved = {} } = await chrome.storage.local.get(APPROVED_KEY);
+  const list = approved[origin] || [];
+  if (!list.includes(target)) approved[origin] = [...list, target];
+  await chrome.storage.local.set({ [APPROVED_KEY]: approved });
+}
+
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== 'bikecontrol') return;
+  const origin = port.sender && port.sender.origin;
   const sockets = new Map(); // conn -> { ws, keepAlive }
 
   const post = (message) => {
@@ -56,8 +79,16 @@ chrome.runtime.onConnect.addListener((port) => {
         post({ op: 'probe', id: message.id, ...(await probe()) });
         break;
       }
+      case 'approve': {
+        if (origin && typeof message.target === 'string') await approve(origin, message.target);
+        break;
+      }
       case 'connect': {
         const { conn, target } = message;
+        if (!origin || typeof target !== 'string' || !(await approvedTargets(origin)).includes(target)) {
+          post({ op: 'connect', id: message.id, ok: false, error: 'Choose the device in the BikeControl window first.' });
+          break;
+        }
         close(conn);
         const socket = new WebSocket(`${BIKECONTROL_URL}?target=${encodeURIComponent(target)}`);
         socket.binaryType = 'arraybuffer';
@@ -119,7 +150,12 @@ async function registeredSites() {
   return scripts.filter((s) => s.id.startsWith('site:') && s.world === 'MAIN').map((s) => s.id.slice(5));
 }
 
+// https only: a script injected into a plain-http page could be swapped by
+// anyone on the network.
+const isSiteOrigin = (origin) => typeof origin === 'string' && /^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(origin);
+
 async function enableSite(origin) {
+  if (!isSiteOrigin(origin)) throw new Error('Only https sites can use BikeControl');
   const matches = [`${origin}/*`];
   const existing = await registeredSites();
   if (existing.includes(origin)) return;
@@ -130,6 +166,7 @@ async function enableSite(origin) {
 }
 
 async function disableSite(origin) {
+  if (!isSiteOrigin(origin)) return;
   const ids = [siteScriptId(origin), `${siteScriptId(origin)}:bridge`];
   try { await chrome.scripting.unregisterContentScripts({ ids }); } catch (_) {}
   try { await chrome.permissions.remove({ origins: [`${origin}/*`] }); } catch (_) {}

@@ -36,7 +36,7 @@ chrome.tabs.query({ active: true, currentWindow: true }, async ([tab]) => {
   let origin;
   try {
     const url = new URL(tab.url);
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
+    if (url.protocol !== 'https:') return;
     origin = url.origin;
   } catch (_) {
     return;

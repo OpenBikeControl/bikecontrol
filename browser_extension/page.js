@@ -531,74 +531,6 @@
     });
   }
 
-  /** Lets the rider pick one of [candidates], Chrome's chooser, or nothing. */
-  function showChooser(candidates, canChooseOther) {
-    return new Promise((resolve) => {
-      const host = document.createElement('div');
-      host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;';
-      const root = host.attachShadow({ mode: 'closed' });
-      const style = document.createElement('style');
-      style.textContent = `
-        .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; font: 14px/1.4 system-ui, -apple-system, sans-serif; }
-        .card { background: #fff; color: #111; border-radius: 14px; padding: 20px; width: min(380px, calc(100vw - 32px)); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
-        h2 { font-size: 16px; margin: 0 0 4px; }
-        p { margin: 0 0 12px; opacity: .7; }
-        button { display: block; width: 100%; padding: 11px 14px; margin-top: 8px; border-radius: 10px; font: inherit; cursor: pointer; border: 1px solid transparent; text-align: left; }
-        .device { background: #ff6a00; color: #fff; font-weight: 600; }
-        .device small { display: block; font-weight: 400; opacity: .85; }
-        .other { background: transparent; color: #111; border-color: #ddd; }
-        .cancel { background: transparent; color: inherit; border: none; opacity: .6; text-align: center; }
-        @media (prefers-color-scheme: dark) { .card { background: #1c1c1e; color: #f2f2f7; } .other { color: #f2f2f7; border-color: #3a3a3c; } }
-      `;
-      const scrim = document.createElement('div');
-      scrim.className = 'scrim';
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.setAttribute('role', 'dialog');
-      card.setAttribute('aria-modal', 'true');
-      const title = document.createElement('h2');
-      title.textContent = 'Choose a device';
-      const lede = document.createElement('p');
-      lede.textContent = 'From BikeControl on this computer:';
-      card.append(title, lede);
-
-      const finish = (choice) => {
-        host.remove();
-        resolve(choice);
-      };
-      const buttons = candidates.map((info) => {
-        const button = document.createElement('button');
-        button.className = 'device';
-        button.textContent = info.name;
-        const detail = document.createElement('small');
-        detail.textContent = info.kind === 'dircon' ? 'Virtual trainer with virtual shifting' : 'Controller';
-        button.append(detail);
-        button.addEventListener('click', () => finish(info));
-        return button;
-      });
-      card.append(...buttons);
-      if (canChooseOther) {
-        const other = document.createElement('button');
-        other.className = 'other';
-        other.textContent = 'Another Bluetooth device…';
-        other.addEventListener('click', () => finish('other'));
-        card.append(other);
-      }
-      const cancel = document.createElement('button');
-      cancel.className = 'cancel';
-      cancel.textContent = 'Cancel';
-      cancel.addEventListener('click', () => finish(null));
-      card.append(cancel);
-      scrim.append(card);
-      scrim.addEventListener('click', (event) => {
-        if (event.target === scrim) finish(null);
-      });
-      root.append(style, scrim);
-      (document.body || document.documentElement).appendChild(host);
-      buttons[0]?.focus();
-    });
-  }
-
   const userCancelled = () => new DOMException('User cancelled the requestDevice() chooser.', 'NotFoundError');
 
   // --- navigator.bluetooth -------------------------------------------------
@@ -623,9 +555,13 @@
     // Always asked, not assumed: the rider may own a real device of the
     // kind. The click on "Another Bluetooth device…" is the user gesture
     // Chrome's own chooser needs.
-    const choice = await showChooser(candidates, !!nativeRequestDevice);
-    if (choice === 'other' && nativeRequestDevice) return nativeRequestDevice(options);
-    if (!choice || choice === 'other') throw userCancelled();
+    // The chooser runs in the extension's isolated world (bridge.js), out of
+    // the page's reach: only the rider's own click approves a device.
+    const reply = await request('choose', { candidates, canChooseOther: !!nativeRequestDevice }, 10 * 60 * 1000);
+    const pick = reply.ok ? reply.choice : null;
+    if (pick === 'other' && nativeRequestDevice) return nativeRequestDevice(options);
+    const choice = candidates.find((info) => info.id === pick);
+    if (!choice) throw userCancelled();
     savePicked([...loadPicked().filter((info) => info.id !== choice.id), choice]);
     return deviceFor(choice);
   }
