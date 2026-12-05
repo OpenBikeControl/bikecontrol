@@ -1,32 +1,58 @@
-const box = document.getElementById('status');
-const text = document.getElementById('text');
-const hint = document.getElementById('hint');
+const state = document.getElementById('state');
+const stateText = document.getElementById('state-text');
+const running = document.getElementById('running');
+const runningNote = document.getElementById('running-note');
+const setup = document.getElementById('setup');
 const devicesList = document.getElementById('devices');
 const site = document.getElementById('site');
 const siteToggle = document.getElementById('site-toggle');
 const siteLabel = document.getElementById('site-label');
 
+const ICONS = {
+  // Lucide "gamepad-2" and "bike", as in the app and the device chooser.
+  obc: '<line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/>',
+  dircon: '<circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/>',
+};
+
+function icon(kind) {
+  const markup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[kind]}</svg>`;
+  return document.importNode(new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement, true);
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
 chrome.runtime.sendMessage({ op: 'status' }, (status) => {
   if (status && status.ok) {
-    box.className = 'ok';
+    state.className = 'state ok';
     const version = status.hello && status.hello.version ? ` ${status.hello.version}` : '';
-    text.textContent = `BikeControl${version} is running`;
+    stateText.textContent = `BikeControl${version} is running`;
     const devices = (status.hello && status.hello.devices) || [];
+    running.hidden = false;
+    devicesList.hidden = devices.length === 0;
     devicesList.replaceChildren(
       ...devices.map((device) => {
-        const item = document.createElement('li');
-        item.textContent = device.kind === 'dircon' ? `${device.name} (virtual trainer)` : `${device.name} (controller)`;
-        return item;
+        const kind = device.kind === 'dircon' ? 'dircon' : 'obc';
+        const row = el('div', 'device');
+        const glyph = el('span', 'glyph');
+        glyph.append(icon(kind));
+        const text = el('span', 'text');
+        text.append(el('span', 'name', device.name), el('span', 'detail', kind === 'dircon' ? 'Virtual trainer · virtual shifting' : 'Controller'));
+        row.append(glyph, text);
+        return row;
       }),
     );
-    hint.textContent = devices.length
+    runningNote.textContent = devices.length
       ? 'Open your trainer app and choose one of these when it asks for a Bluetooth device.'
-      : 'Turn on "Connect using the browser extension" or the trainer bridge in BikeControl.';
+      : 'Turn on "Connect using the browser extension" in BikeControl, and connect your trainer for virtual shifting.';
   } else {
-    box.className = 'off';
-    text.textContent = 'BikeControl is not running';
-    hint.textContent =
-      'Open BikeControl on this computer and turn on "Connect using the browser extension" on the trainer app page.';
+    state.className = 'state off';
+    stateText.textContent = 'BikeControl is not running';
+    setup.hidden = false;
   }
 });
 
@@ -46,7 +72,7 @@ chrome.tabs.query({ active: true, currentWindow: true }, async ([tab]) => {
 
   const sites = await chrome.runtime.sendMessage({ op: 'sites' });
   site.hidden = false;
-  siteLabel.textContent = `Use BikeControl on ${new URL(origin).host}`;
+  siteLabel.textContent = new URL(origin).host;
   siteToggle.checked = sites.includes(origin);
   siteToggle.addEventListener('change', async () => {
     if (siteToggle.checked) {
