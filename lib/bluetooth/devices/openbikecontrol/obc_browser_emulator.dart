@@ -122,7 +122,10 @@ class OpenBikeControlBrowserEmulator extends TrainerConnection implements Steeri
   /// `ws://127.0.0.1` and take the trainer app's place.
   @visibleForTesting
   static bool isAllowedOrigin(String? origin) =>
-      origin != null && (origin.startsWith('chrome-extension://') || origin.startsWith('extension://'));
+      origin != null &&
+      (origin.startsWith('chrome-extension://') ||
+          origin.startsWith('extension://') ||
+          origin.startsWith('safari-web-extension://'));
 
   int? get boundPort => _server?.port;
 

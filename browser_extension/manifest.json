@@ -174,7 +174,8 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "fonts/BarlowCondensed-ExtraBold.ttf"
+        "fonts/BarlowCondensed-ExtraBold.ttf",
+        "page.js"
       ],
       "matches": [
         "https://*/*"

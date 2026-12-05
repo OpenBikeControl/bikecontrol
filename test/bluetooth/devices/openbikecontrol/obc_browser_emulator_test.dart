@@ -53,6 +53,7 @@ Future<void> main() async {
 
   test('only browser extensions may connect, not web pages', () async {
     expect(OpenBikeControlBrowserEmulator.isAllowedOrigin('chrome-extension://abc'), isTrue);
+    expect(OpenBikeControlBrowserEmulator.isAllowedOrigin('safari-web-extension://ABC-123'), isTrue);
     expect(OpenBikeControlBrowserEmulator.isAllowedOrigin('https://evil.example'), isFalse);
     expect(OpenBikeControlBrowserEmulator.isAllowedOrigin(null), isFalse);
     await expectLater(connect(origin: 'https://evil.example'), throwsA(isA<WebSocketException>()));

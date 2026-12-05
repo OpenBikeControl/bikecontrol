@@ -10,6 +10,17 @@
 // this computer, a small chooser offers them next to Chrome's own device
 // chooser. Anything else goes to Chrome's Web Bluetooth untouched.
 (() => {
+  // Safari may run this in the extension's isolated world instead of the
+  // page's own (`world: "MAIN"`): there it would only patch the extension's
+  // own navigator. Load this file into the page as a script instead.
+  const ext = globalThis.browser?.runtime?.id ? globalThis.browser : globalThis.chrome?.runtime?.id ? globalThis.chrome : null;
+  if (ext) {
+    const script = document.createElement('script');
+    script.src = ext.runtime.getURL('page.js');
+    script.onload = () => script.remove();
+    (document.head || document.documentElement).appendChild(script);
+    return;
+  }
   if (window.__bikeControlObc) return;
   window.__bikeControlObc = true;
 
