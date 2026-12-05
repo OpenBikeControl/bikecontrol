@@ -40,7 +40,22 @@ function ask(message, fallback, timeoutMs = 3000) {
   ]);
 }
 
-ask({ op: 'status' }, { ok: false }).then((status) => {
+// Safari keeps the popup hidden, and its timers stopped, while a request
+// from it is unanswered: ask only once the popup shows.
+function whenVisible(work) {
+  if (document.visibilityState === 'visible') {
+    work();
+    return;
+  }
+  const onChange = () => {
+    if (document.visibilityState !== 'visible') return;
+    document.removeEventListener('visibilitychange', onChange);
+    work();
+  };
+  document.addEventListener('visibilitychange', onChange);
+}
+
+whenVisible(() => ask({ op: 'status' }, { ok: false }).then((status) => {
   if (status && status.ok) {
     state.className = 'state ok';
     const version = status.hello && status.hello.version ? ` ${status.hello.version}` : '';
@@ -81,7 +96,7 @@ ask({ op: 'status' }, { ok: false }).then((status) => {
       detail.hidden = false;
     }
   }
-});
+}));
 
 // Trainer apps not listed in the manifest: the rider allows the extension on
 // the open site, and it runs there from the next page load on.
