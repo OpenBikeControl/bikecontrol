@@ -27,7 +27,8 @@
   function showChooser(candidates, canChooseOther) {
     return new Promise((resolve) => {
       const host = document.createElement('div');
-      host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;';
+      const hostStyle = 'position: fixed; inset: 0px; z-index: 2147483647;';
+      host.style.cssText = hostStyle;
       const root = host.attachShadow({ mode: 'closed' });
       const style = document.createElement('style');
       style.textContent = `
@@ -54,7 +55,40 @@
       lede.textContent = 'From BikeControl on this computer:';
       card.append(title, lede);
 
+      // Against clickjacking: the page can restyle, cover or move the
+      // chooser. A click counts only when it is the rider's (isTrusted), lands
+      // on the chooser, comes after it has been on screen a moment, and
+      // Chrome confirms the chooser is really visible (Intersection Observer
+      // v2: not hidden, transparent, transformed or covered).
+      const shownAt = performance.now();
+      let visible = null; // null: this browser can't tell
+      const visibility = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[entries.length - 1];
+          visible = 'isVisible' in entry ? entry.isVisible : null;
+        },
+        { trackVisibility: true, delay: 100 },
+      );
+      const accepted = (event) => {
+        if (!event.isTrusted || performance.now() - shownAt < 500) return false;
+        if (visible === false) return false;
+        if (host.style.cssText !== hostStyle || !host.isConnected) return false;
+        const style = getComputedStyle(host);
+        if (style.opacity !== '1' || style.visibility !== 'visible' || style.display === 'none') return false;
+        // A pointer click must hit the chooser, not something laid over it.
+        if (event.detail > 0 && document.elementFromPoint(event.clientX, event.clientY) !== host) return false;
+        return true;
+      };
+      // Taken off the page: the same as Cancel.
+      const removal = new MutationObserver(() => {
+        if (!host.isConnected) finish(null);
+      });
+      let finished = false;
       const finish = (choice) => {
+        if (finished) return;
+        finished = true;
+        visibility.disconnect();
+        removal.disconnect();
         host.remove();
         resolve(choice);
       };
@@ -65,7 +99,7 @@
         const detail = document.createElement('small');
         detail.textContent = info.kind === 'dircon' ? 'Virtual trainer with virtual shifting' : 'Controller';
         button.append(detail);
-        button.addEventListener('click', (event) => event.isTrusted && finish(info));
+        button.addEventListener('click', (event) => accepted(event) && finish(info));
         return button;
       });
       card.append(...buttons);
@@ -73,20 +107,22 @@
         const other = document.createElement('button');
         other.className = 'other';
         other.textContent = 'Another Bluetooth device…';
-        other.addEventListener('click', (event) => event.isTrusted && finish('other'));
+        other.addEventListener('click', (event) => accepted(event) && finish('other'));
         card.append(other);
       }
       const cancel = document.createElement('button');
       cancel.className = 'cancel';
       cancel.textContent = 'Cancel';
-      cancel.addEventListener('click', (event) => event.isTrusted && finish(null));
+      cancel.addEventListener('click', (event) => accepted(event) && finish(null));
       card.append(cancel);
       scrim.append(card);
       scrim.addEventListener('click', (event) => {
-        if (event.isTrusted && event.target === scrim) finish(null);
+        if (event.target === scrim && accepted(event)) finish(null);
       });
       root.append(style, scrim);
       (document.body || document.documentElement).appendChild(host);
+      visibility.observe(card);
+      removal.observe(document.documentElement, { childList: true, subtree: true });
       buttons[0]?.focus();
     });
   }
@@ -100,7 +136,18 @@
     }
     choosing = true;
     try {
-      const shown = candidates.map((c) => ({ id: String(c.id), name: String(c.name), kind: c.kind === 'dircon' ? 'dircon' : 'obc' }));
+      // The list comes from BikeControl itself; the page's candidates only
+      // narrow it down, so a page can't name or invent devices here.
+      const wanted = new Set(candidates.map((c) => String(c && c.id)));
+      const status = await chrome.runtime.sendMessage({ op: 'status' });
+      const offered = (status && status.ok && status.hello && status.hello.devices) || [];
+      const shown = offered
+        .filter((d) => wanted.has(String(d.id)))
+        .map((d) => ({ id: String(d.id), name: String(d.name), kind: d.kind === 'dircon' ? 'dircon' : 'obc' }));
+      if (shown.length === 0) {
+        toPage({ op: 'choose', id, ok: false });
+        return;
+      }
       const choice = await showChooser(shown, !!canChooseOther);
       if (choice && choice !== 'other') ensurePort().postMessage({ op: 'approve', target: choice.id });
       toPage({ op: 'choose', id, ok: true, choice: choice === 'other' ? 'other' : choice ? choice.id : null });
