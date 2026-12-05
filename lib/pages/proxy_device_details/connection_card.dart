@@ -99,9 +99,11 @@ class _ConnectionCardState extends State<ConnectionCard> {
   /// our trainer on, in the order the toggle offers them. Both for nearly every
   /// app; a single entry hides the toggle rather than offering a dead end.
   List<RetrofitMode> get _vsTransports {
-    final supported = core.settings.getTrainerApp()?.virtualShiftingTransports;
+    final app = core.settings.getTrainerApp();
+    final supported = app?.virtualShiftingTransports;
     final modes = [
-      if (supported?.contains(TrainerConnectionType.wifi) ?? true) RetrofitMode.wifi,
+      if ((supported?.contains(TrainerConnectionType.wifi) ?? true) || ProxyDevice.appTakesTrainerOverWifi(app))
+        RetrofitMode.wifi,
       if (supported?.contains(TrainerConnectionType.bluetooth) ?? true) RetrofitMode.bluetooth,
     ];
     // An app declaring no transport at all would leave the rider with no way to

@@ -77,14 +77,18 @@ VsSameDeviceBlock? vsSameDeviceBlock(SupportedApp app) {
   if (!app.virtualShiftingTransportsHere.contains(TrainerConnectionType.wifi)) {
     // A browser app reaches the bridge through the BikeControl browser
     // extension, which speaks DirCon to it over loopback.
-    if (_browserExtensionCarriesBridge(app)) return null;
+    if (browserExtensionCarriesBridge(app)) return null;
     return VsSameDeviceBlock.bluetoothOnly;
   }
   if (HostPlatform.isWindows && app.windowsStoreApp) return VsSameDeviceBlock.storeAppIsolation;
   return null;
 }
 
-bool _browserExtensionCarriesBridge(SupportedApp app) =>
+/// Whether the BikeControl browser extension carries the Bridge to [app]: a
+/// browser app on this computer, with "Connect using the browser extension"
+/// on. The extension reaches the Bridge over loopback DirCon, the WiFi
+/// bridge's transport — so such an app takes the trainer over WiFi.
+bool browserExtensionCarriesBridge(SupportedApp app) =>
     app.supports(AppConnectionMethod.obpBle) &&
     (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux) &&
     core.settings.isInitialized &&

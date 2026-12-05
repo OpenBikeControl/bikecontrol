@@ -14,12 +14,13 @@ import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
-import 'package:bike_control/utils/keymap/apps/supported_app.dart' show TrainerConnectionType;
+import 'package:bike_control/utils/keymap/apps/supported_app.dart' show TrainerConnectionType, browserExtensionCarriesBridge;
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/widgets/apps/openbikecontrol_browser_tile.dart';
 import 'package:bike_control/widgets/title.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
+import 'package:prop/emulators/dircon_emulator.dart' show RetrofitMode;
 import 'package:prop/prop.dart' show LogLevel, bytesToHex;
 import 'package:shadcn_flutter/shadcn_flutter.dart' show Widget;
 
@@ -139,6 +140,24 @@ class OpenBikeControlBrowserEmulator extends TrainerConnection implements Steeri
     } catch (e) {
       isStarted.value = false;
       rethrow;
+    }
+    unawaited(moveBridgesToWifi());
+  }
+
+  /// A Bridge already running over Bluetooth (the only transport a browser
+  /// app's own Bluetooth takes) moves to WiFi, the one the extension reaches —
+  /// the rider shouldn't have to find that switch.
+  @visibleForTesting
+  Future<void> moveBridgesToWifi() async {
+    final app = core.settings.getTrainerApp();
+    if (app == null || !browserExtensionCarriesBridge(app)) return;
+    for (final proxy in core.connection.proxyDevices) {
+      if (proxy.retrofitMode.value != RetrofitMode.bluetooth) continue;
+      try {
+        await proxy.switchRetrofitMode(RetrofitMode.wifi);
+      } catch (e, s) {
+        recordError(e, s, context: 'Bridge to WiFi for the browser extension');
+      }
     }
   }
 
@@ -326,9 +345,10 @@ class OpenBikeControlBrowserEmulator extends TrainerConnection implements Steeri
   @override
   Future<void> sendGearState(Uint8List message) async => _send(message);
 
-  /// Runs alongside a trainer app on this computer, so no Bridge rides on it.
+  /// The extension reaches the Bridge over loopback DirCon ([_pipeToBridge]),
+  /// the transport the WiFi bridge serves.
   @override
-  TrainerConnectionType? get virtualShiftingTransport => null;
+  TrainerConnectionType? get virtualShiftingTransport => TrainerConnectionType.wifi;
 
   @override
   Widget getTile({bool small = false}) => OpenBikeControlBrowserTile(small: small);

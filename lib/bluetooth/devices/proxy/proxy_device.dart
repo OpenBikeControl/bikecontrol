@@ -25,7 +25,7 @@ import 'package:bike_control/utils/gear_readout.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
-import 'package:bike_control/utils/keymap/apps/supported_app.dart' show SupportedApp, TrainerConnectionType;
+import 'package:bike_control/utils/keymap/apps/supported_app.dart' show SupportedApp, TrainerConnectionType, browserExtensionCarriesBridge;
 import 'package:bike_control/utils/keymap/apps/tacx.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
@@ -1228,6 +1228,7 @@ class ProxyDevice extends BluetoothDevice {
   /// WiFi bridge or WiFi Proxy. False for apps that pair trainers over
   /// Bluetooth only (e.g. Biketerra); true when no app is picked yet.
   static bool appTakesTrainerOverWifi(SupportedApp? app) {
+    if (app != null && browserExtensionCarriesBridge(app)) return true;
     final transports = app?.virtualShiftingTransports;
     return transports == null || transports.isEmpty || transports.contains(TrainerConnectionType.wifi);
   }

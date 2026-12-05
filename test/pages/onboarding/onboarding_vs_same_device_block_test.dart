@@ -89,6 +89,16 @@ Future<void> main() async {
       expect(vsSameDeviceBlock(Grimpa()), VsSameDeviceBlock.bluetoothOnly, reason: 'no extension on a phone');
     });
 
+    test('with the browser extension, Grimpa takes the Bridge over WiFi, not Bluetooth', () async {
+      await on(TargetPlatform.macOS, Grimpa(), Target.thisDevice);
+      await core.settings.setObpBrowserEnabled(false);
+      expect(ProxyDevice.appTakesTrainerOverWifi(Grimpa()), isFalse);
+
+      await core.settings.setObpBrowserEnabled(true);
+      addTearDown(() => core.settings.setObpBrowserEnabled(false));
+      expect(ProxyDevice.appTakesTrainerOverWifi(Grimpa()), isTrue);
+    });
+
     test('Zwift and Rouvy on the same Windows PC work', () async {
       for (final app in [Zwift(), Rouvy()]) {
         await on(TargetPlatform.windows, app, Target.thisDevice);

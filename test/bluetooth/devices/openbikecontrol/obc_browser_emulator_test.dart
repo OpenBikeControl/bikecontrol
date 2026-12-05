@@ -8,6 +8,8 @@ import 'dart:io';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_browser_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
+import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/keymap/apps/supported_app.dart' show TrainerConnectionType;
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,6 +118,11 @@ Future<void> main() async {
     await newQueue.next; // hello
     expect(await oldQueue.hasNext, isFalse, reason: 'the old page was let go');
     expect(emulator.isConnected.value, isTrue);
+  });
+
+  test('carries the Bridge, so Virtual Shifting has a transport with it alone', () {
+    expect(emulator.virtualShiftingTransport, TrainerConnectionType.wifi);
+    expect(core.logic.preferredBridgeTransport([emulator]), TrainerConnectionType.wifi);
   });
 
   group('trainer bridge', () {
