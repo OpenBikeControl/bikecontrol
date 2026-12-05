@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "BikeControl",
   "short_name": "BikeControl",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Use BikeControl on this computer as a controller and virtual trainer in browser trainer apps.",
   "homepage_url": "https://bikecontrol.app",
   "minimum_chrome_version": "111",
@@ -170,5 +170,16 @@
   ],
   "optional_host_permissions": [
     "https://*/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "fonts/BarlowCondensed-ExtraBold.ttf"
+      ],
+      "matches": [
+        "https://*/*"
+      ],
+      "use_dynamic_url": true
+    }
   ]
 }

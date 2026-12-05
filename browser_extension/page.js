@@ -549,6 +549,13 @@
     const offered = await offeredDevices();
     const candidates = (offered || []).filter((info) => matches(options, info));
     if (candidates.length === 0) {
+      // Says in the console why BikeControl's chooser stayed away.
+      console.info(
+        offered === null
+          ? '[BikeControl] BikeControl is not running or "Connect using the browser extension" is off.'
+          : '[BikeControl] None of BikeControl\'s devices fits this request.',
+        { request: options, offered: offered || [] },
+      );
       if (!nativeRequestDevice) throw new DOMException('Web Bluetooth is not available.', 'NotFoundError');
       return nativeRequestDevice(options);
     }
