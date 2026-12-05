@@ -58,6 +58,7 @@
       footer { display: flex; justify-content: space-between; padding: 2px 16px 14px; font-size: 13px; }
       a { color: var(--accent-text); text-decoration: none; font-weight: 500; }
       a:hover { text-decoration: underline; }
+      .ver { color: var(--muted); font-size: 12px; margin-left: 4px; }
       [hidden] { display: none !important; }
       @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
     </style>
@@ -90,7 +91,7 @@
       </section>
     </main>
     <footer>
-      <a href="https://bikecontrol.app" target="_blank" rel="noopener">bikecontrol.app</a>
+      <a href="https://bikecontrol.app" target="_blank" rel="noopener">bikecontrol.app</a> <span id="version" class="ver"></span>
       <a href="https://github.com/OpenBikeControl/bikecontrol/blob/main/INSTRUCTIONS_BROWSER_EXTENSION.md" target="_blank" rel="noopener">How it works</a>
     </footer>
     <script src="popup.js"></script>

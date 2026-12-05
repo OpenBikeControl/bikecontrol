@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "BikeControl",
   "short_name": "BikeControl",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Use BikeControl on this computer as a controller and virtual trainer in browser trainer apps.",
   "homepage_url": "https://bikecontrol.app",
   "minimum_chrome_version": "111",

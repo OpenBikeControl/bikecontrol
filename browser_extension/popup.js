@@ -9,6 +9,7 @@ const devicesList = document.getElementById('devices');
 const site = document.getElementById('site');
 const siteToggle = document.getElementById('site-toggle');
 const siteLabel = document.getElementById('site-label');
+document.getElementById('version').textContent = `v${api.runtime.getManifest().version}`;
 
 const ICONS = {
   // Lucide "gamepad-2" and "bike", as in the app and the device chooser.
