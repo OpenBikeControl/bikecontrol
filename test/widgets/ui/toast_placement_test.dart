@@ -49,6 +49,24 @@ Future<void> main() async {
     await tester.pump(const Duration(seconds: 10));
   }
 
+  testWidgets('a toast with an action runs it when the message itself is tapped', (tester) async {
+    await pumpApp(tester, const Size(390, 844));
+    var ran = 0;
+    buildToast(
+      level: LogLevel.LOGLEVEL_WARNING,
+      title: 'Could not send Z: MyWhoosh is not connected',
+      closeTitle: 'Show me how',
+      onClose: () => ran++,
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.tap(find.text('Could not send Z: MyWhoosh is not connected'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(ran, 1, reason: 'tapping the message runs the same fix as its button');
+    await finish(tester);
+  });
+
   testWidgets('phone: the toast sits above the tab bar, full width less the margins', (tester) async {
     await pumpApp(tester, const Size(390, 844), bottomInset: 34);
     final bar = tester.getRect(find.byType(ShellTabBar));
