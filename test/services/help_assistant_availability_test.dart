@@ -97,4 +97,29 @@ void main() {
     expect(p.getBool(HelpAssistantAvailability.prefsKey), isFalse);
     gate.complete(false);
   });
+
+  group('readSwitchRow', () {
+    final now = DateTime.utc(2026, 12, 6, 20);
+
+    test('on, off and missing', () {
+      expect(HelpAssistantAvailability.readSwitchRow({'enabled': true}, now), isTrue);
+      expect(HelpAssistantAvailability.readSwitchRow({'enabled': false}, now), isFalse);
+      expect(HelpAssistantAvailability.readSwitchRow(null, now), isNull);
+      expect(HelpAssistantAvailability.readSwitchRow({'enabled': 'yes'}, now), isNull);
+    });
+
+    test('paused by the daily budget until a future time: off', () {
+      final row = {'enabled': true, 'paused_until': '2026-12-07T00:00:00+00:00'};
+      expect(HelpAssistantAvailability.readSwitchRow(row, now), isFalse);
+    });
+
+    test('a pause that has run out, or none: on', () {
+      expect(
+        HelpAssistantAvailability.readSwitchRow({'enabled': true, 'paused_until': '2026-12-06T00:00:00+00:00'}, now),
+        isTrue,
+      );
+      expect(HelpAssistantAvailability.readSwitchRow({'enabled': true, 'paused_until': null}, now), isTrue);
+      expect(HelpAssistantAvailability.readSwitchRow({'enabled': true, 'paused_until': 'garbage'}, now), isTrue);
+    });
+  });
 }
