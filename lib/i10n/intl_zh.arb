@@ -753,7 +753,7 @@
   "onboardingHelpVsTitle": "我需要智能骑行台吗？",
   "onboardingHelpVsBody": "不需要——这一步是可选的。只有当你想让 BikeControl 计算挡位和阻力时才连接。这就是 BikeControl 的虚拟换挡，属于 Pro。没有 Pro 时，由你的骑行软件处理虚拟换挡。",
   "onboardingHelpConnectionTitle": "无法连接",
-  "onboardingHelpConnectionBody": "若使用网络，请确认两台设备在同一 Wi-Fi 下；或在 macOS、Windows 和安卓上启用本机作为备用。",
+  "onboardingHelpConnectionBody": "若使用网络，请确认两台设备在同一 Wi-Fi 下；或在 macOS、Windows 和安卓上启用本机作为备用。手机热点和访客 Wi-Fi 常常让设备互相找不到：请使用家里的 Wi-Fi 或蓝牙。",
   "onboardingHelpDoneTitle": "试用有哪些限制？",
   "onboardingHelpDoneBody": "每天有指令额度，外加 BikeControl 虚拟换挡的每日试用（Pro 功能）。足够用来确认你的设置是否有效。",
   "onboardingHelpDoneProTitle": "之后在哪里更改？",
@@ -925,7 +925,7 @@
   },
   "onboardingConnectionMethods": "连接方式",
   "onboardingMethodNetwork": "网络",
-  "onboardingMethodNetworkDesc": "{app} 通过你的 Wi-Fi 发现 BikeControl——若在两台设备上，请让它们处于同一网络。",
+  "onboardingMethodNetworkDesc": "{app} 通过你的 Wi-Fi 发现 BikeControl——若在两台设备上，请让它们处于同一网络。手机热点或访客 Wi-Fi 通常无法使用。",
   "@onboardingMethodNetworkDesc": {
     "placeholders": {
       "app": {
@@ -2583,7 +2583,7 @@
       }
     }
   },
-  "networkHintNoQuery": "{app} 从未搜索过 BikeControl。请确认 {app} 与此设备在同一个 Wi-Fi 上，并被允许使用本地网络 — 在 Mac 上：系统设置 › 隐私与安全性 › 本地网络，打开 {app}；在 iPhone 或 iPad 上：设置 › {app} › 本地网络。",
+  "networkHintNoQuery": "{app} 从未搜索过 BikeControl。请确认 {app} 与此设备在同一个 Wi-Fi 上，并被允许使用本地网络 — 在 Mac 上：系统设置 › 隐私与安全性 › 本地网络，打开 {app}；在 iPhone 或 iPad 上：设置 › {app} › 本地网络。手机热点和访客 Wi-Fi 常常会阻止这种搜索：请使用家里的 Wi-Fi，或在 {app} 支持时使用蓝牙。",
   "@networkHintNoQuery": {
     "placeholders": {
       "app": {
@@ -4429,6 +4429,7 @@
   "bluetoothFallbackTitle": "无法通过网络连接？",
   "bluetoothFallbackBody": "{app} 也可以通过蓝牙连接 BikeControl，作为转向设备。换挡和路口转弯同样可用。",
   "@bluetoothFallbackBody": {"placeholders": {"app": {"type": "String"}}},
+  "bluetoothFallbackBodyGeneric": "{app} 也可以通过蓝牙找到 BikeControl，不依赖你的 Wi-Fi。手机热点和访客 Wi-Fi 常常让两台设备互相找不到。",
   "bluetoothFallbackAction": "改用蓝牙",
   "onboardingAppDirectoryLink": "在 smarttrainerapps.com 查看 {app}",
   "onboardingGrimpaDeal": "首次购买 Grimpa Plus 立减 {percent}%",

@@ -8,7 +8,7 @@ import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/pages/home/home_sheets.dart' show openAppGuideSheet;
 import 'package:bike_control/pages/onboarding/onboarding_methods.dart'
-    show offersBluetoothFallback, useBluetoothInstead;
+    show bluetoothFallbackBodyFor, offersBluetoothFallback, useBluetoothInstead;
 import 'package:bike_control/pages/support_chat/support_chat_page.dart';
 import 'package:bike_control/services/debug_diagnostics.dart';
 import 'package:bike_control/services/network_self_test/network_check.dart';
@@ -687,7 +687,7 @@ class _NetworkTroubleshootingPageState extends State<NetworkTroubleshootingPage>
                     ),
                     const Gap(2),
                     Text(
-                      l10n.bluetoothFallbackBody(app.name),
+                      bluetoothFallbackBodyFor(l10n, app),
                       style: context.typography.small.copyWith(color: cs.mutedForeground),
                     ),
                   ],
@@ -699,14 +699,14 @@ class _NetworkTroubleshootingPageState extends State<NetworkTroubleshootingPage>
             key: const ValueKey('network-use-bluetooth'),
             onPressed: () async {
               final navigator = Navigator.of(context);
-              await useBluetoothInstead(
+              final switched = await useBluetoothInstead(
                 context,
                 app,
                 onUpdate: () {
                   if (mounted) setState(() {});
                 },
               );
-              if (!core.settings.getBc2BleEnabled() || !mounted) return;
+              if (!switched || !mounted) return;
               // The network is no longer the method: leave its checks and show
               // how to pair over Bluetooth instead.
               navigator.pop();

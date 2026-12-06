@@ -1350,7 +1350,7 @@
   "onboardingHelpVsTitle": "Ai-je besoin d'un home-trainer connecté ?",
   "onboardingHelpVsBody": "Non — cette étape est facultative. Connecte-en un seulement si tu veux que BikeControl calcule tes vitesses et la résistance. Ce sont les vitesses virtuelles de BikeControl, incluses dans Pro. Sans Pro, ton appli d'entraînement gère les vitesses virtuelles.",
   "onboardingHelpConnectionTitle": "Ça ne se connecte pas",
-  "onboardingHelpConnectionBody": "Pour Réseau, vérifie que les deux appareils sont sur le même Wi-Fi, ou active Local comme solution de repli sur macOS, Windows et Android.",
+  "onboardingHelpConnectionBody": "Pour Réseau, vérifie que les deux appareils sont sur le même Wi-Fi, ou active Local comme solution de repli sur macOS, Windows et Android. Les partages de connexion du téléphone et les Wi-Fi invités empêchent souvent les appareils de se trouver : utilise ton Wi-Fi à la maison, ou le Bluetooth.",
   "onboardingHelpDoneTitle": "Quelles sont les limites de l'essai ?",
   "onboardingHelpDoneBody": "Un quota quotidien de commandes, plus un essai quotidien des vitesses virtuelles de BikeControl (une fonction Pro). De quoi vérifier que ta configuration fonctionne.",
   "onboardingHelpDoneProTitle": "Où modifier tout ça plus tard ?",
@@ -1483,7 +1483,7 @@
   },
   "onboardingConnectionMethods": "Méthodes de connexion",
   "onboardingMethodNetwork": "Réseau",
-  "onboardingMethodNetworkDesc": "{app} trouve BikeControl via ton Wi-Fi — avec deux appareils, garde-les sur le même réseau.",
+  "onboardingMethodNetworkDesc": "{app} trouve BikeControl via ton Wi-Fi — avec deux appareils, garde-les sur le même réseau. Un partage de connexion du téléphone ou un Wi-Fi invité ne marche souvent pas.",
   "@onboardingMethodNetworkDesc": {
     "placeholders": {
       "app": {
@@ -2205,7 +2205,7 @@
   "@networkHintVpn": {"placeholders": {"app": {"type": "String"}}},
   "networkHintNoWifi": "Cet appareil n'est pas en Wi-Fi, donc {app} ne peut pas joindre BikeControl via les données mobiles. Connecte-toi au même Wi-Fi que {app}.",
   "@networkHintNoWifi": {"placeholders": {"app": {"type": "String"}}},
-  "networkHintNoQuery": "{app} n'a jamais cherché BikeControl. Vérifie que {app} est sur le même Wi-Fi que cet appareil et a le droit d'utiliser le réseau local — sur Mac : Réglages Système › Confidentialité et sécurité › Réseau local, active {app} ; sur iPhone ou iPad : Réglages › {app} › Réseau local.",
+  "networkHintNoQuery": "{app} n'a jamais cherché BikeControl. Vérifie que {app} est sur le même Wi-Fi que cet appareil et a le droit d'utiliser le réseau local — sur Mac : Réglages Système › Confidentialité et sécurité › Réseau local, active {app} ; sur iPhone ou iPad : Réglages › {app} › Réseau local. Les partages de connexion du téléphone et les Wi-Fi invités bloquent souvent cette recherche : utilise ton Wi-Fi à la maison, ou le Bluetooth si {app} le propose.",
   "@networkHintNoQuery": {"placeholders": {"app": {"type": "String"}}},
   "supportRetentionNotice": "Les conversations sont supprimées automatiquement 30 jours après le dernier message. Les données anonymisées du home trainer (modèle, firmware, résultats de tests) sont conservées pour améliorer la compatibilité.",
   "supportDeleteConversation": "Supprimer la conversation",
@@ -3242,6 +3242,7 @@
   "bluetoothFallbackTitle": "Ça ne se connecte pas par le réseau ?",
   "bluetoothFallbackBody": "{app} accepte aussi BikeControl en Bluetooth, comme appareil de direction. Les changements de vitesse et les virages aux intersections fonctionnent pareil.",
   "@bluetoothFallbackBody": {"placeholders": {"app": {"type": "String"}}},
+  "bluetoothFallbackBodyGeneric": "{app} trouve aussi BikeControl en Bluetooth, qui ne dépend pas de ton Wi-Fi. Les partages de connexion du téléphone et les Wi-Fi invités empêchent souvent les deux appareils de se trouver.",
   "bluetoothFallbackAction": "Utiliser le Bluetooth à la place",
   "noBluetoothAdapterFound": "Aucun adaptateur Bluetooth trouvé",
   "noBluetoothAdapterDescription": "Windows ne détecte pas de Bluetooth sur ce PC. Les PC de bureau n'en ont souvent pas – un adaptateur Bluetooth USB (Bluetooth 5.0 ou plus récent) règle le problème. Les home trainers Wi-Fi et les manettes fonctionnent sans Bluetooth.",

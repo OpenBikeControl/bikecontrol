@@ -1350,7 +1350,7 @@
   "onboardingHelpVsTitle": "Czy potrzebuję trenażera?",
   "onboardingHelpVsBody": "Nie — ten krok jest opcjonalny. Podłącz go tylko wtedy, gdy chcesz, aby BikeControl liczył biegi i opór. To wirtualna zmiana biegów BikeControl, część Pro. Bez Pro wirtualną zmianą biegów zajmuje się Twoja aplikacja treningowa.",
   "onboardingHelpConnectionTitle": "Nie łączy się",
-  "onboardingHelpConnectionBody": "Dla sieci sprawdź, czy oba urządzenia są w tym samym Wi-Fi, albo włącz metodę lokalną jako zapas na macOS, Windows i Androidzie.",
+  "onboardingHelpConnectionBody": "Dla sieci sprawdź, czy oba urządzenia są w tym samym Wi-Fi, albo włącz metodę lokalną jako zapas na macOS, Windows i Androidzie. Hotspoty z telefonu i sieci Wi-Fi dla gości często nie pozwalają urządzeniom się znaleźć: użyj domowego Wi-Fi albo Bluetooth.",
   "onboardingHelpDoneTitle": "Jakie są limity okresu próbnego?",
   "onboardingHelpDoneBody": "Dzienny limit komend oraz dzienny okres próbny wirtualnej zmiany biegów BikeControl (funkcja Pro). Wystarczy, aby sprawdzić, że konfiguracja działa.",
   "onboardingHelpDoneProTitle": "Gdzie zmienię to później?",
@@ -1483,7 +1483,7 @@
   },
   "onboardingConnectionMethods": "Metody połączenia",
   "onboardingMethodNetwork": "Sieć",
-  "onboardingMethodNetworkDesc": "{app} znajduje BikeControl przez Twoje Wi-Fi — przy dwóch urządzeniach oba muszą być w tej samej sieci.",
+  "onboardingMethodNetworkDesc": "{app} znajduje BikeControl przez Twoje Wi-Fi — przy dwóch urządzeniach oba muszą być w tej samej sieci. Hotspot z telefonu lub sieć dla gości często nie działa.",
   "@onboardingMethodNetworkDesc": {
     "placeholders": {
       "app": {
@@ -2205,7 +2205,7 @@
   "@networkHintVpn": {"placeholders": {"app": {"type": "String"}}},
   "networkHintNoWifi": "To urządzenie nie jest w sieci Wi-Fi, więc {app} nie dotrze do BikeControl przez dane komórkowe. Połącz się z tą samą siecią Wi-Fi co {app}.",
   "@networkHintNoWifi": {"placeholders": {"app": {"type": "String"}}},
-  "networkHintNoQuery": "{app} ani razu nie szukała BikeControl. Upewnij się, że {app} jest w tej samej sieci Wi-Fi co to urządzenie i ma dostęp do sieci lokalnej — na Macu: Ustawienia systemowe › Prywatność i ochrona › Sieć lokalna, włącz {app}; na iPhonie lub iPadzie: Ustawienia › {app} › Sieć lokalna.",
+  "networkHintNoQuery": "{app} ani razu nie szukała BikeControl. Upewnij się, że {app} jest w tej samej sieci Wi-Fi co to urządzenie i ma dostęp do sieci lokalnej — na Macu: Ustawienia systemowe › Prywatność i ochrona › Sieć lokalna, włącz {app}; na iPhonie lub iPadzie: Ustawienia › {app} › Sieć lokalna. Hotspoty z telefonu i sieci Wi-Fi dla gości często blokują to wyszukiwanie: użyj domowego Wi-Fi albo Bluetooth, jeśli {app} go obsługuje.",
   "@networkHintNoQuery": {"placeholders": {"app": {"type": "String"}}},
   "supportRetentionNotice": "Rozmowy są automatycznie usuwane 30 dni po ostatniej wiadomości. Zanonimizowane dane trenażera (model, firmware, wyniki testów) przechowujemy, aby poprawiać kompatybilność.",
   "supportDeleteConversation": "Usuń rozmowę",
@@ -3242,6 +3242,7 @@
   "bluetoothFallbackTitle": "Nie łączy się przez sieć?",
   "bluetoothFallbackBody": "{app} przyjmuje BikeControl także przez Bluetooth, jako urządzenie do skrętu. Zmiana biegów i skręty na skrzyżowaniach działają tak samo.",
   "@bluetoothFallbackBody": {"placeholders": {"app": {"type": "String"}}},
+  "bluetoothFallbackBodyGeneric": "{app} znajduje BikeControl także przez Bluetooth, który nie zależy od Twojego Wi-Fi. Hotspoty z telefonu i sieci dla gości często nie pozwalają obu urządzeniom się znaleźć.",
   "bluetoothFallbackAction": "Użyj Bluetooth zamiast tego",
   "noBluetoothAdapterFound": "Nie znaleziono adaptera Bluetooth",
   "noBluetoothAdapterDescription": "Windows nie wykrywa Bluetooth na tym komputerze. Komputery stacjonarne często go nie mają – pomoże adapter Bluetooth USB (Bluetooth 5.0 lub nowszy). Trenażery Wi-Fi i gamepady działają bez Bluetooth.",
