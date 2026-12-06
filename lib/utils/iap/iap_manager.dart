@@ -585,6 +585,10 @@ class IAPManager {
   /// Check if RevenueCat is being used.
   bool get isUsingRevenueCat => _revenueCatService != null;
 
+  /// RevenueCat is in use and configured, so `Purchases` calls are safe.
+  /// Without an API key (or after a failed configure) they abort natively.
+  bool get isRevenueCatConfigured => _revenueCatService?.isConfigured ?? false;
+
   /// Check if running on Windows
   bool get isWindows => _windowsIapService != null;
 

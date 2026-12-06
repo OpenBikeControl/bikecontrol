@@ -52,7 +52,7 @@ Future<String> debugText({bool includeDiscovery = true}) async {
 
   String? userId;
   try {
-    userId = IAPManager.instance.isUsingRevenueCat
+    userId = IAPManager.instance.isRevenueCatConfigured
         ? await Purchases.appUserID.timeout(const Duration(seconds: 3))
         : null;
   } catch (_) {
