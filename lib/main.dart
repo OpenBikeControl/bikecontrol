@@ -933,6 +933,7 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
 
     core.connection.initialize();
     core.feedbackPromptService.start();
+    core.helpAssistantAvailability.start(core.settings.prefs);
     _rideOutcomeSubscription = core.feedbackPromptService.successfulSessions.listen(
       (endedAt) => unawaited(core.helpAssistantOutcomes.onSuccessfulSession(endedAt)),
     );
@@ -1004,6 +1005,7 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
       unawaited(IAPManager.instance.refreshEntitlementsOnResume());
       // Back from connecting Strava / intervals.icu in the browser.
       unawaited(core.activitySync.refresh());
+      unawaited(core.helpAssistantAvailability.refresh());
     }
     NetworkRecovery.instance.onLifecycleState(state);
     // The process can outlive this engine on Android (foreground service);

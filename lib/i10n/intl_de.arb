@@ -3394,5 +3394,6 @@
   "helpAssistantAskFirstSubtitle": "Er kennt die Antwort oft sofort. Wenn nicht, bin ich weiter für dich da.",
   "readyBannerAskAssistant": "Kommst du nicht weiter? Frag den Assistenten",
   "helpAssistantStuckAt": "Hier komme ich nicht weiter: {problem}",
-  "helpAssistantAskJonas": "Lieber Jonas fragen"
+  "helpAssistantAskJonas": "Lieber Jonas fragen",
+  "helpAssistantUnavailable": "Der Assistent ist gerade abgeschaltet. Jonas hilft dir gern direkt weiter."
 }

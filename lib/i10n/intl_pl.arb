@@ -3394,5 +3394,6 @@
   "helpAssistantAskFirstSubtitle": "Często od razu zna odpowiedź. Jeśli nie, nadal tu jestem.",
   "readyBannerAskAssistant": "Utknąłeś? Zapytaj asystenta",
   "helpAssistantStuckAt": "Utknąłem tutaj: {problem}",
-  "helpAssistantAskJonas": "Zapytaj Jonasa"
+  "helpAssistantAskJonas": "Zapytaj Jonasa",
+  "helpAssistantUnavailable": "Asystent jest teraz wyłączony. Jonas chętnie pomoże Ci bezpośrednio."
 }

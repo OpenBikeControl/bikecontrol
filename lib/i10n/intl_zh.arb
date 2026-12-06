@@ -4575,5 +4575,6 @@
   "helpAssistantAskFirstSubtitle": "它常常能立刻给出答案。如果不行，我依然在这里。",
   "readyBannerAskAssistant": "卡住了？问问助手",
   "helpAssistantStuckAt": "我卡在这里：{problem}",
-  "helpAssistantAskJonas": "改问 Jonas"
+  "helpAssistantAskJonas": "改问 Jonas",
+  "helpAssistantUnavailable": "助手目前已关闭。Jonas 很乐意直接帮助你。"
 }

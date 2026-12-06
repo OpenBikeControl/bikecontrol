@@ -62,6 +62,11 @@ class HelpAssistantException implements Exception {
   String toString() => 'HelpAssistantException: $message';
 }
 
+/// The assistant is switched off server side (the function answered 503).
+class HelpAssistantUnavailableException extends HelpAssistantException {
+  const HelpAssistantUnavailableException() : super('The assistant is switched off');
+}
+
 typedef HelpAssistantContextBuilder = Future<Map<String, dynamic>> Function();
 typedef HelpAssistantDiagnosticsBuilder = Future<String> Function();
 
@@ -154,6 +159,11 @@ class HelpAssistantService {
           'diagnostics': ?diagnostics,
         },
       );
+    } on FunctionException catch (e, s) {
+      // Switched off on purpose: not an error to report.
+      if (e.status == 503) throw const HelpAssistantUnavailableException();
+      await recordError(e, s, context: 'HelpAssistantService.ask');
+      throw const HelpAssistantException('The assistant is not available');
     } catch (e, s) {
       await recordError(e, s, context: 'HelpAssistantService.ask');
       throw const HelpAssistantException('The assistant is not available');
