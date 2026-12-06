@@ -2,6 +2,8 @@ import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/keymap/action_groups.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
+import 'package:bike_control/widgets/ui/bk_tappable.dart';
+import 'package:bike_control/widgets/ui/colors.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 /// The head of one [ActionGroup] in the action picker: a tinted icon in the
@@ -84,56 +86,128 @@ class PickerSectionTitle extends StatelessWidget {
 /// sits under.
 enum ActionDestination { trainer, trainerApp, thisDevice, accessory }
 
-/// The head of one destination in the action picker. A heading, not a
-/// control: no fill and no box (a filled band read as one more card), just a
-/// hairline across the picker, the destination's mark (an icon tile, or the
-/// trainer app's own logo), its name large and bold, and one muted line on
-/// how the action gets there.
+/// Marks the head of one destination in the action picker's flat list of
+/// children; the picker gathers everything after it, up to the next one, into
+/// an [ActionDestinationPanel].
 class ActionDestinationBand extends StatelessWidget {
   const ActionDestinationBand({
     super.key,
     required this.destination,
     required this.title,
-    required this.subtitle,
+    this.eyebrow,
     this.icon,
     this.mark,
+    this.holdsCurrentAction = false,
   }) : assert((icon == null) != (mark == null), 'an icon or a mark');
 
   final ActionDestination destination;
+
+  /// What kind of destination it is ("Smart trainer"), over [title], when the
+  /// title is a name ("KICKR CORE") that doesn't say so itself.
+  final String? eyebrow;
   final String title;
-  final String subtitle;
   final IconData? icon;
 
   /// A drawn mark in place of [icon]: the trainer app's logo.
   final Widget? mark;
 
-  static const double markSize = 32;
+  /// The button's current action is in this destination: its panel opens.
+  final bool holdsCurrentAction;
+
+  static const double markSize = 40;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Semantics(
-      header: true,
+    return Row(
+      spacing: 12,
+      children: [
+        mark ?? BkIconTile(icon: icon, size: markSize),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (eyebrow case final eyebrow?)
+                Text(eyebrow.toUpperCase(), style: TextStyle(color: cs.mutedForeground, letterSpacing: 0.6)).xSmall.semiBold,
+              Text(title).large.bold,
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One destination in the action picker: a bordered panel whose head
+/// ([band]) opens and closes it. Closed, it says in one line what's inside
+/// ([summary]), so every destination stays in view and only one is open
+/// in full at first: the one holding the current action.
+class ActionDestinationPanel extends StatefulWidget {
+  const ActionDestinationPanel({
+    super.key,
+    required this.band,
+    required this.summary,
+    required this.initiallyExpanded,
+    required this.child,
+  });
+
+  final ActionDestinationBand band;
+  final String summary;
+  final bool initiallyExpanded;
+  final Widget child;
+
+  @override
+  State<ActionDestinationPanel> createState() => _ActionDestinationPanelState();
+}
+
+class _ActionDestinationPanelState extends State<ActionDestinationPanel> {
+  late bool _expanded = widget.initiallyExpanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    const radius = 14.0;
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: _expanded ? bkStrongBorder(context) : cs.border),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 14,
         children: [
-          Container(height: 1, color: cs.border),
-          Row(
-            spacing: 10,
-            children: [
-              mark ?? BkIconTile(icon: icon, size: markSize),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Semantics(
+            header: true,
+            child: BkTappable(
+              wash: true,
+              expanded: _expanded,
+              onPressed: () => setState(() => _expanded = !_expanded),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  spacing: 8,
                   children: [
-                    Text(title).xLarge.bold,
-                    Text(subtitle).xSmall.muted,
+                    Expanded(child: widget.band),
+                    AnimatedRotation(
+                      turns: _expanded ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 180),
+                      child: Icon(LucideIcons.chevronDown, size: 18, color: cs.mutedForeground),
+                    ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
+          if (_expanded) ...[
+            Container(height: 1, color: cs.border),
+            Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 12), child: widget.child),
+          ] else ...[
+            Container(height: 1, color: cs.border),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              child: Text(widget.summary, maxLines: 2, overflow: TextOverflow.ellipsis).xSmall.muted,
+            ),
+          ],
         ],
       ),
     );

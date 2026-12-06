@@ -3398,11 +3398,8 @@
   "helpAssistantAskJonas": "Demander à Jonas",
   "ergSetTargetDialogDesc": "Appuyer sur ce bouton règle ERG sur cette puissance immédiatement. De 10 à {maxWatts} W.",
   "actionDestinationTrainer": "Home trainer",
-  "actionDestinationTrainerDesc": "Envoyé directement à ton home trainer, dans toutes les apps",
   "actionDestinationApp": "App d'entraînement",
-  "actionDestinationAppDesc": "Envoyé à ton app d'entraînement : menus, HUD et séances",
   "actionDestinationDevice": "Cet appareil",
-  "actionDestinationDeviceDesc": "Touches, appuis et raccourcis sur cet appareil",
-  "actionDestinationAccessoryDesc": "Ventilateurs et appareils d'inclinaison",
-  "helpAssistantUnavailable": "L'assistant est désactivé pour le moment. Jonas t'aide volontiers directement."
+  "helpAssistantUnavailable": "L'assistant est désactivé pour le moment. Jonas t'aide volontiers directement.",
+  "actionDestinationActionCount": "{count, plural, =1{1 action} other{{count} actions}}"
 }

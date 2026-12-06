@@ -14,6 +14,7 @@ import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/utils/requirements/multi.dart';
 import 'package:bike_control/widgets/keymap/action_group_title.dart';
 import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey, PhysicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -124,27 +125,6 @@ void main() {
     expect(find.text(AppLocalizations.current.notWellSupportedByMyWhoosh), findsNothing);
   });
 
-  testWidgets('a one-line card is as tall as a two-line one', (tester) async {
-    await pumpEditor(tester, size: const Size(390, 3000));
-    final line = tester.getSize(find.text(InGameAction.lap.title)).height;
-    // The title area of a card whose name fits one line still takes two.
-    final titleArea = find.ancestor(of: find.text(InGameAction.lap.title), matching: find.byType(Stack)).first;
-    expect(tester.getSize(titleArea).height, 2 * line);
-  });
-
-  testWidgets('no section mixes half- and full-width cards', (tester) async {
-    core.settings.setTrainerApp(MyWhoosh());
-    await core.settings.setObpBleEnabled(true);
-    core.actionHandler.init(MyWhoosh());
-    await pumpEditor(tester, size: const Size(390, 3000));
-    final sections = find.descendant(of: find.byType(ButtonEditPage), matching: find.byType(Wrap));
-    expect(sections, findsWidgets);
-    for (final wrap in tester.widgetList<Wrap>(sections)) {
-      final widths = wrap.children.whereType<SizedBox>().map((b) => b.width).toSet();
-      expect(widths, hasLength(1), reason: 'cards of one section: $widths');
-    }
-  });
-
   testWidgets('the head names the button the way a rider reads it, not its code name', (tester) async {
     await pumpEditor(
       tester,
@@ -168,10 +148,41 @@ void main() {
     expect(navigate, lessThan(deviceBand));
   });
 
-  testWidgets('picker cards show their icon on a brand icon tile', (tester) async {
+
+  testWidgets('inside a destination the actions are chips as wide as their names', (tester) async {
+    await pumpEditor(tester, size: const Size(390, 3000));
+    final lap = find.ancestor(of: find.text(InGameAction.lap.title), matching: find.byType(SelectableCard));
+    expect(tester.getSize(lap).width, lessThan(390 / 2 - 40));
+    expect(find.descendant(of: lap, matching: find.byType(BkIconTile)), findsNothing);
+  });
+
+  testWidgets('only the destination holding the current action is open; a closed one says what it holds', (tester) async {
+    await pumpEditor(
+      tester,
+      keyPair: KeyPair(
+        buttons: [ZwiftButtons.a],
+        physicalKey: PhysicalKeyboardKey.keyA,
+        logicalKey: LogicalKeyboardKey.keyA,
+      ),
+    );
+    final panels = tester.widgetList<ActionDestinationPanel>(find.byType(ActionDestinationPanel)).toList();
+    final open = {for (final p in panels) p.band.destination: p.initiallyExpanded};
+    expect(open[ActionDestination.thisDevice], isTrue);
+    expect(open[ActionDestination.trainerApp], isFalse);
+    // The closed trainer app shows its summary, not its actions.
+    expect(find.text(InGameAction.lap.title), findsNothing);
+    expect(find.textContaining('Navigate'), findsOneWidget);
+    expect(find.textContaining(' actions'), findsWidgets);
+    // Its head opens it.
+    await tester.tap(find.text('TrainingPeaks Virtual'));
+    await tester.pump();
+    expect(find.text(InGameAction.lap.title), findsOneWidget);
+  });
+
+  testWidgets('with nothing assigned the first destination opens', (tester) async {
     await pumpEditor(tester);
-    final card = find.ancestor(of: find.text(InGameAction.lap.title), matching: find.byType(SelectableCard));
-    final tile = tester.widget<BkIconTile>(find.descendant(of: card, matching: find.byType(BkIconTile)));
-    expect(tile.size, SelectableCard.pickerIconTileSize);
+    final panels = tester.widgetList<ActionDestinationPanel>(find.byType(ActionDestinationPanel)).toList();
+    expect(panels.first.initiallyExpanded, isTrue);
+    expect(panels.skip(1).every((p) => !p.initiallyExpanded), isTrue);
   });
 }

@@ -4032,11 +4032,9 @@
     }
   },
   "actionDestinationTrainer": "Smart trainer",
-  "actionDestinationTrainerDesc": "Sent straight to your trainer, in every app",
   "actionDestinationApp": "Trainer app",
-  "actionDestinationAppDesc": "Sent to your trainer app: menus, HUD and workouts",
   "actionDestinationDevice": "This device",
-  "actionDestinationDeviceDesc": "Keys, taps and shortcuts on this device",
-  "actionDestinationAccessoryDesc": "Fans and incline devices",
-  "helpAssistantUnavailable": "The assistant is switched off right now. Jonas is happy to help you directly."
+  "helpAssistantUnavailable": "The assistant is switched off right now. Jonas is happy to help you directly.",
+  "actionDestinationActionCount": "{count, plural, =1{1 action} other{{count} actions}}",
+  "@actionDestinationActionCount": {"placeholders": {"count": {"type": "int"}}}
 }

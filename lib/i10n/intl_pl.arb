@@ -3398,11 +3398,8 @@
   "helpAssistantAskJonas": "Zapytaj Jonasa",
   "ergSetTargetDialogDesc": "Naciśnięcie tego przycisku od razu ustawia ERG na tę moc. Od 10 do {maxWatts} W.",
   "actionDestinationTrainer": "Trenażer",
-  "actionDestinationTrainerDesc": "Wysyłane prosto do trenażera, w każdej aplikacji",
   "actionDestinationApp": "Aplikacja treningowa",
-  "actionDestinationAppDesc": "Wysyłane do aplikacji treningowej: menu, HUD i treningi",
   "actionDestinationDevice": "To urządzenie",
-  "actionDestinationDeviceDesc": "Klawisze, dotknięcia i skróty na tym urządzeniu",
-  "actionDestinationAccessoryDesc": "Wentylatory i urządzenia nachylenia",
-  "helpAssistantUnavailable": "Asystent jest teraz wyłączony. Jonas chętnie pomoże Ci bezpośrednio."
+  "helpAssistantUnavailable": "Asystent jest teraz wyłączony. Jonas chętnie pomoże Ci bezpośrednio.",
+  "actionDestinationActionCount": "{count, plural, =1{1 akcja} few{{count} akcje} many{{count} akcji} other{{count} akcji}}"
 }

@@ -3398,11 +3398,8 @@
   "helpAssistantAskJonas": "Lieber Jonas fragen",
   "ergSetTargetDialogDesc": "Ein Druck auf diese Taste setzt ERG sofort auf diese Leistung. 10 bis {maxWatts} W.",
   "actionDestinationTrainer": "Smart Trainer",
-  "actionDestinationTrainerDesc": "Direkt an deinen Trainer, in jeder App",
   "actionDestinationApp": "Trainings-App",
-  "actionDestinationAppDesc": "An deine Trainings-App: Menüs, HUD und Workouts",
   "actionDestinationDevice": "Dieses Gerät",
-  "actionDestinationDeviceDesc": "Tasten, Tippen und Kurzbefehle auf diesem Gerät",
-  "actionDestinationAccessoryDesc": "Lüfter und Steigungsgeräte",
-  "helpAssistantUnavailable": "Der Assistent ist gerade abgeschaltet. Jonas hilft dir gern direkt weiter."
+  "helpAssistantUnavailable": "Der Assistent ist gerade abgeschaltet. Jonas hilft dir gern direkt weiter.",
+  "actionDestinationActionCount": "{count, plural, =1{1 Aktion} other{{count} Aktionen}}"
 }

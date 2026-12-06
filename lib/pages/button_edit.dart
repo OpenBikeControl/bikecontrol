@@ -27,6 +27,7 @@ import 'package:bike_control/widgets/custom_keymap_selector.dart';
 import 'package:bike_control/widgets/go_pro_dialog.dart';
 import 'package:bike_control/widgets/keymap/action_group_title.dart';
 import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
+import 'package:bike_control/widgets/ui/colors.dart';
 import 'package:bike_control/widgets/ui/trainer_app_logo.dart';
 import 'package:bike_control/widgets/keymap/hold_action_warning.dart';
 import 'package:bike_control/widgets/keymap/mapping.dart';
@@ -1090,17 +1091,19 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
       ...whoosh,
       ...zwift,
       ...obpButtons.map((b) => b.action!),
-    ].where((a) => !trainerDirect.contains(a));
+    ].where((a) => !trainerDirect.contains(a)).toList();
     final hints = _buildConnectionHints();
     final app = core.settings.getTrainerApp();
     final trainer = core.connection.proxyDevices.where((e) => e.isConnected).firstOrNull;
+    final current = displayedControllerAction(_keyPair.inGameAction);
     return [
       if (trainerDirect.isNotEmpty) ...[
         ActionDestinationBand(
           destination: ActionDestination.trainer,
           icon: LucideIcons.zap,
+          eyebrow: trainer == null ? null : context.i18n.actionDestinationTrainer,
           title: trainer?.name ?? context.i18n.actionDestinationTrainer,
-          subtitle: context.i18n.actionDestinationTrainerDesc,
+          holdsCurrentAction: trainerDirect.contains(current),
         ),
         ...grouped(trainerDirect),
       ],
@@ -1116,8 +1119,9 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                   size: ActionDestinationBand.markSize,
                 ),
           icon: app == null ? LucideIcons.monitorPlay : null,
+          eyebrow: app == null ? null : context.i18n.actionDestinationApp,
           title: app?.name ?? context.i18n.actionDestinationApp,
-          subtitle: context.i18n.actionDestinationAppDesc,
+          holdsCurrentAction: current != null && appActions.contains(current),
         ),
         ...hints,
         ...grouped(appActions),
@@ -1133,15 +1137,38 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
         ? LucideIcons.monitor
         : LucideIcons.smartphone,
     title: context.i18n.actionDestinationDevice,
-    subtitle: context.i18n.actionDestinationDeviceDesc,
+    holdsCurrentAction: _keyPairRunsOnThisDevice,
   );
+
+  /// The button's action is a key, tap, media key, shortcut, command,
+  /// screenshot or system action on this phone or computer.
+  bool get _keyPairRunsOnThisDevice =>
+      _keyPair.physicalKey != null ||
+      _keyPair.touchPosition != Offset.zero ||
+      _keyPair.androidAction != null ||
+      _keyPair.androidIntentAction != null ||
+      _keyPair.command?.trim().isNotEmpty == true ||
+      _keyPair.screenshotPath?.trim().isNotEmpty == true ||
+      _keyPair.inGameAction == InGameAction.screenRecording;
 
   /// The band over a connected fan's or incline device's actions.
   Widget _accessoryBand() => ActionDestinationBand(
     destination: ActionDestination.accessory,
     icon: LucideIcons.wind,
     title: context.i18n.accessoryActions,
-    subtitle: context.i18n.actionDestinationAccessoryDesc,
+    holdsCurrentAction: switch (_keyPair.inGameAction) {
+      InGameAction.headwindSpeed ||
+      InGameAction.headwindSpeedInc ||
+      InGameAction.headwindSpeedDec ||
+      InGameAction.headwindSpeedCyclicInc ||
+      InGameAction.headwindSpeedCyclicDec ||
+      InGameAction.headwindHeartRateMode ||
+      InGameAction.inclineIncrease ||
+      InGameAction.inclineDecrease ||
+      InGameAction.inclineZero ||
+      InGameAction.inclineAutoMode => true,
+      _ => false,
+    },
   );
 
   /// Once under a group: the cards marked with a warning sign are ones
@@ -1862,69 +1889,148 @@ class _EmbeddedPicker extends StatelessWidget {
 
   static bool _isTile(Widget w) => w is SelectableCard || w is Builder || w is _WideTile;
 
+  /// Inside a destination panel: the panel's border and padding.
+  static const double _panelInset = 2 * 12 + 2;
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         const gap = 8.0;
-        final columns = constraints.maxWidth >= 520 ? 3 : 2;
-        final tileWidth = (constraints.maxWidth - gap * (columns - 1)) / columns;
-        final out = <Widget>[];
-        var run = <Widget>[];
-        void flush() {
-          if (run.isEmpty) return;
-          // A section is either a grid or a list: when one of its cards needs
-          // the full width, all of them get it, so none sits half-width alone.
-          final asList = run.any((tile) => tile is _WideTile);
-          out.add(
-            Wrap(
-              spacing: gap,
-              runSpacing: gap,
-              children: [
-                for (final tile in run) SizedBox(width: asList ? constraints.maxWidth : tileWidth, child: tile),
-              ],
-            ),
-          );
-          run = [];
-        }
 
-        for (final child in children) {
-          if (_isTile(child)) {
-            run.add(child);
-            continue;
+        // [items] laid out: cards in runs, heads between them. Outside a
+        // panel the cards form a grid; inside one they are chips that size to
+        // their names, so far more fit on a screen.
+        List<Widget> layout(List<Widget> items, double width, {required bool chips}) {
+          final columns = width >= 520 ? 3 : 2;
+          final tileWidth = (width - gap * (columns - 1)) / columns;
+          final out = <Widget>[];
+          var run = <Widget>[];
+          void flush() {
+            if (run.isEmpty) return;
+            // A section is either a grid or a list: when one of its cards
+            // needs the full width, all of them get it, so none sits
+            // half-width alone. Chips keep their own width beside a wide card.
+            final asList = run.any((tile) => tile is _WideTile);
+            out.add(
+              Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final tile in run)
+                    if (chips)
+                      tile is _WideTile ? SizedBox(width: width, child: tile) : tile
+                    else
+                      SizedBox(width: asList ? width : tileWidth, child: tile),
+                ],
+              ),
+            );
+            run = [];
+          }
+
+          for (final child in items) {
+            if (_isTile(child)) {
+              run.add(child);
+              continue;
+            }
+            flush();
+            if (child is SizedBox && child.child == null) continue;
+            out.add(
+              switch (child) {
+                // One head style for the whole picker: the intent groups'
+                // icon, in a neutral hue for the sections that aren't a group.
+                ColoredTitle(:final text, :final icon) => Padding(
+                  padding: const EdgeInsets.only(top: 10, bottom: 2),
+                  child: PickerSectionTitle(text: text, icon: icon ?? LucideIcons.layoutGrid),
+                ),
+                ActionGroupTitle() => Padding(
+                  padding: const EdgeInsets.only(top: 10, bottom: 2),
+                  child: child,
+                ),
+                DestructiveButton() => Align(alignment: AlignmentDirectional.centerStart, child: child),
+                _ => child,
+              },
+            );
           }
           flush();
-          if (child is SizedBox && child.child == null) continue;
-          out.add(
-            switch (child) {
-              // One head style for the whole picker: the intent groups' icon
-              // chip, in a neutral hue for the sections that aren't a group.
-              ColoredTitle(:final text, :final icon) => Padding(
-                padding: const EdgeInsets.only(top: 10, bottom: 2),
-                child: PickerSectionTitle(text: text, icon: icon ?? LucideIcons.layoutGrid),
-              ),
-              ActionGroupTitle() => Padding(
-                padding: const EdgeInsets.only(top: 10, bottom: 2),
-                child: child,
-              ),
-              // A destination opens with more air than a group inside it.
-              ActionDestinationBand() => Padding(
-                padding: const EdgeInsets.only(top: 20, bottom: 2),
-                child: child,
-              ),
-              DestructiveButton() => Align(alignment: AlignmentDirectional.centerStart, child: child),
-              _ => child,
-            },
-          );
+          return out;
         }
-        flush();
+
+        // What a closed panel says about what's inside: its groups' names and
+        // how many actions they hold.
+        String summary(List<Widget> items) {
+          final heads = [
+            for (final item in items)
+              if (item case ActionGroupTitle(:final group))
+                ActionGroupTitle.nameOf(context, group)
+              else if (item case ColoredTitle(:final text))
+                text,
+          ];
+          final count = items.where(_isTile).length;
+          return [...heads, context.i18n.actionDestinationActionCount(count)].join(' · ');
+        }
+
+        // The flat children, split at each destination's band; the list's
+        // tail (the unassign button) belongs to none.
+        final before = <Widget>[];
+        final panels = <(ActionDestinationBand, List<Widget>)>[];
+        final after = <Widget>[];
+        for (final child in children) {
+          if (child is ActionDestinationBand) {
+            panels.add((child, []));
+          } else if (child is DestructiveButton || after.isNotEmpty) {
+            after.add(child);
+          } else if (panels.isEmpty) {
+            before.add(child);
+          } else {
+            panels.last.$2.add(child);
+          }
+        }
+        // With nothing assigned yet, the first destination opens.
+        final anyHolds = panels.any((p) => p.$1.holdsCurrentAction);
+
         return SelectableCardMinLines(
           lines: 2,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: out),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              ...layout(before, constraints.maxWidth, chips: false),
+              for (final (i, (band, items)) in panels.indexed)
+                Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 8 : 4),
+                  child: ActionDestinationPanel(
+                    key: ValueKey(band.destination),
+                    band: band,
+                    summary: summary(items),
+                    initiallyExpanded: band.holdsCurrentAction || (!anyHolds && i == 0),
+                    child: PickerChips(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 8,
+                        children: layout(items, constraints.maxWidth - _panelInset, chips: true),
+                      ),
+                    ),
+                  ),
+                ),
+              if (after.isNotEmpty) const SizedBox(height: 8),
+              ...layout(after, constraints.maxWidth, chips: false),
+            ],
+          ),
         );
       },
     );
   }
+}
+
+/// Cards below are chips: as wide as their name, one icon, no tile.
+class PickerChips extends InheritedWidget {
+  const PickerChips({super.key, required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<PickerChips>() != null;
+
+  @override
+  bool updateShouldNotify(PickerChips oldWidget) => false;
 }
 
 /// Makes every [SelectableCard] below at least [lines] lines of title tall.
@@ -1999,6 +2105,28 @@ class SelectableCard extends StatelessWidget {
     const radius = BorderRadius.all(Radius.circular(12));
     // In the action picker the cards are dense: many of them, scanned fast.
     final inPicker = SelectableCardMinLines.of(context) != null;
+    // Inside a destination panel: a chip, as wide as its name.
+    final chip = PickerChips.of(context);
+    final iconWidget = icon == null
+        ? null
+        : icon == LucideIcons.trash2
+        ? Padding(
+            padding: const EdgeInsets.only(top: 3.0),
+            child: Icon(icon, color: cs.destructive),
+          )
+        : chip
+        ? Icon(icon, size: 16, color: bkAccentText(context))
+        // In the picker's grid the icon sits on the brand's icon tile, as in
+        // the grouped rows elsewhere, large enough to scan by.
+        : inPicker
+        ? BkIconTile(icon: icon, size: pickerIconTileSize)
+        : Padding(padding: const EdgeInsets.only(top: 3.0), child: Icon(icon));
+    // The dense picker card leaves no room above its name: keep the name
+    // clear of the PRO badge in the corner.
+    final titleWidget = Padding(
+      padding: EdgeInsetsDirectional.only(end: inPicker && isProOnly && !isPro ? 36 : 0),
+      child: chip ? title.small.medium : _withMinLines(context, title, hasSubtitle: (value != null && isActive) || subtitle != null),
+    );
     return Stack(
       children: [
         Button.outline(
@@ -2028,32 +2156,15 @@ class SelectableCard extends StatelessWidget {
           },
           alignment: alignment,
           child: Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(vertical: inPicker ? 0 : 2.0, horizontal: inPicker ? 4 : 0),
+            width: chip ? null : double.infinity,
+            padding: EdgeInsets.symmetric(vertical: inPicker && !chip ? 0 : 2.0, horizontal: inPicker ? 4 : 0),
             child: Basic(
               // Half a row in the picker's grid: a tighter icon gap leaves the
               // name room for its longest word.
-              contentSpacing: SelectableCardMinLines.of(context) != null ? 10 : null,
+              contentSpacing: chip ? 8 : (inPicker ? 10 : null),
               leadingAlignment: Alignment.centerLeft,
-              leading: icon == null
-                  ? null
-                  // In the picker the icon sits on the brand's icon tile, as
-                  // in the grouped rows elsewhere, large enough to scan by.
-                  : SelectableCardMinLines.of(context) != null && icon != LucideIcons.trash2
-                  ? BkIconTile(icon: icon, size: pickerIconTileSize)
-                  : Padding(
-                      padding: const EdgeInsets.only(top: 3.0),
-                      child: Icon(
-                        icon,
-                        color: icon == LucideIcons.trash2 ? Theme.of(context).colorScheme.destructive : null,
-                      ),
-                    ),
-              // The dense picker card leaves no room above its name: keep the
-              // name clear of the PRO badge in the corner.
-              title: Padding(
-                padding: EdgeInsetsDirectional.only(end: inPicker && isProOnly && !isPro ? 36 : 0),
-                child: _withMinLines(context, title, hasSubtitle: (value != null && isActive) || subtitle != null),
-              ),
+              leading: iconWidget,
+              title: titleWidget,
               subtitle: value != null && isActive ? Text(value!) : subtitle,
               trailing: trailing,
             ),

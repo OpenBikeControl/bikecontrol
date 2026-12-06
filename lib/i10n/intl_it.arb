@@ -3398,11 +3398,8 @@
   "helpAssistantAskJonas": "Chiedi a Jonas",
   "ergSetTargetDialogDesc": "Premendo questo pulsante, ERG passa subito a questa potenza. Da 10 a {maxWatts} W.",
   "actionDestinationTrainer": "Rulli smart",
-  "actionDestinationTrainerDesc": "Inviato direttamente ai tuoi rulli, in ogni app",
   "actionDestinationApp": "App di allenamento",
-  "actionDestinationAppDesc": "Inviato alla tua app di allenamento: menu, HUD e allenamenti",
   "actionDestinationDevice": "Questo dispositivo",
-  "actionDestinationDeviceDesc": "Tasti, tocchi e scorciatoie su questo dispositivo",
-  "actionDestinationAccessoryDesc": "Ventilatori e dispositivi di pendenza",
-  "helpAssistantUnavailable": "L'assistente è disattivato in questo momento. Jonas ti aiuta volentieri direttamente."
+  "helpAssistantUnavailable": "L'assistente è disattivato in questo momento. Jonas ti aiuta volentieri direttamente.",
+  "actionDestinationActionCount": "{count, plural, =1{1 azione} other{{count} azioni}}"
 }
