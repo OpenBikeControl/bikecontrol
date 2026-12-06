@@ -40,6 +40,7 @@ import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/support/intake_options.dart';
 import 'package:bike_control/widgets/menu.dart' show debugText;
 import 'package:dartx/dartx.dart';
+import 'package:bike_control/pages/help_center/widgets/help_center_section_card.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
@@ -145,7 +146,8 @@ class YourSetupSection extends StatelessWidget {
           style: rowStyle,
           onPressed: () => launchUrlString(article.url),
           child: Basic(
-            leading: const Icon(LucideIcons.bookOpen, size: 18),
+            leading: HelpRowIcon(LucideIcons.bookOpen),
+            contentSpacing: helpRowContentSpacing,
             title: Text(article.label),
             trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
           ),
@@ -179,7 +181,8 @@ class YourSetupSection extends StatelessWidget {
             ],
           ),
           child: Basic(
-            leading: const Icon(LucideIcons.eye, size: 18),
+            leading: HelpRowIcon(LucideIcons.eye),
+            contentSpacing: helpRowContentSpacing,
             title: Text(l10n.helpCenterGearOverlayEntry),
             trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
           ),
@@ -190,7 +193,8 @@ class YourSetupSection extends StatelessWidget {
           style: rowStyle,
           onPressed: () => context.push(const NetworkTroubleshootingPage()),
           child: Basic(
-            leading: const Icon(LucideIcons.radioTower, size: 18),
+            leading: HelpRowIcon(LucideIcons.radioTower),
+            contentSpacing: helpRowContentSpacing,
             title: Text(l10n.helpCenterNetworkEntry),
             trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
           ),
@@ -214,7 +218,8 @@ class YourSetupSection extends StatelessWidget {
             ],
           ),
           child: Basic(
-            leading: const Icon(LucideIcons.bluetoothOff, size: 18),
+            leading: HelpRowIcon(LucideIcons.bluetoothOff),
+            contentSpacing: helpRowContentSpacing,
             title: Text(l10n.helpCenterControllerDisconnectingEntry),
             trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
           ),
@@ -246,7 +251,8 @@ class YourSetupSection extends StatelessWidget {
             );
           },
           child: Basic(
-            leading: const Icon(LucideIcons.mousePointerClick, size: 18),
+            leading: HelpRowIcon(LucideIcons.mousePointerClick),
+            contentSpacing: helpRowContentSpacing,
             title: Text(l10n.helpCenterButtonsStoppedEntry),
             trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
           ),
@@ -286,7 +292,8 @@ class YourSetupSection extends StatelessWidget {
             ],
           ),
           child: Basic(
-            leading: const Icon(LucideIcons.bluetoothSearching, size: 18),
+            leading: HelpRowIcon(LucideIcons.bluetoothSearching),
+            contentSpacing: helpRowContentSpacing,
             title: Text(l10n.helpCenterControllerNotFoundEntry),
             trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
           ),
@@ -299,7 +306,8 @@ class YourSetupSection extends StatelessWidget {
             context,
           ).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const OnboardingPage())),
           child: Basic(
-            leading: const Icon(LucideIcons.lightbulb, size: 18),
+            leading: HelpRowIcon(LucideIcons.lightbulb),
+            contentSpacing: helpRowContentSpacing,
             title: Text(l10n.helpCenterRunSetupGuide),
             trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
           ),
@@ -310,7 +318,8 @@ class YourSetupSection extends StatelessWidget {
           style: rowStyle,
           onPressed: () => context.push(const ClickV2OnboardingPage()),
           child: Basic(
-            leading: const Icon(LucideIcons.slidersHorizontal, size: 18),
+            leading: HelpRowIcon(LucideIcons.slidersHorizontal),
+            contentSpacing: helpRowContentSpacing,
             title: Text(l10n.helpCenterClickV2Entry),
             trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
           ),

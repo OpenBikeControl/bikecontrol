@@ -12,6 +12,7 @@
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/help_article.dart';
+import 'package:bike_control/pages/help_center/widgets/help_center_section_card.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
@@ -45,7 +46,8 @@ class GuidesVideosSection extends StatelessWidget {
           style: rowStyle,
           onPressed: () => launchUrlString(article.url),
           child: Basic(
-            leading: const Icon(LucideIcons.bookOpen, size: 18),
+            leading: HelpRowIcon(LucideIcons.bookOpen),
+            contentSpacing: helpRowContentSpacing,
             title: Text(article.label),
             trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
           ),
@@ -59,7 +61,8 @@ class GuidesVideosSection extends StatelessWidget {
         // the website has one.
         onPressed: () => launchUrlString('https://bikecontrol.app/blog'),
         child: Basic(
-          leading: const Icon(LucideIcons.circlePlay, size: 18),
+          leading: HelpRowIcon(LucideIcons.circlePlay),
+          contentSpacing: helpRowContentSpacing,
           title: Text(AppLocalizations.of(context).tutorials),
           trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
         ),

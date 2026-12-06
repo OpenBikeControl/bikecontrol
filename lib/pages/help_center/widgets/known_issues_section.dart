@@ -107,7 +107,8 @@ class _KnownIssuesSectionState extends State<KnownIssuesSection> {
                 style: rowStyle,
                 onPressed: () => launchUrlString(_urlFor(_issues[i]), mode: LaunchMode.externalApplication),
                 child: Basic(
-                  leading: const Icon(LucideIcons.triangleAlert, size: 18),
+                  leading: HelpRowIcon(LucideIcons.triangleAlert),
+                  contentSpacing: helpRowContentSpacing,
                   title: Text(_issues[i].title, maxLines: 2, overflow: TextOverflow.ellipsis),
                   trailing: Icon(LucideIcons.externalLink, size: 14, color: cs.mutedForeground),
                 ),

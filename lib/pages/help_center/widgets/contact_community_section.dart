@@ -41,6 +41,7 @@ import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/widgets/menu.dart' show debugText;
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:bike_control/widgets/ui/unread_dot.dart';
+import 'package:bike_control/pages/help_center/widgets/help_center_section_card.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
@@ -145,7 +146,8 @@ class _ContactCommunitySectionState extends State<ContactCommunitySection> {
           style: ButtonStyle.ghost().withPadding(padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14)),
           onPressed: () => _openChat(context),
           child: Basic(
-            leading: Icon(LucideIcons.messageCircle, size: 18, color: _hasUnread ? destructive : null),
+            leading: HelpRowIcon(LucideIcons.messageCircle, color: _hasUnread ? destructive : null),
+            contentSpacing: helpRowContentSpacing,
             title: _hasUnread
                 ? Text(context.i18n.helpCenterReportTitle).semiBold
                 : Text(context.i18n.helpCenterReportTitle),

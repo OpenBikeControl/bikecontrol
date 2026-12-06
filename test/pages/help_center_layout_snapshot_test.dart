@@ -6,6 +6,7 @@
 // community buttons.
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/help_center/help_center_page.dart';
+import 'package:bike_control/pages/help_center/widgets/help_center_section_card.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/widgets/ui/colors.dart' show BKColor;
@@ -103,6 +104,29 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
+  });
+
+  // A row's icon sits centred under its section's tile, and its words start
+  // where the section title does — not flush with the tile's left edge.
+  testWidgets('row icons centre under the section tile; row text lines up with the title', (tester) async {
+    await _pump(tester);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final rowIcon = find.byType(HelpRowIcon).first;
+    final card = find.ancestor(of: rowIcon, matching: find.byType(HelpCenterSectionCard));
+    final tile = find.descendant(
+      of: card,
+      matching: find.byWidgetPredicate((w) => w is Container && w.decoration is BoxDecoration && w.child is Icon),
+    );
+    final title = find.descendant(of: card, matching: find.text(tester.widget<HelpCenterSectionCard>(card).title));
+    final rowText = find.descendant(
+      of: find.ancestor(of: rowIcon, matching: find.byType(Basic)).first,
+      matching: find.byType(Text),
+    );
+
+    expect(tester.getCenter(rowIcon).dx, closeTo(tester.getCenter(tile).dx, 0.5));
+    expect(tester.getTopLeft(rowText.first).dx, closeTo(tester.getTopLeft(title).dx, 0.5));
   });
 
   testWidgets('section header icon tiles are 36x36', (tester) async {
