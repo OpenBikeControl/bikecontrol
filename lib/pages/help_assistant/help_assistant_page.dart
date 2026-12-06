@@ -8,6 +8,7 @@ import 'package:bike_control/widgets/menu.dart' show debugText;
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
 import 'package:bike_control/widgets/ui/bk_page_header.dart';
 import 'package:bike_control/widgets/ui/bk_pill_button.dart';
+import 'package:bike_control/widgets/ui/colors.dart';
 import 'package:bike_control/widgets/ui/small_progress_indicator.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -199,7 +200,11 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                             l10n.helpAssistantExample2,
                             l10n.helpAssistantExample3,
                           ])
-                            Button.outline(onPressed: () => unawaited(_send(q)), child: Text(q).small),
+                            Button(
+                              style: BkPillButton.shape(const ButtonStyle.secondary(size: ButtonSize.small)),
+                              onPressed: () => unawaited(_send(q)),
+                              child: Text(q),
+                            ),
                         ],
                       ),
                     ),
@@ -238,7 +243,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                         children: [
                           Text(l10n.helpAssistantSupportHint).small.muted,
                           const Gap(8),
-                          Button.primary(
+                          BkPillButton(
                             key: const ValueKey('help-assistant-contact-support'),
                             leading: const Icon(LucideIcons.messageCircle, size: 16),
                             onPressed: _contactSupport,
@@ -322,7 +327,7 @@ class _AnswerFeedbackBar extends StatelessWidget {
         key: ValueKey('help-assistant-rate-${value.name}-${feedback.turnId}'),
         variance: selected ? ButtonVariance.secondary : ButtonVariance.ghost,
         size: ButtonSize.small,
-        icon: Icon(icon, size: 16, color: selected ? Theme.of(context).colorScheme.primary : null),
+        icon: Icon(icon, size: 16, color: selected ? bkAccentText(context) : null),
         label: label,
         onPressed: () => onRate(value),
       );
@@ -371,7 +376,8 @@ class _AnswerFeedbackBar extends StatelessWidget {
   }
 }
 
-/// Selected is filled, unselected is outlined; no check icon, so picking a
+/// Selected is brand blue, unselected the neutral fill (tone, not outline,
+/// per DESIGN.md); no check icon, so picking a
 /// reason never changes a chip's width and re-wraps the row.
 class _ReasonChip extends StatelessWidget {
   final String label;
@@ -388,7 +394,7 @@ class _ReasonChip extends StatelessWidget {
         style: BkPillButton.shape(
           selected
               ? const ButtonStyle.primary(size: ButtonSize.small)
-              : const ButtonStyle.outline(size: ButtonSize.small),
+              : const ButtonStyle.secondary(size: ButtonSize.small),
         ),
         onPressed: onPressed,
         child: Text(label),
