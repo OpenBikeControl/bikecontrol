@@ -3403,5 +3403,6 @@
   "actionDestinationAppDesc": "Inviato alla tua app di allenamento: menu, HUD e allenamenti",
   "actionDestinationDevice": "Questo dispositivo",
   "actionDestinationDeviceDesc": "Tasti, tocchi e scorciatoie su questo dispositivo",
-  "actionDestinationAccessoryDesc": "Ventilatori e dispositivi di pendenza"
+  "actionDestinationAccessoryDesc": "Ventilatori e dispositivi di pendenza",
+  "helpAssistantUnavailable": "L'assistente è disattivato in questo momento. Jonas ti aiuta volentieri direttamente."
 }

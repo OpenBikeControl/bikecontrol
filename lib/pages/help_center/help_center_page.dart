@@ -6,6 +6,7 @@
 // feedback prompt and the guides/known-issues/support sections here now
 // cover that ground — and replaced the blog link in "Guides & videos" with
 // a direct Tutorials link.)
+import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/widgets/ui/bk_page_header.dart';
 import 'dart:async';
 
@@ -95,15 +96,22 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
     // the same link isn't shown twice on the page.
     final guidesArticle = guidesSectionArticle(context);
     final sections = <Widget>[
-      // The AI help assistant leads: the quickest route to an answer.
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: HelpAssistantEntryCard(
-          key: const ValueKey('help-center-ask-assistant'),
-          title: l10n.helpAssistantEntryTitle,
-          subtitle: l10n.helpAssistantEntrySubtitle,
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HelpAssistantPage())),
-        ),
+      // The AI help assistant leads: the quickest route to an answer —
+      // while it is switched on server side.
+      ValueListenableBuilder<bool>(
+        valueListenable: core.helpAssistantAvailability.available,
+        builder: (context, available, _) => !available
+            ? const SizedBox.shrink()
+            : Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: HelpAssistantEntryCard(
+                  key: const ValueKey('help-center-ask-assistant'),
+                  title: l10n.helpAssistantEntryTitle,
+                  subtitle: l10n.helpAssistantEntrySubtitle,
+                  onPressed: () =>
+                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HelpAssistantPage())),
+                ),
+              ),
       ),
       HelpCenterSectionCard(
         index: 0,

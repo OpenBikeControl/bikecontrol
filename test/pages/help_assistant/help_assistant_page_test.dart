@@ -145,6 +145,20 @@ Future<void> main() async {
     expect(service.calls.last.map((t) => t.text), ['Hello'], reason: 'the failed question is not sent twice');
   });
 
+  testWidgets('switched off on the server: hides the assistant and hands over to Jonas', (tester) async {
+    addTearDown(() => core.helpAssistantAvailability.available.value = true);
+    final service = _FakeService()..replies.add(() => throw const HelpAssistantUnavailableException());
+    await pump(tester, HelpAssistantPage(service: service));
+
+    await ask(tester, 'Hello');
+    expect(find.byKey(const ValueKey('help-assistant-unavailable')), findsOneWidget);
+    expect(find.text(l.helpAssistantUnavailable), findsOneWidget);
+    expect(find.text(l.helpAssistantError), findsNothing);
+    expect(find.byKey(const ValueKey('help-assistant-contact-support')), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Hello'), findsOneWidget, reason: 'the question is kept');
+    expect(core.helpAssistantAvailability.available.value, isFalse);
+  });
+
   testWidgets('shares the log by default and not after the rider turns it off', (tester) async {
     final service = _FakeService()
       ..replies.add(() => const HelpAssistantReply(text: 'One', suggestSupport: false))

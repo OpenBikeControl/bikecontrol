@@ -3403,5 +3403,6 @@
   "actionDestinationAppDesc": "An deine Trainings-App: Menüs, HUD und Workouts",
   "actionDestinationDevice": "Dieses Gerät",
   "actionDestinationDeviceDesc": "Tasten, Tippen und Kurzbefehle auf diesem Gerät",
-  "actionDestinationAccessoryDesc": "Lüfter und Steigungsgeräte"
+  "actionDestinationAccessoryDesc": "Lüfter und Steigungsgeräte",
+  "helpAssistantUnavailable": "Der Assistent ist gerade abgeschaltet. Jonas hilft dir gern direkt weiter."
 }

@@ -4037,5 +4037,6 @@
   "actionDestinationAppDesc": "Sent to your trainer app: menus, HUD and workouts",
   "actionDestinationDevice": "This device",
   "actionDestinationDeviceDesc": "Keys, taps and shortcuts on this device",
-  "actionDestinationAccessoryDesc": "Fans and incline devices"
+  "actionDestinationAccessoryDesc": "Fans and incline devices",
+  "helpAssistantUnavailable": "The assistant is switched off right now. Jonas is happy to help you directly."
 }

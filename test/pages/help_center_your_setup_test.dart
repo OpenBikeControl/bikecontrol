@@ -422,6 +422,19 @@ Future<void> main() async {
       expect(asked, ['zwift_click_v2']);
     });
 
+    testWidgets('no assistant action while it is switched off on the server', (tester) async {
+      core.helpAssistantAvailability.available.value = false;
+      addTearDown(() => core.helpAssistantAvailability.available.value = true);
+      final rightSide = ZwiftClickV2RightSide(BleDevice(deviceId: 'r1', name: 'Zwift Click'));
+
+      await _pump(tester, devices: [rightSide], connections: const []);
+      await tester.pump();
+      await _openSheet(tester, _controllerNotFoundRowKey);
+
+      expect(find.byKey(_askAssistantActionKey), findsNothing);
+      expect(find.byKey(_contactSupportActionKey), findsOneWidget);
+    });
+
     testWidgets('the assistant comes before support, asked about the missing controller', (tester) async {
       final rightSide = ZwiftClickV2RightSide(BleDevice(deviceId: 'r1', name: 'Zwift Click'));
       final asked = <String>[];

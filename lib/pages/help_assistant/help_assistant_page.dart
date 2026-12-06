@@ -79,6 +79,10 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
   final List<HelpAssistantTurn> _turns = [];
   bool _sending = false;
   bool _failed = false;
+
+  /// The server answered that the assistant is switched off: the question
+  /// goes to Jonas instead.
+  bool _switchedOff = false;
   bool _suggestSupport = false;
   bool _escalated = false;
 
@@ -124,6 +128,14 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
         if (turnId != null) _feedback[_turns.length] = _AnswerFeedback(turnId);
         _turns.add(HelpAssistantTurn.assistant(reply.text));
         _suggestSupport = reply.suggestSupport;
+      });
+    } on HelpAssistantUnavailableException {
+      core.helpAssistantAvailability.markUnavailable();
+      if (!mounted) return;
+      setState(() {
+        _turns.removeLast();
+        _controller.text = text;
+        _switchedOff = true;
       });
     } on HelpAssistantException {
       if (!mounted) return;
@@ -173,7 +185,9 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
   /// The assistant asked for a human, or the rider said the latest answer
   /// didn't help.
   bool get _offerSupport {
-    if (_sending || _turns.isEmpty) return false;
+    if (_sending) return false;
+    if (_switchedOff) return true;
+    if (_turns.isEmpty) return false;
     final latest = _feedback[_turns.length - 1];
     return _suggestSupport || latest?.rating == HelpAssistantRating.down;
   }
@@ -323,7 +337,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                         padding: EdgeInsets.only(top: 12),
                         child: Align(alignment: Alignment.centerLeft, child: SmallProgressIndicator()),
                       ),
-                    if (_failed)
+                    if (_failed && !_switchedOff)
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
                         child: Text(l10n.helpAssistantError).small.muted,
@@ -360,7 +374,10 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(l10n.helpAssistantSupportHint).small.muted,
+                            Text(
+                              _switchedOff ? l10n.helpAssistantUnavailable : l10n.helpAssistantSupportHint,
+                              key: _switchedOff ? const ValueKey('help-assistant-unavailable') : null,
+                            ).small.muted,
                             const Gap(8),
                             BkPillButton(
                               key: const ValueKey('help-assistant-contact-support'),

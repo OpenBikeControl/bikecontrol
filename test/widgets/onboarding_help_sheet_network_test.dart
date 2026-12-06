@@ -131,4 +131,33 @@ Future<void> main() async {
       lessThan(tester.getTopLeft(find.widgetWithText(Button, l10n.onboardingHelpGuides)).dy),
     );
   });
+
+  testWidgets('no assistant channel while it is switched off on the server', (tester) async {
+    core.helpAssistantAvailability.available.value = false;
+    addTearDown(() => core.helpAssistantAvailability.available.value = true);
+    await tester.pumpWidget(
+      ShadcnApp(
+        debugShowCheckedModeBanner: false,
+        localizationsDelegates: [
+          ...ShadcnLocalizations.localizationsDelegates,
+          const OtherLocalizationsDelegate(),
+          AppLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.delegate.supportedLocales,
+        home: Scaffold(
+          child: SingleChildScrollView(
+            child: Builder(
+              builder: (context) =>
+                  onboardingHelpSheetBody(context, topic: OnboardingHelpTopic.connection, onClose: () {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
+    expect(find.byKey(const ValueKey('onboarding-help-ask-assistant')), findsNothing);
+    expect(find.widgetWithText(Button, l10n.onboardingHelpGuides), findsOneWidget);
+  });
 }

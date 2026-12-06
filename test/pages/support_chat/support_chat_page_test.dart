@@ -259,6 +259,18 @@ Future<void> main() async {
       );
     });
 
+    testWidgets('hidden while the assistant is switched off on the server', (tester) async {
+      core.helpAssistantAvailability.available.value = false;
+      addTearDown(() => core.helpAssistantAvailability.available.value = true);
+      await tester.pumpWidget(app());
+      await tester.pump();
+      expect(find.byKey(card), findsNothing);
+
+      core.helpAssistantAvailability.available.value = true;
+      await tester.pump();
+      expect(find.byKey(card), findsOneWidget, reason: 'back as soon as it is switched on');
+    });
+
     testWidgets('not offered to a rider coming from the assistant', (tester) async {
       await tester.pumpWidget(app(offerAssistant: false));
       await tester.pump();

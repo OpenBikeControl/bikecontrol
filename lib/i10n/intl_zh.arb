@@ -4584,5 +4584,6 @@
   "actionDestinationAppDesc": "发送到你的训练应用：菜单、HUD 和训练",
   "actionDestinationDevice": "本设备",
   "actionDestinationDeviceDesc": "本设备上的按键、点按和快捷指令",
-  "actionDestinationAccessoryDesc": "风扇和坡度设备"
+  "actionDestinationAccessoryDesc": "风扇和坡度设备",
+  "helpAssistantUnavailable": "助手目前已关闭。Jonas 很乐意直接帮助你。"
 }

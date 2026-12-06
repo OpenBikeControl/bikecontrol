@@ -51,11 +51,9 @@ class _AssistantMarkState extends State<AssistantMark> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final start = bkAccentText(context);
-    final end = dark ? Color.lerp(BKColor.mainEnd, const Color(0xFFFFFFFF), 0.35)! : BKColor.mainEnd;
-    final light = Color.lerp(start, const Color(0xFFFFFFFF), dark ? 0.75 : 0.6)!;
-    final icon = Icon(AssistantMark.glyph, size: widget.size, color: const Color(0xFFFFFFFF));
+    final (:start, :end, :light) = bkAssistantGradient(context);
+    // The ShaderMask (srcIn) paints the gradient; only the glyph's alpha counts.
+    final icon = Icon(AssistantMark.glyph, size: widget.size, color: Theme.of(context).colorScheme.foreground);
     return ExcludeSemantics(
       child: AnimatedBuilder(
         animation: _sweep,

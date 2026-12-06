@@ -17,6 +17,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:bike_control/pages/help_assistant/assistant_mark.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show OtherLocalizationsDelegate, installLoggerErrorListener;
 import 'package:bike_control/pages/home/home_sheets.dart' show openControllerHelpSheet;
@@ -83,6 +84,10 @@ Future<void> main() async {
     await tester.runAsync(() => BlogService().fetchPosts());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
+    // The assistant mark shimmers when it appears; capture it at rest.
+    for (var i = 0; i <= AssistantMark.sweeps; i++) {
+      await tester.pump(AssistantMark.sweepDuration);
+    }
   }
 
   // Any context on the page itself: below the Scaffold, so shadcn finds the

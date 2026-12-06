@@ -274,15 +274,16 @@ class YourSetupSection extends StatelessWidget {
                 label: l10n.onboardingScanAgain,
                 onPressed: onSearchAgain ?? () => _searchAgain(context),
               ),
-              HelpAnswerAction.navigate(
-                id: 'ask-assistant',
-                icon: AssistantMark.glyph,
-                mark: const AssistantMark(),
-                label: l10n.helpAssistantEntryTitle,
-                onPressed: () => (onAskAssistant ?? (question) => _askAssistant(context, question))(
-                  l10n.helpCenterControllerNotFoundEntry,
+              if (core.helpAssistantAvailability.available.value)
+                HelpAnswerAction.navigate(
+                  id: 'ask-assistant',
+                  icon: AssistantMark.glyph,
+                  mark: const AssistantMark(),
+                  label: l10n.helpAssistantEntryTitle,
+                  onPressed: () => (onAskAssistant ?? (question) => _askAssistant(context, question))(
+                    l10n.helpCenterControllerNotFoundEntry,
+                  ),
                 ),
-              ),
               HelpAnswerAction.navigate(
                 id: 'contact-support',
                 icon: LucideIcons.messageCircle,

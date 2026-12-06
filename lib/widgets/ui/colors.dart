@@ -58,3 +58,18 @@ Color bkCardPressed(BuildContext context) {
 /// cards lift off the grey page without a border), none in dark mode, where
 /// cards separate by tone. See [BkBrandColors.cardShadow].
 List<BoxShadow> bkCardShadow(BuildContext context) => BkBrandColors.of(context).cardShadow;
+
+/// The help assistant's brand gradient, start → end, plus the light band that
+/// sweeps across it when the mark appears. Lifted in dark mode so the mark
+/// reads on dark grounds.
+({Color start, Color end, Color light}) bkAssistantGradient(BuildContext context) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  final start = bkAccentText(context);
+  const white = Color(0xFFFFFFFF);
+  return (
+    start: start,
+    end: dark ? Color.lerp(BKColor.mainEnd, white, 0.35)! : BKColor.mainEnd,
+    light: Color.lerp(start, white, dark ? 0.75 : 0.6)!,
+  );
+}
+

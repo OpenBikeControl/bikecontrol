@@ -3403,5 +3403,6 @@
   "actionDestinationAppDesc": "Wysyłane do aplikacji treningowej: menu, HUD i treningi",
   "actionDestinationDevice": "To urządzenie",
   "actionDestinationDeviceDesc": "Klawisze, dotknięcia i skróty na tym urządzeniu",
-  "actionDestinationAccessoryDesc": "Wentylatory i urządzenia nachylenia"
+  "actionDestinationAccessoryDesc": "Wentylatory i urządzenia nachylenia",
+  "helpAssistantUnavailable": "Asystent jest teraz wyłączony. Jonas chętnie pomoże Ci bezpośrednio."
 }
