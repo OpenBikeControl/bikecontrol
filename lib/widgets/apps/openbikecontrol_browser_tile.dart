@@ -17,9 +17,9 @@ class OpenBikeControlBrowserTile extends StatelessWidget {
   final bool small;
   const OpenBikeControlBrowserTile({super.key, required this.small});
 
-  /// Where riders get the extension: the unpacked folder until the store
-  /// listings exist.
-  static const extensionUrl = 'https://github.com/OpenBikeControl/bikecontrol/tree/main/browser_extension';
+  /// Where riders get the extension: the Chrome Web Store listing, which
+  /// Edge, Brave and Opera install from too. Safari's ships inside the macOS app.
+  static const extensionUrl = 'https://chromewebstore.google.com/detail/bikecontrol/hfhgbhffhhalfekdonaiillmnjiaochn';
 
   @override
   Widget build(BuildContext context) {

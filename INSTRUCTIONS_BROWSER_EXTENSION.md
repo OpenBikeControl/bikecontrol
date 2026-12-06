@@ -17,7 +17,7 @@ Safari has no Bluetooth for websites at all. With the extension, the trainer app
 
 ## Setup
 
-1. Install the BikeControl extension in your browser.
+1. Install the BikeControl extension in your browser: get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/bikecontrol/hfhgbhffhhalfekdonaiillmnjiaochn), which works for Chrome, Microsoft Edge, Brave and Opera.
    On a Mac, the Safari extension comes with BikeControl: in BikeControl, click **Turn on the Safari extension**, then tick **BikeControl** in Safari's settings. Allow it on the trainer app's website when Safari asks.
 2. Open BikeControl on the same computer, choose your trainer app and "This device", and turn on **Connect using the browser extension**.
 3. Open the trainer app in your browser. When it asks you to pair a controller or a trainer, a small window appears: choose the BikeControl device.
@@ -26,12 +26,6 @@ Safari has no Bluetooth for websites at all. With the extension, the trainer app
 For virtual shifting, set up BikeControl's virtual trainer as usual. When the trainer app asks for a trainer, choose it in the same small window.
 
 The extension's toolbar button shows whether it can see BikeControl.
-
-## Install the extension before it is in the store (developer mode)
-
-1. Download the `browser_extension` folder of the BikeControl repository.
-2. Open `chrome://extensions` (in Edge: `edge://extensions`) and turn on **Developer mode**.
-3. Click **Load unpacked** and choose the `browser_extension` folder.
 
 ## Troubleshooting
 
