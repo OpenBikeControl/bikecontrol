@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/pages/help_assistant/assistant_message_text.dart';
 import 'package:bike_control/pages/help_assistant/help_assistant_page.dart';
 import 'package:bike_control/services/help_assistant_service.dart';
+import 'package:bike_control/utils/core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeService implements HelpAssistantService {
   final List<List<HelpAssistantTurn>> calls = [];
@@ -41,6 +44,11 @@ class _FakeService implements HelpAssistantService {
 Future<void> main() async {
   TestWidgetsFlutterBinding.ensureInitialized();
   final l = await AppLocalizations.load(const Locale('en'));
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    core.settings.prefs = await SharedPreferences.getInstance();
+  });
 
   Future<void> pump(WidgetTester tester, Widget page) async {
     tester.view.physicalSize = const Size(390 * 3, 900 * 3);
@@ -151,6 +159,46 @@ Future<void> main() async {
   });
 
   const rated = HelpAssistantReply(text: 'Pair the BikeControl entry.', suggestSupport: false, turnId: 't-1');
+
+  testWidgets('links in an answer open the page, or the screen in the app', (tester) async {
+    final urls = <String>[];
+    final screens = <AssistantAppLink>[];
+    final service = _FakeService()
+      ..replies.add(
+        () => const HelpAssistantReply(
+          text: 'Open [Devices](bikecontrol://app/devices).\n\nMore: https://bikecontrol.app/blog/x.',
+          suggestSupport: false,
+        ),
+      );
+    await pump(tester, HelpAssistantPage(service: service, onOpenUrl: urls.add, onOpenAppLink: screens.add));
+    await ask(tester, 'Buttons?');
+
+    await tester.tapOnText(find.textRange.ofSubstring('Devices'));
+    await tester.tapOnText(find.textRange.ofSubstring('https://bikecontrol.app/blog/x'));
+    expect(screens, [AssistantAppLink.devices]);
+    expect(urls, ['https://bikecontrol.app/blog/x'], reason: 'the full stop ends the sentence, not the URL');
+  });
+
+  testWidgets('the AI disclaimer sits on top until closed, then stays closed', (tester) async {
+    await pump(tester, HelpAssistantPage(service: _FakeService()));
+    await tester.pump();
+    final banner = find.byKey(const ValueKey('help-assistant-disclaimer'));
+    expect(banner, findsOneWidget);
+    expect(
+      tester.getTopLeft(banner).dy,
+      lessThan(tester.getTopLeft(find.text(l.helpAssistantIntro)).dy),
+      reason: 'above the chat, not under the composer',
+    );
+
+    await tester.tap(find.byKey(const ValueKey('help-assistant-disclaimer-close')));
+    await tester.pumpAndSettle();
+    expect(banner, findsNothing);
+
+    await pump(tester, const SizedBox());
+    await pump(tester, HelpAssistantPage(service: _FakeService()));
+    await tester.pump();
+    expect(banner, findsNothing, reason: 'closed for good on this device');
+  });
 
   testWidgets('thumbs up rates the answer and thanks the rider', (tester) async {
     final service = _FakeService()..replies.add(() => rated);

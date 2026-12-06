@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/services/feedback_submission_service.dart';
 import 'package:bike_control/services/help_assistant_outcome_tracker.dart';
@@ -250,8 +251,29 @@ Future<Map<String, dynamic>> riderSetupContext() async {
     if (methods.isNotEmpty) 'connection_methods': methods,
     if (devices.isNotEmpty) 'devices': devices,
     'is_pro': IAPManager.instance.isProEnabledForCurrentDevice,
+    if (helpAssistantUiLabels(AppLocalizations.current) case final labels when labels.isNotEmpty) 'ui_labels': labels,
   };
 }
+
+/// The screens and buttons the assistant's knowledge names in English, as
+/// this rider's app shows them — so a German answer says "Tasten bearbeiten",
+/// not "Edit buttons". Only the names that differ; none in English.
+Map<String, String> helpAssistantUiLabels(AppLocalizations l) => {
+  for (final (english, shown) in [
+    ('Ride', l.navRide),
+    ('Devices', l.navDevices),
+    ('Activity', l.activity),
+    ('Settings', l.navSettings),
+    ('Your buttons', l.rideYourButtons),
+    ('Edit buttons', l.rideEditButtons),
+    ('Connect', l.connect),
+    ('Trainer app & connection', l.settingsTrainerAppConnection),
+    ('Network troubleshooting', l.networkTroubleshootingTitle),
+    ('Disconnect & forget', l.disconnectAndForget),
+    ('Manage Ignored Devices', l.manageIgnoredDevices),
+  ])
+    if (english != shown) english: shown,
+};
 
 String _uuidV4() {
   final random = Random.secure();

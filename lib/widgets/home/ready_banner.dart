@@ -1,3 +1,4 @@
+import 'package:bike_control/pages/help_assistant/assistant_mark.dart';
 import 'package:bike_control/pages/home/chain_state.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/widgets/home/ampel.dart';
@@ -434,7 +435,7 @@ class _AskAssistantLink extends StatelessWidget {
           alignment: Alignment.center,
           style: const ButtonStyle.ghost(size: ButtonSize.small),
           onPressed: onPressed,
-          leading: Icon(LucideIcons.sparkles, size: 14, color: accent),
+          leading: const AssistantMark(size: 15),
           child: Text(
             context.i18n.readyBannerAskAssistant,
             style: context.typography.small.copyWith(fontWeight: FontWeight.w600, color: accent),

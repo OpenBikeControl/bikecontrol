@@ -27,17 +27,22 @@ class HelpAnswerAction {
   final String id;
   final String label;
   final IconData icon;
+
+  /// Drawn instead of [icon] when set — the assistant's animated mark.
+  final Widget? mark;
   final String? url;
   final VoidCallback? onPressed;
 
   const HelpAnswerAction.link({required this.id, required this.label, required this.icon, required this.url})
-    : onPressed = null;
+    : onPressed = null,
+      mark = null;
 
   const HelpAnswerAction.navigate({
     required this.id,
     required this.label,
     required this.icon,
     required this.onPressed,
+    this.mark,
   }) : url = null;
 }
 
@@ -110,7 +115,7 @@ class HelpAnswerSheet extends StatelessWidget {
                         onPressed: () => _run(context, action),
                         child: Row(
                           children: [
-                            Icon(action.icon, size: 18),
+                            action.mark ?? Icon(action.icon, size: 18),
                             const Gap(12),
                             Expanded(child: Text(action.label).small.semiBold),
                             Icon(action.url != null ? LucideIcons.externalLink : LucideIcons.chevronRight, size: 14),

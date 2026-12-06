@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart' show Locale;
+import 'package:bike_control/gen/l10n.dart';
 import 'dart:convert';
 
 import 'package:bike_control/services/help_assistant_service.dart';
@@ -234,7 +236,11 @@ void main() {
 
   test('rate sends the rating and, on thumbs down, the reasons', () async {
     await service.rate('turn-1', HelpAssistantRating.up);
-    await service.rate('turn-2', HelpAssistantRating.down, reasons: {HelpAssistantReason.wrong, HelpAssistantReason.tooLong});
+    await service.rate(
+      'turn-2',
+      HelpAssistantRating.down,
+      reasons: {HelpAssistantReason.wrong, HelpAssistantReason.tooLong},
+    );
     expect(fakeHttp.feedbackBodies, [
       {'action': 'rate', 'turn_id': 'turn-1', 'rating': 'up', 'reasons': <String>[]},
       {
@@ -282,5 +288,14 @@ void main() {
     expect(clipped, startsWith('HEAD'));
     expect(clipped, endsWith('TAIL'));
     expect(clipped.length, lessThanOrEqualTo(HelpAssistantService.maxDiagnosticsChars));
+  });
+
+  test('UI labels: the names that differ in the rider\'s language, none in English', () async {
+    final de = await AppLocalizations.load(const Locale('de'));
+    final labels = helpAssistantUiLabels(de);
+    expect(labels['Edit buttons'], de.rideEditButtons);
+    expect(labels['Devices'], de.navDevices);
+    final en = await AppLocalizations.load(const Locale('en'));
+    expect(helpAssistantUiLabels(en), isEmpty);
   });
 }

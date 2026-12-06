@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:bike_control/pages/help_assistant/help_assistant_page.dart';
+import 'package:bike_control/pages/help_assistant/assistant_mark.dart';
 import 'package:bike_control/widgets/ui/bk_bottom_sheet.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/pages/onboarding/widgets/onboarding_theme.dart';
@@ -84,6 +88,25 @@ Widget onboardingHelpSheetBody(
         ),
       ),
       Gap(12),
+      // The assistant first: it sees this rider's setup and answers now.
+      _channel(
+        context,
+        key: const ValueKey('onboarding-help-ask-assistant'),
+        icon: AssistantMark.glyph,
+        mark: const AssistantMark(),
+        title: context.i18n.helpAssistantEntryTitle,
+        external: false,
+        onTap: () {
+          // Dismiss the sheet first, as for the support chat; synchronous,
+          // so `context` is still mounted for the push.
+          onClose();
+          unawaited(
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const HelpAssistantPage(entryPoint: 'onboarding_help')),
+            ),
+          );
+        },
+      ),
       _channel(
         context,
         icon: LucideIcons.bookOpen,
@@ -190,18 +213,21 @@ Future<void> _openSupportChat(BuildContext context, VoidCallback onClose) async 
 /// external-link mark. In-app destinations get a plain chevron.
 Widget _channel(
   BuildContext context, {
+  Key? key,
   required IconData icon,
   required String title,
   required VoidCallback onTap,
   bool external = true,
+  Widget? mark,
 }) {
   return Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: Button.card(
+      key: key,
       onPressed: onTap,
       child: Row(
         children: [
-          Icon(icon, size: 18),
+          mark ?? Icon(icon, size: 18),
           Gap(12),
           Expanded(child: Text(title).small.semiBold),
           Icon(external ? LucideIcons.externalLink : LucideIcons.chevronRight, size: 14),

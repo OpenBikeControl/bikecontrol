@@ -1,5 +1,5 @@
+import 'package:bike_control/pages/help_assistant/assistant_mark.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
-import 'package:bike_control/widgets/ui/colors.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 /// The card that offers the help assistant: the Help Center's 36 px brand
@@ -31,7 +31,7 @@ class HelpAssistantEntryCard extends StatelessWidget {
                 color: cs.primary.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: Icon(LucideIcons.sparkles, size: 19, color: bkAccentText(context)),
+              child: const AssistantMark(size: 19),
             ),
             Expanded(
               child: Column(

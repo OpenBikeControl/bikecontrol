@@ -1,6 +1,13 @@
 import 'dart:async';
 
+import 'package:bike_control/main.dart' show recordError;
+import 'package:bike_control/pages/help_assistant/assistant_mark.dart';
+import 'package:bike_control/pages/help_assistant/assistant_message_text.dart';
+import 'package:bike_control/pages/network_troubleshooting_page.dart';
+import 'package:bike_control/pages/shell/app_shell.dart';
 import 'package:bike_control/pages/support_chat/support_chat_page.dart';
+import 'package:bike_control/pages/trainer_connection_settings.dart';
+import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/services/help_assistant_service.dart';
 import 'package:bike_control/services/telemetry_snapshot.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
@@ -12,6 +19,7 @@ import 'package:bike_control/widgets/ui/colors.dart';
 import 'package:bike_control/widgets/ui/small_progress_indicator.dart';
 import 'package:bike_control/widgets/ui/bk_page_column.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:url_launcher/url_launcher_string.dart';
 
 /// A chat with the AI help assistant. Answers come from the `help-assistant`
 /// edge function. Each answer can be rated; when the assistant suggests human
@@ -30,12 +38,23 @@ class HelpAssistantPage extends StatefulWidget {
   /// Test-only: replaces opening [SupportChatPage].
   final void Function(BuildContext context, String firstQuestion)? onContactSupport;
 
+  /// Test-only: replaces opening a link from an answer.
+  final ValueChanged<String>? onOpenUrl;
+
+  /// Test-only: replaces going to a screen an answer links to.
+  final ValueChanged<AssistantAppLink>? onOpenAppLink;
+
+  /// Remembers that the rider closed the "AI answers can be wrong" banner.
+  static const String disclaimerDismissedKey = 'help_assistant_disclaimer_dismissed';
+
   const HelpAssistantPage({
     super.key,
     this.entryPoint = 'help_center',
     this.initialQuestion,
     this.service,
     this.onContactSupport,
+    this.onOpenUrl,
+    this.onOpenAppLink,
   });
 
   @override
@@ -68,6 +87,8 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
   /// On by default: with the log the assistant can see what's going on,
   /// like support does. The rider can switch it off before asking.
   bool _shareLog = true;
+
+  late bool _showDisclaimer = !(core.settings.prefs.getBool(HelpAssistantPage.disclaimerDismissedKey) ?? false);
 
   @override
   void initState() {
@@ -178,6 +199,51 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     );
   }
 
+  void _dismissDisclaimer() {
+    setState(() => _showDisclaimer = false);
+    unawaited(core.settings.prefs.setBool(HelpAssistantPage.disclaimerDismissedKey, true));
+  }
+
+  void _openUrl(String url) {
+    final override = widget.onOpenUrl;
+    if (override != null) return override(url);
+    unawaited(
+      launchUrlString(url, mode: LaunchMode.externalApplication).then<void>(
+        (_) {},
+        onError: (Object e, StackTrace s) => recordError(e, s, context: 'help assistant link'),
+      ),
+    );
+  }
+
+  /// A tab closes the assistant and switches the shell to it; a settings
+  /// screen opens above the assistant, so back returns to the answer.
+  void _openAppLink(AssistantAppLink link) {
+    final override = widget.onOpenAppLink;
+    if (override != null) return override(link);
+    final section = switch (link) {
+      AssistantAppLink.ride => AppSection.ride,
+      AssistantAppLink.devices => AppSection.devices,
+      AssistantAppLink.activity => AppSection.activity,
+      AssistantAppLink.settings => AppSection.settings,
+      AssistantAppLink.trainerConnection || AssistantAppLink.networkCheck => null,
+    };
+    if (section != null) {
+      final shell = ShellController.active;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      shell?.select(section);
+      return;
+    }
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => link == AssistantAppLink.networkCheck
+              ? const NetworkTroubleshootingPage()
+              : const TrainerConnectionSettingsPage(),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.i18n;
@@ -188,6 +254,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
       child: BkPageColumn(
         child: Column(
           children: [
+            if (_showDisclaimer) _DisclaimerBanner(onDismiss: _dismissDisclaimer),
             Expanded(
               // Not a lazy ListView: its estimated extent stops the scroll to
               // the end short of content that just appeared (the support button).
@@ -230,7 +297,13 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                           alignment: turn.fromRider ? AxisAlignmentDirectional.end : AxisAlignmentDirectional.start,
                           color: turn.fromRider ? cs.primary.withAlpha(38) : cs.secondary,
                           widthFactor: 0.85,
-                          child: SelectableText(turn.text),
+                          child: turn.fromRider
+                              ? SelectableText(turn.text)
+                              : AssistantMessageText(
+                                  turn.text,
+                                  onOpenUrl: _openUrl,
+                                  onOpenAppLink: _openAppLink,
+                                ),
                         ),
                       ),
                       if (_feedback[i] case final feedback?)
@@ -312,13 +385,47 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                       Expanded(child: Text(l10n.helpAssistantShareLog).small),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  Text(l10n.helpAssistantDisclaimer).xSmall.muted,
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "AI answers can be wrong" and what is sent where, above the chat until
+/// the rider closes it — then for good, on this device.
+class _DisclaimerBanner extends StatelessWidget {
+  final VoidCallback onDismiss;
+
+  const _DisclaimerBanner({required this.onDismiss});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      key: const ValueKey('help-assistant-disclaimer'),
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+      decoration: BoxDecoration(color: cs.muted, borderRadius: BorderRadius.circular(12)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(padding: EdgeInsets.only(top: 1), child: AssistantMark(size: 16)),
+          const Gap(10),
+          Expanded(child: Text(context.i18n.helpAssistantDisclaimer).xSmall.muted),
+          BkIconButton(
+            key: const ValueKey('help-assistant-disclaimer-close'),
+            variance: ButtonVariance.ghost,
+            size: ButtonSize.small,
+            icon: const Icon(LucideIcons.x, size: 14),
+            label: context.i18n.close,
+            onPressed: onDismiss,
+          ),
+        ],
       ),
     );
   }

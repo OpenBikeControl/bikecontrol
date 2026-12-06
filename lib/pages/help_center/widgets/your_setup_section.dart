@@ -14,6 +14,7 @@
 // Overlay setting when a ProxyDevice is known), "keeps disconnecting" while
 // any controller is known (live or remembered), and "isn't found" plus a
 // "Run the setup guide" row whenever no controller is connected.
+import 'package:bike_control/pages/help_assistant/assistant_mark.dart';
 import 'dart:async';
 
 import 'package:bike_control/pages/settings/overlay_settings_page.dart' show overlaySettingsDestination;
@@ -269,7 +270,8 @@ class YourSetupSection extends StatelessWidget {
               ),
               HelpAnswerAction.navigate(
                 id: 'ask-assistant',
-                icon: LucideIcons.sparkles,
+                icon: AssistantMark.glyph,
+                mark: const AssistantMark(),
                 label: l10n.helpAssistantEntryTitle,
                 onPressed: () => (onAskAssistant ?? (question) => _askAssistant(context, question))(
                   l10n.helpCenterControllerNotFoundEntry,
