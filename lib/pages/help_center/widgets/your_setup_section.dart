@@ -24,6 +24,7 @@ import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_right_side.dart';
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/pages/click_v2_onboarding.dart';
+import 'package:bike_control/pages/help_assistant/help_assistant_page.dart';
 import 'package:bike_control/pages/help_center/help_checks.dart';
 import 'package:bike_control/pages/help_center/widgets/help_answer_sheet.dart';
 import 'package:bike_control/pages/network_troubleshooting_page.dart';
@@ -63,6 +64,10 @@ class YourSetupSection extends StatelessWidget {
   /// chat with the intake answered for that controller not pairing.
   final void Function(String? controllerId)? onContactSupport;
 
+  /// Opens the help assistant with the question prefilled; tests override
+  /// it. Defaults to pushing [HelpAssistantPage].
+  final ValueChanged<String>? onAskAssistant;
+
   /// Test seam: whether this rider has a daily button-press limit (no Base,
   /// no Pro). Production asks [IAPManager].
   final bool? commandLimitedOverride;
@@ -78,6 +83,7 @@ class YourSetupSection extends StatelessWidget {
     this.connectionsOverride,
     this.onSearchAgain,
     this.onContactSupport,
+    this.onAskAssistant,
     this.commandLimitedOverride,
     this.excludedArticleUrls = const {},
   });
@@ -160,9 +166,7 @@ class YourSetupSection extends StatelessWidget {
             checks: appNotReactingChecksWithActions(
               l10n,
               onNetworkTest: () => context.push(const NetworkTroubleshootingPage()),
-              onOverlay: proxy == null
-                  ? null
-                  : () => context.push(overlaySettingsDestination(proxy)),
+              onOverlay: proxy == null ? null : () => context.push(overlaySettingsDestination(proxy)),
             ),
             actions: [
               HelpAnswerAction.link(
@@ -264,6 +268,14 @@ class YourSetupSection extends StatelessWidget {
                 onPressed: onSearchAgain ?? () => _searchAgain(context),
               ),
               HelpAnswerAction.navigate(
+                id: 'ask-assistant',
+                icon: LucideIcons.sparkles,
+                label: l10n.helpAssistantEntryTitle,
+                onPressed: () => (onAskAssistant ?? (question) => _askAssistant(context, question))(
+                  l10n.helpCenterControllerNotFoundEntry,
+                ),
+              ),
+              HelpAnswerAction.navigate(
                 id: 'contact-support',
                 icon: LucideIcons.messageCircle,
                 label: l10n.helpAnswerStillStuckContactSupport,
@@ -328,6 +340,16 @@ class YourSetupSection extends StatelessWidget {
       core.connection.performScanning().catchError((Object e, StackTrace s) {
         recordError(e, s, context: 'Help Center: scan again');
       }),
+    );
+  }
+
+  static void _askAssistant(BuildContext context, String question) {
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => HelpAssistantPage(entryPoint: 'controller_not_found', initialQuestion: question),
+        ),
+      ),
     );
   }
 

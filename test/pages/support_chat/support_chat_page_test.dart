@@ -182,7 +182,7 @@ Future<void> main() async {
   late SupportChatService chatService;
   late FeedbackSubmissionService accountService;
 
-  Widget app({String? pinnedContext, String? pinnedContextLabel}) {
+  Widget app({String? pinnedContext, String? pinnedContextLabel, bool offerAssistant = true}) {
     return ShadcnApp(
       debugShowCheckedModeBanner: false,
       localizationsDelegates: const [AppLocalizations.delegate],
@@ -194,6 +194,7 @@ Future<void> main() async {
           accountService: accountService,
           pinnedContext: pinnedContext,
           pinnedContextLabel: pinnedContextLabel,
+          offerAssistant: offerAssistant,
         ),
       ),
     );
@@ -238,6 +239,36 @@ Future<void> main() async {
       expect(find.text('Sign in to chat with support'), findsNothing);
       // ...and the real intake form is right there instead, no gate in the way.
       expect(find.text(l10n.supportIntakeTitle), findsOneWidget);
+    });
+  });
+
+  // Before a conversation exists the assistant is offered above the form —
+  // a rider who already talks to me, or comes from the assistant, isn't.
+  group('ask the assistant first', () {
+    const card = ValueKey('support-chat-ask-assistant');
+
+    testWidgets('offered above the intake form with no conversation yet', (tester) async {
+      await tester.pumpWidget(app());
+      await tester.pump();
+
+      expect(find.byKey(card), findsOneWidget);
+      expect(find.text(l10n.helpAssistantAskFirstTitle), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byKey(card)).dy,
+        lessThan(tester.getTopLeft(find.text(l10n.supportIntakeTitle)).dy),
+      );
+    });
+
+    testWidgets('not offered to a rider coming from the assistant', (tester) async {
+      await tester.pumpWidget(app(offerAssistant: false));
+      await tester.pump();
+      expect(find.byKey(card), findsNothing);
+    });
+
+    testWidgets('not offered for a handoff that already carries its context', (tester) async {
+      await tester.pumpWidget(app(pinnedContext: 'Network self-test: failed', pinnedContextLabel: 'Self-test'));
+      await tester.pump();
+      expect(find.byKey(card), findsNothing);
     });
   });
 

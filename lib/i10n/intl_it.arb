@@ -3389,5 +3389,9 @@
   "helpAssistantReasonNotSolved": "Non ha risolto",
   "helpAssistantReasonTooLong": "Troppo lungo",
   "helpAssistantSupportHint": "Ancora bloccato? Il supporto può subentrare, con la tua domanda già compilata.",
-  "helpAssistantContactSupport": "Scrivi al supporto"
+  "helpAssistantContactSupport": "Scrivi al supporto",
+  "helpAssistantAskFirstTitle": "Chiedi prima all'assistente",
+  "helpAssistantAskFirstSubtitle": "Spesso conosce subito la risposta. Altrimenti, sono sempre qui.",
+  "readyBannerAskAssistant": "Bloccato? Chiedi all'assistente",
+  "helpAssistantStuckAt": "Sono bloccato qui: {problem}"
 }

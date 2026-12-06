@@ -17,6 +17,7 @@ import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/models/remembered_device.dart';
 import 'package:bike_control/pages/controller_settings.dart';
+import 'package:bike_control/pages/help_assistant/help_assistant_page.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_right_side.dart';
 import 'package:bike_control/pages/click_v2_onboarding.dart';
 import 'package:bike_control/utils/click_v2_onboarding.dart';
@@ -49,7 +50,8 @@ import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/apps/bike_control.dart';
 import 'package:bike_control/services/local_network_access.dart';
-import 'package:bike_control/pages/onboarding/onboarding_methods.dart' show offersBluetoothFallback, useBluetoothInstead;
+import 'package:bike_control/pages/onboarding/onboarding_methods.dart'
+    show offersBluetoothFallback, useBluetoothInstead;
 import 'package:bike_control/services/mdns_discovery_scan.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart'
     show SupportedApp, TrainerConnectionType, VsSameDeviceBlock, vsSameDeviceBlock;
@@ -1119,6 +1121,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         connectingNames: (settling || shownBanner.outstandingLinkIds.isEmpty) && reconnectingLinks.isNotEmpty
             ? [for (final l in reconnectingLinks) _linkName(links, l.id) ?? chainLinkName(context, l.key)]
             : null,
+        onAskAssistant: (problem) => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => HelpAssistantPage(
+              entryPoint: 'ready_banner',
+              initialQuestion: context.i18n.helpAssistantStuckAt(problem),
+            ),
+          ),
+        ),
       ),
       if (trial != null) ...[
         TrialCard(

@@ -3389,5 +3389,9 @@
   "helpAssistantReasonNotSolved": "No lo resolvió",
   "helpAssistantReasonTooLong": "Demasiado largo",
   "helpAssistantSupportHint": "¿Sigues atascado? El soporte puede seguir, con tu pregunta ya escrita.",
-  "helpAssistantContactSupport": "Escribir a soporte"
+  "helpAssistantContactSupport": "Escribir a soporte",
+  "helpAssistantAskFirstTitle": "Pregunta primero al asistente",
+  "helpAssistantAskFirstSubtitle": "A menudo sabe la respuesta al instante. Si no, sigo aquí.",
+  "readyBannerAskAssistant": "¿Atascado? Pregunta al asistente",
+  "helpAssistantStuckAt": "Estoy atascado aquí: {problem}"
 }

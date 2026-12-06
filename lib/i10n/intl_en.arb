@@ -4008,5 +4008,16 @@
   "helpAssistantReasonNotSolved": "Didn't solve it",
   "helpAssistantReasonTooLong": "Too long",
   "helpAssistantSupportHint": "Still stuck? Support can take over, with your question already filled in.",
-  "helpAssistantContactSupport": "Message support"
+  "helpAssistantContactSupport": "Message support",
+  "helpAssistantAskFirstTitle": "Ask the assistant first",
+  "helpAssistantAskFirstSubtitle": "It often knows the answer right away. I'm still here if it doesn't.",
+  "readyBannerAskAssistant": "Stuck? Ask the assistant",
+  "helpAssistantStuckAt": "I'm stuck here: {problem}",
+  "@helpAssistantStuckAt": {
+    "placeholders": {
+      "problem": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -3389,5 +3389,9 @@
   "helpAssistantReasonNotSolved": "Hat nicht geholfen",
   "helpAssistantReasonTooLong": "Zu lang",
   "helpAssistantSupportHint": "Kommst du nicht weiter? Der Support übernimmt, deine Frage ist schon eingetragen.",
-  "helpAssistantContactSupport": "Support schreiben"
+  "helpAssistantContactSupport": "Support schreiben",
+  "helpAssistantAskFirstTitle": "Frag zuerst den Assistenten",
+  "helpAssistantAskFirstSubtitle": "Er kennt die Antwort oft sofort. Wenn nicht, bin ich weiter für dich da.",
+  "readyBannerAskAssistant": "Kommst du nicht weiter? Frag den Assistenten",
+  "helpAssistantStuckAt": "Hier komme ich nicht weiter: {problem}"
 }

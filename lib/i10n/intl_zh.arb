@@ -4570,5 +4570,9 @@
   "helpAssistantReasonNotSolved": "没有解决问题",
   "helpAssistantReasonTooLong": "太长",
   "helpAssistantSupportHint": "还是没解决？支持人员可以接手，你的问题已自动填好。",
-  "helpAssistantContactSupport": "联系支持"
+  "helpAssistantContactSupport": "联系支持",
+  "helpAssistantAskFirstTitle": "先问问助手",
+  "helpAssistantAskFirstSubtitle": "它常常能立刻给出答案。如果不行，我依然在这里。",
+  "readyBannerAskAssistant": "卡住了？问问助手",
+  "helpAssistantStuckAt": "我卡在这里：{problem}"
 }

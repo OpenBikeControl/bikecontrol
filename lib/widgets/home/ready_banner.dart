@@ -61,6 +61,7 @@ class ReadyBanner extends StatelessWidget {
     this.steps = const [],
     this.connectingNames,
     this.settling = false,
+    this.onAskAssistant,
   });
 
   /// How many steps the banner lists before "+N more".
@@ -99,6 +100,11 @@ class ReadyBanner extends StatelessWidget {
   /// steps, which would otherwise flip as devices turn up. It names the
   /// remembered devices on their way back, if any ([connectingNames]).
   final bool settling;
+
+  /// Opens the help assistant with what the banner says is wrong, for the
+  /// rider who doesn't get further with the fix. Offered only while
+  /// something is wrong — never on a calm banner. Null hides it.
+  final ValueChanged<String>? onAskAssistant;
 
   @override
   Widget build(BuildContext context) {
@@ -190,63 +196,75 @@ class ReadyBanner extends StatelessWidget {
           side: calm ? BorderSide.none : BorderSide(color: style.color, width: 1.5),
         ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            key: const ValueKey('ready-banner-tick'),
-            width: 32,
-            height: 32,
-            // On their way back is neither good nor bad news yet: a quiet grey.
-            // Ready wears a quiet halo: a crisp ring of the success colour.
-            decoration: BoxDecoration(
-              color: connecting != null ? theme.colorScheme.muted : style.text,
-              shape: BoxShape.circle,
-              boxShadow: banner.kind == ChainBannerKind.ready && connecting == null
-                  ? [BoxShadow(color: BkBrandColors.of(context).readyHalo, spreadRadius: 5)]
-                  : null,
-            ),
-            child: Icon(
-              connecting != null
-                  ? LucideIcons.bluetooth
-                  : calm
-                  ? LucideIcons.check
-                  : style.icon,
-              size: 18,
-              color: connecting != null ? theme.colorScheme.foreground : style.onText,
-            ),
-          ),
-          const Gap(12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: context.typography.base.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: calm ? theme.colorScheme.foreground : style.text,
+          Row(
+            children: [
+              Container(
+                key: const ValueKey('ready-banner-tick'),
+                width: 32,
+                height: 32,
+                // On their way back is neither good nor bad news yet: a quiet grey.
+                // Ready wears a quiet halo: a crisp ring of the success colour.
+                decoration: BoxDecoration(
+                  color: connecting != null ? theme.colorScheme.muted : style.text,
+                  shape: BoxShape.circle,
+                  boxShadow: banner.kind == ChainBannerKind.ready && connecting == null
+                      ? [BoxShadow(color: BkBrandColors.of(context).readyHalo, spreadRadius: 5)]
+                      : null,
+                ),
+                child: Icon(
+                  connecting != null
+                      ? LucideIcons.bluetooth
+                      : calm
+                      ? LucideIcons.check
+                      : style.icon,
+                  size: 18,
+                  color: connecting != null ? theme.colorScheme.foreground : style.onText,
+                ),
+              ),
+              const Gap(12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: context.typography.base.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: calm ? theme.colorScheme.foreground : style.text,
+                      ),
+                    ),
+                    const Gap(2),
+                    Text(
+                      subtitle,
+                      style: context.typography.small.copyWith(height: 1.3, color: theme.colorScheme.mutedForeground),
+                    ),
+                  ],
+                ),
+              ),
+              if (banner.hasAction && action != null && connecting == null) ...[
+                const Gap(8),
+                BkTouchTarget(
+                  child: PrimaryButton(
+                    alignment: Alignment.center,
+                    size: ButtonSize.small,
+                    onPressed: action,
+                    child: Text(banner.kind == ChainBannerKind.broken ? l.chainBannerFix : l.chainBannerShow),
                   ),
                 ),
-                const Gap(2),
-                Text(
-                  subtitle,
-                  style: context.typography.small.copyWith(height: 1.3, color: theme.colorScheme.mutedForeground),
-                ),
               ],
-            ),
+            ],
           ),
-          if (banner.hasAction && action != null && connecting == null) ...[
-            const Gap(8),
-            BkTouchTarget(
-              child: PrimaryButton(
-                alignment: Alignment.center,
-                size: ButtonSize.small,
-                onPressed: action,
-                child: Text(banner.kind == ChainBannerKind.broken ? l.chainBannerFix : l.chainBannerShow),
-              ),
+          if (!calm && onAskAssistant != null)
+            Padding(
+              // Under the words, past the status icon.
+              padding: const EdgeInsets.only(left: 32 + 12 - 12, top: 4),
+              child: _AskAssistantLink(onPressed: () => onAskAssistant!('$title. $subtitle')),
             ),
-          ],
         ],
       ),
     );
@@ -376,8 +394,52 @@ class ReadyBanner extends StatelessWidget {
                 ),
             ],
           ),
+          if (onAskAssistant != null && shown.isNotEmpty) ...[
+            const BkGroupedDivider(indent: _stepTextInset),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(_stepTextInset - 12, 2, 16, 0),
+              child: _AskAssistantLink(onPressed: () => onAskAssistant!(_stepQuestion(context, shown.first))),
+            ),
+          ],
           const Gap(6),
         ],
+      ),
+    );
+  }
+
+  /// The first outstanding step in words, as the rider sees it: "Zwift
+  /// Click V2: Unlock it with Zwift".
+  String _stepQuestion(BuildContext context, ReadyBannerStep step) {
+    final label = chainStepText(context, step.step, appName: appName).label;
+    final title = step.linkTitle;
+    return title == null || title.isEmpty ? label : '$title: $label';
+  }
+}
+
+/// "Stuck? Ask the assistant": a quiet accent link under the banner's
+/// trouble, a fallback next to the fix rather than a second action.
+class _AskAssistantLink extends StatelessWidget {
+  const _AskAssistantLink({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = bkAccentText(context);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: BkTouchTarget(
+        child: Button.ghost(
+          key: const ValueKey('ready-banner-ask-assistant'),
+          alignment: Alignment.center,
+          style: const ButtonStyle.ghost(size: ButtonSize.small),
+          onPressed: onPressed,
+          leading: Icon(LucideIcons.sparkles, size: 14, color: accent),
+          child: Text(
+            context.i18n.readyBannerAskAssistant,
+            style: context.typography.small.copyWith(fontWeight: FontWeight.w600, color: accent),
+          ),
+        ),
       ),
     );
   }

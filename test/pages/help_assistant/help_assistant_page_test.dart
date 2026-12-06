@@ -82,6 +82,23 @@ Future<void> main() async {
     expect(find.byKey(const ValueKey('help-assistant-contact-support')), findsNothing);
   });
 
+  testWidgets('a prefilled question waits in the field until the rider sends it', (tester) async {
+    final service = _FakeService()..replies.add(() => const HelpAssistantReply(text: 'Answer', suggestSupport: false));
+    await pump(tester, HelpAssistantPage(service: service, initialQuestion: "My controller isn't found"));
+    await tester.pump();
+
+    final field = find.descendant(
+      of: find.byKey(const ValueKey('help-assistant-field')),
+      matching: find.byType(EditableText),
+    );
+    expect(tester.widget<EditableText>(field).controller.text, "My controller isn't found");
+    expect(service.calls, isEmpty, reason: 'the rider reads and edits it first');
+
+    await tester.tap(find.byIcon(LucideIcons.send));
+    await tester.pumpAndSettle();
+    expect(service.calls.single.single.text, "My controller isn't found");
+  });
+
   testWidgets('an example question is sent when tapped', (tester) async {
     final service = _FakeService()..replies.add(() => const HelpAssistantReply(text: 'Answer', suggestSupport: false));
     await pump(tester, HelpAssistantPage(service: service));

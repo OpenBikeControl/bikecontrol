@@ -3389,5 +3389,9 @@
   "helpAssistantReasonNotSolved": "Nie rozwiązało problemu",
   "helpAssistantReasonTooLong": "Za długie",
   "helpAssistantSupportHint": "Nadal masz problem? Wsparcie może przejąć, Twoje pytanie jest już wpisane.",
-  "helpAssistantContactSupport": "Napisz do wsparcia"
+  "helpAssistantContactSupport": "Napisz do wsparcia",
+  "helpAssistantAskFirstTitle": "Najpierw zapytaj asystenta",
+  "helpAssistantAskFirstSubtitle": "Często od razu zna odpowiedź. Jeśli nie, nadal tu jestem.",
+  "readyBannerAskAssistant": "Utknąłeś? Zapytaj asystenta",
+  "helpAssistantStuckAt": "Utknąłem tutaj: {problem}"
 }

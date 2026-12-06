@@ -10,6 +10,7 @@ import 'package:bike_control/widgets/ui/bk_page_header.dart';
 import 'dart:async';
 
 import 'package:bike_control/main.dart' show recordError;
+import 'package:bike_control/pages/help_assistant/help_assistant_entry_card.dart';
 import 'package:bike_control/pages/help_assistant/help_assistant_page.dart';
 import 'package:bike_control/pages/help_center/help_center_support_context.dart';
 import 'package:bike_control/pages/help_center/widgets/contact_community_section.dart';
@@ -97,19 +98,11 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
       // The AI help assistant leads: the quickest route to an answer.
       Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: Card(
-          padding: EdgeInsets.zero,
-          child: Button.ghost(
-            key: const ValueKey('help-center-ask-assistant'),
-            style: ButtonStyle.ghost().withPadding(padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14)),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HelpAssistantPage())),
-            child: Basic(
-              leading: const Icon(LucideIcons.sparkles, size: 18),
-              title: Text(l10n.helpAssistantEntryTitle),
-              subtitle: Text(l10n.helpAssistantEntrySubtitle).xSmall.muted,
-              trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
-            ),
-          ),
+        child: HelpAssistantEntryCard(
+          key: const ValueKey('help-center-ask-assistant'),
+          title: l10n.helpAssistantEntryTitle,
+          subtitle: l10n.helpAssistantEntrySubtitle,
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HelpAssistantPage())),
         ),
       ),
       HelpCenterSectionCard(

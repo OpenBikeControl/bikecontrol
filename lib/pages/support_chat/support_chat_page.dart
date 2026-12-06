@@ -4,6 +4,8 @@ import 'package:bike_control/widgets/ui/bk_page_header.dart';
 import 'dart:async';
 
 import 'package:bike_control/main.dart' show recordError;
+import 'package:bike_control/pages/help_assistant/help_assistant_entry_card.dart';
+import 'package:bike_control/pages/help_assistant/help_assistant_page.dart';
 import 'package:bike_control/pages/support_chat/support_thread_page.dart';
 import 'package:bike_control/pages/support_chat/widgets/support_account_link_card.dart';
 import 'package:bike_control/pages/support_chat/widgets/support_composer.dart';
@@ -49,6 +51,11 @@ class SupportChatPage extends StatefulWidget {
   final String? pinnedContext;
   final String? pinnedContextLabel;
 
+  /// Offers the help assistant above the intake form while the rider has no
+  /// conversation yet. Off when the rider comes from the assistant; never
+  /// shown for handoffs that already carry an intake or a self-test result.
+  final bool offerAssistant;
+
   /// Test-only injection point for the chat's Supabase-backed service.
   /// Production call sites never pass this and get the default
   /// `SupportChatService()`, which talks to `core.supabase`.
@@ -67,6 +74,7 @@ class SupportChatPage extends StatefulWidget {
     this.initialIntake,
     this.pinnedContext,
     this.pinnedContextLabel,
+    this.offerAssistant = true,
     this.service,
     this.accountService,
   }) : assert(pinnedContext == null || pinnedContextLabel != null, 'pinnedContext needs a pinnedContextLabel');
@@ -674,6 +682,17 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
               ],
             ),
             const SizedBox(height: 16),
+            if (widget.offerAssistant && widget.pinnedContext == null && widget.initialIntake == null) ...[
+              HelpAssistantEntryCard(
+                key: const ValueKey('support-chat-ask-assistant'),
+                title: context.i18n.helpAssistantAskFirstTitle,
+                subtitle: context.i18n.helpAssistantAskFirstSubtitle,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const HelpAssistantPage(entryPoint: 'support_chat')),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
             SupportIntakeForm(
               service: _service,
               initial: _intakeAnswers,

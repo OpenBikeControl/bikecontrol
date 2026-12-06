@@ -10,6 +10,7 @@ import 'package:bike_control/widgets/ui/bk_page_header.dart';
 import 'package:bike_control/widgets/ui/bk_pill_button.dart';
 import 'package:bike_control/widgets/ui/colors.dart';
 import 'package:bike_control/widgets/ui/small_progress_indicator.dart';
+import 'package:bike_control/widgets/ui/bk_page_column.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 /// A chat with the AI help assistant. Answers come from the `help-assistant`
@@ -20,13 +21,22 @@ class HelpAssistantPage extends StatefulWidget {
   /// Where the page was opened from, stored with each question.
   final String entryPoint;
 
+  /// Put into the field, not sent: the rider reads it, edits it and sends.
+  final String? initialQuestion;
+
   /// Test-only injection point.
   final HelpAssistantService? service;
 
   /// Test-only: replaces opening [SupportChatPage].
   final void Function(BuildContext context, String firstQuestion)? onContactSupport;
 
-  const HelpAssistantPage({super.key, this.entryPoint = 'help_center', this.service, this.onContactSupport});
+  const HelpAssistantPage({
+    super.key,
+    this.entryPoint = 'help_center',
+    this.initialQuestion,
+    this.service,
+    this.onContactSupport,
+  });
 
   @override
   State<HelpAssistantPage> createState() => _HelpAssistantPageState();
@@ -62,6 +72,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
   @override
   void initState() {
     super.initState();
+    _controller.text = widget.initialQuestion ?? '';
     _service.prefetchDiagnostics();
   }
 
@@ -157,6 +168,8 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
         MaterialPageRoute(
           builder: (_) => SupportChatPage(
             initialText: firstQuestion,
+            // The rider comes from the assistant; don't send them back.
+            offerAssistant: false,
             diagnosticPreviewFuture: debugText(),
             telemetryBuilder: () async => TelemetrySnapshot.general(freetext: await debugText()),
           ),
@@ -171,138 +184,141 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       headers: [BkPageHeader(title: l10n.helpAssistantTitle)],
-      child: Column(
-        children: [
-          Expanded(
-            // Not a lazy ListView: its estimated extent stops the scroll to
-            // the end short of content that just appeared (the support button).
-            child: SingleChildScrollView(
-              controller: _scroll,
-              padding: const EdgeInsets.all(16),
+      // Wide windows: the chat keeps a readable column, like every page.
+      child: BkPageColumn(
+        child: Column(
+          children: [
+            Expanded(
+              // Not a lazy ListView: its estimated extent stops the scroll to
+              // the end short of content that just appeared (the support button).
+              child: SingleChildScrollView(
+                controller: _scroll,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ChatBubble(
+                      alignment: AxisAlignmentDirectional.start,
+                      color: cs.secondary,
+                      widthFactor: 0.85,
+                      child: Text(l10n.helpAssistantIntro),
+                    ),
+                    if (_turns.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final q in [
+                              l10n.helpAssistantExample1,
+                              l10n.helpAssistantExample2,
+                              l10n.helpAssistantExample3,
+                            ])
+                              Button(
+                                style: BkPillButton.shape(const ButtonStyle.secondary(size: ButtonSize.small)),
+                                onPressed: () => unawaited(_send(q)),
+                                child: Text(q),
+                              ),
+                          ],
+                        ),
+                      ),
+                    for (final (i, turn) in _turns.indexed) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: ChatBubble(
+                          alignment: turn.fromRider ? AxisAlignmentDirectional.end : AxisAlignmentDirectional.start,
+                          color: turn.fromRider ? cs.primary.withAlpha(38) : cs.secondary,
+                          widthFactor: 0.85,
+                          child: SelectableText(turn.text),
+                        ),
+                      ),
+                      if (_feedback[i] case final feedback?)
+                        _AnswerFeedbackBar(
+                          feedback: feedback,
+                          onRate: (rating) => _rate(feedback, rating),
+                          onToggleReason: (reason) => _toggleReason(feedback, reason),
+                        ),
+                    ],
+                    if (_sending)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 12),
+                        child: Align(alignment: Alignment.centerLeft, child: SmallProgressIndicator()),
+                      ),
+                    if (_failed)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text(l10n.helpAssistantError).small.muted,
+                      ),
+                    if (_offerSupport)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(l10n.helpAssistantSupportHint).small.muted,
+                            const Gap(8),
+                            BkPillButton(
+                              key: const ValueKey('help-assistant-contact-support'),
+                              leading: const Icon(LucideIcons.messageCircle, size: 16),
+                              onPressed: _contactSupport,
+                              child: Text(l10n.helpAssistantContactSupport),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const Divider(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ChatBubble(
-                    alignment: AxisAlignmentDirectional.start,
-                    color: cs.secondary,
-                    widthFactor: 0.85,
-                    child: Text(l10n.helpAssistantIntro),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          key: const ValueKey('help-assistant-field'),
+                          controller: _controller,
+                          placeholder: Text(l10n.helpAssistantPlaceholder),
+                          minLines: 1,
+                          maxLines: 5,
+                          maxLength: 2000,
+                          keyboardType: TextInputType.multiline,
+                          onSubmitted: (_) => unawaited(_send()),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      BkIconButton.primary(
+                        icon: _sending ? const SmallProgressIndicator() : const Icon(LucideIcons.send, size: 18),
+                        label: l10n.a11ySendMessage,
+                        onPressed: _sending ? null : () => unawaited(_send()),
+                      ),
+                    ],
                   ),
-                  if (_turns.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final q in [
-                            l10n.helpAssistantExample1,
-                            l10n.helpAssistantExample2,
-                            l10n.helpAssistantExample3,
-                          ])
-                            Button(
-                              style: BkPillButton.shape(const ButtonStyle.secondary(size: ButtonSize.small)),
-                              onPressed: () => unawaited(_send(q)),
-                              child: Text(q),
-                            ),
-                        ],
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Switch(
+                        key: const ValueKey('help-assistant-share-log'),
+                        value: _shareLog,
+                        onChanged: (v) => setState(() => _shareLog = v),
                       ),
-                    ),
-                  for (final (i, turn) in _turns.indexed) ...[
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: ChatBubble(
-                        alignment: turn.fromRider ? AxisAlignmentDirectional.end : AxisAlignmentDirectional.start,
-                        color: turn.fromRider ? cs.primary.withAlpha(38) : cs.secondary,
-                        widthFactor: 0.85,
-                        child: SelectableText(turn.text),
-                      ),
-                    ),
-                    if (_feedback[i] case final feedback?)
-                      _AnswerFeedbackBar(
-                        feedback: feedback,
-                        onRate: (rating) => _rate(feedback, rating),
-                        onToggleReason: (reason) => _toggleReason(feedback, reason),
-                      ),
-                  ],
-                  if (_sending)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 12),
-                      child: Align(alignment: Alignment.centerLeft, child: SmallProgressIndicator()),
-                    ),
-                  if (_failed)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(l10n.helpAssistantError).small.muted,
-                    ),
-                  if (_offerSupport)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l10n.helpAssistantSupportHint).small.muted,
-                          const Gap(8),
-                          BkPillButton(
-                            key: const ValueKey('help-assistant-contact-support'),
-                            leading: const Icon(LucideIcons.messageCircle, size: 16),
-                            onPressed: _contactSupport,
-                            child: Text(l10n.helpAssistantContactSupport),
-                          ),
-                        ],
-                      ),
-                    ),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(l10n.helpAssistantShareLog).small),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(l10n.helpAssistantDisclaimer).xSmall.muted,
                 ],
               ),
             ),
-          ),
-          const Divider(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const ValueKey('help-assistant-field'),
-                        controller: _controller,
-                        placeholder: Text(l10n.helpAssistantPlaceholder),
-                        minLines: 1,
-                        maxLines: 5,
-                        maxLength: 2000,
-                        keyboardType: TextInputType.multiline,
-                        onSubmitted: (_) => unawaited(_send()),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    BkIconButton.primary(
-                      icon: _sending ? const SmallProgressIndicator() : const Icon(LucideIcons.send, size: 18),
-                      label: l10n.a11ySendMessage,
-                      onPressed: _sending ? null : () => unawaited(_send()),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Switch(
-                      key: const ValueKey('help-assistant-share-log'),
-                      value: _shareLog,
-                      onChanged: (v) => setState(() => _shareLog = v),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(l10n.helpAssistantShareLog).small),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(l10n.helpAssistantDisclaimer).xSmall.muted,
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

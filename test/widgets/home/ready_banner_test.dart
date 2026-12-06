@@ -15,6 +15,7 @@ Future<void> pumpBanner(
   VoidCallback? onRevealOutstanding,
   List<ReadyBannerStep> steps = const [],
   bool settling = false,
+  ValueChanged<String>? onAskAssistant,
 }) async {
   await tester.pumpWidget(
     ShadcnApp(
@@ -31,6 +32,7 @@ Future<void> pumpBanner(
             onRevealOutstanding: onRevealOutstanding,
             steps: steps,
             settling: settling,
+            onAskAssistant: onAskAssistant,
           ),
         ),
       ),
@@ -507,5 +509,93 @@ void main() async {
     // A step without one keeps the ring.
     final plain = find.byKey(const ValueKey('ready-step-b-trainerPaired'));
     expect(find.descendant(of: plain, matching: find.byType(BkShimmer)), findsNothing);
+  });
+
+  // A rider the fix doesn't get further can ask the assistant, with the
+  // banner's own words as the question. Only while something is wrong.
+  group('ask the assistant', () {
+    final ask = find.byKey(const ValueKey('ready-banner-ask-assistant'));
+
+    testWidgets('a break offers it and asks with the break in words', (tester) async {
+      final asked = <String>[];
+      await pumpBanner(
+        tester,
+        const ChainBanner(
+          kind: ChainBannerKind.broken,
+          status: LinkStatus.problem,
+          stepsLeft: 1,
+          targetLinkId: 'controller',
+          targetKey: ChainLinkKey.controller,
+          outstandingKeys: [ChainLinkKey.controller],
+        ),
+        onAction: () {},
+        onAskAssistant: asked.add,
+      );
+
+      expect(find.text(l.readyBannerAskAssistant), findsOneWidget);
+      await tester.tap(ask);
+      await tester.pump();
+
+      expect(asked, ['${l.chainBrokenTitle(l.chainControllerTitle)}. ${l.chainBrokenSubtitle}']);
+    });
+
+    testWidgets('the step list offers it and asks about the first step', (tester) async {
+      final asked = <String>[];
+      await pumpBanner(
+        tester,
+        const ChainBanner(
+          kind: ChainBannerKind.pending,
+          status: LinkStatus.attention,
+          stepsLeft: 2,
+          targetLinkId: 'controller-a',
+          targetKey: ChainLinkKey.controller,
+          outstandingKeys: [ChainLinkKey.controller],
+          outstandingLinkIds: ['controller-a'],
+        ),
+        steps: [
+          ReadyBannerStep(
+            linkId: 'controller-a',
+            linkTitle: 'Zwift Click V2',
+            step: const SetupStep(id: SetupStepId.controllerUnlocked, done: false),
+            onFix: () {},
+          ),
+          ReadyBannerStep(
+            linkId: 'app',
+            step: const SetupStep(id: SetupStepId.appLocalNetwork, done: false),
+            onFix: () {},
+          ),
+        ],
+        onAskAssistant: asked.add,
+      );
+
+      await tester.tap(ask);
+      await tester.pump();
+
+      expect(asked, ['Zwift Click V2: ${l.chainStepUnlockedPending}']);
+    });
+
+    testWidgets('never on a calm banner', (tester) async {
+      await pumpBanner(
+        tester,
+        const ChainBanner(kind: ChainBannerKind.ready, status: LinkStatus.ready, stepsLeft: 0),
+        onAskAssistant: (_) {},
+      );
+      expect(ask, findsNothing);
+
+      await pumpBanner(
+        tester,
+        const ChainBanner(
+          kind: ChainBannerKind.pending,
+          status: LinkStatus.attention,
+          stepsLeft: 1,
+          targetLinkId: 'controller-a',
+          targetKey: ChainLinkKey.controller,
+          outstandingKeys: [ChainLinkKey.controller],
+        ),
+        settling: true,
+        onAskAssistant: (_) {},
+      );
+      expect(ask, findsNothing, reason: 'still connecting is not trouble');
+    });
   });
 }
