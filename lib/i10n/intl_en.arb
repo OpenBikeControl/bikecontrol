@@ -764,7 +764,7 @@
   "onboardingHelpVsTitle": "Do I need a smart trainer?",
   "onboardingHelpVsBody": "No — this step is optional. Connect one only if you want BikeControl to compute your gears and resistance. That's BikeControl's virtual shifting, part of Pro. Without Pro, your trainer app handles virtual shifting.",
   "onboardingHelpConnectionTitle": "It won't connect",
-  "onboardingHelpConnectionBody": "Check both devices are on the same Wi-Fi for Network, or enable Local as a fallback on macOS, Windows and Android.",
+  "onboardingHelpConnectionBody": "Check both devices are on the same Wi-Fi for Network, or enable Local as a fallback on macOS, Windows and Android. Phone hotspots and guest Wi-Fi often keep devices from finding each other: use your home Wi-Fi, or Bluetooth.",
   "onboardingHelpDoneTitle": "What are the trial limits?",
   "onboardingHelpDoneBody": "A daily command budget, plus a daily trial of BikeControl's virtual shifting (a Pro feature). Enough to verify your setup works.",
   "onboardingHelpDoneProTitle": "Where do I change things later?",
@@ -899,7 +899,7 @@
   },
   "onboardingConnectionMethods": "Connection methods",
   "onboardingMethodNetwork": "Network",
-  "onboardingMethodNetworkDesc": "{app} finds BikeControl over your Wi-Fi — on two devices, keep both on the same network.",
+  "onboardingMethodNetworkDesc": "{app} finds BikeControl over your Wi-Fi — on two devices, keep both on the same network. A phone hotspot or guest Wi-Fi often won't work.",
   "@onboardingMethodNetworkDesc": {
     "placeholders": {
       "app": {
@@ -2474,7 +2474,7 @@
   "@networkHintVpn": {"placeholders": {"app": {"type": "String"}}},
   "networkHintNoWifi": "This device isn't on Wi-Fi, so {app} can't reach BikeControl over mobile data. Join the same Wi-Fi as {app}.",
   "@networkHintNoWifi": {"placeholders": {"app": {"type": "String"}}},
-  "networkHintNoQuery": "{app} never searched for BikeControl. Make sure {app} is on the same Wi-Fi as this device and allowed to use the local network — on a Mac: System Settings › Privacy & Security › Local Network, turn on {app}; on iPhone or iPad: Settings › {app} › Local Network.",
+  "networkHintNoQuery": "{app} never searched for BikeControl. Make sure {app} is on the same Wi-Fi as this device and allowed to use the local network — on a Mac: System Settings › Privacy & Security › Local Network, turn on {app}; on iPhone or iPad: Settings › {app} › Local Network. Phone hotspots and guest Wi-Fi often block this search: use your home Wi-Fi, or Bluetooth if {app} offers it.",
   "@networkHintNoQuery": {"placeholders": {"app": {"type": "String"}}},
   "feedbackPromptTitle": "How is BikeControl working for you?",
   "feedbackPromptNotNow": "Not now",
@@ -3832,6 +3832,8 @@
   "bluetoothFallbackTitle": "Not connecting over the network?",
   "bluetoothFallbackBody": "{app} also takes BikeControl over Bluetooth, as a steering device. Shifting and turns at junctions work the same.",
   "@bluetoothFallbackBody": {"placeholders": {"app": {"type": "String"}}},
+  "bluetoothFallbackBodyGeneric": "{app} also finds BikeControl over Bluetooth, which doesn't depend on your Wi-Fi. Phone hotspots and guest Wi-Fi often keep the two devices from finding each other.",
+  "@bluetoothFallbackBodyGeneric": {"description": "Offer to switch to Bluetooth when a trainer app on another device does not connect over the network (any app except MyWhoosh, which has its own line).", "placeholders": {"app": {"type": "String"}}},
   "bluetoothFallbackAction": "Use Bluetooth instead",
   "noBluetoothAdapterFound": "No Bluetooth adapter found",
   "noBluetoothAdapterDescription": "Windows reports no Bluetooth on this PC. Desktop PCs often have none – a USB Bluetooth adapter (Bluetooth 5.0 or newer) fixes it. Wi-Fi trainers and gamepads work without Bluetooth.",
