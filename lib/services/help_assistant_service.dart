@@ -4,6 +4,7 @@ import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/services/feedback_submission_service.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
+import 'package:bike_control/widgets/menu.dart' show debugText;
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -41,6 +42,7 @@ class HelpAssistantException implements Exception {
 }
 
 typedef HelpAssistantContextBuilder = Future<Map<String, dynamic>> Function();
+typedef HelpAssistantDiagnosticsBuilder = Future<String> Function();
 
 /// Talks to the `help-assistant` edge function, which answers from
 /// BikeControl's knowledge base with Claude. Works with an anonymous session,
@@ -51,14 +53,40 @@ class HelpAssistantService {
   /// The edge function rejects longer conversations.
   static const maxTurns = 20;
 
+  /// The edge function keeps the start and the end of longer logs.
+  static const maxDiagnosticsChars = 60000;
+  static const _diagnosticsHeadChars = 20000;
+
   final SupabaseClient _supabase;
   final HelpAssistantContextBuilder _contextBuilder;
+  final HelpAssistantDiagnosticsBuilder _diagnosticsBuilder;
 
-  HelpAssistantService({SupabaseClient? supabase, HelpAssistantContextBuilder? contextBuilder})
-    : _supabase = supabase ?? core.supabase,
-      _contextBuilder = contextBuilder ?? riderSetupContext;
+  /// Gathered once per service (one service per conversation): the same log
+  /// on every turn keeps the server's prompt cache warm, and the slow gather
+  /// (it scans the network) runs only once.
+  Future<String?>? _diagnostics;
 
-  Future<HelpAssistantReply> ask(List<HelpAssistantTurn> conversation) async {
+  HelpAssistantService({
+    SupabaseClient? supabase,
+    HelpAssistantContextBuilder? contextBuilder,
+    HelpAssistantDiagnosticsBuilder? diagnosticsBuilder,
+  }) : _supabase = supabase ?? core.supabase,
+       _contextBuilder = contextBuilder ?? riderSetupContext,
+       _diagnosticsBuilder = diagnosticsBuilder ?? debugText;
+
+  /// Starts gathering the log ahead of the first question.
+  void prefetchDiagnostics() => _diagnostics ??= _gatherDiagnostics();
+
+  Future<String?> _gatherDiagnostics() async {
+    try {
+      return sanitizeDiagnostics(await _diagnosticsBuilder());
+    } catch (e, s) {
+      await recordError(e, s, context: 'HelpAssistantService.diagnostics');
+      return null;
+    }
+  }
+
+  Future<HelpAssistantReply> ask(List<HelpAssistantTurn> conversation, {bool shareDiagnostics = false}) async {
     await FeedbackSubmissionService(client: _supabase).ensureSession();
 
     var recent = conversation.length > maxTurns ? conversation.sublist(conversation.length - maxTurns) : conversation;
@@ -73,12 +101,18 @@ class HelpAssistantService {
       throw const HelpAssistantException('Could not read the setup');
     }
 
+    final diagnostics = shareDiagnostics ? await (_diagnostics ??= _gatherDiagnostics()) : null;
+
     final FunctionResponse response;
     try {
       response = await _supabase.functions.invoke(
         _function,
         method: HttpMethod.post,
-        body: {'messages': [for (final t in recent) t.toJson()], 'context': context},
+        body: {
+          'messages': [for (final t in recent) t.toJson()],
+          'context': context,
+          'diagnostics': ?diagnostics,
+        },
       );
     } catch (e, s) {
       await recordError(e, s, context: 'HelpAssistantService.ask');
@@ -135,4 +169,20 @@ Future<Map<String, dynamic>> riderSetupContext() async {
     if (devices.isNotEmpty) 'devices': devices,
     'is_pro': IAPManager.instance.isProEnabledForCurrentDevice,
   };
+}
+
+final _userIdPattern = RegExp(r' \(User ID: [^)]*\)');
+final _emailPattern = RegExp(r'[\w.+-]+@[\w-]+(\.[\w-]+)+');
+
+/// The log as the assistant gets it: without the purchase user ID and email
+/// addresses (the assistant doesn't need them), and with the middle cut out
+/// of an oversized log so its summary and its latest lines both survive.
+String sanitizeDiagnostics(String raw) {
+  var text = raw.replaceAll(_userIdPattern, '').replaceAll(_emailPattern, '[email]').trim();
+  if (text.length > HelpAssistantService.maxDiagnosticsChars) {
+    const head = HelpAssistantService._diagnosticsHeadChars;
+    const tail = HelpAssistantService.maxDiagnosticsChars - head - 40;
+    text = '${text.substring(0, head)}\n[… log shortened …]\n${text.substring(text.length - tail)}';
+  }
+  return text;
 }

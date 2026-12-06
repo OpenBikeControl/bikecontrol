@@ -8,11 +8,17 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 class _FakeService implements HelpAssistantService {
   final List<List<HelpAssistantTurn>> calls = [];
+  final List<bool> shared = [];
   final List<FutureOr<HelpAssistantReply> Function()> replies = [];
+  int prefetches = 0;
 
   @override
-  Future<HelpAssistantReply> ask(List<HelpAssistantTurn> conversation) async {
+  void prefetchDiagnostics() => prefetches++;
+
+  @override
+  Future<HelpAssistantReply> ask(List<HelpAssistantTurn> conversation, {bool shareDiagnostics = false}) async {
     calls.add(conversation);
+    shared.add(shareDiagnostics);
     return replies.removeAt(0)();
   }
 }
@@ -96,5 +102,19 @@ Future<void> main() async {
     expect(find.text('Back again'), findsOneWidget);
     expect(find.text(l.helpAssistantError), findsNothing);
     expect(service.calls.last.map((t) => t.text), ['Hello'], reason: 'the failed question is not sent twice');
+  });
+
+  testWidgets('shares the log by default and not after the rider turns it off', (tester) async {
+    final service = _FakeService()
+      ..replies.add(() => const HelpAssistantReply(text: 'One', suggestSupport: false))
+      ..replies.add(() => const HelpAssistantReply(text: 'Two', suggestSupport: false));
+    await pump(tester, HelpAssistantPage(service: service));
+    expect(service.prefetches, 1);
+
+    await ask(tester, 'First');
+    await tester.tap(find.byKey(const ValueKey('help-assistant-share-log')));
+    await tester.pumpAndSettle();
+    await ask(tester, 'Second');
+    expect(service.shared, [true, false]);
   });
 }

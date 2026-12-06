@@ -3378,5 +3378,6 @@
   "helpAssistantExample3": "Przyciski działają, ale w aplikacji treningowej nic się nie dzieje",
   "helpAssistantPlaceholder": "Zadaj pytanie…",
   "helpAssistantError": "Nie udało mi się teraz odpowiedzieć. Sprawdź połączenie i spróbuj ponownie.",
-  "helpAssistantDisclaimer": "Odpowiedzi AI mogą być błędne. Twoje pytanie i konfiguracja (platforma, aplikacja treningowa, połączone urządzenia) są wysyłane do Anthropic w celu wygenerowania odpowiedzi."
+  "helpAssistantDisclaimer": "Odpowiedzi AI mogą być błędne. Twoje pytanie, konfiguracja i, jeśli go udostępnisz, log aplikacji (bez identyfikatorów konta i adresów e-mail) są wysyłane do Anthropic w celu wygenerowania odpowiedzi.",
+  "helpAssistantShareLog": "Udostępnij log aplikacji, aby asystent widział, co się dzieje"
 }

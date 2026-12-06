@@ -4559,5 +4559,6 @@
   "helpAssistantExample3": "按键有效，但训练应用中没有反应",
   "helpAssistantPlaceholder": "输入问题…",
   "helpAssistantError": "暂时无法回答。请检查网络连接后重试。",
-  "helpAssistantDisclaimer": "AI 回答可能有误。你的问题和设置（平台、训练应用、已连接设备）会发送给 Anthropic 以生成回答。"
+  "helpAssistantDisclaimer": "AI 回答可能有误。你的问题、设置以及（如已分享）应用日志（不含账户 ID 和邮箱）会发送给 Anthropic 以生成回答。",
+  "helpAssistantShareLog": "分享应用日志，以便助手了解具体情况"
 }

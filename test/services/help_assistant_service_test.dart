@@ -68,6 +68,7 @@ void main() {
   late _FakeHttp fakeHttp;
   late SupabaseClient client;
   late HelpAssistantService service;
+  late int diagnosticsCalls;
 
   setUp(() {
     fakeHttp = _FakeHttp();
@@ -78,9 +79,14 @@ void main() {
       authOptions: const AuthClientOptions(autoRefreshToken: false),
       isolate: _SynchronousJsonIsolate(),
     );
+    diagnosticsCalls = 0;
     service = HelpAssistantService(
       supabase: client,
       contextBuilder: () async => {'platform': 'android', 'trainer_app': 'MyWhoosh'},
+      diagnosticsBuilder: () async {
+        diagnosticsCalls++;
+        return 'Status: Pro (User ID: \$RCAnonymousID:abc)\nrider@example.com connected\nLogs: ok';
+      },
     );
   });
 
@@ -140,5 +146,40 @@ void main() {
   test('throws HelpAssistantException on an empty reply', () async {
     fakeHttp.body = {'reply': '', 'suggest_support': false};
     expect(() => service.ask(conversation), throwsA(isA<HelpAssistantException>()));
+  });
+
+  test('leaves the log out unless the rider shares it', () async {
+    await service.ask(conversation);
+    final sent = jsonDecode(fakeHttp.assistantRequests.single.body) as Map<String, dynamic>;
+    expect(sent.containsKey('diagnostics'), isFalse);
+    expect(diagnosticsCalls, 0);
+  });
+
+  test('sends the shared log without the user ID or emails, gathered once', () async {
+    await service.ask(conversation, shareDiagnostics: true);
+    await service.ask(conversation, shareDiagnostics: true);
+    final sent = jsonDecode(fakeHttp.assistantRequests.last.body) as Map<String, dynamic>;
+    expect(sent['diagnostics'], 'Status: Pro\n[email] connected\nLogs: ok');
+    expect(diagnosticsCalls, 1);
+  });
+
+  test('a failing log gather still sends the question', () async {
+    final failing = HelpAssistantService(
+      supabase: client,
+      contextBuilder: () async => {},
+      diagnosticsBuilder: () async => throw StateError('no log'),
+    );
+    final reply = await failing.ask(conversation, shareDiagnostics: true);
+    expect(reply.text, isNotEmpty);
+    final sent = jsonDecode(fakeHttp.assistantRequests.single.body) as Map<String, dynamic>;
+    expect(sent.containsKey('diagnostics'), isFalse);
+  });
+
+  test('sanitizeDiagnostics keeps the start and end of an oversized log', () {
+    final log = 'HEAD${'x' * 200000}TAIL';
+    final clipped = sanitizeDiagnostics(log);
+    expect(clipped, startsWith('HEAD'));
+    expect(clipped, endsWith('TAIL'));
+    expect(clipped.length, lessThanOrEqualTo(HelpAssistantService.maxDiagnosticsChars));
   });
 }

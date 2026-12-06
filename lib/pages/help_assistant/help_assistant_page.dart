@@ -35,6 +35,16 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
   bool _failed = false;
   bool _suggestSupport = false;
 
+  /// On by default: with the log the assistant can see what's going on,
+  /// like support does. The rider can switch it off before asking.
+  bool _shareLog = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _service.prefetchDiagnostics();
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -53,7 +63,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     });
     _scrollToEnd();
     try {
-      final reply = await _service.ask(List.of(_turns));
+      final reply = await _service.ask(List.of(_turns), shareDiagnostics: _shareLog);
       if (!mounted) return;
       setState(() {
         _turns.add(HelpAssistantTurn.assistant(reply.text));
@@ -202,6 +212,18 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                       label: l10n.a11ySendMessage,
                       onPressed: _sending ? null : () => unawaited(_send()),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Switch(
+                      key: const ValueKey('help-assistant-share-log'),
+                      value: _shareLog,
+                      onChanged: (v) => setState(() => _shareLog = v),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(l10n.helpAssistantShareLog).small),
                   ],
                 ),
                 const SizedBox(height: 6),

@@ -3378,5 +3378,6 @@
   "helpAssistantExample3": "I pulsanti funzionano, ma nell'app di allenamento non succede nulla",
   "helpAssistantPlaceholder": "Fai una domanda…",
   "helpAssistantError": "Non sono riuscito a rispondere ora. Controlla la connessione e riprova.",
-  "helpAssistantDisclaimer": "Le risposte dell'IA possono essere sbagliate. La tua domanda e la tua configurazione (piattaforma, app di allenamento, dispositivi collegati) vengono inviate ad Anthropic per generare la risposta."
+  "helpAssistantDisclaimer": "Le risposte dell'IA possono essere sbagliate. La tua domanda, la tua configurazione e, se condiviso, il log dell'app (senza ID account né email) vengono inviati ad Anthropic per generare la risposta.",
+  "helpAssistantShareLog": "Condividi il log dell'app, così l'assistente vede cosa succede"
 }
