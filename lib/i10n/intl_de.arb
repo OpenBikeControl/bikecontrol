@@ -3379,5 +3379,15 @@
   "helpAssistantPlaceholder": "Stell eine Frage…",
   "helpAssistantError": "Ich konnte gerade nicht antworten. Prüfe deine Verbindung und versuch es noch einmal.",
   "helpAssistantDisclaimer": "KI-Antworten können falsch sein. Deine Frage, dein Setup und, falls geteilt, dein App-Log (ohne Konto-IDs oder E-Mail-Adressen) werden an Anthropic gesendet, um die Antwort zu erstellen. Fragen und Antworten werden 30 Tage gespeichert, um den Assistenten zu verbessern.",
-  "helpAssistantShareLog": "App-Log teilen, damit der Assistent sieht, was los ist"
+  "helpAssistantShareLog": "App-Log teilen, damit der Assistent sieht, was los ist",
+  "helpAssistantRateUp": "Hilfreich",
+  "helpAssistantRateDown": "Nicht hilfreich",
+  "helpAssistantFeedbackThanks": "Danke für dein Feedback",
+  "helpAssistantFeedbackReasonsTitle": "Was hat nicht gepasst? (optional)",
+  "helpAssistantReasonWrong": "Falsch",
+  "helpAssistantReasonUnclear": "Unklar",
+  "helpAssistantReasonNotSolved": "Hat nicht geholfen",
+  "helpAssistantReasonTooLong": "Zu lang",
+  "helpAssistantSupportHint": "Kommst du nicht weiter? Der Support übernimmt, deine Frage ist schon eingetragen.",
+  "helpAssistantContactSupport": "Support schreiben"
 }

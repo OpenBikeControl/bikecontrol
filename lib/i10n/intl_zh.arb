@@ -4560,5 +4560,15 @@
   "helpAssistantPlaceholder": "输入问题…",
   "helpAssistantError": "暂时无法回答。请检查网络连接后重试。",
   "helpAssistantDisclaimer": "AI 回答可能有误。你的问题、设置以及（如已分享）应用日志（不含账户 ID 和邮箱）会发送给 Anthropic 以生成回答。问题和回答会保存 30 天，用于改进助手。",
-  "helpAssistantShareLog": "分享应用日志，以便助手了解具体情况"
+  "helpAssistantShareLog": "分享应用日志，以便助手了解具体情况",
+  "helpAssistantRateUp": "有帮助",
+  "helpAssistantRateDown": "没有帮助",
+  "helpAssistantFeedbackThanks": "感谢你的反馈",
+  "helpAssistantFeedbackReasonsTitle": "哪里不对？（可选）",
+  "helpAssistantReasonWrong": "错误",
+  "helpAssistantReasonUnclear": "不清楚",
+  "helpAssistantReasonNotSolved": "没有解决问题",
+  "helpAssistantReasonTooLong": "太长",
+  "helpAssistantSupportHint": "还是没解决？支持人员可以接手，你的问题已自动填好。",
+  "helpAssistantContactSupport": "联系支持"
 }

@@ -7,33 +7,52 @@ import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/widgets/menu.dart' show debugText;
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
 import 'package:bike_control/widgets/ui/bk_page_header.dart';
+import 'package:bike_control/widgets/ui/bk_pill_button.dart';
 import 'package:bike_control/widgets/ui/small_progress_indicator.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 /// A chat with the AI help assistant. Answers come from the `help-assistant`
-/// edge function; when it suggests human support, a button hands the rider
-/// over to the support chat with their first question prefilled.
+/// edge function. Each answer can be rated; when the assistant suggests human
+/// support, or the rider rates an answer down, a button hands the rider over
+/// to the support chat with their first question prefilled.
 class HelpAssistantPage extends StatefulWidget {
+  /// Where the page was opened from, stored with each question.
+  final String entryPoint;
+
   /// Test-only injection point.
   final HelpAssistantService? service;
 
   /// Test-only: replaces opening [SupportChatPage].
   final void Function(BuildContext context, String firstQuestion)? onContactSupport;
 
-  const HelpAssistantPage({super.key, this.service, this.onContactSupport});
+  const HelpAssistantPage({super.key, this.entryPoint = 'help_center', this.service, this.onContactSupport});
 
   @override
   State<HelpAssistantPage> createState() => _HelpAssistantPageState();
 }
 
+/// The rider's verdict on one stored answer.
+class _AnswerFeedback {
+  final String turnId;
+  HelpAssistantRating? rating;
+  final Set<HelpAssistantReason> reasons = {};
+
+  _AnswerFeedback(this.turnId);
+}
+
 class _HelpAssistantPageState extends State<HelpAssistantPage> {
-  late final HelpAssistantService _service = widget.service ?? HelpAssistantService();
+  late final HelpAssistantService _service = widget.service ?? HelpAssistantService(entryPoint: widget.entryPoint);
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scroll = ScrollController();
   final List<HelpAssistantTurn> _turns = [];
   bool _sending = false;
   bool _failed = false;
   bool _suggestSupport = false;
+  bool _escalated = false;
+
+  /// Keyed by the answer's index in [_turns]; answers the server didn't
+  /// store have none and can't be rated.
+  final Map<int, _AnswerFeedback> _feedback = {};
 
   /// On by default: with the log the assistant can see what's going on,
   /// like support does. The rider can switch it off before asking.
@@ -66,6 +85,8 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
       final reply = await _service.ask(List.of(_turns), shareDiagnostics: _shareLog);
       if (!mounted) return;
       setState(() {
+        final turnId = reply.turnId;
+        if (turnId != null) _feedback[_turns.length] = _AnswerFeedback(turnId);
         _turns.add(HelpAssistantTurn.assistant(reply.text));
         _suggestSupport = reply.suggestSupport;
       });
@@ -97,7 +118,36 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     });
   }
 
+  void _rate(_AnswerFeedback feedback, HelpAssistantRating rating) {
+    if (feedback.rating == rating) return;
+    setState(() {
+      feedback.rating = rating;
+      feedback.reasons.clear();
+    });
+    unawaited(_service.rate(feedback.turnId, rating));
+    if (rating == HelpAssistantRating.down) _scrollToEnd();
+  }
+
+  void _toggleReason(_AnswerFeedback feedback, HelpAssistantReason reason) {
+    setState(() {
+      if (!feedback.reasons.remove(reason)) feedback.reasons.add(reason);
+    });
+    unawaited(_service.rate(feedback.turnId, HelpAssistantRating.down, reasons: Set.of(feedback.reasons)));
+  }
+
+  /// The assistant asked for a human, or the rider said the latest answer
+  /// didn't help.
+  bool get _offerSupport {
+    if (_sending || _turns.isEmpty) return false;
+    final latest = _feedback[_turns.length - 1];
+    return _suggestSupport || latest?.rating == HelpAssistantRating.down;
+  }
+
   void _contactSupport() {
+    if (!_escalated) {
+      _escalated = true;
+      unawaited(_service.reportEscalation());
+    }
     final firstQuestion = _turns.firstWhere((t) => t.fromRider, orElse: () => const HelpAssistantTurn.rider('')).text;
     final override = widget.onContactSupport;
     if (override != null) return override(context, firstQuestion);
@@ -123,66 +173,82 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
       child: Column(
         children: [
           Expanded(
-            child: ListView(
+            // Not a lazy ListView: its estimated extent stops the scroll to
+            // the end short of content that just appeared (the support button).
+            child: SingleChildScrollView(
               controller: _scroll,
               padding: const EdgeInsets.all(16),
-              children: [
-                ChatBubble(
-                  alignment: AxisAlignmentDirectional.start,
-                  color: cs.secondary,
-                  widthFactor: 0.85,
-                  child: Text(l10n.helpAssistantIntro),
-                ),
-                if (_turns.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final q in [
-                          l10n.helpAssistantExample1,
-                          l10n.helpAssistantExample2,
-                          l10n.helpAssistantExample3,
-                        ])
-                          Button.outline(onPressed: () => unawaited(_send(q)), child: Text(q).small),
-                      ],
-                    ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ChatBubble(
+                    alignment: AxisAlignmentDirectional.start,
+                    color: cs.secondary,
+                    widthFactor: 0.85,
+                    child: Text(l10n.helpAssistantIntro),
                   ),
-                for (final turn in _turns)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: ChatBubble(
-                      alignment: turn.fromRider ? AxisAlignmentDirectional.end : AxisAlignmentDirectional.start,
-                      color: turn.fromRider ? cs.primary.withAlpha(38) : cs.secondary,
-                      widthFactor: 0.85,
-                      child: SelectableText(turn.text),
-                    ),
-                  ),
-                if (_sending)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 12),
-                    child: Align(alignment: Alignment.centerLeft, child: SmallProgressIndicator()),
-                  ),
-                if (_failed)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(l10n.helpAssistantError).small.muted,
-                  ),
-                if (_suggestSupport && !_sending)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Button.primary(
-                        key: const ValueKey('help-assistant-contact-support'),
-                        leading: const Icon(LucideIcons.messageCircle, size: 16),
-                        onPressed: _contactSupport,
-                        child: Text(l10n.helpCenterReportTitle),
+                  if (_turns.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final q in [
+                            l10n.helpAssistantExample1,
+                            l10n.helpAssistantExample2,
+                            l10n.helpAssistantExample3,
+                          ])
+                            Button.outline(onPressed: () => unawaited(_send(q)), child: Text(q).small),
+                        ],
                       ),
                     ),
-                  ),
-              ],
+                  for (final (i, turn) in _turns.indexed) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: ChatBubble(
+                        alignment: turn.fromRider ? AxisAlignmentDirectional.end : AxisAlignmentDirectional.start,
+                        color: turn.fromRider ? cs.primary.withAlpha(38) : cs.secondary,
+                        widthFactor: 0.85,
+                        child: SelectableText(turn.text),
+                      ),
+                    ),
+                    if (_feedback[i] case final feedback?)
+                      _AnswerFeedbackBar(
+                        feedback: feedback,
+                        onRate: (rating) => _rate(feedback, rating),
+                        onToggleReason: (reason) => _toggleReason(feedback, reason),
+                      ),
+                  ],
+                  if (_sending)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 12),
+                      child: Align(alignment: Alignment.centerLeft, child: SmallProgressIndicator()),
+                    ),
+                  if (_failed)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(l10n.helpAssistantError).small.muted,
+                    ),
+                  if (_offerSupport)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l10n.helpAssistantSupportHint).small.muted,
+                          const Gap(8),
+                          Button.primary(
+                            key: const ValueKey('help-assistant-contact-support'),
+                            leading: const Icon(LucideIcons.messageCircle, size: 16),
+                            onPressed: _contactSupport,
+                            child: Text(l10n.helpAssistantContactSupport),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           const Divider(),
@@ -232,6 +298,100 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Thumbs up/down under an answer. A thumbs down opens optional reasons; any
+/// rating is acknowledged in place.
+class _AnswerFeedbackBar extends StatelessWidget {
+  final _AnswerFeedback feedback;
+  final ValueChanged<HelpAssistantRating> onRate;
+  final ValueChanged<HelpAssistantReason> onToggleReason;
+
+  const _AnswerFeedbackBar({required this.feedback, required this.onRate, required this.onToggleReason});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.i18n;
+    final rating = feedback.rating;
+    Widget thumb(HelpAssistantRating value, IconData icon, String label) {
+      final selected = rating == value;
+      return BkIconButton(
+        key: ValueKey('help-assistant-rate-${value.name}-${feedback.turnId}'),
+        variance: selected ? ButtonVariance.secondary : ButtonVariance.ghost,
+        size: ButtonSize.small,
+        icon: Icon(icon, size: 16, color: selected ? Theme.of(context).colorScheme.primary : null),
+        label: label,
+        onPressed: () => onRate(value),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              thumb(HelpAssistantRating.up, LucideIcons.thumbsUp, l10n.helpAssistantRateUp),
+              thumb(HelpAssistantRating.down, LucideIcons.thumbsDown, l10n.helpAssistantRateDown),
+              if (rating != null) ...[
+                const Gap(8),
+                Flexible(child: Text(l10n.helpAssistantFeedbackThanks).xSmall.muted),
+              ],
+            ],
+          ),
+          if (rating == HelpAssistantRating.down) ...[
+            const Gap(8),
+            Text(l10n.helpAssistantFeedbackReasonsTitle).xSmall.muted,
+            const Gap(6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final (reason, label) in [
+                  (HelpAssistantReason.wrong, l10n.helpAssistantReasonWrong),
+                  (HelpAssistantReason.unclear, l10n.helpAssistantReasonUnclear),
+                  (HelpAssistantReason.notSolved, l10n.helpAssistantReasonNotSolved),
+                  (HelpAssistantReason.tooLong, l10n.helpAssistantReasonTooLong),
+                ])
+                  _ReasonChip(
+                    label: label,
+                    selected: feedback.reasons.contains(reason),
+                    onPressed: () => onToggleReason(reason),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Selected is filled, unselected is outlined; no check icon, so picking a
+/// reason never changes a chip's width and re-wraps the row.
+class _ReasonChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  const _ReasonChip({required this.label, required this.selected, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      child: Button(
+        style: BkPillButton.shape(
+          selected
+              ? const ButtonStyle.primary(size: ButtonSize.small)
+              : const ButtonStyle.outline(size: ButtonSize.small),
+        ),
+        onPressed: onPressed,
+        child: Text(label),
       ),
     );
   }

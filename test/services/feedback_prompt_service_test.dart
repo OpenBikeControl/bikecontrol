@@ -64,6 +64,29 @@ void main() {
   }
 
   group('session counting', () {
+    test('a successful session is announced with its end time; a short one is not', () async {
+      final trainer = ValueNotifier(false);
+      final service = makeService([trainer]);
+      final ended = <DateTime>[];
+      final sub = service.successfulSessions.listen(ended.add);
+      addTearDown(sub.cancel);
+      service.start();
+
+      trainer.value = true;
+      service.recordCommandDelivered();
+      clock = clock.add(const Duration(minutes: 1));
+      trainer.value = false;
+      await Future.value();
+      expect(ended, isEmpty);
+
+      trainer.value = true;
+      service.recordCommandDelivered();
+      clock = clock.add(FeedbackPromptService.minSessionDuration);
+      trainer.value = false;
+      await Future.value();
+      expect(ended, [clock]);
+    });
+
     test('a short session does not count even with a delivered command', () async {
       await primeGatesExceptCount(successfulSessions: FeedbackPromptService.successfulSessionThreshold - 1);
       final trainer = ValueNotifier(false);

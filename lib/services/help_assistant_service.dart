@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/services/feedback_submission_service.dart';
+import 'package:bike_control/services/help_assistant_outcome_tracker.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/widgets/menu.dart' show debugText;
@@ -31,7 +33,24 @@ class HelpAssistantReply {
   /// or the problem is still unsolved).
   final bool suggestSupport;
 
-  const HelpAssistantReply({required this.text, required this.suggestSupport});
+  /// The stored answer's id, for rating it. Null when the server couldn't
+  /// store it; that answer can't be rated.
+  final String? turnId;
+
+  const HelpAssistantReply({required this.text, required this.suggestSupport, this.turnId});
+}
+
+enum HelpAssistantRating { up, down }
+
+/// Why an answer got a thumbs down. [wire] is what the server stores.
+enum HelpAssistantReason {
+  wrong('wrong'),
+  unclear('unclear'),
+  notSolved('not_solved'),
+  tooLong('too_long');
+
+  final String wire;
+  const HelpAssistantReason(this.wire);
 }
 
 class HelpAssistantException implements Exception {
@@ -50,6 +69,7 @@ typedef HelpAssistantDiagnosticsBuilder = Future<String> Function();
 /// so riders can ask before they have an account.
 class HelpAssistantService {
   static const _function = 'help-assistant';
+  static const _feedbackFunction = 'help-assistant-feedback';
 
   /// The edge function rejects longer conversations.
   static const maxTurns = 20;
@@ -70,13 +90,26 @@ class HelpAssistantService {
   /// Groups this conversation's questions in the stored history.
   final String _conversationId = _uuidV4();
 
+  /// Where the rider opened the assistant from, e.g. `help_center`.
+  final String entryPoint;
+
+  /// Called with the conversation id after every answer, so a ride soon
+  /// after can be reported (see [HelpAssistantOutcomeTracker]).
+  final void Function(String conversationId) _onAnswered;
+
   HelpAssistantService({
     SupabaseClient? supabase,
     HelpAssistantContextBuilder? contextBuilder,
     HelpAssistantDiagnosticsBuilder? diagnosticsBuilder,
+    this.entryPoint = 'help_center',
+    void Function(String conversationId)? onAnswered,
   }) : _supabase = supabase ?? core.supabase,
        _contextBuilder = contextBuilder ?? riderSetupContext,
-       _diagnosticsBuilder = diagnosticsBuilder ?? debugText;
+       _diagnosticsBuilder = diagnosticsBuilder ?? debugText,
+       _onAnswered = onAnswered ?? _rememberForOutcome;
+
+  static void _rememberForOutcome(String conversationId) =>
+      unawaited(core.helpAssistantOutcomes.remember(conversationId));
 
   /// Starts gathering the log ahead of the first question.
   void prefetchDiagnostics() => _diagnostics ??= _gatherDiagnostics();
@@ -116,6 +149,7 @@ class HelpAssistantService {
           'messages': [for (final t in recent) t.toJson()],
           'context': context,
           'conversation_id': _conversationId,
+          'entry_point': entryPoint,
           'diagnostics': ?diagnostics,
         },
       );
@@ -129,7 +163,50 @@ class HelpAssistantService {
     if (text is! String || text.trim().isEmpty) {
       throw const HelpAssistantException('The assistant sent no answer');
     }
-    return HelpAssistantReply(text: text.trim(), suggestSupport: data['suggest_support'] == true);
+    final turnId = data['turn_id'];
+    _onAnswered(_conversationId);
+    return HelpAssistantReply(
+      text: text.trim(),
+      suggestSupport: data['suggest_support'] == true,
+      turnId: turnId is String && turnId.isNotEmpty ? turnId : null,
+    );
+  }
+
+  /// The rider's verdict on one answer. Sending again replaces it, so the
+  /// reasons can follow the thumbs down.
+  Future<void> rate(String turnId, HelpAssistantRating rating, {Set<HelpAssistantReason> reasons = const {}}) =>
+      _sendFeedback({
+        'action': 'rate',
+        'turn_id': turnId,
+        'rating': rating.name,
+        'reasons': [
+          if (rating == HelpAssistantRating.down)
+            for (final r in HelpAssistantReason.values)
+              if (reasons.contains(r)) r.wire,
+        ],
+      });
+
+  /// The rider went on from this conversation to message support.
+  Future<void> reportEscalation() => _sendFeedback({'action': 'escalate', 'conversation_id': _conversationId});
+
+  /// A successful ride ended at [rodeAt] after the conversation. True when
+  /// the server saved it.
+  Future<bool> reportOutcome(String conversationId, DateTime rodeAt) => _sendFeedback({
+    'action': 'outcome',
+    'conversation_id': conversationId,
+    'rode_at': rodeAt.toUtc().toIso8601String(),
+  });
+
+  /// Feedback is best effort: a failure is recorded, never shown.
+  Future<bool> _sendFeedback(Map<String, dynamic> body) async {
+    try {
+      await FeedbackSubmissionService(client: _supabase).ensureSession();
+      await _supabase.functions.invoke(_feedbackFunction, method: HttpMethod.post, body: body);
+      return true;
+    } catch (e, s) {
+      await recordError(e, s, context: 'HelpAssistantService.${body['action']}');
+      return false;
+    }
   }
 }
 

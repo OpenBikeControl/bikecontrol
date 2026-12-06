@@ -8,6 +8,8 @@ import 'package:yet_another_json_isolate/yet_another_json_isolate.dart';
 
 class _FakeHttp extends http.BaseClient {
   final List<http.Request> assistantRequests = [];
+  final List<Map<String, dynamic>> feedbackBodies = [];
+  int feedbackStatus = 200;
   int signUps = 0;
   int status = 200;
   Map<String, dynamic> body = const {'reply': 'Put the Click into pairing mode.', 'suggest_support': false};
@@ -18,6 +20,10 @@ class _FakeHttp extends http.BaseClient {
     if (request.url.path.endsWith('/auth/v1/signup')) {
       signUps++;
       return _json(request, _sessionJson());
+    }
+    if (request.url.path.endsWith('/functions/v1/help-assistant-feedback')) {
+      feedbackBodies.add(jsonDecode(req.body) as Map<String, dynamic>);
+      return _json(request, {'ok': true}, status: feedbackStatus);
     }
     if (request.url.path.endsWith('/functions/v1/help-assistant')) {
       assistantRequests.add(req);
@@ -69,6 +75,7 @@ void main() {
   late SupabaseClient client;
   late HelpAssistantService service;
   late int diagnosticsCalls;
+  late List<String> answered;
 
   setUp(() {
     fakeHttp = _FakeHttp();
@@ -80,8 +87,10 @@ void main() {
       isolate: _SynchronousJsonIsolate(),
     );
     diagnosticsCalls = 0;
+    answered = [];
     service = HelpAssistantService(
       supabase: client,
+      onAnswered: answered.add,
       contextBuilder: () async => {'platform': 'android', 'trainer_app': 'MyWhoosh'},
       diagnosticsBuilder: () async {
         diagnosticsCalls++;
@@ -121,7 +130,7 @@ void main() {
     expect(ids[0], matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));
     expect(ids[1], ids[0]);
 
-    final other = HelpAssistantService(supabase: client, contextBuilder: () async => {});
+    final other = HelpAssistantService(supabase: client, contextBuilder: () async => {}, onAnswered: (_) {});
     await other.ask(conversation);
     expect((jsonDecode(fakeHttp.assistantRequests.last.body) as Map)['conversation_id'], isNot(ids[0]));
   });
@@ -181,12 +190,90 @@ void main() {
     final failing = HelpAssistantService(
       supabase: client,
       contextBuilder: () async => {},
+      onAnswered: (_) {},
       diagnosticsBuilder: () async => throw StateError('no log'),
     );
     final reply = await failing.ask(conversation, shareDiagnostics: true);
     expect(reply.text, isNotEmpty);
     final sent = jsonDecode(fakeHttp.assistantRequests.single.body) as Map<String, dynamic>;
     expect(sent.containsKey('diagnostics'), isFalse);
+  });
+
+  String conversationIdOf(http.Request r) => (jsonDecode(r.body) as Map<String, dynamic>)['conversation_id'] as String;
+
+  test('returns the stored turn id with the reply', () async {
+    fakeHttp.body = {'reply': 'Answer', 'suggest_support': false, 'turn_id': 'turn-1'};
+    expect((await service.ask(conversation)).turnId, 'turn-1');
+    fakeHttp.body = {'reply': 'Answer', 'suggest_support': false};
+    expect((await service.ask(conversation)).turnId, isNull);
+  });
+
+  test('sends where the assistant was opened from', () async {
+    await service.ask(conversation);
+    expect((jsonDecode(fakeHttp.assistantRequests.single.body) as Map)['entry_point'], 'help_center');
+
+    final fromTroubleshooting = HelpAssistantService(
+      supabase: client,
+      contextBuilder: () async => {},
+      entryPoint: 'troubleshooting',
+      onAnswered: (_) {},
+    );
+    await fromTroubleshooting.ask(conversation);
+    expect((jsonDecode(fakeHttp.assistantRequests.last.body) as Map)['entry_point'], 'troubleshooting');
+  });
+
+  test('reports each answered conversation once it is answered', () async {
+    await service.ask(conversation);
+    expect(answered, [conversationIdOf(fakeHttp.assistantRequests.single)]);
+
+    fakeHttp.status = 502;
+    fakeHttp.body = {'error': 'upstream'};
+    await expectLater(service.ask(conversation), throwsA(isA<HelpAssistantException>()));
+    expect(answered, hasLength(1), reason: 'a failed question is no answer');
+  });
+
+  test('rate sends the rating and, on thumbs down, the reasons', () async {
+    await service.rate('turn-1', HelpAssistantRating.up);
+    await service.rate('turn-2', HelpAssistantRating.down, reasons: {HelpAssistantReason.wrong, HelpAssistantReason.tooLong});
+    expect(fakeHttp.feedbackBodies, [
+      {'action': 'rate', 'turn_id': 'turn-1', 'rating': 'up', 'reasons': <String>[]},
+      {
+        'action': 'rate',
+        'turn_id': 'turn-2',
+        'rating': 'down',
+        'reasons': ['wrong', 'too_long'],
+      },
+    ]);
+  });
+
+  test('reportEscalation sends this conversation', () async {
+    await service.ask(conversation);
+    await service.reportEscalation();
+    expect(fakeHttp.feedbackBodies.single, {
+      'action': 'escalate',
+      'conversation_id': conversationIdOf(fakeHttp.assistantRequests.single),
+    });
+  });
+
+  test('reportOutcome sends the ride time in UTC', () async {
+    await service.reportOutcome('c-1', DateTime.utc(2026, 12, 6, 18));
+    expect(fakeHttp.feedbackBodies.single, {
+      'action': 'outcome',
+      'conversation_id': 'c-1',
+      'rode_at': '2026-12-06T18:00:00.000Z',
+    });
+  });
+
+  test('feedback failures never reach the rider', () async {
+    fakeHttp.feedbackStatus = 500;
+    await service.rate('turn-1', HelpAssistantRating.up);
+    await service.reportEscalation();
+  });
+
+  test('reportOutcome tells the caller whether it was saved', () async {
+    expect(await service.reportOutcome('c-1', DateTime.utc(2026)), isTrue);
+    fakeHttp.feedbackStatus = 500;
+    expect(await service.reportOutcome('c-1', DateTime.utc(2026)), isFalse);
   });
 
   test('sanitizeDiagnostics keeps the start and end of an oversized log', () {

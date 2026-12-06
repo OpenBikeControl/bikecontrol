@@ -3379,5 +3379,15 @@
   "helpAssistantPlaceholder": "Zadaj pytanie…",
   "helpAssistantError": "Nie udało mi się teraz odpowiedzieć. Sprawdź połączenie i spróbuj ponownie.",
   "helpAssistantDisclaimer": "Odpowiedzi AI mogą być błędne. Twoje pytanie, konfiguracja i, jeśli go udostępnisz, log aplikacji (bez identyfikatorów konta i adresów e-mail) są wysyłane do Anthropic w celu wygenerowania odpowiedzi. Pytania i odpowiedzi są przechowywane przez 30 dni, aby ulepszać asystenta.",
-  "helpAssistantShareLog": "Udostępnij log aplikacji, aby asystent widział, co się dzieje"
+  "helpAssistantShareLog": "Udostępnij log aplikacji, aby asystent widział, co się dzieje",
+  "helpAssistantRateUp": "Pomocne",
+  "helpAssistantRateDown": "Niepomocne",
+  "helpAssistantFeedbackThanks": "Dzięki za opinię",
+  "helpAssistantFeedbackReasonsTitle": "Co było nie tak? (opcjonalnie)",
+  "helpAssistantReasonWrong": "Błędne",
+  "helpAssistantReasonUnclear": "Niejasne",
+  "helpAssistantReasonNotSolved": "Nie rozwiązało problemu",
+  "helpAssistantReasonTooLong": "Za długie",
+  "helpAssistantSupportHint": "Nadal masz problem? Wsparcie może przejąć, Twoje pytanie jest już wpisane.",
+  "helpAssistantContactSupport": "Napisz do wsparcia"
 }

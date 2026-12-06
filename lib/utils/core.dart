@@ -22,6 +22,8 @@ import 'package:bike_control/bluetooth/remote_pairing.dart';
 import 'package:bike_control/utils/demo_mode.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/services/feedback_prompt_service.dart';
+import 'package:bike_control/services/help_assistant_outcome_tracker.dart';
+import 'package:bike_control/services/help_assistant_service.dart';
 import 'package:bike_control/services/health/health_workout_channel.dart';
 import 'package:bike_control/services/activity_sync/activity_sync_api.dart';
 import 'package:bike_control/services/activity_sync/activity_sync_service.dart';
@@ -295,6 +297,11 @@ class Core {
 
   late final logic = CoreLogic();
   late final permissions = Permissions();
+
+  late final helpAssistantOutcomes = HelpAssistantOutcomeTracker(
+    prefs: settings.prefs,
+    send: (id, rodeAt) => HelpAssistantService(onAnswered: (_) {}).reportOutcome(id, rodeAt),
+  );
 
   FeedbackPromptService? _feedbackPromptService;
   FeedbackPromptService get feedbackPromptService {

@@ -11,9 +11,24 @@ class _FakeService implements HelpAssistantService {
   final List<bool> shared = [];
   final List<FutureOr<HelpAssistantReply> Function()> replies = [];
   int prefetches = 0;
+  final List<(String, HelpAssistantRating, List<HelpAssistantReason>)> ratings = [];
+  int escalations = 0;
+
+  @override
+  String get entryPoint => 'help_center';
 
   @override
   void prefetchDiagnostics() => prefetches++;
+
+  @override
+  Future<void> rate(String turnId, HelpAssistantRating rating, {Set<HelpAssistantReason> reasons = const {}}) async =>
+      ratings.add((turnId, rating, HelpAssistantReason.values.where(reasons.contains).toList()));
+
+  @override
+  Future<void> reportEscalation() async => escalations++;
+
+  @override
+  Future<bool> reportOutcome(String conversationId, DateTime rodeAt) async => true;
 
   @override
   Future<HelpAssistantReply> ask(List<HelpAssistantTurn> conversation, {bool shareDiagnostics = false}) async {
@@ -116,5 +131,72 @@ Future<void> main() async {
     await tester.pumpAndSettle();
     await ask(tester, 'Second');
     expect(service.shared, [true, false]);
+  });
+
+  const rated = HelpAssistantReply(text: 'Pair the BikeControl entry.', suggestSupport: false, turnId: 't-1');
+
+  testWidgets('thumbs up rates the answer and thanks the rider', (tester) async {
+    final service = _FakeService()..replies.add(() => rated);
+    await pump(tester, HelpAssistantPage(service: service));
+    await ask(tester, 'No gears');
+
+    expect(find.text(l.helpAssistantFeedbackThanks), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('help-assistant-rate-up-t-1')));
+    await tester.pumpAndSettle();
+    expect(service.ratings.single.$1, 't-1');
+    expect(service.ratings.single.$2, HelpAssistantRating.up);
+    expect(service.ratings.single.$3, isEmpty);
+    expect(find.text(l.helpAssistantFeedbackThanks), findsOneWidget);
+    expect(find.text(l.helpAssistantReasonWrong), findsNothing, reason: 'reasons only on thumbs down');
+  });
+
+  testWidgets('thumbs down asks what was off and offers support', (tester) async {
+    final service = _FakeService()..replies.add(() => rated);
+    await pump(tester, HelpAssistantPage(service: service));
+    await ask(tester, 'No gears');
+    expect(find.byKey(const ValueKey('help-assistant-contact-support')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('help-assistant-rate-down-t-1')));
+    await tester.pumpAndSettle();
+    expect(service.ratings.single.$2, HelpAssistantRating.down);
+    expect(find.text(l.helpAssistantFeedbackReasonsTitle), findsOneWidget);
+    expect(find.byKey(const ValueKey('help-assistant-contact-support')), findsOneWidget);
+
+    final chipBefore = tester.getSize(
+      find.ancestor(of: find.text(l.helpAssistantReasonWrong), matching: find.byType(Button)),
+    );
+    await tester.tap(find.text(l.helpAssistantReasonWrong));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(find.ancestor(of: find.text(l.helpAssistantReasonWrong), matching: find.byType(Button))),
+      chipBefore,
+      reason: 'picking a reason must not resize the chip and re-wrap the row',
+    );
+    await tester.tap(find.text(l.helpAssistantReasonTooLong));
+    await tester.pumpAndSettle();
+    expect(service.ratings.last.$2, HelpAssistantRating.down);
+    expect(service.ratings.last.$3, [HelpAssistantReason.wrong, HelpAssistantReason.tooLong]);
+
+    await tester.tap(find.text(l.helpAssistantReasonWrong));
+    await tester.pumpAndSettle();
+    expect(service.ratings.last.$3, [HelpAssistantReason.tooLong], reason: 'a second tap takes a reason back');
+  });
+
+  testWidgets('an answer the server did not store cannot be rated', (tester) async {
+    final service = _FakeService()..replies.add(() => const HelpAssistantReply(text: 'Hi', suggestSupport: false));
+    await pump(tester, HelpAssistantPage(service: service));
+    await ask(tester, 'Hello');
+    expect(find.byIcon(LucideIcons.thumbsUp), findsNothing);
+  });
+
+  testWidgets('contacting support is reported once', (tester) async {
+    final service = _FakeService()
+      ..replies.add(() => const HelpAssistantReply(text: 'Please contact support.', suggestSupport: true));
+    await pump(tester, HelpAssistantPage(service: service, onContactSupport: (_, _) {}));
+    await ask(tester, 'Refund?');
+
+    await tester.tap(find.byKey(const ValueKey('help-assistant-contact-support')));
+    await tester.tap(find.byKey(const ValueKey('help-assistant-contact-support')));
+    expect(service.escalations, 1);
   });
 }

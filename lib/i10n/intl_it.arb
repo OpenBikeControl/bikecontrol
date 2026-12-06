@@ -3379,5 +3379,15 @@
   "helpAssistantPlaceholder": "Fai una domanda…",
   "helpAssistantError": "Non sono riuscito a rispondere ora. Controlla la connessione e riprova.",
   "helpAssistantDisclaimer": "Le risposte dell'IA possono essere sbagliate. La tua domanda, la tua configurazione e, se condiviso, il log dell'app (senza ID account né email) vengono inviati ad Anthropic per generare la risposta. Domande e risposte vengono conservate per 30 giorni per migliorare l'assistente.",
-  "helpAssistantShareLog": "Condividi il log dell'app, così l'assistente vede cosa succede"
+  "helpAssistantShareLog": "Condividi il log dell'app, così l'assistente vede cosa succede",
+  "helpAssistantRateUp": "Utile",
+  "helpAssistantRateDown": "Non utile",
+  "helpAssistantFeedbackThanks": "Grazie per il feedback",
+  "helpAssistantFeedbackReasonsTitle": "Cosa non andava? (facoltativo)",
+  "helpAssistantReasonWrong": "Sbagliato",
+  "helpAssistantReasonUnclear": "Poco chiaro",
+  "helpAssistantReasonNotSolved": "Non ha risolto",
+  "helpAssistantReasonTooLong": "Troppo lungo",
+  "helpAssistantSupportHint": "Ancora bloccato? Il supporto può subentrare, con la tua domanda già compilata.",
+  "helpAssistantContactSupport": "Scrivi al supporto"
 }

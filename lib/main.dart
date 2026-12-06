@@ -925,6 +925,7 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
 
   StreamSubscription<Uri>? _deeplinkSubscription;
   StreamSubscription<AuthState>? _authSubscription;
+  StreamSubscription<DateTime>? _rideOutcomeSubscription;
 
   @override
   void initState() {
@@ -932,6 +933,9 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
 
     core.connection.initialize();
     core.feedbackPromptService.start();
+    _rideOutcomeSubscription = core.feedbackPromptService.successfulSessions.listen(
+      (endedAt) => unawaited(core.helpAssistantOutcomes.onSuccessfulSession(endedAt)),
+    );
     unawaited(core.shiftFeedback.prepare());
     core.zoneEngine.start();
     unawaited(core.rides.start());
@@ -990,6 +994,7 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _deeplinkSubscription?.cancel();
     _authSubscription?.cancel();
+    _rideOutcomeSubscription?.cancel();
     super.dispose();
   }
 
