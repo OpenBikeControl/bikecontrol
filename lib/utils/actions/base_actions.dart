@@ -503,7 +503,11 @@ abstract class BaseActions {
             button: keyPair.buttons.firstOrNull ?? button,
           );
         }
-        final result = proxy.handleTrainerAction(keyPair.buttons.firstOrNull ?? button, keyPair.inGameAction!);
+        final result = proxy.handleTrainerAction(
+          keyPair.buttons.firstOrNull ?? button,
+          keyPair.inGameAction!,
+          value: keyPair.inGameActionValue,
+        );
         // Free testers changing gears on the bridge during their daily virtual-shifting
         // window don't spend their daily command budget on actions the active
         // FitnessBikeDefinition handles internally — see

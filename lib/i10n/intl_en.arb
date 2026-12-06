@@ -79,6 +79,7 @@
   "actionTrainerSwitchMode": "Trainer: Switch ERG/SIM",
   "actionTrainerIntensityUp": "Trainer: Intensity Up",
   "actionTrainerIntensityDown": "Trainer: Intensity Down",
+  "actionErgSetTarget": "Trainer: Set ERG Target",
   "actionWorkoutPauseResume": "Recording: Pause/Resume",
   "actionScreenRecording": "Record Screen",
   "actionCalibratePhoneSteering": "Calibrate Steering",
@@ -3987,5 +3988,13 @@
   },
   "getBrowserExtension": "Get the browser extension",
   "turnOnSafariExtension": "Turn on the Safari extension",
-  "safariExtensionIsOn": "Safari extension is on"
+  "safariExtensionIsOn": "Safari extension is on",
+  "ergSetTargetDialogDesc": "Pressing this button sets ERG to this power right away. 10 to {maxWatts} W.",
+  "@ergSetTargetDialogDesc": {
+    "placeholders": {
+      "maxWatts": {
+        "type": "int"
+      }
+    }
+  }
 }

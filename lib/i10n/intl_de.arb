@@ -93,6 +93,7 @@
   "actionTrainerSwitchMode": "Trainer: ERG/SIM wechseln",
   "actionTrainerIntensityUp": "Trainer: Intensität erhöhen",
   "actionTrainerIntensityDown": "Trainer: Intensität verringern",
+  "actionErgSetTarget": "Trainer: ERG-Ziel setzen",
   "actionWorkoutPauseResume": "Aufzeichnung: Pausieren/Fortsetzen",
   "actionScreenRecording": "Bildschirm aufnehmen",
   "actionCalibratePhoneSteering": "Lenkung kalibrieren",
@@ -3368,5 +3369,6 @@
   },
   "getBrowserExtension": "Browser-Erweiterung holen",
   "turnOnSafariExtension": "Safari-Erweiterung einschalten",
-  "safariExtensionIsOn": "Safari-Erweiterung ist an"
+  "safariExtensionIsOn": "Safari-Erweiterung ist an",
+  "ergSetTargetDialogDesc": "Ein Druck auf diese Taste setzt ERG sofort auf diese Leistung. 10 bis {maxWatts} W."
 }

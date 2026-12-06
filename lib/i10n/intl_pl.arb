@@ -93,6 +93,7 @@
   "actionTrainerSwitchMode": "Trenażer: przełącz ERG/SIM",
   "actionTrainerIntensityUp": "Trenażer: zwiększ intensywność",
   "actionTrainerIntensityDown": "Trenażer: zmniejsz intensywność",
+  "actionErgSetTarget": "Trenażer: ustaw cel ERG",
   "actionWorkoutPauseResume": "Nagrywanie: wstrzymaj/wznów",
   "actionScreenRecording": "Nagraj ekran",
   "actionCalibratePhoneSteering": "Kalibruj kierowanie",
@@ -3368,5 +3369,6 @@
   },
   "getBrowserExtension": "Pobierz rozszerzenie przeglądarki",
   "turnOnSafariExtension": "Włącz rozszerzenie Safari",
-  "safariExtensionIsOn": "Rozszerzenie Safari jest włączone"
+  "safariExtensionIsOn": "Rozszerzenie Safari jest włączone",
+  "ergSetTargetDialogDesc": "Naciśnięcie tego przycisku od razu ustawia ERG na tę moc. Od 10 do {maxWatts} W."
 }

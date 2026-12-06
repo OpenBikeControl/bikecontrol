@@ -542,8 +542,7 @@ class KeyPair {
 
   /// True when this keypair has an action, but no connection method that's
   /// on right now can carry it — so pressing the button does nothing yet.
-  bool get waitsForConnectionMethod =>
-      !hasNoAction && label == AppLocalizations.current.actionWaitsForConnectionMethod;
+  bool get waitsForConnectionMethod => !hasNoAction && label == AppLocalizations.current.actionWaitsForConnectionMethod;
 
   /// What this keypair does, for UI and log text. Use this, not string
   /// interpolation of the keypair: release builds can drop [toString]
@@ -566,7 +565,8 @@ class KeyPair {
             (core.logic.emulatorEnabled || inGameAction!.isOutsideTrainerApp || runsInSelfHostedBikeControl))
         ? [
             actionTitle!,
-            if (inGameActionValue != null) '$inGameActionValue',
+            if (inGameActionValue != null)
+              inGameAction == InGameAction.ergSetTarget ? '$inGameActionValue W' : '$inGameActionValue',
           ].joinToString(separator: ': ')
         : (androidAction != null && core.logic.showLocalControl && core.actionHandler is AndroidActions)
         ? androidAction!.title
