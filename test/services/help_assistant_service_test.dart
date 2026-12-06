@@ -196,6 +196,17 @@ void main() {
     expect(diagnosticsCalls, 1);
   });
 
+  test('the preview shows exactly the setup and the log a question sends', () async {
+    final setup = await service.setupContext();
+    final log = await service.diagnosticsPreview();
+    await service.ask(conversation, shareDiagnostics: true);
+
+    final sent = jsonDecode(fakeHttp.assistantRequests.single.body) as Map<String, dynamic>;
+    expect(setup, sent['context']);
+    expect(log, sent['diagnostics']);
+    expect(diagnosticsCalls, 1, reason: 'the previewed log is the one sent, not a second gather');
+  });
+
   test('a failing log gather still sends the question', () async {
     final failing = HelpAssistantService(
       supabase: client,

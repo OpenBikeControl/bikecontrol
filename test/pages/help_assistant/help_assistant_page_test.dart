@@ -23,6 +23,15 @@ class _FakeService implements HelpAssistantService {
   @override
   void prefetchDiagnostics() => prefetches++;
 
+  Map<String, dynamic> setup = const {'platform': 'android', 'trainer_app': 'MyWhoosh'};
+  String? log = 'Status: Pro\nZwift Click connected';
+
+  @override
+  Future<Map<String, dynamic>> setupContext() async => setup;
+
+  @override
+  Future<String?> diagnosticsPreview() async => log;
+
   @override
   Future<void> rate(String turnId, HelpAssistantRating rating, {Set<HelpAssistantReason> reasons = const {}}) async =>
       ratings.add((turnId, rating, HelpAssistantReason.values.where(reasons.contains).toList()));
@@ -182,6 +191,51 @@ Future<void> main() async {
     await tester.pumpAndSettle();
     await ask(tester, 'Second');
     expect(service.shared, [true, false]);
+  });
+
+  testWidgets('"See what\'s sent" shows the setup, the exact log and the raw payload', (tester) async {
+    await pump(tester, HelpAssistantPage(service: _FakeService()));
+
+    await tester.tap(find.byKey(const ValueKey('help-assistant-whats-sent')));
+    await tester.pumpAndSettle();
+    expect(find.text(l.helpAssistantSentTitle), findsOneWidget);
+    expect(find.text('Android'), findsOneWidget);
+    expect(find.text('MyWhoosh'), findsOneWidget);
+    expect(find.text(l.helpAssistantSentLogPrivacy), findsOneWidget);
+    expect(find.textContaining('Zwift Click connected'), findsNothing, reason: 'the log opens on request');
+
+    await tester.ensureVisible(find.byKey(const ValueKey('help-assistant-whats-sent-show-log')));
+    await tester.tap(find.byKey(const ValueKey('help-assistant-whats-sent-show-log')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Zwift Click connected'), findsOneWidget);
+
+    await tester.ensureVisible(find.text(l.helpAssistantSentShowRaw));
+    await tester.tap(find.text(l.helpAssistantSentShowRaw));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('"trainer_app": "MyWhoosh"'), findsOneWidget);
+  });
+
+  testWidgets('the sheet follows the share switch and can turn it back on', (tester) async {
+    final service = _FakeService()..replies.add(() => const HelpAssistantReply(text: 'One', suggestSupport: false));
+    await pump(tester, HelpAssistantPage(service: service));
+    await tester.tap(find.byKey(const ValueKey('help-assistant-share-log')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('help-assistant-whats-sent')));
+    await tester.pumpAndSettle();
+    expect(find.text(l.helpAssistantSentLogOff), findsOneWidget);
+    expect(find.byKey(const ValueKey('help-assistant-whats-sent-show-log')), findsNothing);
+    expect(find.text('MyWhoosh'), findsOneWidget, reason: 'the setup is always sent');
+
+    await tester.ensureVisible(find.byKey(const ValueKey('help-assistant-whats-sent-share-log')));
+    await tester.tap(find.byKey(const ValueKey('help-assistant-whats-sent-share-log')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('help-assistant-whats-sent-show-log')), findsOneWidget);
+    await tester.tap(find.text(l.done));
+    await tester.pumpAndSettle();
+
+    await ask(tester, 'Hi');
+    expect(service.shared, [true]);
   });
 
   const rated = HelpAssistantReply(text: 'Pair the BikeControl entry.', suggestSupport: false, turnId: 't-1');

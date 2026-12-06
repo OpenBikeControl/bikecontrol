@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert' show JsonEncoder;
 
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/pages/help_assistant/assistant_mark.dart';
@@ -12,6 +13,8 @@ import 'package:bike_control/services/help_assistant_service.dart';
 import 'package:bike_control/services/telemetry_snapshot.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/widgets/menu.dart' show debugText;
+import 'package:bike_control/widgets/ui/bk_bottom_sheet.dart';
+import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
 import 'package:bike_control/widgets/ui/bk_page_header.dart';
 import 'package:bike_control/widgets/ui/bk_pill_button.dart';
@@ -214,6 +217,31 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
             diagnosticPreviewFuture: debugText(),
             telemetryBuilder: () async => TelemetrySnapshot.general(freetext: await debugText()),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Shows the setup and the log exactly as the next question sends them.
+  /// The log can be switched on or off from the sheet, too.
+  void _showWhatsSent(BuildContext context) {
+    final setup = _service.setupContext().then<Map<String, dynamic>?>(
+      (v) => v,
+      onError: (Object e, StackTrace s) async {
+        await recordError(e, s, context: 'help assistant setup preview');
+        return null;
+      },
+    );
+    unawaited(
+      openBottomSheet<void>(
+        context: context,
+        constraints: BoxConstraints(maxWidth: 560, maxHeight: MediaQuery.sizeOf(context).height * 0.85),
+        builder: (c) => _WhatsSentSheet(
+          setup: setup,
+          loadLog: _service.diagnosticsPreview,
+          shareLog: _shareLog,
+          onShareLogChanged: (v) => setState(() => _shareLog = v),
+          onClose: () => closeSheet(c),
         ),
       ),
     );
@@ -433,8 +461,32 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                         value: _shareLog,
                         onChanged: (v) => setState(() => _shareLog = v),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(l10n.helpAssistantShareLog).small),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(l10n.helpAssistantShareLog).small,
+                            // Inside the Scaffold: the sheet needs its DrawerOverlay.
+                            Builder(
+                              builder: (context) => Button.ghost(
+                                key: const ValueKey('help-assistant-whats-sent'),
+                                style: const ButtonStyle.ghost(density: ButtonDensity.compact),
+                                onPressed: () => _showWhatsSent(context),
+                                trailing: Icon(LucideIcons.chevronRight, size: 14, color: bkAccentText(context)),
+                                child: Text(
+                                  l10n.helpAssistantWhatsSent,
+                                  style: context.typography.xSmall.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: bkAccentText(context),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -480,6 +532,232 @@ class _DisclaimerBanner extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// What a question sends, in plain words first: the setup always, the log
+/// only when shared. The exact payload is one tap away, so nothing that
+/// leaves the device is hidden behind the summary.
+class _WhatsSentSheet extends StatefulWidget {
+  final Future<Map<String, dynamic>?> setup;
+  final Future<String?> Function() loadLog;
+  final bool shareLog;
+  final ValueChanged<bool> onShareLogChanged;
+  final VoidCallback onClose;
+
+  const _WhatsSentSheet({
+    required this.setup,
+    required this.loadLog,
+    required this.shareLog,
+    required this.onShareLogChanged,
+    required this.onClose,
+  });
+
+  @override
+  State<_WhatsSentSheet> createState() => _WhatsSentSheetState();
+}
+
+class _WhatsSentSheetState extends State<_WhatsSentSheet> {
+  late bool _shareLog = widget.shareLog;
+  late Future<String?>? _log = _shareLog ? widget.loadLog() : null;
+  bool _showLog = false;
+  bool _showRaw = false;
+
+  void _setShareLog(bool value) {
+    setState(() {
+      _shareLog = value;
+      _log = value ? widget.loadLog() : null;
+      if (!value) _showLog = false;
+    });
+    widget.onShareLogChanged(value);
+  }
+
+  static String _platformName(Object? platform) => switch (platform) {
+    'android' => 'Android',
+    'ios' => 'iOS',
+    'macos' => 'macOS',
+    'windows' => 'Windows',
+    'linux' => 'Linux',
+    'web' => 'Web',
+    final String other => other,
+    _ => '',
+  };
+
+  /// Exactly what is sent, in Geist Mono on the fill tone, inside its
+  /// section's card. Log lines keep their shape and scroll sideways.
+  Widget _payload(BuildContext context, String text, {Key? key}) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      key: key,
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(color: cs.muted, borderRadius: BorderRadius.circular(12)),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.all(12),
+          child: SelectableText(
+            text,
+            style: context.typography.xSmall
+                .merge(context.typography.mono)
+                .copyWith(color: cs.mutedForeground, height: 1.5),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// An accent row that opens or closes the payload under it.
+  Widget _disclosureRow(
+    BuildContext context, {
+    Key? key,
+    required bool open,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    final accent = bkAccentText(context);
+    return BkGroupedRow(
+      key: key,
+      title: label,
+      titleColor: accent,
+      trailing: Icon(open ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 16, color: accent),
+      onPressed: onTap,
+    );
+  }
+
+  List<Widget> _setupRows(BuildContext context, Map<String, dynamic> setup) {
+    final l = context.i18n;
+    String list(Object? v) => v is List && v.isNotEmpty ? v.join(', ') : l.supportDiagNone;
+    Widget row(String title, String value) => BkGroupedRow(title: title, trailing: Text(value));
+    final devices = setup['devices'];
+    return [
+      row(l.supportDiagPlatform, _platformName(setup['platform'])),
+      if (setup['app_version'] case final String v) row(l.supportDiagAppVersion, v),
+      row(l.diagTrainerApp, setup['trainer_app'] as String? ?? l.supportDiagNone),
+      BkGroupedRow(title: l.supportDiagConnections, subtitle: list(setup['connection_methods'])),
+      BkGroupedRow(title: l.supportDiagDevices, subtitle: list(devices)),
+      row(l.helpAssistantSentPlan, setup['is_pro'] == true ? 'Pro' : l.fullVersion),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.i18n;
+    final cs = Theme.of(context).colorScheme;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+        child: Column(
+          key: const ValueKey('help-assistant-whats-sent-sheet'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      l.helpAssistantSentTitle,
+                      style: context.typography.xLarge.copyWith(fontWeight: FontWeight.w600, letterSpacing: -0.3),
+                    ),
+                  ),
+                  const Gap(4),
+                  Text(l.helpAssistantSentFooter, style: context.typography.small.copyWith(color: cs.mutedForeground)),
+                  Button.text(
+                    style: const ButtonStyle.text(density: ButtonDensity.compact),
+                    onPressed: () => launchUrlString('https://bikecontrol.app/privacy-policy'),
+                    child: Text(l.privacyPolicy).small.muted.underline,
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                child: FutureBuilder(
+                  future: widget.setup,
+                  builder: (context, setupSnap) {
+                    final setup = setupSnap.data;
+                    final loading = setupSnap.connectionState != ConnectionState.done;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        BkGroupedSection(
+                          header: l.helpAssistantSentSetup,
+                          footer: l.helpAssistantSentSetupHint,
+                          children: [
+                            if (loading)
+                              const Padding(
+                                padding: EdgeInsets.all(16),
+                                child: Align(alignment: Alignment.centerLeft, child: SmallProgressIndicator()),
+                              )
+                            else if (setup == null)
+                              BkGroupedRow(title: l.unknown)
+                            else ...[
+                              ..._setupRows(context, setup),
+                              _disclosureRow(
+                                context,
+                                open: _showRaw,
+                                label: _showRaw ? l.helpAssistantSentHideRaw : l.helpAssistantSentShowRaw,
+                                onTap: () => setState(() => _showRaw = !_showRaw),
+                              ),
+                              if (_showRaw) _payload(context, const JsonEncoder.withIndent('  ').convert(setup)),
+                            ],
+                          ],
+                        ),
+                        const Gap(24),
+                        BkGroupedSection(
+                          header: l.helpAssistantSentLog,
+                          children: [
+                            BkGroupedRow(
+                              title: l.helpAssistantShareLog,
+                              subtitle: _logSubtitle(context),
+                              trailing: Switch(
+                                key: const ValueKey('help-assistant-whats-sent-share-log'),
+                                value: _shareLog,
+                                onChanged: _setShareLog,
+                              ),
+                            ),
+                            if (_shareLog)
+                              _disclosureRow(
+                                context,
+                                key: const ValueKey('help-assistant-whats-sent-show-log'),
+                                open: _showLog,
+                                label: _showLog ? l.helpAssistantSentLogHide : l.helpAssistantSentLogShow,
+                                onTap: () => setState(() => _showLog = !_showLog),
+                              ),
+                            if (_shareLog && _showLog)
+                              FutureBuilder(
+                                future: _log,
+                                builder: (context, snap) => snap.connectionState != ConnectionState.done
+                                    ? const Padding(
+                                        padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+                                        child: Align(alignment: Alignment.centerLeft, child: SmallProgressIndicator()),
+                                      )
+                                    : _payload(context, snap.data ?? ''),
+                              ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+            const Gap(12),
+            BkPillButton.secondary(onPressed: widget.onClose, child: Text(l.done)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _logSubtitle(BuildContext context) {
+    final l = context.i18n;
+    return _shareLog ? l.helpAssistantSentLogPrivacy : l.helpAssistantSentLogOff;
   }
 }
 

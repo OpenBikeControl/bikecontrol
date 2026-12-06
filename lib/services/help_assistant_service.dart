@@ -118,7 +118,14 @@ class HelpAssistantService {
       unawaited(core.helpAssistantOutcomes.remember(conversationId));
 
   /// Starts gathering the log ahead of the first question.
-  void prefetchDiagnostics() => _diagnostics ??= _gatherDiagnostics();
+  void prefetchDiagnostics() => unawaited(diagnosticsPreview());
+
+  /// The setup a question sends, for showing the rider before they ask.
+  Future<Map<String, dynamic>> setupContext() => _contextBuilder();
+
+  /// The log exactly as a question sends it when the rider shares it (the
+  /// same cached gather), or null when it couldn't be read.
+  Future<String?> diagnosticsPreview() => _diagnostics ??= _gatherDiagnostics();
 
   Future<String?> _gatherDiagnostics() async {
     try {
@@ -149,7 +156,7 @@ class HelpAssistantService {
       throw const HelpAssistantException('Could not read the setup');
     }
 
-    final diagnostics = shareDiagnostics ? await (_diagnostics ??= _gatherDiagnostics()) : null;
+    final diagnostics = shareDiagnostics ? await diagnosticsPreview() : null;
 
     final FunctionResponse response;
     try {
