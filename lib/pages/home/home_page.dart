@@ -1106,27 +1106,33 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       // Trainer app paired to the real trainer instead of BikeControl: shifting
       // can't work, so it leads the stack until fixed. Carries its own gap.
       const TrainerConnectedTwiceBanner(),
-      ReadyBanner(
-        banner: shownBanner,
-        appName: inputs.app.name,
-        brokenLinkName: _linkName(links, shownBanner.targetLinkId),
-        onAction: shownBanner.hasAction
-            ? () => _openInstructions(links.firstWhere((l) => l.id == shownBanner.targetLinkId))
-            : null,
-        onRevealOutstanding: () => _showOutstanding(links, shownBanner.outstandingLinkIds),
-        steps: steps,
-        settling: settling,
-        // Nothing left but the devices on their way back: say so, calmly.
-        connectingNames: (settling || shownBanner.outstandingLinkIds.isEmpty) && reconnectingLinks.isNotEmpty
-            ? [for (final l in reconnectingLinks) _linkName(links, l.id) ?? chainLinkName(context, l.key)]
-            : null,
-        onAskAssistant: (problem) => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => HelpAssistantPage(
-              entryPoint: 'ready_banner',
-              initialQuestion: context.i18n.helpAssistantStuckAt(problem),
-            ),
-          ),
+      ValueListenableBuilder<bool>(
+        valueListenable: core.helpAssistantAvailability.available,
+        builder: (context, assistantAvailable, _) => ReadyBanner(
+          banner: shownBanner,
+          appName: inputs.app.name,
+          brokenLinkName: _linkName(links, shownBanner.targetLinkId),
+          onAction: shownBanner.hasAction
+              ? () => _openInstructions(links.firstWhere((l) => l.id == shownBanner.targetLinkId))
+              : null,
+          onRevealOutstanding: () => _showOutstanding(links, shownBanner.outstandingLinkIds),
+          steps: steps,
+          settling: settling,
+          // Nothing left but the devices on their way back: say so, calmly.
+          connectingNames: (settling || shownBanner.outstandingLinkIds.isEmpty) && reconnectingLinks.isNotEmpty
+              ? [for (final l in reconnectingLinks) _linkName(links, l.id) ?? chainLinkName(context, l.key)]
+              : null,
+          // Offered while the assistant is switched on server side.
+          onAskAssistant: !assistantAvailable
+              ? null
+              : (problem) => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => HelpAssistantPage(
+                      entryPoint: 'ready_banner',
+                      initialQuestion: context.i18n.helpAssistantStuckAt(problem),
+                    ),
+                  ),
+                ),
         ),
       ),
       if (trial != null) ...[

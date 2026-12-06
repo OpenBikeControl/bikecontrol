@@ -4021,5 +4021,6 @@
       }
     }
   },
-  "helpAssistantAskJonas": "Ask Jonas instead"
+  "helpAssistantAskJonas": "Ask Jonas instead",
+  "helpAssistantUnavailable": "The assistant is switched off right now. Jonas is happy to help you directly."
 }

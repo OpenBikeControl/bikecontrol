@@ -674,17 +674,24 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
               ],
             ),
             const SizedBox(height: 16),
-            if (widget.offerAssistant && widget.pinnedContext == null && widget.initialIntake == null) ...[
-              HelpAssistantEntryCard(
-                key: const ValueKey('support-chat-ask-assistant'),
-                title: context.i18n.helpAssistantAskFirstTitle,
-                subtitle: context.i18n.helpAssistantAskFirstSubtitle,
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const HelpAssistantPage(entryPoint: 'support_chat')),
-                ),
+            if (widget.offerAssistant && widget.pinnedContext == null && widget.initialIntake == null)
+              // Only while the assistant is switched on server side.
+              ValueListenableBuilder<bool>(
+                valueListenable: core.helpAssistantAvailability.available,
+                builder: (context, available, _) => !available
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: HelpAssistantEntryCard(
+                          key: const ValueKey('support-chat-ask-assistant'),
+                          title: context.i18n.helpAssistantAskFirstTitle,
+                          subtitle: context.i18n.helpAssistantAskFirstSubtitle,
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const HelpAssistantPage(entryPoint: 'support_chat')),
+                          ),
+                        ),
+                      ),
               ),
-              const SizedBox(height: 16),
-            ],
             SupportIntakeForm(
               service: _service,
               initial: _intakeAnswers,

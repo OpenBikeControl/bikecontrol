@@ -3394,5 +3394,6 @@
   "helpAssistantAskFirstSubtitle": "Il connaît souvent la réponse tout de suite. Sinon, je suis toujours là.",
   "readyBannerAskAssistant": "Bloqué ? Demande à l'assistant",
   "helpAssistantStuckAt": "Je suis bloqué ici : {problem}",
-  "helpAssistantAskJonas": "Demander à Jonas"
+  "helpAssistantAskJonas": "Demander à Jonas",
+  "helpAssistantUnavailable": "L'assistant est désactivé pour le moment. Jonas t'aide volontiers directement."
 }

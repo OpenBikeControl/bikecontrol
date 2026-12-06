@@ -88,25 +88,27 @@ Widget onboardingHelpSheetBody(
         ),
       ),
       Gap(12),
-      // The assistant first: it sees this rider's setup and answers now.
-      _channel(
-        context,
-        key: const ValueKey('onboarding-help-ask-assistant'),
-        icon: AssistantMark.glyph,
-        mark: const AssistantMark(),
-        title: context.i18n.helpAssistantEntryTitle,
-        external: false,
-        onTap: () {
-          // Dismiss the sheet first, as for the support chat; synchronous,
-          // so `context` is still mounted for the push.
-          onClose();
-          unawaited(
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const HelpAssistantPage(entryPoint: 'onboarding_help')),
-            ),
-          );
-        },
-      ),
+      // The assistant first: it sees this rider's setup and answers now —
+      // while it is switched on server side.
+      if (core.helpAssistantAvailability.available.value)
+        _channel(
+          context,
+          key: const ValueKey('onboarding-help-ask-assistant'),
+          icon: AssistantMark.glyph,
+          mark: const AssistantMark(),
+          title: context.i18n.helpAssistantEntryTitle,
+          external: false,
+          onTap: () {
+            // Dismiss the sheet first, as for the support chat; synchronous,
+            // so `context` is still mounted for the push.
+            onClose();
+            unawaited(
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const HelpAssistantPage(entryPoint: 'onboarding_help')),
+              ),
+            );
+          },
+        ),
       _channel(
         context,
         icon: LucideIcons.bookOpen,
