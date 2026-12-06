@@ -4035,5 +4035,8 @@
   "actionDestinationDevice": "This device",
   "helpAssistantUnavailable": "The assistant is switched off right now. Jonas is happy to help you directly.",
   "actionDestinationActionCount": "{count, plural, =1{1 action} other{{count} actions}}",
-  "@actionDestinationActionCount": {"placeholders": {"count": {"type": "int"}}}
+  "@actionDestinationActionCount": {"placeholders": {"count": {"type": "int"}}},
+  "storeBaseSignInTitle": "Save Base to your account",
+  "storeBaseSignInBody": "Sign in once so your Microsoft Store purchase stays with you on a new PC or after reinstalling BikeControl.",
+  "storeBaseSignInLater": "Later"
 }

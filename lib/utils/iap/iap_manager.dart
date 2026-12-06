@@ -696,8 +696,11 @@ class IAPManager {
         await entitlements.refresh(force: true);
         await _syncPurchaseFlagFromEntitlements();
         // A Base bought in the Microsoft Store reaches the account only
-        // through this sync (no store webhook), once per account.
-        if (purchaseChannel == PurchaseChannel.microsoftStore && isPurchased.value) {
+        // through this sync (no store webhook), once per account. Also once
+        // the listing is free (channel windowsDirect): a buyer who signs in
+        // then is how the purchase survives a new PC (the backend ignores
+        // licences acquired after the listing went free).
+        if (isMicrosoftStoreBuild && isPurchased.value) {
           unawaited(_windowsIapService?.storeCollections.syncOnce());
         }
         // A rider who tapped Buy on the Windows Stripe build while logged out was

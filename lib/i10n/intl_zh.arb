@@ -4581,5 +4581,8 @@
   "actionDestinationApp": "训练应用",
   "actionDestinationDevice": "本设备",
   "helpAssistantUnavailable": "助手目前已关闭。Jonas 很乐意直接帮助你。",
-  "actionDestinationActionCount": "{count, plural, other{{count} 个操作}}"
+  "actionDestinationActionCount": "{count, plural, other{{count} 个操作}}",
+  "storeBaseSignInTitle": "将 Base 保存到你的账户",
+  "storeBaseSignInBody": "登录一次，即可在新电脑上或重新安装 BikeControl 后继续使用你在 Microsoft Store 的购买。",
+  "storeBaseSignInLater": "稍后"
 }

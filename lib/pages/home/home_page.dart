@@ -34,6 +34,7 @@ import 'package:bike_control/pages/home/chain_inputs.dart';
 import 'package:bike_control/pages/home/chain_state.dart';
 import 'package:bike_control/pages/home/home_sheets.dart';
 import 'package:bike_control/pages/home/pro_unregistered_banner.dart';
+import 'package:bike_control/pages/home/store_base_sign_in_banner.dart';
 import 'package:bike_control/pages/home/startup_settling.dart';
 import 'package:bike_control/pages/network_troubleshooting_page.dart';
 import 'package:bike_control/pages/proxy_device_details.dart';
@@ -1166,6 +1167,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       ],
       // Pro on the account, not on this device: carries its own gap.
       const ProUnregisteredBanner(),
+      const StoreBaseSignInBanner(),
     ];
 
     return Padding(

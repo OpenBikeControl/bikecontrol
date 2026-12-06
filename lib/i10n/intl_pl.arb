@@ -3400,5 +3400,8 @@
   "actionDestinationApp": "Aplikacja treningowa",
   "actionDestinationDevice": "To urządzenie",
   "helpAssistantUnavailable": "Asystent jest teraz wyłączony. Jonas chętnie pomoże Ci bezpośrednio.",
-  "actionDestinationActionCount": "{count, plural, =1{1 akcja} few{{count} akcje} many{{count} akcji} other{{count} akcji}}"
+  "actionDestinationActionCount": "{count, plural, =1{1 akcja} few{{count} akcje} many{{count} akcji} other{{count} akcji}}",
+  "storeBaseSignInTitle": "Zapisz Base na swoim koncie",
+  "storeBaseSignInBody": "Zaloguj się raz, aby zakup z Microsoft Store został z Tobą na nowym komputerze lub po ponownej instalacji BikeControl.",
+  "storeBaseSignInLater": "Później"
 }

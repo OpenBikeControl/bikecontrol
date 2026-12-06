@@ -3400,5 +3400,8 @@
   "actionDestinationApp": "App d'entraînement",
   "actionDestinationDevice": "Cet appareil",
   "helpAssistantUnavailable": "L'assistant est désactivé pour le moment. Jonas t'aide volontiers directement.",
-  "actionDestinationActionCount": "{count, plural, =1{1 action} other{{count} actions}}"
+  "actionDestinationActionCount": "{count, plural, =1{1 action} other{{count} actions}}",
+  "storeBaseSignInTitle": "Enregistre Base dans ton compte",
+  "storeBaseSignInBody": "Connecte-toi une fois pour que ton achat Microsoft Store te suive sur un nouveau PC ou après une réinstallation de BikeControl.",
+  "storeBaseSignInLater": "Plus tard"
 }
