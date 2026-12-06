@@ -572,7 +572,7 @@
   "actionWaitsForConnectionMethod": "暂时无法使用：请开启一种连接方式",
   "rideButtonsWaitForConnection": "标有 – 的按键需要连接方式。",
   "noActionAssignedForButton": "无法执行 {button}：未指定动作",
-  "trainerAppNotConnectedForButton": "无法执行 {button}：{app} 未连接",
+  "trainerAppNotConnectedForButton": "{button} 未送达 {app}：{app} 未连接到 BikeControl。请打开 {app} 的配对界面并连接 BikeControl。",
   "@trainerAppNotConnectedForButton": {
     "placeholders": {
       "button": {

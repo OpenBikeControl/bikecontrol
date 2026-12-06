@@ -9,6 +9,7 @@ import 'package:bike_control/pages/activity/activity_log.dart';
 import 'package:bike_control/pages/activity/activity_preview.dart';
 import 'package:bike_control/pages/activity/activity_section.dart';
 import 'package:bike_control/pages/devices/devices_page.dart';
+import 'package:bike_control/pages/home/home_sheets.dart';
 import 'package:bike_control/pages/home/home_page.dart';
 import 'package:bike_control/pages/settings/settings_page.dart';
 import 'package:bike_control/pages/shell/app_shell.dart';
@@ -423,6 +424,16 @@ class _OverviewPageState extends State<OverviewPage> with WidgetsBindingObserver
       ErrorType.noConnectionMethod || ErrorType.trainerNotConnected => (
         context.i18n.openConnectionSettings,
         (context) => _openTrainerConnectionSettings(),
+      ),
+      // The connection method is set up; what's missing happens inside the
+      // trainer app. Show its own pairing steps rather than BikeControl's
+      // settings, which already look right to the rider.
+      ErrorType.trainerAppNotConnected => (
+        context.i18n.chainShowMeHow,
+        (context) async {
+          await openAppGuideSheet(context);
+          _update();
+        },
       ),
       ErrorType.proRequired => (AppLocalizations.of(context).goPro, (context) => showGoProDialog(context)),
       ErrorType.headwindNotConnected => (
