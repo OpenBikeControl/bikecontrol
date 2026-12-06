@@ -3368,5 +3368,15 @@
   },
   "getBrowserExtension": "Obtener la extensión del navegador",
   "turnOnSafariExtension": "Activar la extensión de Safari",
-  "safariExtensionIsOn": "La extensión de Safari está activada"
+  "safariExtensionIsOn": "La extensión de Safari está activada",
+  "helpAssistantTitle": "Asistente de ayuda",
+  "helpAssistantEntryTitle": "Pregunta al asistente",
+  "helpAssistantEntrySubtitle": "Respuestas al instante sobre configuración y conexiones",
+  "helpAssistantIntro": "¡Hola! Pregúntame lo que quieras sobre cómo configurar BikeControl, tus mandos, tu rodillo y tu app de entrenamiento. Veo tu configuración actual, así que puedo adaptar mis respuestas.",
+  "helpAssistantExample1": "No encuentra mi mando",
+  "helpAssistantExample2": "¿Cómo configuro el cambio virtual?",
+  "helpAssistantExample3": "Los botones funcionan, pero no pasa nada en la app de entrenamiento",
+  "helpAssistantPlaceholder": "Haz una pregunta…",
+  "helpAssistantError": "No he podido responder ahora. Comprueba tu conexión e inténtalo de nuevo.",
+  "helpAssistantDisclaimer": "Las respuestas de la IA pueden ser incorrectas. Tu pregunta y tu configuración (plataforma, app de entrenamiento, dispositivos conectados) se envían a Anthropic para generar la respuesta."
 }

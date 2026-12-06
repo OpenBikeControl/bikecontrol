@@ -1,0 +1,100 @@
+import 'dart:async';
+
+import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/pages/help_assistant/help_assistant_page.dart';
+import 'package:bike_control/services/help_assistant_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
+
+class _FakeService implements HelpAssistantService {
+  final List<List<HelpAssistantTurn>> calls = [];
+  final List<FutureOr<HelpAssistantReply> Function()> replies = [];
+
+  @override
+  Future<HelpAssistantReply> ask(List<HelpAssistantTurn> conversation) async {
+    calls.add(conversation);
+    return replies.removeAt(0)();
+  }
+}
+
+Future<void> main() async {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final l = await AppLocalizations.load(const Locale('en'));
+
+  Future<void> pump(WidgetTester tester, Widget page) async {
+    tester.view.physicalSize = const Size(390 * 3, 900 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ShadcnApp(
+        localizationsDelegates: const [AppLocalizations.delegate],
+        supportedLocales: AppLocalizations.delegate.supportedLocales,
+        home: page,
+      ),
+    );
+  }
+
+  Future<void> ask(WidgetTester tester, String text) async {
+    await tester.enterText(find.byKey(const ValueKey('help-assistant-field')), text);
+    await tester.tap(find.byIcon(LucideIcons.send));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('shows the answer and sends the whole conversation on follow-ups', (tester) async {
+    final service = _FakeService()
+      ..replies.add(() => const HelpAssistantReply(text: 'Is the LED blinking?', suggestSupport: false))
+      ..replies.add(() => const HelpAssistantReply(text: 'Hold the button for 3 s.', suggestSupport: false));
+    await pump(tester, HelpAssistantPage(service: service));
+
+    expect(find.text(l.helpAssistantIntro), findsOneWidget);
+    await ask(tester, 'Click not found');
+    expect(find.text('Is the LED blinking?'), findsOneWidget);
+    expect(find.text(l.helpAssistantExample1), findsNothing, reason: 'examples only before the first question');
+
+    await ask(tester, 'No');
+    expect(find.text('Hold the button for 3 s.'), findsOneWidget);
+    expect(service.calls.last.map((t) => (t.fromRider, t.text)), [
+      (true, 'Click not found'),
+      (false, 'Is the LED blinking?'),
+      (true, 'No'),
+    ]);
+    expect(find.byKey(const ValueKey('help-assistant-contact-support')), findsNothing);
+  });
+
+  testWidgets('an example question is sent when tapped', (tester) async {
+    final service = _FakeService()..replies.add(() => const HelpAssistantReply(text: 'Answer', suggestSupport: false));
+    await pump(tester, HelpAssistantPage(service: service));
+
+    await tester.tap(find.text(l.helpAssistantExample2));
+    await tester.pumpAndSettle();
+    expect(service.calls.single.single.text, l.helpAssistantExample2);
+  });
+
+  testWidgets('offers support with the first question when the assistant suggests it', (tester) async {
+    final service = _FakeService()
+      ..replies.add(() => const HelpAssistantReply(text: 'Please contact support.', suggestSupport: true));
+    String? handedOver;
+    await pump(tester, HelpAssistantPage(service: service, onContactSupport: (_, q) => handedOver = q));
+
+    await ask(tester, 'My refund?');
+    await tester.tap(find.byKey(const ValueKey('help-assistant-contact-support')));
+    expect(handedOver, 'My refund?');
+  });
+
+  testWidgets('a failed request puts the question back for a retry', (tester) async {
+    final service = _FakeService()
+      ..replies.add(() => throw const HelpAssistantException('down'))
+      ..replies.add(() => const HelpAssistantReply(text: 'Back again', suggestSupport: false));
+    await pump(tester, HelpAssistantPage(service: service));
+
+    await ask(tester, 'Hello');
+    expect(find.text(l.helpAssistantError), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Hello'), findsOneWidget);
+
+    await tester.tap(find.byIcon(LucideIcons.send));
+    await tester.pumpAndSettle();
+    expect(find.text('Back again'), findsOneWidget);
+    expect(find.text(l.helpAssistantError), findsNothing);
+    expect(service.calls.last.map((t) => t.text), ['Hello'], reason: 'the failed question is not sent twice');
+  });
+}

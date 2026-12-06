@@ -3368,5 +3368,15 @@
   },
   "getBrowserExtension": "Browser-Erweiterung holen",
   "turnOnSafariExtension": "Safari-Erweiterung einschalten",
-  "safariExtensionIsOn": "Safari-Erweiterung ist an"
+  "safariExtensionIsOn": "Safari-Erweiterung ist an",
+  "helpAssistantTitle": "Hilfe-Assistent",
+  "helpAssistantEntryTitle": "Frag den Assistenten",
+  "helpAssistantEntrySubtitle": "Sofort Antworten zu Einrichtung und Verbindungen",
+  "helpAssistantIntro": "Hi! Frag mich alles zur Einrichtung von BikeControl, deinen Controllern, deinem Trainer und deiner Trainings-App. Ich sehe dein aktuelles Setup und kann meine Antworten darauf abstimmen.",
+  "helpAssistantExample1": "Mein Controller wird nicht gefunden",
+  "helpAssistantExample2": "Wie richte ich virtuelles Schalten ein?",
+  "helpAssistantExample3": "Die Tasten funktionieren, aber in der Trainings-App passiert nichts",
+  "helpAssistantPlaceholder": "Stell eine Frage…",
+  "helpAssistantError": "Ich konnte gerade nicht antworten. Prüfe deine Verbindung und versuch es noch einmal.",
+  "helpAssistantDisclaimer": "KI-Antworten können falsch sein. Deine Frage und dein Setup (Plattform, Trainings-App, verbundene Geräte) werden an Anthropic gesendet, um die Antwort zu erstellen."
 }

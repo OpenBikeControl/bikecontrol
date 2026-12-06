@@ -4549,5 +4549,15 @@
   },
   "getBrowserExtension": "获取浏览器扩展",
   "turnOnSafariExtension": "开启 Safari 扩展",
-  "safariExtensionIsOn": "Safari 扩展已开启"
+  "safariExtensionIsOn": "Safari 扩展已开启",
+  "helpAssistantTitle": "帮助助手",
+  "helpAssistantEntryTitle": "询问助手",
+  "helpAssistantEntrySubtitle": "即时解答设置和连接问题",
+  "helpAssistantIntro": "你好！关于 BikeControl 的设置、控制器、骑行台和训练应用，有任何问题都可以问我。我能看到你当前的设置，可以据此调整回答。",
+  "helpAssistantExample1": "找不到我的控制器",
+  "helpAssistantExample2": "如何设置虚拟变速？",
+  "helpAssistantExample3": "按键有效，但训练应用中没有反应",
+  "helpAssistantPlaceholder": "输入问题…",
+  "helpAssistantError": "暂时无法回答。请检查网络连接后重试。",
+  "helpAssistantDisclaimer": "AI 回答可能有误。你的问题和设置（平台、训练应用、已连接设备）会发送给 Anthropic 以生成回答。"
 }

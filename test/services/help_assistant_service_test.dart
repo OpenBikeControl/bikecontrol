@@ -1,0 +1,144 @@
+import 'dart:convert';
+
+import 'package:bike_control/services/help_assistant_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:yet_another_json_isolate/yet_another_json_isolate.dart';
+
+class _FakeHttp extends http.BaseClient {
+  final List<http.Request> assistantRequests = [];
+  int signUps = 0;
+  int status = 200;
+  Map<String, dynamic> body = const {'reply': 'Put the Click into pairing mode.', 'suggest_support': false};
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final req = request as http.Request;
+    if (request.url.path.endsWith('/auth/v1/signup')) {
+      signUps++;
+      return _json(request, _sessionJson());
+    }
+    if (request.url.path.endsWith('/functions/v1/help-assistant')) {
+      assistantRequests.add(req);
+      return _json(request, body, status: status);
+    }
+    return _json(request, <String, dynamic>{}, status: 404);
+  }
+
+  http.StreamedResponse _json(http.BaseRequest request, dynamic body, {int status = 200}) => http.StreamedResponse(
+    Stream.value(utf8.encode(jsonEncode(body))),
+    status,
+    request: request,
+    headers: const {'content-type': 'application/json'},
+  );
+}
+
+class _SynchronousJsonIsolate extends YAJsonIsolate {
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<String> encode(Object? json) async => jsonEncode(json);
+
+  @override
+  Future<dynamic> decode(String json) async => jsonDecode(json);
+
+  @override
+  Future<void> dispose() async {}
+}
+
+Map<String, dynamic> _sessionJson() => {
+  'access_token': 'test-access-token',
+  'token_type': 'bearer',
+  'expires_in': 3600,
+  'refresh_token': 'test-refresh-token',
+  'user': {
+    'id': 'user-id',
+    'aud': 'authenticated',
+    'created_at': '2026-08-24T00:00:00Z',
+    'app_metadata': <String, dynamic>{},
+    'user_metadata': <String, dynamic>{},
+    'is_anonymous': true,
+  },
+};
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late _FakeHttp fakeHttp;
+  late SupabaseClient client;
+  late HelpAssistantService service;
+
+  setUp(() {
+    fakeHttp = _FakeHttp();
+    client = SupabaseClient(
+      'https://example.test',
+      'test-anon-key',
+      httpClient: fakeHttp,
+      authOptions: const AuthClientOptions(autoRefreshToken: false),
+      isolate: _SynchronousJsonIsolate(),
+    );
+    service = HelpAssistantService(
+      supabase: client,
+      contextBuilder: () async => {'platform': 'android', 'trainer_app': 'MyWhoosh'},
+    );
+  });
+
+  tearDown(() => client.dispose());
+
+  const conversation = [
+    HelpAssistantTurn.rider('My Click is not found'),
+    HelpAssistantTurn.assistant('Is its LED blinking?'),
+    HelpAssistantTurn.rider('No'),
+  ];
+
+  test('sends the conversation and the setup, and returns the reply', () async {
+    final reply = await service.ask(conversation);
+
+    expect(reply.text, 'Put the Click into pairing mode.');
+    expect(reply.suggestSupport, isFalse);
+    final sent = jsonDecode(fakeHttp.assistantRequests.single.body) as Map<String, dynamic>;
+    expect(sent['messages'], [
+      {'role': 'user', 'content': 'My Click is not found'},
+      {'role': 'assistant', 'content': 'Is its LED blinking?'},
+      {'role': 'user', 'content': 'No'},
+    ]);
+    expect(sent['context'], {'platform': 'android', 'trainer_app': 'MyWhoosh'});
+  });
+
+  test('starts an anonymous session when the rider has none', () async {
+    await service.ask(conversation);
+    expect(fakeHttp.signUps, 1);
+    await service.ask(conversation);
+    expect(fakeHttp.signUps, 1, reason: 'the session is reused');
+  });
+
+  test('passes suggest_support through', () async {
+    fakeHttp.body = {'reply': 'Please contact support.', 'suggest_support': true};
+    final reply = await service.ask(conversation);
+    expect(reply.suggestSupport, isTrue);
+  });
+
+  test('sends only the most recent turns, starting with the rider', () async {
+    final long = [
+      for (var i = 0; i < 30; i++) i.isEven ? HelpAssistantTurn.rider('q$i') : HelpAssistantTurn.assistant('a$i'),
+      const HelpAssistantTurn.rider('last'),
+    ];
+    await service.ask(long);
+    final messages = (jsonDecode(fakeHttp.assistantRequests.single.body) as Map)['messages'] as List;
+    expect(messages.length, lessThanOrEqualTo(HelpAssistantService.maxTurns));
+    expect(messages.first['role'], 'user');
+    expect(messages.last, {'role': 'user', 'content': 'last'});
+  });
+
+  test('throws HelpAssistantException when the function fails', () async {
+    fakeHttp.status = 502;
+    fakeHttp.body = {'error': 'upstream'};
+    expect(() => service.ask(conversation), throwsA(isA<HelpAssistantException>()));
+  });
+
+  test('throws HelpAssistantException on an empty reply', () async {
+    fakeHttp.body = {'reply': '', 'suggest_support': false};
+    expect(() => service.ask(conversation), throwsA(isA<HelpAssistantException>()));
+  });
+}

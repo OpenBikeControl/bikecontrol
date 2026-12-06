@@ -3987,5 +3987,15 @@
   },
   "getBrowserExtension": "Get the browser extension",
   "turnOnSafariExtension": "Turn on the Safari extension",
-  "safariExtensionIsOn": "Safari extension is on"
+  "safariExtensionIsOn": "Safari extension is on",
+  "helpAssistantTitle": "Help assistant",
+  "helpAssistantEntryTitle": "Ask the assistant",
+  "helpAssistantEntrySubtitle": "Instant answers about setup and connections",
+  "helpAssistantIntro": "Hi! Ask me anything about setting up BikeControl, your controllers, your trainer and your trainer app. I can see your current setup, so I can tailor my answers.",
+  "helpAssistantExample1": "My controller isn't found",
+  "helpAssistantExample2": "How do I set up virtual shifting?",
+  "helpAssistantExample3": "Buttons work, but nothing happens in the trainer app",
+  "helpAssistantPlaceholder": "Ask a question…",
+  "helpAssistantError": "I couldn't answer right now. Check your connection and try again.",
+  "helpAssistantDisclaimer": "AI answers can be wrong. Your question and setup (platform, trainer app, connected devices) are sent to Anthropic to generate the answer."
 }

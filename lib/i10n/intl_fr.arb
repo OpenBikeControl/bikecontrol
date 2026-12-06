@@ -3368,5 +3368,15 @@
   },
   "getBrowserExtension": "Obtenir l'extension de navigateur",
   "turnOnSafariExtension": "Activer l'extension Safari",
-  "safariExtensionIsOn": "L'extension Safari est activée"
+  "safariExtensionIsOn": "L'extension Safari est activée",
+  "helpAssistantTitle": "Assistant d'aide",
+  "helpAssistantEntryTitle": "Demander à l'assistant",
+  "helpAssistantEntrySubtitle": "Des réponses immédiates sur la configuration et les connexions",
+  "helpAssistantIntro": "Bonjour ! Pose-moi tes questions sur la configuration de BikeControl, tes manettes, ton home trainer et ton app d'entraînement. Je vois ta configuration actuelle, je peux donc adapter mes réponses.",
+  "helpAssistantExample1": "Ma manette est introuvable",
+  "helpAssistantExample2": "Comment configurer le changement de vitesse virtuel ?",
+  "helpAssistantExample3": "Les boutons fonctionnent, mais rien ne se passe dans l'app d'entraînement",
+  "helpAssistantPlaceholder": "Pose une question…",
+  "helpAssistantError": "Je n'ai pas pu répondre pour le moment. Vérifie ta connexion et réessaie.",
+  "helpAssistantDisclaimer": "Les réponses de l'IA peuvent être fausses. Ta question et ta configuration (plateforme, app d'entraînement, appareils connectés) sont envoyées à Anthropic pour générer la réponse."
 }
