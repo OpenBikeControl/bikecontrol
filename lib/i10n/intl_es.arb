@@ -1350,7 +1350,7 @@
   "onboardingHelpVsTitle": "¿Necesito un rodillo inteligente?",
   "onboardingHelpVsBody": "No: este paso es opcional. Conéctalo solo si quieres que BikeControl calcule tus marchas y la resistencia. Eso es el cambio virtual de BikeControl, parte de Pro. Sin Pro, tu app de entrenamiento se encarga del cambio virtual.",
   "onboardingHelpConnectionTitle": "No se conecta",
-  "onboardingHelpConnectionBody": "Para Red, comprueba que ambos dispositivos están en el mismo wifi, o activa Local como alternativa en macOS, Windows y Android.",
+  "onboardingHelpConnectionBody": "Para Red, comprueba que ambos dispositivos están en el mismo wifi, o activa Local como alternativa en macOS, Windows y Android. Los puntos de acceso del móvil y las redes de invitados suelen impedir que los dispositivos se encuentren: usa el wifi de casa o Bluetooth.",
   "onboardingHelpDoneTitle": "¿Cuáles son los límites de la prueba?",
   "onboardingHelpDoneBody": "Un cupo diario de comandos y una prueba diaria del cambio virtual de BikeControl (una función Pro). Suficiente para comprobar que tu configuración funciona.",
   "onboardingHelpDoneProTitle": "¿Dónde cambio las cosas más tarde?",
@@ -1483,7 +1483,7 @@
   },
   "onboardingConnectionMethods": "Métodos de conexión",
   "onboardingMethodNetwork": "Red",
-  "onboardingMethodNetworkDesc": "{app} encuentra BikeControl por tu wifi; con dos dispositivos, ambos deben estar en la misma red.",
+  "onboardingMethodNetworkDesc": "{app} encuentra BikeControl por tu wifi; con dos dispositivos, ambos deben estar en la misma red. Un punto de acceso del móvil o una red de invitados a menudo no funciona.",
   "@onboardingMethodNetworkDesc": {
     "placeholders": {
       "app": {
@@ -2205,7 +2205,7 @@
   "@networkHintVpn": {"placeholders": {"app": {"type": "String"}}},
   "networkHintNoWifi": "Este dispositivo no está en una red WiFi, así que {app} no puede llegar a BikeControl por datos móviles. Conéctate a la misma WiFi que {app}.",
   "@networkHintNoWifi": {"placeholders": {"app": {"type": "String"}}},
-  "networkHintNoQuery": "{app} nunca buscó BikeControl. Asegúrate de que {app} esté en la misma WiFi que este dispositivo y tenga permiso para usar la red local: en un Mac, Ajustes del Sistema › Privacidad y seguridad › Red local, activa {app}; en iPhone o iPad, Ajustes › {app} › Red local.",
+  "networkHintNoQuery": "{app} nunca buscó BikeControl. Asegúrate de que {app} esté en la misma WiFi que este dispositivo y tenga permiso para usar la red local: en un Mac, Ajustes del Sistema › Privacidad y seguridad › Red local, activa {app}; en iPhone o iPad, Ajustes › {app} › Red local. Los puntos de acceso del móvil y las redes de invitados suelen bloquear esta búsqueda: usa el wifi de casa, o Bluetooth si {app} lo ofrece.",
   "@networkHintNoQuery": {"placeholders": {"app": {"type": "String"}}},
   "supportRetentionNotice": "Las conversaciones se eliminan automáticamente 30 días después del último mensaje. Conservamos datos anonimizados del rodillo (modelo, firmware, resultados de pruebas) para mejorar la compatibilidad.",
   "supportDeleteConversation": "Eliminar conversación",
@@ -3242,6 +3242,7 @@
   "bluetoothFallbackTitle": "¿No conecta por la red?",
   "bluetoothFallbackBody": "{app} también acepta BikeControl por Bluetooth, como dispositivo de dirección. Los cambios y los giros en los cruces funcionan igual.",
   "@bluetoothFallbackBody": {"placeholders": {"app": {"type": "String"}}},
+  "bluetoothFallbackBodyGeneric": "{app} también encuentra BikeControl por Bluetooth, que no depende de tu wifi. Los puntos de acceso del móvil y las redes de invitados suelen impedir que los dos dispositivos se encuentren.",
   "bluetoothFallbackAction": "Usar Bluetooth en su lugar",
   "noBluetoothAdapterFound": "No se encontró ningún adaptador Bluetooth",
   "noBluetoothAdapterDescription": "Windows indica que este PC no tiene Bluetooth. Muchos PC de sobremesa no lo tienen: un adaptador Bluetooth USB (Bluetooth 5.0 o superior) lo soluciona. Los rodillos Wi-Fi y los mandos funcionan sin Bluetooth.",

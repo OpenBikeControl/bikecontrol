@@ -132,3 +132,22 @@ class HelpCenterSectionCard extends StatelessWidget {
     );
   }
 }
+
+/// The gap between a section row's icon slot and its text — the header's,
+/// so a row's words start under the section title.
+const double helpRowContentSpacing = 11;
+
+/// A section row's icon in a slot as wide as the header's 36 px tile, so the
+/// icons sit centred under the tile instead of flush with its left edge.
+class HelpRowIcon extends StatelessWidget {
+  const HelpRowIcon(this.icon, {super.key, this.color});
+
+  final IconData icon;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 36,
+    child: Center(child: Icon(icon, size: 18, color: color)),
+  );
+}

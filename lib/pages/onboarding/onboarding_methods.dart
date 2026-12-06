@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
@@ -41,23 +42,45 @@ bool _supportsBluetooth(SupportedApp app) =>
 bool onboardingBluetoothIsBc2(SupportedApp app) =>
     !app.supports(AppConnectionMethod.obpBle) && app.supports(AppConnectionMethod.cycplusBc2Ble);
 
+/// The connection the Bluetooth tile turns on for [app], in the order
+/// [setOnboardingMethodEnabled] and [onboardingMethodEnabled] pick it.
+AppConnectionMethod? _bluetoothMethodFor(SupportedApp app) => app.supports(AppConnectionMethod.obpBle)
+    ? AppConnectionMethod.obpBle
+    : app.supports(AppConnectionMethod.cycplusBc2Ble)
+    ? AppConnectionMethod.cycplusBc2Ble
+    : app.supports(AppConnectionMethod.zwiftBle)
+    ? AppConnectionMethod.zwiftBle
+    : null;
+
 /// Whether a rider whose network connection isn't coming up should be offered
-/// Bluetooth instead: the app runs on another device and also takes
-/// BikeControl as a BC2 over Bluetooth, which isn't on yet.
-bool offersBluetoothFallback(SupportedApp? app) =>
-    app != null &&
-    core.settings.getLastTarget() == Target.otherDevice &&
-    onboardingBluetoothIsBc2(app) &&
-    !core.settings.getBc2BleEnabled();
+/// Bluetooth instead: the app runs on another device, has a network method to
+/// fall back from, takes BikeControl over Bluetooth too (fully supported, not a
+/// beta), and Bluetooth isn't on yet. Phone hotspots and guest Wi-Fi often keep
+/// the two devices from finding each other; Bluetooth doesn't care.
+bool offersBluetoothFallback(SupportedApp? app) {
+  if (app == null || core.settings.getLastTarget() != Target.otherDevice) return false;
+  if (!_supportsNetwork(app)) return false;
+  final bluetooth = _bluetoothMethodFor(app);
+  return bluetooth != null &&
+      app.supportLevel(bluetooth) == ConnectionSupport.supported &&
+      !onboardingMethodEnabled(OnboardingMethod.bluetooth, app);
+}
+
+/// The line under the Bluetooth offer. MyWhoosh takes BikeControl as a
+/// steering device, which needs saying; any other app just gets the reason.
+String bluetoothFallbackBodyFor(AppLocalizations l, SupportedApp app) =>
+    onboardingBluetoothIsBc2(app) ? l.bluetoothFallbackBody(app.name) : l.bluetoothFallbackBodyGeneric(app.name);
 
 /// Swaps the network method for Bluetooth. The network one goes off: should it
-/// come up later after all, every press would reach the app twice.
-Future<void> useBluetoothInstead(BuildContext context, SupportedApp app, {required VoidCallback onUpdate}) async {
+/// come up later after all, every press would reach the app twice. Returns
+/// whether Bluetooth is on now — false when a Bluetooth permission was refused,
+/// and the network method stays as it was.
+Future<bool> useBluetoothInstead(BuildContext context, SupportedApp app, {required VoidCallback onUpdate}) async {
   await setOnboardingMethodEnabled(context, OnboardingMethod.bluetooth, app, true, onUpdate: onUpdate);
-  // Refused a Bluetooth permission: keep the network method as it was.
-  if (!core.settings.getBc2BleEnabled() || !context.mounted) return;
+  if (!onboardingMethodEnabled(OnboardingMethod.bluetooth, app) || !context.mounted) return false;
   await setOnboardingMethodEnabled(context, OnboardingMethod.network, app, false, onUpdate: onUpdate);
   onUpdate();
+  return true;
 }
 
 bool get _localPlatform =>

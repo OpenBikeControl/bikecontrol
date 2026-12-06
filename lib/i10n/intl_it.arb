@@ -1350,7 +1350,7 @@
   "onboardingHelpVsTitle": "Mi serve uno smart trainer?",
   "onboardingHelpVsBody": "No: questo passo è facoltativo. Collegane uno solo se vuoi che BikeControl calcoli marce e resistenza. È il cambio virtuale di BikeControl, parte di Pro. Senza Pro, la tua app di allenamento gestisce il cambio virtuale.",
   "onboardingHelpConnectionTitle": "Non si collega",
-  "onboardingHelpConnectionBody": "Per Rete, controlla che entrambi i dispositivi siano sullo stesso Wi-Fi, oppure attiva Locale come alternativa su macOS, Windows e Android.",
+  "onboardingHelpConnectionBody": "Per Rete, controlla che entrambi i dispositivi siano sullo stesso Wi-Fi, oppure attiva Locale come alternativa su macOS, Windows e Android. Gli hotspot del telefono e le reti Wi-Fi ospiti spesso impediscono ai dispositivi di trovarsi: usa il Wi-Fi di casa o il Bluetooth.",
   "onboardingHelpDoneTitle": "Quali sono i limiti della prova?",
   "onboardingHelpDoneBody": "Un budget giornaliero di comandi e una prova giornaliera del cambio virtuale di BikeControl (una funzione Pro). Abbastanza per verificare che la configurazione funzioni.",
   "onboardingHelpDoneProTitle": "Dove cambio le cose più avanti?",
@@ -1483,7 +1483,7 @@
   },
   "onboardingConnectionMethods": "Metodi di connessione",
   "onboardingMethodNetwork": "Rete",
-  "onboardingMethodNetworkDesc": "{app} trova BikeControl tramite il tuo Wi-Fi: con due dispositivi, tienili sulla stessa rete.",
+  "onboardingMethodNetworkDesc": "{app} trova BikeControl tramite il tuo Wi-Fi: con due dispositivi, tienili sulla stessa rete. Un hotspot del telefono o una rete Wi-Fi ospiti spesso non funziona.",
   "@onboardingMethodNetworkDesc": {
     "placeholders": {
       "app": {
@@ -2205,7 +2205,7 @@
   "@networkHintVpn": {"placeholders": {"app": {"type": "String"}}},
   "networkHintNoWifi": "Questo dispositivo non è connesso al Wi-Fi, quindi {app} non può raggiungere BikeControl tramite i dati mobili. Connettiti alla stessa rete Wi-Fi di {app}.",
   "@networkHintNoWifi": {"placeholders": {"app": {"type": "String"}}},
-  "networkHintNoQuery": "{app} non ha mai cercato BikeControl. Assicurati che {app} sia sulla stessa rete Wi-Fi di questo dispositivo e possa usare la rete locale: su Mac, Impostazioni di Sistema › Privacy e sicurezza › Rete locale, attiva {app}; su iPhone o iPad, Impostazioni › {app} › Rete locale.",
+  "networkHintNoQuery": "{app} non ha mai cercato BikeControl. Assicurati che {app} sia sulla stessa rete Wi-Fi di questo dispositivo e possa usare la rete locale: su Mac, Impostazioni di Sistema › Privacy e sicurezza › Rete locale, attiva {app}; su iPhone o iPad, Impostazioni › {app} › Rete locale. Gli hotspot del telefono e le reti Wi-Fi ospiti spesso bloccano questa ricerca: usa il Wi-Fi di casa, o il Bluetooth se {app} lo offre.",
   "@networkHintNoQuery": {"placeholders": {"app": {"type": "String"}}},
   "supportRetentionNotice": "Le conversazioni vengono eliminate automaticamente 30 giorni dopo l'ultimo messaggio. I dati anonimizzati dei rulli (modello, firmware, risultati dei test) vengono conservati per migliorare la compatibilità.",
   "supportDeleteConversation": "Elimina conversazione",
@@ -3242,6 +3242,7 @@
   "bluetoothFallbackTitle": "Non si connette tramite la rete?",
   "bluetoothFallbackBody": "{app} accetta BikeControl anche via Bluetooth, come dispositivo di sterzo. Cambi e svolte agli incroci funzionano allo stesso modo.",
   "@bluetoothFallbackBody": {"placeholders": {"app": {"type": "String"}}},
+  "bluetoothFallbackBodyGeneric": "{app} trova BikeControl anche via Bluetooth, che non dipende dal tuo Wi-Fi. Gli hotspot del telefono e le reti Wi-Fi ospiti spesso impediscono ai due dispositivi di trovarsi.",
   "bluetoothFallbackAction": "Usa il Bluetooth invece",
   "noBluetoothAdapterFound": "Nessun adattatore Bluetooth trovato",
   "noBluetoothAdapterDescription": "Windows non rileva il Bluetooth su questo PC. I PC desktop spesso non ce l'hanno: un adattatore Bluetooth USB (Bluetooth 5.0 o successivo) risolve il problema. I rulli Wi-Fi e i gamepad funzionano senza Bluetooth.",
