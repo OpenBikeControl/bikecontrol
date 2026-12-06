@@ -133,9 +133,13 @@ void main() {
     core.settings.setTrainerApp(MyWhoosh());
     core.settings.setKeyMap(MyWhoosh());
     core.actionHandler.init(MyWhoosh());
+    // The Ready banner's "ask the assistant" link shimmers when it appears,
+    // which keeps frames ticking under the transitions measured here.
+    core.helpAssistantAvailability.available.value = false;
   });
 
   tearDown(() {
+    core.helpAssistantAvailability.available.value = true;
     core.connection.endStartupReconnect();
     core.connection.debugForgetOfflineControllers();
     core.connection.rememberedTrainer = null;
