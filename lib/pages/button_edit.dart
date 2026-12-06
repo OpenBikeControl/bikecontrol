@@ -994,7 +994,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                   padding: EdgeInsets.only(
                     top: 8,
                     right: asSheet ? 0 : 14,
-                    bottom: asSheet ? 16 + MediaQuery.paddingOf(context).bottom : 0,
+                    bottom: 16 + (asSheet ? MediaQuery.paddingOf(context).bottom : 0),
                   ),
                   child: _EmbeddedPicker(children: body),
                 ),
