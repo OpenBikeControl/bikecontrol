@@ -2360,7 +2360,6 @@
   "paywall_baseStoreNote": "Achat unique pour la version {store}. Il n'est pas transférable vers d'autres stores ou plateformes – Pro l'est.",
   "paywall_baseFreeOnLinux": "Base est gratuit sous Linux : aucun achat nécessaire.",
   "@paywall_baseStoreNote": {"placeholders": {"store": {"type": "String"}}},
-  "paywall_storeDirectDownload": "téléchargement direct",
   "purchaseBaseDoneTitle": "Tu as maintenant Base",
   "purchaseBaseDoneBody": "Appuis sur les boutons illimités dans ton appli d'entraînement. Les vitesses virtuelles de BikeControl font partie de Pro – tu peux continuer à les essayer 30 min par jour.",
   "purchaseBaseDoneTrainerHandedBack": "Ton home trainer est maintenant déconnecté de BikeControl : ton appli d'entraînement s'y connecte directement et change de vitesse sans limite. Tu peux le réactiver dans les réglages du home trainer.",
@@ -3401,5 +3400,8 @@
   "actionDestinationApp": "App d'entraînement",
   "actionDestinationDevice": "Cet appareil",
   "helpAssistantUnavailable": "L'assistant est désactivé pour le moment. Jonas t'aide volontiers directement.",
-  "actionDestinationActionCount": "{count, plural, =1{1 action} other{{count} actions}}"
+  "actionDestinationActionCount": "{count, plural, =1{1 action} other{{count} actions}}",
+  "storeBaseSignInTitle": "Enregistre Base dans ton compte",
+  "storeBaseSignInBody": "Connecte-toi une fois pour que ton achat Microsoft Store te suive sur un nouveau PC ou après une réinstallation de BikeControl.",
+  "storeBaseSignInLater": "Plus tard"
 }

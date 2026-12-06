@@ -2360,7 +2360,6 @@
   "paywall_baseStoreNote": "Acquisto una tantum per la versione {store}. Non si trasferisce ad altri store o piattaforme; Pro sì.",
   "paywall_baseFreeOnLinux": "Base è gratuito su Linux: nessun acquisto necessario.",
   "@paywall_baseStoreNote": {"placeholders": {"store": {"type": "String"}}},
-  "paywall_storeDirectDownload": "download diretto",
   "purchaseBaseDoneTitle": "Ora hai Base",
   "purchaseBaseDoneBody": "Pressioni dei pulsanti illimitate nella tua app di allenamento. Il cambio virtuale di BikeControl fa parte di Pro: puoi continuare a provarlo 30 min al giorno.",
   "purchaseBaseDoneTrainerHandedBack": "Il tuo rullo smart ora è scollegato da BikeControl, così la tua app di allenamento si collega direttamente e cambia senza limiti. Puoi riattivarlo nelle impostazioni del rullo.",
@@ -3401,5 +3400,8 @@
   "actionDestinationApp": "App di allenamento",
   "actionDestinationDevice": "Questo dispositivo",
   "helpAssistantUnavailable": "L'assistente è disattivato in questo momento. Jonas ti aiuta volentieri direttamente.",
-  "actionDestinationActionCount": "{count, plural, =1{1 azione} other{{count} azioni}}"
+  "actionDestinationActionCount": "{count, plural, =1{1 azione} other{{count} azioni}}",
+  "storeBaseSignInTitle": "Salva Base nel tuo account",
+  "storeBaseSignInBody": "Accedi una volta perché il tuo acquisto dal Microsoft Store resti con te su un nuovo PC o dopo aver reinstallato BikeControl.",
+  "storeBaseSignInLater": "Più tardi"
 }

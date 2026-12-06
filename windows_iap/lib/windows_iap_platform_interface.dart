@@ -66,4 +66,8 @@ abstract class WindowsIapPlatform extends PlatformInterface {
   Future<String?> getStoreId() {
     throw UnimplementedError('getStoreId() has not been implemented.');
   }
+
+  Future<String> getAppBasePrice() {
+    throw UnimplementedError('getAppBasePrice() has not been implemented.');
+  }
 }

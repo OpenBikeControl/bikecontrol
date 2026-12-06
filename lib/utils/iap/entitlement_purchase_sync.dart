@@ -3,21 +3,25 @@ import 'package:flutter/foundation.dart';
 
 /// Whether the account's entitlements unlock Base on this build (Pro is
 /// checked separately). A store Base purchase stays bound to its store, with
-/// two exceptions: the Windows download reads Base bought through Stripe
-/// (`full_version`) from the account, and every build honours
+/// these exceptions: a build that sells Base through Stripe reads it
+/// (`full_version`) from the account, the Microsoft Store build reads the
+/// Store Base recorded by `ms-store-sync` (a reinstall after the listing went
+/// free has no licence that says so), and every build honours
 /// [Entitlement.baseAnyPlatformProductKey], which the backend grants for a
 /// Base bought during a cross-platform promotion.
 bool entitlementsGrantBase({
   required Iterable<Entitlement> entitlements,
   required bool isLoggedIn,
-  required bool isOutsideStoreWindowsBuild,
+  required bool sellsBaseThroughStripe,
+  bool isMicrosoftStoreBuild = false,
   DateTime? now,
 }) {
   if (!isLoggedIn) return false;
   final at = now ?? DateTime.now();
   bool has(String key) => entitlements.any((e) => e.productKey == key && e.isActiveAt(at));
   return has(Entitlement.baseAnyPlatformProductKey) ||
-      (isOutsideStoreWindowsBuild && has(Entitlement.fullVersionProductKey));
+      (sellsBaseThroughStripe && has(Entitlement.fullVersionProductKey)) ||
+      (isMicrosoftStoreBuild && has(Entitlement.msStoreBaseProductKey));
 }
 
 /// Keeps [isPurchased] in step with the account's entitlements. Only a
