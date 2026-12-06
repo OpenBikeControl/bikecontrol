@@ -144,8 +144,9 @@ class SramCloudSync {
       // Our own un-uploaded change (setup/restore made offline or signed out)
       // is the newest — but don't let it bury a working key or a real backup.
       var key = localKey;
+      var keyConfirmed = true;
       if (remote.keyHex != null && remote.keyHex != localKey) {
-        key = await _pickKey(localKey, remote.keyHex!);
+        (key, keyConfirmed) = await _pickKey(localKey, remote.keyHex!);
         if (_localWrites != generation) return overtaken();
         if (key != localKey) await settings.setSramKey(localId, key);
       }
@@ -154,13 +155,16 @@ class SramCloudSync {
           isUsableSramBackup(remote.backup)) {
         await settings.setSramBackup(localId, remote.backup!);
       }
-      await push();
+      // The rest of the change goes up either way; a key the derailleur did
+      // not confirm must not replace the account's.
+      await push(accountKey: keyConfirmed ? null : remote.keyHex);
       return _bytes(key);
     }
 
     var key = localKey;
+    var keyConfirmed = true;
     if (remote.keyHex != null && remote.keyHex != localKey) {
-      key = await _pickKey(localKey, remote.keyHex!);
+      (key, keyConfirmed) = await _pickKey(localKey, remote.keyHex!);
     }
     if (_localWrites != generation) return overtaken();
 
@@ -182,25 +186,35 @@ class SramCloudSync {
     await settings.setSramShiftingDisabled(localId, remote.shiftingDisabled);
     if (key != localKey) await settings.setSramKey(localId, key);
 
-    if (uploadLocalBackup || (key != null && key != remote.keyHex)) await push();
+    // Only a key the derailleur confirmed replaces the account's: an old key
+    // kept because the check failed would lock out every other device.
+    final uploadKey = keyConfirmed && key != null && key != remote.keyHex;
+    if (uploadKey) {
+      await push();
+    } else if (uploadLocalBackup) {
+      await push(accountKey: remote.keyHex);
+    }
     return _bytes(key);
   }
 
-  /// Which of two differing keys the derailleur holds now. Keeps [localKey] when
-  /// neither can be confirmed (link failure) or neither works.
-  Future<String?> _pickKey(String? localKey, String remoteKey) async {
+  /// Which of two differing keys the derailleur holds now, and whether it
+  /// confirmed that key. Keeps [localKey], unconfirmed, when neither can be
+  /// checked (link failure) or neither works.
+  Future<(String?, bool)> _pickKey(String? localKey, String remoteKey) async {
     try {
-      if (localKey != null && await keyWorks(_bytes(localKey)!)) return localKey;
-      if (await keyWorks(_bytes(remoteKey)!)) return remoteKey;
+      if (localKey != null && await keyWorks(_bytes(localKey)!)) return (localKey, true);
+      if (await keyWorks(_bytes(remoteKey)!)) return (remoteKey, true);
     } catch (e, st) {
       await recordError(e, st, context: 'SRAM: checking the account key against the derailleur');
     }
-    return localKey;
+    return (localKey, false);
   }
 
   /// Upload the local state. Marks it dirty first, so a failed upload (offline)
   /// is retried on the next connect instead of being overwritten by the account.
-  Future<void> push() async {
+  /// With [accountKey], that key is uploaded in place of the local one: the
+  /// account keeps the key it has.
+  Future<void> push({String? accountKey}) async {
     _localWrites++;
     await settings.setSramCloudDirty(localId, true);
     if (!store.isAvailable) return;
@@ -208,7 +222,7 @@ class SramCloudSync {
       await store.save(
         derailleurSerial,
         SramCloudRecord(
-          keyHex: settings.getSramKey(localId),
+          keyHex: accountKey ?? settings.getSramKey(localId),
           backup: settings.getSramBackup(localId),
           shiftingDisabled: settings.getSramShiftingDisabled(localId),
         ),

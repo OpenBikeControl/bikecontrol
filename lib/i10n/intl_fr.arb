@@ -2412,6 +2412,7 @@
   "supportAccountRoutedEmail": "Ça ressemble à ton adresse e-mail, elle est donc arrivée ici plutôt que dans le chat.",
   "supportAccountRoutedCode": "Ça ressemble à ton code, il est donc arrivé ici plutôt que dans le chat.",
   "supportAccountRoutedSendToChat": "L'envoyer plutôt au support",
+  "supportSignInPendingHint": "Termine la connexion dans ton navigateur avant d'envoyer un message.",
   "chainStatusAppDisconnected": "{app} s'est déconnecté",
   "@chainStatusAppDisconnected": {"placeholders": {"app": {"type": "String"}}},
   "chainPendingSubtitleAppDropped": "{app} s'est déconnecté. Reconnecte-le depuis son écran d'association à ta prochaine séance.",
@@ -3403,5 +3404,11 @@
   "actionDestinationActionCount": "{count, plural, =1{1 action} other{{count} actions}}",
   "storeBaseSignInTitle": "Enregistre Base dans ton compte",
   "storeBaseSignInBody": "Connecte-toi une fois pour que ton achat Microsoft Store te suive sur un nouveau PC ou après une réinstallation de BikeControl.",
-  "storeBaseSignInLater": "Plus tard"
+  "storeBaseSignInLater": "Plus tard",
+  "trainerConnectedTwiceTitle": "Home trainer connecté deux fois",
+  "trainerConnectedTwiceBody": "{app} utilise « {trainer} » directement, BikeControl ne peut donc pas changer de vitesse. Dans l'appli, retire « {trainer} » et associe « {bridge} » à la place.",
+  "trainerConnectedTwiceYourTrainer": "ton home trainer",
+  "rideControllerPressToConfirm": "Appuie sur un bouton pour vérifier qu'il est déverrouillé",
+  "chainStepUnlockConfirmPending": "Appuie sur un de ses boutons",
+  "chainStepUnlockConfirmHint": "Il a été déverrouillé au cours des dernières 24 heures, mais aucun appui n'est arrivé depuis sa connexion. Si un appui ne fait rien, déverrouille-le de nouveau avec Zwift."
 }

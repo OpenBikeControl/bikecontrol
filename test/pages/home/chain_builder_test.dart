@@ -243,6 +243,27 @@ void main() {
       expect(link.status, LinkStatus.attention);
     });
 
+    test('an unlock on record that no press has confirmed: the step asks for a press, not for Zwift', () {
+      final chain = buildChain(
+        ChainInputs(
+          controllers: [
+            ControllerInput(
+              deviceId: 'aa:bb',
+              name: 'Zwift Click V2',
+              presence: DevicePresence.connected,
+              hasMappedButtons: true,
+              unlocked: false,
+              unlockAwaitsPress: true,
+            ),
+          ],
+          app: _readyApp,
+        ),
+      );
+      final step = chain.byKey(ChainLinkKey.controller).activeStep!;
+      expect(step.id, SetupStepId.controllerUnlocked);
+      expect(step.variant, SetupStepVariant.unlockUnconfirmed);
+    });
+
     test('a Zwift Ride V2 gets the same unlock step, marked as the Ride V2 so its hint names it', () {
       final chain = buildChain(
         ChainInputs(

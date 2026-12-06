@@ -118,6 +118,39 @@ void main() {
     expect(hexOf(await sync().pull()), keyA);
   });
 
+  test('a local key the derailleur could not confirm does not replace the account key', () async {
+    await core.settings.setSramKey(localId, keyA);
+    linkDown = true;
+    store.rows[serial] = SramCloudRecord(keyHex: keyB, backup: realBackup, shiftingDisabled: true);
+
+    await sync().pull();
+
+    expect(store.rows[serial]!.keyHex, keyB);
+  });
+
+  test('a local key the derailleur rejects does not replace the account key', () async {
+    await core.settings.setSramKey(localId, keyA);
+    derailleurKeys = {};
+    store.rows[serial] = SramCloudRecord(keyHex: keyB, backup: realBackup, shiftingDisabled: true);
+
+    await sync().pull();
+
+    expect(store.rows[serial]!.keyHex, keyB);
+  });
+
+  test('a dirty device uploads its change but not a key the derailleur could not confirm', () async {
+    await core.settings.setSramKey(localId, keyA);
+    await core.settings.setSramShiftingDisabled(localId, false);
+    await core.settings.setSramCloudDirty(localId, true);
+    linkDown = true;
+    store.rows[serial] = SramCloudRecord(keyHex: keyB, backup: realBackup, shiftingDisabled: true);
+
+    await sync().pull();
+
+    expect(store.rows[serial]!.keyHex, keyB);
+    expect(store.rows[serial]!.shiftingDisabled, isFalse);
+  });
+
   test('a restore done elsewhere clears this device\'s backup and shifting flag', () async {
     await core.settings.setSramKey(localId, keyA);
     await core.settings.setSramBackup(localId, realBackup);

@@ -1667,6 +1667,7 @@
   "supportAccountRoutedEmail": "这看起来是你的邮箱地址，所以它被放到了这里，而不是发到聊天中。",
   "supportAccountRoutedCode": "这看起来是你的验证码，所以它被放到了这里，而不是发到聊天中。",
   "supportAccountRoutedSendToChat": "改为发送给客服",
+  "supportSignInPendingHint": "请先在浏览器中完成登录，然后再发送消息。",
     "placeholders": {
       "email": {
         "type": "String"
@@ -4584,5 +4585,11 @@
   "actionDestinationActionCount": "{count, plural, other{{count} 个操作}}",
   "storeBaseSignInTitle": "将 Base 保存到你的账户",
   "storeBaseSignInBody": "登录一次，即可在新电脑上或重新安装 BikeControl 后继续使用你在 Microsoft Store 的购买。",
-  "storeBaseSignInLater": "稍后"
+  "storeBaseSignInLater": "稍后",
+  "trainerConnectedTwiceTitle": "骑行台被连接了两次",
+  "trainerConnectedTwiceBody": "{app} 直接连接了“{trainer}”，所以 BikeControl 无法换挡。请在其中移除“{trainer}”，改为配对“{bridge}”。",
+  "trainerConnectedTwiceYourTrainer": "你的骑行台",
+  "rideControllerPressToConfirm": "按一下按键，确认它已解锁",
+  "chainStepUnlockConfirmPending": "按一下它的按键",
+  "chainStepUnlockConfirmHint": "它在过去 24 小时内解锁过，但连接后还没有收到按键。如果按键没有反应，请再用 Zwift 解锁一次。"
 }

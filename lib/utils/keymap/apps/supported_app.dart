@@ -15,6 +15,7 @@ import 'package:bike_control/utils/keymap/apps/tacx.dart';
 import 'package:bike_control/utils/keymap/apps/training_peaks.dart';
 import 'package:bike_control/utils/keymap/apps/velotoss.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
+import 'package:bike_control/utils/requirements/multi.dart' show Target;
 import 'package:dartx/dartx.dart';
 
 import '../buttons.dart';
@@ -87,11 +88,14 @@ VsSameDeviceBlock? vsSameDeviceBlock(SupportedApp app) {
 /// Whether the BikeControl browser extension carries the Bridge to [app]: a
 /// browser app on this computer, with "Connect using the browser extension"
 /// on. The extension reaches the Bridge over loopback DirCon, the WiFi
-/// bridge's transport — so such an app takes the trainer over WiFi.
+/// bridge's transport — so such an app takes the trainer over WiFi. Not for
+/// an app on another device: the switch is hidden there and may still be on
+/// from before, and that app only finds the Bridge over Bluetooth.
 bool browserExtensionCarriesBridge(SupportedApp app) =>
     app.supports(AppConnectionMethod.obpBle) &&
     (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux) &&
     core.settings.isInitialized &&
+    core.settings.getLastTarget() == Target.thisDevice &&
     core.settings.getObpBrowserEnabled();
 
 abstract class SupportedApp {

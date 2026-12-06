@@ -131,9 +131,9 @@ List<AssistantSpan> parseAssistantInline(String text, {bool bold = false}) {
       spans.addAll(parseAssistantInline(inner, bold: true));
     } else if (m[2] case final label?) {
       final url = m[3]!;
-      final known = !url.startsWith(AssistantAppLink.prefix) || AssistantAppLink.parse(url) != null;
-      final safe =
-          known && (url.startsWith('https://') || url.startsWith('http://') || url.startsWith('bikecontrol://'));
+      // A web page, or one of the app's own screens: any other
+      // `bikecontrol://` link would reach the app's deep-link handler.
+      final safe = url.startsWith('https://') || url.startsWith('http://') || AssistantAppLink.parse(url) != null;
       spans.add(AssistantSpan(label, bold: bold, url: safe ? url : null));
     } else {
       var url = m[4]!;

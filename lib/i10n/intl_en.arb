@@ -1633,6 +1633,7 @@
   "supportAccountRoutedEmail": "That looks like your email address, so it went here instead of into the chat.",
   "supportAccountRoutedCode": "That looks like your code, so it went here instead of into the chat.",
   "supportAccountRoutedSendToChat": "Send it to support instead",
+  "supportSignInPendingHint": "Finish signing in in your browser before you send a message.",
   "retry": "Retry",
   "supportChatIntro": "You'll be talking to Jonas, developer of BikeControl",
   "supportIntakeTitle": "Tell us about the problem",
@@ -4038,5 +4039,16 @@
   "@actionDestinationActionCount": {"placeholders": {"count": {"type": "int"}}},
   "storeBaseSignInTitle": "Save Base to your account",
   "storeBaseSignInBody": "Sign in once so your Microsoft Store purchase stays with you on a new PC or after reinstalling BikeControl.",
-  "storeBaseSignInLater": "Later"
+  "storeBaseSignInLater": "Later",
+  "trainerConnectedTwiceTitle": "Trainer connected twice",
+  "@trainerConnectedTwiceTitle": {"description": "Home banner and system notification title: the trainer app is connected to the real trainer instead of BikeControl's virtual one."},
+  "trainerConnectedTwiceBody": "{app} is connected to \"{trainer}\" directly, so BikeControl can't shift. In {app}, remove \"{trainer}\" and pair \"{bridge}\" instead.",
+  "@trainerConnectedTwiceBody": {"description": "Body of the trainer-connected-twice notice.", "placeholders": {"app": {"type": "String", "example": "MyWhoosh"}, "trainer": {"type": "String", "example": "KICKR CORE 1234"}, "bridge": {"type": "String", "example": "KICKR CORE 1234 - BikeControl"}}},
+  "trainerConnectedTwiceYourTrainer": "your trainer",
+  "@trainerConnectedTwiceYourTrainer": {"description": "Stands in for the trainer's name in the trainer-connected-twice notice when it has none."},
+  "rideControllerPressToConfirm": "Press a button to check it's unlocked",
+  "@rideControllerPressToConfirm": {"description": "Warning on a Zwift controller's card: it was unlocked within 24 hours, but no button press has come through since it connected, so the unlock is unconfirmed."},
+  "chainStepUnlockConfirmPending": "Press a button on it",
+  "@chainStepUnlockConfirmPending": {"description": "Home checklist step for a Zwift controller whose stored unlock has not been confirmed by a button press yet."},
+  "chainStepUnlockConfirmHint": "It was unlocked within the last 24 hours, but no button press has come through since it connected. If a press does nothing, unlock it with Zwift again."
 }

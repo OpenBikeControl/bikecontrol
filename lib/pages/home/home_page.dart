@@ -849,6 +849,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             unlockedUntil: _unlockedUntil(device),
             unlockUncertain: _unlockUncertain(device),
             unlockIsRideV2: device is ZwiftUnlock && device.isRideV2,
+            unlockAwaitsPress: device is ZwiftUnlock && device.requiresZwiftUnlock && device.unlockAwaitsPress,
             sramSetupDone: device is SramAxs ? !device.needsGuidedSetup : null,
             shimanoSetupDone: device is ShimanoDi2 ? device.buttonModeSetupDone : null,
             sramCanRestore: device is SramAxs && device.canRestoreShifting,

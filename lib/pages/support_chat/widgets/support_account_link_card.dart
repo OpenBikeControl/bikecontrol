@@ -128,6 +128,15 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
   /// chat this rider is writing in behind under the anonymous session.
   String? _emailTaken;
 
+  /// Set once a browser sign-in (not a link) has been opened and until it
+  /// lands or the rider cancels it. That sign-in replaces the session when it
+  /// completes, so a chat started in between would be left behind under the
+  /// anonymous one — the chat page holds messages back while this is set.
+  bool _signInPending = false;
+
+  /// See [_signInPending].
+  bool get signInPending => _signInPending && !_linked;
+
   /// Set when the email or code arrived through the chat composer (see
   /// [acceptFromChat]), so the card says where the rider's text went instead
   /// of it silently vanishing from the chat.
@@ -169,6 +178,7 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
       setState(() {
         _linked = true;
         _busy = false;
+        _signInPending = false;
       });
       widget.onLinked?.call();
     }
@@ -396,8 +406,9 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
       _failed = false;
       _alreadyLinked = false;
     });
+    final signIn = _signInInstead;
     try {
-      if (_signInInstead) {
+      if (signIn) {
         await widget.accountService.signInWithProvider(provider);
       } else {
         await widget.accountService.linkOAuthIdentity(provider);
@@ -412,7 +423,10 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
       return;
     }
     if (!mounted) return;
-    setState(() => _busy = false);
+    setState(() {
+      _busy = false;
+      _signInPending = signIn;
+    });
   }
 
   @override
@@ -562,6 +576,23 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
                   style: const ButtonStyle.ghost(size: ButtonSize.small),
                   onPressed: _busy ? null : _changeEmail,
                   child: Text(l10n.supportAccountChangeEmail),
+                ),
+              ),
+            ],
+            if (signInPending) ...[
+              const Gap(8),
+              Text(
+                l10n.supportSignInPendingHint,
+                key: const ValueKey('support-account-sign-in-pending'),
+                style: context.typography.xSmall.copyWith(color: cs.mutedForeground),
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Button.ghost(
+                  key: const ValueKey('support-account-sign-in-cancel'),
+                  style: const ButtonStyle.ghost(size: ButtonSize.small),
+                  onPressed: () => setState(() => _signInPending = false),
+                  child: Text(l10n.cancel),
                 ),
               ),
             ],

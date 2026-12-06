@@ -272,6 +272,16 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
       }
     }
 
+    // A browser sign-in the rider started before writing anything replaces
+    // the session once it lands; a chat opened now would stay behind under
+    // the anonymous one. Hold the message (the composer keeps it) until the
+    // sign-in is finished or cancelled in the card.
+    if (_accountLinkKey.currentState?.signInPending ?? false) {
+      setState(() => _showAccountLink = true);
+      buildToast(level: LogLevel.LOGLEVEL_WARNING, title: context.i18n.supportSignInPendingHint);
+      throw const SupportChatException('Sign-in pending');
+    }
+
     setState(() => _sending = true);
 
     // Write-first, sign-in-afterwards: a rider with no session at all gets

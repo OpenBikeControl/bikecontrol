@@ -19,16 +19,28 @@ enum MsStoreListing {
 
 /// Reads [MsStoreListing] from the Store's formatted base price ("5,99 €",
 /// "$5.99", "Free", "Kostenlos", "0,00 €"). A price without a non-zero digit
-/// is free, whatever the language; an empty one is unknown.
+/// is free, whatever the language; an empty one is unknown. Windows formats a
+/// price with the digits of the rider's region ("٥٫٩٩ ر.س"), so every
+/// script's digits count, not only 0-9.
 MsStoreListing msStoreListingFromPrice(String formattedBasePrice) {
   final price = formattedBasePrice.trim();
   if (price.isEmpty) return MsStoreListing.unknown;
-  return RegExp('[1-9]').hasMatch(price) ? MsStoreListing.paid : MsStoreListing.free;
+  return price.runes.any(_isNonZeroDigit) ? MsStoreListing.paid : MsStoreListing.free;
 }
+
+final _decimalDigit = RegExp(r'\p{Nd}', unicode: true);
+
+/// Whether [rune] is a decimal digit other than zero, in any script. Unicode
+/// lays every script's digits out as a run of ten starting at its zero, so a
+/// digit with another digit right below it is not that zero.
+bool _isNonZeroDigit(int rune) =>
+    _decimalDigit.hasMatch(String.fromCharCode(rune)) && _decimalDigit.hasMatch(String.fromCharCode(rune - 1));
 
 /// Asks the Store once per launch what the listing costs. A free listing is
 /// remembered for good (the switch is one-way), so later launches don't
-/// depend on the Store answering.
+/// depend on the Store answering — but only once a second launch read it as
+/// free too: remembered from one wrong reading, a paid licence would never
+/// count as Base again.
 class MsStoreListingCheck {
   MsStoreListingCheck({
     required this.basePrice,
@@ -38,6 +50,10 @@ class MsStoreListingCheck {
   }) : _onError = onError ?? ((e, s) => recordError(e, s, context: 'Microsoft Store listing price'));
 
   static const String freeFlagKey = 'ms_store_listing_free';
+
+  /// Set by the first launch that read the listing as free; cleared by a
+  /// launch that reads it as paid.
+  static const String freeSeenFlagKey = 'ms_store_listing_free_seen';
 
   final Future<String> Function() basePrice;
   final Future<String?> Function(String key) readFlag;
@@ -53,7 +69,12 @@ class MsStoreListingCheck {
       _onError(e, s);
       return MsStoreListing.unknown;
     }
-    if (listing == MsStoreListing.free) await writeFlag(freeFlagKey, 'true');
+    if (listing == MsStoreListing.free) {
+      final seenBefore = await readFlag(freeSeenFlagKey) == 'true';
+      await writeFlag(seenBefore ? freeFlagKey : freeSeenFlagKey, 'true');
+    } else if (listing == MsStoreListing.paid && await readFlag(freeSeenFlagKey) == 'true') {
+      await writeFlag(freeSeenFlagKey, 'false');
+    }
     return listing;
   }
 }

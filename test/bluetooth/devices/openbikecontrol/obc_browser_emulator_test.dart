@@ -51,11 +51,17 @@ Future<void> main() async {
     await emulator.stopServer();
   });
 
-  test('only browser extensions may connect, not web pages', () async {
-    expect(OpenBikeControlBrowserEmulator.isAllowedOrigin('chrome-extension://abc'), isTrue);
-    expect(OpenBikeControlBrowserEmulator.isAllowedOrigin('safari-web-extension://ABC-123'), isTrue);
-    expect(OpenBikeControlBrowserEmulator.isAllowedOrigin('https://evil.example'), isFalse);
-    expect(OpenBikeControlBrowserEmulator.isAllowedOrigin(null), isFalse);
+  test('only BikeControl\'s browser extension may connect, not web pages or other extensions', () async {
+    bool release(String? origin) => OpenBikeControlBrowserEmulator.isAllowedOrigin(origin, anyExtension: false);
+    expect(release(OpenBikeControlBrowserEmulator.chromeExtensionOrigin), isTrue);
+    expect(release('safari-web-extension://ABC-123'), isTrue);
+    expect(release('chrome-extension://abc'), isFalse, reason: 'another extension');
+    expect(release('extension://abc'), isFalse);
+    expect(release('https://evil.example'), isFalse);
+    expect(release(null), isFalse);
+    // Debug builds take an extension loaded unpacked, whatever its id.
+    expect(OpenBikeControlBrowserEmulator.isAllowedOrigin('chrome-extension://abc', anyExtension: true), isTrue);
+    expect(OpenBikeControlBrowserEmulator.isAllowedOrigin('https://evil.example', anyExtension: true), isFalse);
     await expectLater(connect(origin: 'https://evil.example'), throwsA(isA<WebSocketException>()));
     expect(emulator.isConnected.value, isFalse);
   });
@@ -193,6 +199,15 @@ Future<void> main() async {
       await queue.next; // hello
       await IntegrationEnv.waitFor(() => bridgeClients.isNotEmpty, description: 'bridge client');
       bridgeClients.single.destroy();
+      expect(await queue.hasNext, isFalse);
+    });
+
+    test('stopping the server closes an open bridge connection', () async {
+      final (socket, queue) = await open('target=bridge%3Akickr');
+      await queue.next; // hello
+      socket.add([0x01]);
+      await queue.next; // piped
+      await withBridge.stopServer();
       expect(await queue.hasNext, isFalse);
     });
 

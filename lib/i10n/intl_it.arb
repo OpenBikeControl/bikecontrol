@@ -2412,6 +2412,7 @@
   "supportAccountRoutedEmail": "Sembra il tuo indirizzo email, quindi è finito qui invece che nella chat.",
   "supportAccountRoutedCode": "Sembra il tuo codice, quindi è finito qui invece che nella chat.",
   "supportAccountRoutedSendToChat": "Invialo invece al supporto",
+  "supportSignInPendingHint": "Completa l'accesso nel browser prima di inviare un messaggio.",
   "chainStatusAppDisconnected": "{app} si è disconnessa",
   "@chainStatusAppDisconnected": {"placeholders": {"app": {"type": "String"}}},
   "chainPendingSubtitleAppDropped": "{app} si è disconnessa. Ricollegala dalla sua schermata di associazione quando torni a pedalare.",
@@ -3403,5 +3404,11 @@
   "actionDestinationActionCount": "{count, plural, =1{1 azione} other{{count} azioni}}",
   "storeBaseSignInTitle": "Salva Base nel tuo account",
   "storeBaseSignInBody": "Accedi una volta perché il tuo acquisto dal Microsoft Store resti con te su un nuovo PC o dopo aver reinstallato BikeControl.",
-  "storeBaseSignInLater": "Più tardi"
+  "storeBaseSignInLater": "Più tardi",
+  "trainerConnectedTwiceTitle": "Rullo collegato due volte",
+  "trainerConnectedTwiceBody": "{app} usa direttamente «{trainer}», quindi BikeControl non può cambiare. Nell'app, rimuovi «{trainer}» e associa invece «{bridge}».",
+  "trainerConnectedTwiceYourTrainer": "il tuo rullo",
+  "rideControllerPressToConfirm": "Premi un pulsante per verificare che sia sbloccato",
+  "chainStepUnlockConfirmPending": "Premi un suo pulsante",
+  "chainStepUnlockConfirmHint": "È stato sbloccato nelle ultime 24 ore, ma da quando si è connesso non è arrivata alcuna pressione. Se premere non fa nulla, sbloccalo di nuovo con Zwift."
 }

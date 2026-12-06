@@ -194,6 +194,42 @@ async function disableSite(origin) {
   try { await api.permissions.remove({ origins: [`${origin}/*`] }); } catch (_) {}
 }
 
+// Allowing a site is finished here, not in the popup: the browser may close
+// the popup while its permission prompt is up, and then nothing after the
+// prompt runs there. The popup says which tab asked before it prompts; the
+// site's scripts are registered and that tab reloaded by whichever arrives
+// first, the granted permission or the popup's own request.
+const pendingSiteTabs = new Map();
+const activatingSites = new Map();
+
+function activateSite(origin, tabId) {
+  const running = activatingSites.get(origin);
+  if (running) return running;
+  const tab = pendingSiteTabs.get(origin) ?? tabId;
+  pendingSiteTabs.delete(origin);
+  const work = (async () => {
+    if ((await registeredSites()).includes(origin)) return;
+    await enableSite(origin);
+    if (tab != null) {
+      api.tabs.reload(tab);
+    } else {
+      // The worker was restarted while the prompt was up: the tab that asked
+      // is forgotten, so every open tab of the site starts over.
+      for (const t of await api.tabs.query({ url: `${origin}/*` })) api.tabs.reload(t.id);
+    }
+  })().finally(() => activatingSites.delete(origin));
+  activatingSites.set(origin, work);
+  return work;
+}
+
+api.permissions?.onAdded?.addListener(async ({ origins = [] }) => {
+  for (const pattern of origins) {
+    const origin = pattern.replace(/\/\*$/, '');
+    if (!isSiteOrigin(origin)) continue;
+    try { await activateSite(origin); } catch (_) {}
+  }
+});
+
 // A site permission revoked in Chrome's settings takes its scripts with it.
 api.permissions?.onRemoved?.addListener(async ({ origins = [] }) => {
   for (const pattern of origins) {
@@ -220,8 +256,16 @@ api.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       return answer(probe, sendResponse, { ok: false });
     case 'sites':
       return answer(registeredSites, sendResponse, []);
+    case 'expectSite':
+      if (isSiteOrigin(message.origin)) pendingSiteTabs.set(message.origin, message.tabId);
+      sendResponse({ ok: true });
+      return false;
     case 'enableSite':
-      return answer(() => enableSite(message.origin).then(() => ({ ok: true })), sendResponse, { ok: false });
+      return answer(
+        () => activateSite(message.origin, message.tabId).then(() => ({ ok: true })),
+        sendResponse,
+        { ok: false },
+      );
     case 'disableSite':
       return answer(() => disableSite(message.origin).then(() => ({ ok: true })), sendResponse, { ok: false });
     default:

@@ -2412,6 +2412,7 @@
   "supportAccountRoutedEmail": "Parece tu dirección de correo, así que se ha puesto aquí en lugar de enviarse al chat.",
   "supportAccountRoutedCode": "Parece tu código, así que se ha puesto aquí en lugar de enviarse al chat.",
   "supportAccountRoutedSendToChat": "Enviarlo al soporte en su lugar",
+  "supportSignInPendingHint": "Termina de iniciar sesión en el navegador antes de enviar un mensaje.",
   "chainStatusAppDisconnected": "{app} se ha desconectado",
   "@chainStatusAppDisconnected": {"placeholders": {"app": {"type": "String"}}},
   "chainPendingSubtitleAppDropped": "{app} se ha desconectado. Vuelve a conectarla desde su pantalla de emparejamiento cuando vuelvas a rodar.",
@@ -3403,5 +3404,11 @@
   "actionDestinationActionCount": "{count, plural, =1{1 acción} other{{count} acciones}}",
   "storeBaseSignInTitle": "Guarda Base en tu cuenta",
   "storeBaseSignInBody": "Inicia sesión una vez para que tu compra de Microsoft Store te acompañe en un PC nuevo o tras reinstalar BikeControl.",
-  "storeBaseSignInLater": "Más tarde"
+  "storeBaseSignInLater": "Más tarde",
+  "trainerConnectedTwiceTitle": "Rodillo conectado dos veces",
+  "trainerConnectedTwiceBody": "{app} usa «{trainer}» directamente, así que BikeControl no puede cambiar de marcha. Quita ahí «{trainer}» y empareja «{bridge}» en su lugar.",
+  "trainerConnectedTwiceYourTrainer": "tu rodillo",
+  "rideControllerPressToConfirm": "Pulsa un botón para comprobar que está desbloqueado",
+  "chainStepUnlockConfirmPending": "Pulsa un botón en él",
+  "chainStepUnlockConfirmHint": "Se desbloqueó en las últimas 24 horas, pero desde que se conectó no ha llegado ninguna pulsación. Si pulsar no hace nada, desbloquéalo de nuevo con Zwift."
 }

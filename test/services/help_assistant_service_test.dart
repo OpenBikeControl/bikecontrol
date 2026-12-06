@@ -13,6 +13,7 @@ class _FakeHttp extends http.BaseClient {
   final List<Map<String, dynamic>> feedbackBodies = [];
   int feedbackStatus = 200;
   int signUps = 0;
+  int signUpStatus = 200;
   int status = 200;
   Map<String, dynamic> body = const {'reply': 'Put the Click into pairing mode.', 'suggest_support': false};
 
@@ -21,6 +22,7 @@ class _FakeHttp extends http.BaseClient {
     final req = request as http.Request;
     if (request.url.path.endsWith('/auth/v1/signup')) {
       signUps++;
+      if (signUpStatus != 200) return _json(request, {'msg': 'refused'}, status: signUpStatus);
       return _json(request, _sessionJson());
     }
     if (request.url.path.endsWith('/functions/v1/help-assistant-feedback')) {
@@ -142,6 +144,12 @@ void main() {
     expect(fakeHttp.signUps, 1);
     await service.ask(conversation);
     expect(fakeHttp.signUps, 1, reason: 'the session is reused');
+  });
+
+  test('throws HelpAssistantException when no session can be started', () async {
+    fakeHttp.signUpStatus = 500;
+    await expectLater(service.ask(conversation), throwsA(isA<HelpAssistantException>()));
+    expect(fakeHttp.assistantRequests, isEmpty);
   });
 
   test('passes suggest_support through', () async {

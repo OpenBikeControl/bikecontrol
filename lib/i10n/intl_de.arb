@@ -1001,6 +1001,7 @@
   "supportAccountRoutedEmail": "Das sieht nach deiner E-Mail-Adresse aus, deshalb landet sie hier statt im Chat.",
   "supportAccountRoutedCode": "Das sieht nach deinem Code aus, deshalb landet er hier statt im Chat.",
   "supportAccountRoutedSendToChat": "Stattdessen an den Support senden",
+  "supportSignInPendingHint": "Schließe die Anmeldung im Browser ab, bevor du eine Nachricht sendest.",
   "retry": "Erneut versuchen",
   "supportChatIntro": "Du schreibst mit Jonas, dem Entwickler von BikeControl",
   "supportIntakeTitle": "Worum geht's?",
@@ -3403,5 +3404,11 @@
   "actionDestinationActionCount": "{count, plural, =1{1 Aktion} other{{count} Aktionen}}",
   "storeBaseSignInTitle": "Base in deinem Konto sichern",
   "storeBaseSignInBody": "Melde dich einmal an, damit dein Kauf aus dem Microsoft Store auch auf einem neuen PC oder nach einer Neuinstallation von BikeControl erhalten bleibt.",
-  "storeBaseSignInLater": "Später"
+  "storeBaseSignInLater": "Später",
+  "trainerConnectedTwiceTitle": "Trainer doppelt verbunden",
+  "trainerConnectedTwiceBody": "{app} ist direkt mit „{trainer}“ verbunden, daher kann BikeControl nicht schalten. Entferne dort „{trainer}“ und kopple stattdessen „{bridge}“.",
+  "trainerConnectedTwiceYourTrainer": "dein Trainer",
+  "rideControllerPressToConfirm": "Drücke eine Taste, um die Entsperrung zu prüfen",
+  "chainStepUnlockConfirmPending": "Drücke eine Taste daran",
+  "chainStepUnlockConfirmHint": "Er wurde in den letzten 24 Stunden entsperrt, aber seit dem Verbinden kam noch kein Tastendruck an. Wenn ein Druck nichts bewirkt, entsperre ihn erneut mit Zwift."
 }

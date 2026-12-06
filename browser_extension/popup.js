@@ -119,19 +119,22 @@ api.tabs.query({ active: true, currentWindow: true }, async ([tab]) => {
   siteToggle.checked = sites.includes(origin);
   siteToggle.addEventListener('change', async () => {
     if (siteToggle.checked) {
+      // The permission prompt can close this popup, so the background is told
+      // first which tab to finish the job for. Not awaited: the prompt has to
+      // open while the click still counts as the rider's.
+      Promise.resolve(api.runtime.sendMessage({ op: 'expectSite', origin, tabId: tab.id })).catch(() => {});
       const granted = await api.permissions.request({ origins: [`${origin}/*`] });
       if (!granted) {
         siteToggle.checked = false;
         return;
       }
-      const result = await api.runtime.sendMessage({ op: 'enableSite', origin });
-      if (!result || !result.ok) {
-        siteToggle.checked = false;
-        return;
-      }
-    } else {
-      await api.runtime.sendMessage({ op: 'disableSite', origin });
+      // Registers the site and reloads the tab, unless the granted permission
+      // already did.
+      const result = await api.runtime.sendMessage({ op: 'enableSite', origin, tabId: tab.id });
+      if (!result || !result.ok) siteToggle.checked = false;
+      return;
     }
+    await api.runtime.sendMessage({ op: 'disableSite', origin });
     api.tabs.reload(tab.id);
   });
 });

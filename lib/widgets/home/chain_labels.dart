@@ -52,6 +52,8 @@ ChainStepText chainStepText(BuildContext context, SetupStep step, {String? appNa
                 ? l.chainStepUnlockedLikelyUntil(step.hintArg!)
                 : l.chainStepUnlockedUntil(step.hintArg!),
           )
+        : step.variant == SetupStepVariant.unlockUnconfirmed
+        ? ChainStepText(l.chainStepUnlockConfirmPending, l.chainStepUnlockConfirmHint)
         : ChainStepText(
             l.chainStepUnlockedPending,
             step.variant == SetupStepVariant.zwiftRideV2 ? l.chainStepUnlockedHintRideV2 : l.chainStepUnlockedHint,

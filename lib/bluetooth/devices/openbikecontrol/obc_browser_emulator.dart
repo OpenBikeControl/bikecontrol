@@ -116,16 +116,32 @@ class OpenBikeControlBrowserEmulator extends TrainerConnection implements Steeri
 
   HttpServer? _server;
   WebSocket? _client;
+
+  /// Closes each open pipe to a bridge ([_pipeToBridge]). The server does not
+  /// track a socket once it is upgraded, so stopping it leaves these open.
+  final Set<void Function()> _bridgePipes = {};
   final _appInfoReassembler = AppInfoReassembler();
 
-  /// Only browser extensions may connect: a web page could otherwise open
-  /// `ws://127.0.0.1` and take the trainer app's place.
+  /// BikeControl's extension as the Chrome Web Store installs it (Chrome,
+  /// Edge, Brave and the other Chromium browsers all report this origin).
+  static const String chromeExtensionOrigin = 'chrome-extension://hfhgbhffhhalfekdonaiillmnjiaochn';
+
+  /// For trying an extension loaded unpacked, whose id differs, against a
+  /// release build: `--dart-define=OBC_BROWSER_ANY_EXTENSION=true`.
+  static const bool _anyExtensionDefined = bool.fromEnvironment('OBC_BROWSER_ANY_EXTENSION');
+
+  /// Only BikeControl's own browser extension may connect: a web page could
+  /// otherwise open `ws://127.0.0.1` and take the trainer app's place, and so
+  /// could any other extension the rider has installed. Safari gives every
+  /// install of an extension its own origin, so there the scheme is all there
+  /// is to check. [anyExtension] takes every extension origin: debug builds,
+  /// where the extension is loaded unpacked.
   @visibleForTesting
-  static bool isAllowedOrigin(String? origin) =>
-      origin != null &&
-      (origin.startsWith('chrome-extension://') ||
-          origin.startsWith('extension://') ||
-          origin.startsWith('safari-web-extension://'));
+  static bool isAllowedOrigin(String? origin, {bool anyExtension = kDebugMode || _anyExtensionDefined}) {
+    if (origin == null) return false;
+    if (origin == chromeExtensionOrigin || origin.startsWith('safari-web-extension://')) return true;
+    return anyExtension && (origin.startsWith('chrome-extension://') || origin.startsWith('extension://'));
+  }
 
   int? get boundPort => _server?.port;
 
@@ -169,6 +185,9 @@ class OpenBikeControlBrowserEmulator extends TrainerConnection implements Steeri
     final server = _server;
     _server = null;
     await _dropClient();
+    for (final close in _bridgePipes.toList()) {
+      close();
+    }
     await server?.close(force: true);
   }
 
@@ -237,9 +256,14 @@ class OpenBikeControlBrowserEmulator extends TrainerConnection implements Steeri
     void closeBoth() {
       if (closed) return;
       closed = true;
+      _bridgePipes.remove(closeBoth);
       tcp.destroy();
       unawaited(socket.close());
     }
+
+    // Stopped while the bridge was still being dialled.
+    if (_server == null) return closeBoth();
+    _bridgePipes.add(closeBoth);
 
     tcp.listen((data) => socket.add(data), onDone: closeBoth, onError: (Object _) => closeBoth(), cancelOnError: true);
     socket.listen(

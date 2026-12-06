@@ -2412,6 +2412,7 @@
   "supportAccountRoutedEmail": "To wygląda na Twój adres e-mail, więc trafił tutaj zamiast na czat.",
   "supportAccountRoutedCode": "To wygląda na Twój kod, więc trafił tutaj zamiast na czat.",
   "supportAccountRoutedSendToChat": "Wyślij to jednak do supportu",
+  "supportSignInPendingHint": "Dokończ logowanie w przeglądarce, zanim wyślesz wiadomość.",
   "chainStatusAppDisconnected": "{app} rozłączyła się",
   "@chainStatusAppDisconnected": {"placeholders": {"app": {"type": "String"}}},
   "chainPendingSubtitleAppDropped": "{app} rozłączyła się. Gdy znów będziesz jeździć, połącz ją ponownie na ekranie parowania aplikacji.",
@@ -3403,5 +3404,11 @@
   "actionDestinationActionCount": "{count, plural, =1{1 akcja} few{{count} akcje} many{{count} akcji} other{{count} akcji}}",
   "storeBaseSignInTitle": "Zapisz Base na swoim koncie",
   "storeBaseSignInBody": "Zaloguj się raz, aby zakup z Microsoft Store został z Tobą na nowym komputerze lub po ponownej instalacji BikeControl.",
-  "storeBaseSignInLater": "Później"
+  "storeBaseSignInLater": "Później",
+  "trainerConnectedTwiceTitle": "Trenażer połączony dwa razy",
+  "trainerConnectedTwiceBody": "{app} łączy się bezpośrednio z „{trainer}”, więc BikeControl nie może zmieniać biegów. Usuń tam „{trainer}” i sparuj zamiast niego „{bridge}”.",
+  "trainerConnectedTwiceYourTrainer": "twój trenażer",
+  "rideControllerPressToConfirm": "Naciśnij przycisk, aby sprawdzić, czy jest odblokowany",
+  "chainStepUnlockConfirmPending": "Naciśnij na nim przycisk",
+  "chainStepUnlockConfirmHint": "Został odblokowany w ciągu ostatnich 24 godzin, ale od połączenia nie dotarło żadne naciśnięcie. Jeśli naciśnięcie nic nie daje, odblokuj go ponownie w Zwift."
 }

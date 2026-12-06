@@ -51,6 +51,9 @@ void main() {
         AssistantSpan('Geräte', url: 'bikecontrol://app/devices'),
       ]);
       expect(parseAssistantInline('[Shop](bikecontrol://app/shop)'), const [AssistantSpan('Shop')]);
+      // Not one of the app's screens: the deep-link handler never sees it.
+      expect(parseAssistantInline('[Settings](bikecontrol://settings)'), const [AssistantSpan('Settings')]);
+      expect(parseAssistantInline('[tap](bikecontrol://login/#access_token=x)'), const [AssistantSpan('tap')]);
       expect(parseAssistantInline('[x](javascript:alert)'), const [AssistantSpan('x')]);
     });
 

@@ -97,6 +97,10 @@ Future<void> main() async {
       await core.settings.setObpBrowserEnabled(true);
       addTearDown(() => core.settings.setObpBrowserEnabled(false));
       expect(ProxyDevice.appTakesTrainerOverWifi(Grimpa()), isTrue);
+
+      // Moved to another device with the switch still on: Bluetooth again.
+      await core.settings.setLastTarget(Target.otherDevice);
+      expect(browserExtensionCarriesBridge(Grimpa()), isFalse);
     });
 
     test('Zwift and Rouvy on the same Windows PC work', () async {

@@ -1990,6 +1990,9 @@ class Connection {
     for (final device in newDevices) {
       if (!device.shouldAutoConnect && device.setupNeed != null) _connectionStreams.add(device);
     }
+    for (final device in newDevices.whereType<ProxyDevice>()) {
+      _schedulePathFallback(device);
+    }
 
     // A device kept in the list during an automatic reset cycle reappeared in
     // the scan: its fresh instance is filtered out above (same id), so queue
@@ -2003,6 +2006,60 @@ class Connection {
     _handleConnectionQueue();
 
     hasDevices.value = devices.isNotEmpty;
+  }
+
+  /// How long a trainer's remembered path gets to turn up before its other
+  /// entry may come up in its place (see [_schedulePathFallback]). mDNS finds
+  /// a WiFi trainer some seconds after the Bluetooth scan does. Mutable as a
+  /// test seam.
+  Duration rememberedPathTimeout = const Duration(seconds: 20);
+
+  /// How often [_schedulePathFallback] waits again for a remembered path that
+  /// is listed and still trying to connect.
+  static const int _pathFallbackRounds = 3;
+
+  final _pathFallbackTimers = <String, Timer>{};
+
+  /// [device] is the entry the rider does not use ([ProxyDevice.upstreamRemembered]
+  /// is false), so it stays put on its own — but only for as long as the
+  /// remembered path can still come up. A trainer whose WiFi is off today, or
+  /// whose remembered path was picked once and never worked, would otherwise
+  /// stay disconnected until the rider connects it by hand. Once the
+  /// remembered entry has not turned up in [rememberedPathTimeout], or has
+  /// given up connecting, this entry comes up instead. The remembered path
+  /// itself is left as it is: the next launch tries it first again.
+  void _schedulePathFallback(ProxyDevice device, {int round = 1}) {
+    if (device.upstreamRemembered != false || !core.settings.getAutoConnect(device.trainerKey)) return;
+    final id = device.device.deviceId;
+    _pathFallbackTimers.remove(id)?.cancel();
+    _pathFallbackTimers[id] = Timer(rememberedPathTimeout, () {
+      _pathFallbackTimers.remove(id);
+      final stillWaiting =
+          devices.any((d) => identical(d, device)) &&
+          !device.isConnectedOrConnecting &&
+          device.upstreamRemembered == false &&
+          !_connectionQueue.contains(device) &&
+          !_suppressedAutoReconnect.contains(id) &&
+          !_isDisconnectedForSession(id);
+      if (!stillWaiting) return;
+      final twin = twinOf(device);
+      if (twin != null && twin.isConnectedOrConnecting) return;
+      if (twin != null && !_isInBackoff(twin)) {
+        // Listed and not done trying: give it more time, a few times over.
+        if (round < _pathFallbackRounds) _schedulePathFallback(device, round: round + 1);
+        return;
+      }
+      device.rememberedPathUnavailable = true;
+      _actionStreams.add(
+        LogNotification(
+          '${device.trainerKey}: ${device.isWifiUpstream ? 'Bluetooth' : 'WiFi'} path '
+          '${twin == null ? 'not found' : 'not connecting'} — connecting over '
+          '${device.isWifiUpstream ? 'WiFi' : 'Bluetooth'} instead',
+        ),
+      );
+      _connectionQueue.add(device);
+      _handleConnectionQueue();
+    });
   }
 
   void toggleGyroscopeSteering(bool enable) {
@@ -2630,10 +2687,18 @@ class Connection {
       timer.cancel();
     }
     _connectRetryTimers.clear();
+    _cancelPathFallbacks();
     _connectRetryCounts.clear();
     _disconnectedDuringConnect.clear();
     hasDevices.value = false;
     _inactivityDisconnector?.onDeviceConnectionChanged();
+  }
+
+  void _cancelPathFallbacks() {
+    for (final timer in _pathFallbackTimers.values) {
+      timer.cancel();
+    }
+    _pathFallbackTimers.clear();
   }
 
   Future<void> stop() async {
@@ -2641,6 +2706,7 @@ class Connection {
     // see this scan as stopped when that start lands. Also keeps the periodic
     // restart, which performScanning re-arms, from stacking (see below).
     _cancelBleScanRestarts();
+    _cancelPathFallbacks();
     final isBtEnabled = (await UniversalBle.getBluetoothAvailabilityState()) == AvailabilityState.poweredOn;
     if (isBtEnabled) {
       UniversalBle.stopScan();

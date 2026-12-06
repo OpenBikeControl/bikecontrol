@@ -1,3 +1,4 @@
+import 'package:bike_control/gen/l10n.dart';
 import 'package:flutter/foundation.dart';
 
 /// The rider's trainer app is connected to the real trainer *as well as*
@@ -30,11 +31,9 @@ class TrainerConnectedTwice {
 /// The home banner shows it for as long as it is set.
 final ValueNotifier<TrainerConnectedTwice?> trainerConnectedTwiceNotice = ValueNotifier(null);
 
-/// POC copy, English only (not in the ARB files yet).
-const String trainerConnectedTwiceTitle = 'Trainer connected twice';
+String get trainerConnectedTwiceTitle => AppLocalizations.current.trainerConnectedTwiceTitle;
 
 String trainerConnectedTwiceBody(TrainerConnectedTwice n) {
-  final app = n.appName ?? 'your trainer app';
-  return '$app is connected to "${n.trainerName}" directly, so BikeControl can\'t shift. '
-      'In $app, remove "${n.trainerName}" and pair "${n.bridgeName}" instead.';
+  final l10n = AppLocalizations.current;
+  return l10n.trainerConnectedTwiceBody(n.appName ?? l10n.yourTrainerApp, n.trainerName, n.bridgeName);
 }

@@ -191,7 +191,7 @@ void main() {
       expect(g.toTrainerOwnGear().label, '11');
     });
 
-    test('the other sub-type carries two u16 values, read as front and rear', () {
+    test('sub-type 01 carries two u16 values, read as front and rear', () {
       final g = StagesGear.parse([0x0C, 0x0B, 0x01, 0x00, 0x00, 0x02, 0x00, 0x07, 0x00, 0x00, 0x00])!;
       expect(g.front, 2);
       expect(g.gear, 7);
@@ -201,9 +201,30 @@ void main() {
       expect(own.index, 7);
     });
 
+    test('the two readouts do not take turns: the single number stays once it is known', () async {
+      final bike = _RecordingBike();
+      const api = StagesSmartBikeConstants.API_NOTIFY_UUID;
+      final frontRear = Uint8List.fromList([0x0C, 0x0B, 0x01, 0x00, 0x00, 0x02, 0x00, 0x07, 0x00, 0x00, 0x00]);
+      final single = Uint8List.fromList([0x0C, 0x0B, 0x02, 0x00, 0x0B, 0x47, 0x09, 0x00, 0x00, 0x00, 0x00]);
+
+      await bike.processCharacteristic(api, frontRear);
+      expect(bike.gear.toString(), '2-7', reason: 'all there is so far');
+      await bike.processCharacteristic(api, single);
+      expect(bike.gear.toString(), '11');
+      await bike.processCharacteristic(api, frontRear);
+      expect(bike.gear.toString(), '11');
+    });
+
     test('anything else is no gear', () {
       expect(StagesGear.parse([0x0C, 0x0B, 0x02, 0x00, 0x0B]), isNull, reason: 'not 11 bytes');
       expect(StagesGear.parse([0x12, 0x01, 0x02, 0x01, 0x0B, 0x47, 0x09, 0x00, 0x00, 0x00, 0x00]), isNull);
+      expect(
+        StagesGear.parse([0x0C, 0x0B, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]),
+        isNull,
+        reason: 'an all-zero status frame',
+      );
+      expect(StagesGear.parse([0x0C, 0x0B, 0x05, 0x00, 0x03, 0x02, 0x00, 0x07, 0x00, 0x00, 0x00]), isNull);
+      expect(StagesGear.parse([0x0C, 0x0B, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]), isNull);
     });
   });
 }

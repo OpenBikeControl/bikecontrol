@@ -420,6 +420,43 @@ void main() {
       expect(wifiAgain.startCalls, 1);
     });
 
+    test('the remembered WiFi path never turns up: the Bluetooth entry comes up in its place', () async {
+      core.connection.rememberedPathTimeout = const Duration(milliseconds: 100);
+      addTearDown(() => core.connection.rememberedPathTimeout = const Duration(seconds: 20));
+      final wifi = wifiTrainer();
+      core.connection.devices.add(wifi);
+      await core.connection.connectDevice(wifi);
+
+      relaunch();
+      final ble = bleTrainer();
+      core.connection.addDevices([ble]);
+      await drainQueue();
+      expect(ble.startCalls, 0, reason: 'the WiFi path still has its time to turn up');
+
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(ble.startCalls, 1, reason: 'the trainer is not left disconnected');
+      expect(core.settings.getTrainerUpstream(trainerName), 'wifi', reason: 'the next launch tries WiFi first again');
+    });
+
+    test('the remembered WiFi path turns up in time: the Bluetooth entry stays put', () async {
+      core.connection.rememberedPathTimeout = const Duration(milliseconds: 100);
+      addTearDown(() => core.connection.rememberedPathTimeout = const Duration(seconds: 20));
+      final wifi = wifiTrainer();
+      core.connection.devices.add(wifi);
+      await core.connection.connectDevice(wifi);
+
+      relaunch();
+      final ble = bleTrainer();
+      core.connection.addDevices([ble]);
+      await drainQueue();
+      final wifiAgain = wifiTrainer();
+      core.connection.addDevices([wifiAgain]);
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+
+      expect(wifiAgain.startCalls, 1);
+      expect(ble.startCalls, 0);
+    });
+
     test('picking the Bluetooth entry by hand makes it the remembered path', () async {
       final wifi = wifiTrainer();
       core.connection.devices.add(wifi);

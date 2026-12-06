@@ -197,7 +197,11 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
       _escalated = true;
       unawaited(_service.reportEscalation());
     }
-    final firstQuestion = _turns.firstWhere((t) => t.fromRider, orElse: () => const HelpAssistantTurn.rider('')).text;
+    // A question that was never answered (the send failed, the assistant is
+    // switched off, or it is still being typed) is back in the field, not in
+    // the conversation.
+    final asked = _turns.where((t) => t.fromRider).firstOrNull?.text;
+    final firstQuestion = asked ?? _controller.text.trim();
     final override = widget.onContactSupport;
     if (override != null) return override(context, firstQuestion);
     unawaited(

@@ -113,8 +113,13 @@ Future<void> main() async {
       expect(def.trainerGearsInEffect.value, isFalse);
 
       await useTrainerGears(true);
+      expect(device.trainerGearsSetting, isTrue);
+      expect(device.usesTrainerGears, isFalse, reason: 'not before the trainer reported a gear');
+      expect(def.trainerGearsInEffect.value, isFalse);
+
+      notify(reply(0x17, [8, 3]));
       expect(device.usesTrainerGears, isTrue);
-      expect(def.trainerGearsInEffect.value, isTrue, reason: 'a settings change takes effect at once');
+      expect(def.trainerGearsInEffect.value, isTrue);
 
       await useTrainerGears(false);
       expect(def.trainerGearsInEffect.value, isFalse);
@@ -240,6 +245,39 @@ Future<void> main() async {
       expect(find.text('+3'), findsOneWidget);
       expect(find.text('TRAINER GEAR'), findsOneWidget);
       expect(find.text('12'), findsNothing);
+    });
+
+    testWidgets('the overlay has no − / + for a trainer that shifts by itself, except in ERG', (tester) async {
+      Future<void> pump(TrainerMode mode) => tester.pumpWidget(
+        ShadcnApp(
+          localizationsDelegates: const [...ShadcnLocalizations.localizationsDelegates, AppLocalizations.delegate],
+          supportedLocales: const [Locale('en')],
+          home: Center(
+            child: TrainerOverlayView(
+              state: ValueNotifier(
+                TrainerOverlayState(
+                  gear: 12,
+                  maxGear: 24,
+                  gearRatio: 2.4,
+                  mode: mode,
+                  powerW: 200,
+                  cadenceRpm: 90,
+                  ergTargetW: mode == TrainerMode.ergMode ? 200 : null,
+                  fields: const {OverlayField.controls},
+                  trainerGear: '+3',
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await pump(TrainerMode.simMode);
+      expect(find.byIcon(LucideIcons.plus), findsNothing);
+
+      await pump(TrainerMode.ergMode);
+      expect(find.byIcon(LucideIcons.plus), findsOneWidget, reason: 'the target watts still need them');
+      expect(find.byIcon(LucideIcons.minus), findsOneWidget);
     });
   });
 

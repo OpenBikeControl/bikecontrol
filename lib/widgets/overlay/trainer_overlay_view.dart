@@ -181,8 +181,9 @@ class TrainerOverlayView extends StatelessWidget {
       : '-88';
 
   /// The rider shifts on the trainer itself: − / + would shift nothing.
+  /// In ERG they step the target watts, whoever shifts.
   static bool _showsControls(TrainerOverlayState s) =>
-      s.fields.contains(OverlayField.controls) && s.trainerGear == null;
+      s.fields.contains(OverlayField.controls) && (s.trainerGear == null || s.mode == TrainerMode.ergMode);
 
   /// The desktop window for [state]'s mode and fields at [textScaler]: as
   /// wide as the content, with room for the widest value of each reading

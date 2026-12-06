@@ -40,19 +40,20 @@ void main() {
     expect(click.setupNeed, isNull);
   });
 
-  test('stored unlock, no press came through after the proof window: locked', () {
+  test('stored unlock, no press came through after the proof window: not unlocked, a press is asked for', () {
     final click = _click()..debugStartUnlockProof(longAgo);
     propPrefs.setZwiftClickV2LastUnlock(click.scanResult.deviceId, DateTime.now());
     expect(click.isUnlockedForStatus, isFalse);
-    expect(click.setupNeed, DeviceSetupNeed.unlock);
+    expect(click.unlockAwaitsPress, isTrue);
+    expect(click.setupNeed, DeviceSetupNeed.confirmUnlock, reason: 'it most likely works: not called locked');
   });
 
-  test('marked as unlocked by hand, no press came through: locked', () {
+  test('marked as unlocked by hand, no press came through: not unlocked, a press is asked for', () {
     final click = _click()..debugStartUnlockProof(longAgo);
     click.markUnlockedManually();
     click.debugStartUnlockProof(longAgo);
     expect(click.isUnlockedForStatus, isFalse);
-    expect(click.setupNeed, DeviceSetupNeed.unlock);
+    expect(click.setupNeed, DeviceSetupNeed.confirmUnlock);
   });
 
   test('a press this connection proves the stored unlock', () async {
@@ -80,5 +81,11 @@ void main() {
     final click = _click()..debugStartUnlockProof(DateTime.now());
     await click.handleButtonsClicked([ZwiftButtons.a]);
     expect(click.isUnlockedForStatus, isFalse);
+    expect(click.unlockAwaitsPress, isFalse);
+  });
+
+  test('no stored unlock: locked, and Zwift is what it takes', () {
+    final click = _click()..debugStartUnlockProof(longAgo);
+    expect(click.setupNeed, DeviceSetupNeed.unlock);
   });
 }

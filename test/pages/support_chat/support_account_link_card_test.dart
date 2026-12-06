@@ -627,6 +627,50 @@ void main() {
       });
     });
 
+    testWidgets('a browser sign-in stays pending until it lands or is cancelled', (tester) async {
+      await withPlatform(TargetPlatform.windows, () async {
+        await pumpCardBeforeFirstMessage(tester);
+        await tester.pump();
+        final card = tester.state<SupportAccountLinkCardState>(find.byType(SupportAccountLinkCard));
+        expect(card.signInPending, isFalse);
+
+        await tester.tap(signInButtonFor(Buttons.apple));
+        await tester.pumpAndSettle();
+
+        expect(card.signInPending, isTrue, reason: 'a message sent now would be orphaned by the sign-in');
+        expect(find.text(l10n.supportSignInPendingHint), findsOneWidget);
+
+        await tester.ensureVisible(find.byKey(const ValueKey('support-account-sign-in-cancel')));
+        await tester.tap(find.byKey(const ValueKey('support-account-sign-in-cancel')));
+        await tester.pumpAndSettle();
+
+        expect(card.signInPending, isFalse);
+        expect(find.text(l10n.supportSignInPendingHint), findsNothing);
+      });
+    });
+
+    testWidgets('linking onto an existing chat never holds messages back', (tester) async {
+      await withPlatform(TargetPlatform.windows, () async {
+        await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
+        await tester.pumpWidget(
+          ShadcnApp(
+            debugShowCheckedModeBanner: false,
+            localizationsDelegates: const [AppLocalizations.delegate],
+            supportedLocales: AppLocalizations.delegate.supportedLocales,
+            home: Scaffold(
+              child: SupportAccountLinkCard(accountService: accountService, hasChat: () => true),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        await tester.tap(signInButtonFor(Buttons.apple));
+        await tester.pumpAndSettle();
+
+        expect(tester.state<SupportAccountLinkCardState>(find.byType(SupportAccountLinkCard)).signInPending, isFalse);
+      });
+    });
+
     testWidgets('Apple on iOS signs in with the id token instead of linking it', (tester) async {
       await withPlatform(TargetPlatform.iOS, () async {
         await pumpCardBeforeFirstMessage(

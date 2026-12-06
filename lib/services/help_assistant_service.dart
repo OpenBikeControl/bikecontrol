@@ -130,7 +130,12 @@ class HelpAssistantService {
   }
 
   Future<HelpAssistantReply> ask(List<HelpAssistantTurn> conversation, {bool shareDiagnostics = false}) async {
-    await FeedbackSubmissionService(client: _supabase).ensureSession();
+    try {
+      await FeedbackSubmissionService(client: _supabase).ensureSession();
+    } on FeedbackSubmissionException {
+      // Recorded where it failed. Offline, or anonymous sign-in refused.
+      throw const HelpAssistantException('Could not start a session');
+    }
 
     var recent = conversation.length > maxTurns ? conversation.sublist(conversation.length - maxTurns) : conversation;
     // The function wants the rider first; trimming can leave an answer there.

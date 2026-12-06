@@ -336,6 +336,12 @@ mixin ZwiftUnlock on ZwiftDevice {
     return since == null || DateTime.now().isBefore(since.add(zwiftUnlockProofWindow));
   }
 
+  /// The stored unlock ran out of its benefit of the doubt without a press:
+  /// reported as not unlocked, but one button press is all it may take. A
+  /// rider who spends a few minutes starting the trainer app before touching
+  /// the shifters is here with a controller that works.
+  bool get unlockAwaitsPress => isPersistedUnlocked && !isUnlockedForStatus;
+
   /// A button press came through since the last connect.
   bool _pressSeenThisConnection = false;
 
@@ -542,12 +548,14 @@ mixin ZwiftUnlock on ZwiftDevice {
   @override
   DeviceSetupNeed? get setupNeed {
     if (!requiresZwiftUnlock || !isConnected || screenshotMode) return null;
-    return isUnlockedForStatus ? null : DeviceSetupNeed.unlock;
+    if (isUnlockedForStatus) return null;
+    return unlockAwaitsPress ? DeviceSetupNeed.confirmUnlock : DeviceSetupNeed.unlock;
   }
 
   @override
   Future<void> openSetup(BuildContext context) async {
-    if (setupNeed != DeviceSetupNeed.unlock) return;
+    final need = setupNeed;
+    if (need != DeviceSetupNeed.unlock && need != DeviceSetupNeed.confirmUnlock) return;
     await openDrawer(
       context: context,
       position: OverlayPosition.bottom,

@@ -999,8 +999,6 @@ class ProxyDevice extends BluetoothDevice {
   /// verdict: the trainer reports grade/power changes BikeControl never sent,
   /// which is what a rider who picked the real trainer in MyWhoosh (instead of
   /// BikeControl's virtual one) looks like from here.
-  ///
-  /// POC: English-only copy, not yet in the ARB files.
   FitnessBikeDefinition? _foreignCtlDef;
   VoidCallback? _foreignCtlListener;
 
@@ -1017,7 +1015,7 @@ class ProxyDevice extends BluetoothDevice {
       }
       final notice = TrainerConnectedTwice(
         trainerId: scanResult.deviceId,
-        trainerName: scanResult.name ?? 'your trainer',
+        trainerName: scanResult.name ?? AppLocalizations.current.trainerConnectedTwiceYourTrainer,
         // Same fallback as the onboarding guides: the bridge's default name.
         bridgeName: bridgeAdvertisementName() ?? '${scanResult.name ?? ''} - BikeControl',
         appName: core.settings.getTrainerApp()?.name,
@@ -1031,10 +1029,10 @@ class ProxyDevice extends BluetoothDevice {
         id: 1342,
         title: trainerConnectedTwiceTitle,
         body: body,
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails('TrainerConnectedTwice', 'Trainer connected twice'),
-          iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
-          macOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails('TrainerConnectedTwice', trainerConnectedTwiceTitle),
+          iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true),
+          macOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true),
         ),
       );
     }
@@ -1619,10 +1617,18 @@ class ProxyDevice extends BluetoothDevice {
   /// Nor while the rider uses the other path ([upstreamRemembered]): on
   /// launch the Bluetooth scan finds a trainer long before mDNS does, so no
   /// twin holds it yet and the shared consent alone brought up the path the
-  /// rider does not use.
+  /// rider does not use. Unless that path turned out not to be there
+  /// ([rememberedPathUnavailable]).
   @override
   bool get shouldAutoConnect =>
-      core.settings.getAutoConnect(trainerKey) && !twinHoldsTrainer && upstreamRemembered != false;
+      core.settings.getAutoConnect(trainerKey) &&
+      !twinHoldsTrainer &&
+      (upstreamRemembered != false || rememberedPathUnavailable);
+
+  /// Set by [Connection] once the path the rider uses has had its time to
+  /// turn up and did not, or gave up connecting: this entry then comes up in
+  /// its place for this session, so the trainer is not left disconnected.
+  bool rememberedPathUnavailable = false;
 
   /// Whether this entry's path is the one the rider reaches the trainer over:
   /// null when none is remembered yet, false when it is the other transport.

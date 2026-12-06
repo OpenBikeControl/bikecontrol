@@ -33,6 +33,8 @@ class StagesSmartBike extends BluetoothDevice with SmartBikeHost {
   Timer? _gearResync;
   Timer? _gearAfterPress;
   StagesGear? _gear;
+  StagesGear? _gearNumber;
+  StagesGear? _frontRearGear;
   int _gearFrames = 0;
 
   /// The bike's own gear, once it said.
@@ -156,12 +158,21 @@ class StagesSmartBike extends BluetoothDevice with SmartBikeHost {
       if (_gearFrames <= 20) _log('beb0 frame not a gear readout: $hex');
       return;
     }
-    if (gear == _gear) return;
-    _log('bike gear ${_gear ?? '-'} → $gear ($hex)');
-    _gear = gear;
+    // The bike has two readouts of the same gear (`2-7` and `11` of 25). The
+    // single number is the one asked again after every shift, so it is the
+    // one shown; the two-number readout only stands in until it arrives.
+    if (gear.front == null) {
+      _gearNumber = gear;
+    } else {
+      _frontRearGear = gear;
+    }
+    final shown = _gearNumber ?? _frontRearGear!;
+    if (shown == _gear) return;
+    _log('bike gear ${_gear ?? '-'} → $shown ($hex)');
+    _gear = shown;
     // The bike's gear is the trainer's own gear: shown, and ridden as it is
     // when the rider picked "Use the trainer's gears".
-    trainer?.reportTrainerOwnGear(gear.toTrainerOwnGear());
+    trainer?.reportTrainerOwnGear(shown.toTrainerOwnGear());
   }
 
   @override
@@ -201,6 +212,8 @@ class StagesSmartBike extends BluetoothDevice with SmartBikeHost {
     _apiWrite = null;
     _apiServiceUuid = null;
     _gear = null;
+    _gearNumber = null;
+    _frontRearGear = null;
     _gearFrames = 0;
     trainer?.reportTrainerOwnGear(null);
     return super.disconnect();
@@ -211,8 +224,9 @@ class StagesSmartBike extends BluetoothDevice with SmartBikeHost {
 
 /// The bike's own gear, from an 11-byte `0C` frame on its API notify
 /// characteristic. Sub-type 02 (byte 2) carries one gear number at byte 4;
-/// the other carries two u16 LE values at bytes 5–6 and 7–8, read as front
-/// and rear.
+/// sub-type 01 carries two u16 LE values at bytes 5–6 and 7–8, read as front
+/// and rear. Gears count from 1: a frame of another sub-type, or one whose
+/// gear is 0, is not a gear readout.
 class StagesGear {
   const StagesGear({required this.gear, this.front});
 
@@ -223,8 +237,17 @@ class StagesGear {
 
   static StagesGear? parse(List<int> bytes) {
     if (bytes.length != 11 || bytes[0] != 0x0C) return null;
-    if (bytes[2] == 0x02) return StagesGear(gear: bytes[4]);
-    return StagesGear(front: bytes[5] | (bytes[6] << 8), gear: bytes[7] | (bytes[8] << 8));
+    switch (bytes[2]) {
+      case 0x02:
+        final gear = bytes[4];
+        return gear == 0 ? null : StagesGear(gear: gear);
+      case 0x01:
+        final front = bytes[5] | (bytes[6] << 8);
+        final rear = bytes[7] | (bytes[8] << 8);
+        return front == 0 || rear == 0 ? null : StagesGear(front: front, gear: rear);
+      default:
+        return null;
+    }
   }
 
   /// The SB20 has 25 gears; the two-number readout's counts are not known.

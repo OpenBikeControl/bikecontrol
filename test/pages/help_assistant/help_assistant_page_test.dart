@@ -159,6 +159,17 @@ Future<void> main() async {
     expect(core.helpAssistantAvailability.available.value, isFalse);
   });
 
+  testWidgets('switched off on the server: the unanswered question goes along to support', (tester) async {
+    addTearDown(() => core.helpAssistantAvailability.available.value = true);
+    final service = _FakeService()..replies.add(() => throw const HelpAssistantUnavailableException());
+    String? handedOver;
+    await pump(tester, HelpAssistantPage(service: service, onContactSupport: (_, q) => handedOver = q));
+
+    await ask(tester, 'Hello');
+    await tester.tap(find.byKey(const ValueKey('help-assistant-contact-support')));
+    expect(handedOver, 'Hello');
+  });
+
   testWidgets('shares the log by default and not after the rider turns it off', (tester) async {
     final service = _FakeService()
       ..replies.add(() => const HelpAssistantReply(text: 'One', suggestSupport: false))

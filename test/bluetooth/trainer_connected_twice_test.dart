@@ -1,4 +1,5 @@
 import 'package:bike_control/bluetooth/devices/proxy/trainer_connected_twice.dart';
+import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/home/trainer_connected_twice_banner.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -11,7 +12,17 @@ void main() {
     appName: 'MyWhoosh',
   );
 
+  setUp(() => AppLocalizations.load(const Locale('en')));
+
   group('trainerConnectedTwiceBody', () {
+    test('is in the rider\'s language', () async {
+      await AppLocalizations.load(const Locale('de'));
+      expect(trainerConnectedTwiceTitle, 'Trainer doppelt verbunden');
+      final body = trainerConnectedTwiceBody(notice);
+      expect(body, contains('„Wahoo KICKR 1EB7 - BikeControl“'));
+      expect(body, isNot(contains('BikeControl can')));
+    });
+
     test('names the app, the trainer and the entry to pick instead', () {
       final body = trainerConnectedTwiceBody(notice);
       expect(body, contains('MyWhoosh'));
