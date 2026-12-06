@@ -1889,6 +1889,9 @@ class _EmbeddedPicker extends StatelessWidget {
 
   static bool _isTile(Widget w) => w is SelectableCard || w is Builder || w is _WideTile;
 
+  /// A destination with this many actions or fewer starts open.
+  static const int _openUpTo = 3;
+
   /// Inside a destination panel: the panel's border and padding.
   static const double _panelInset = 2 * 12 + 2;
 
@@ -1987,7 +1990,9 @@ class _EmbeddedPicker extends StatelessWidget {
           }
         }
         // The trainer app always opens, as does the destination holding the
-        // current action; with nothing assigned yet, so does the first one.
+        // current action and one so small (three actions or fewer) that a
+        // summary would hide no more than it says; with nothing assigned yet,
+        // so does the first one.
         final anyHolds = panels.any((p) => p.$1.holdsCurrentAction);
 
         return SelectableCardMinLines(
@@ -2007,6 +2012,7 @@ class _EmbeddedPicker extends StatelessWidget {
                     initiallyExpanded:
                         band.holdsCurrentAction ||
                         band.destination == ActionDestination.trainerApp ||
+                        items.where(_isTile).length <= _openUpTo ||
                         (!anyHolds && i == 0),
                     child: PickerChips(
                       child: Column(

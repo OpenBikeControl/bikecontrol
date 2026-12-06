@@ -186,4 +186,16 @@ void main() {
       isTrue,
     );
   });
+
+  testWidgets('a destination with three actions or fewer starts open', (tester) async {
+    await pumpEditor(tester);
+    for (final panel in tester.widgetList<ActionDestinationPanel>(find.byType(ActionDestinationPanel))) {
+      final cards = find.descendant(of: find.byWidget(panel), matching: find.byType(SelectableCard));
+      if (panel.initiallyExpanded) continue;
+      // A closed panel holds more than three; its summary says how many.
+      expect(cards, findsNothing);
+      final count = int.parse(RegExp(r'(\d+) actions').firstMatch(panel.summary)!.group(1)!);
+      expect(count, greaterThan(3), reason: '${panel.band.destination} is closed with $count actions');
+    }
+  });
 }
