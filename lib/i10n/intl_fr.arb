@@ -93,6 +93,7 @@
   "actionTrainerSwitchMode": "Home-trainer : basculer ERG/SIM",
   "actionTrainerIntensityUp": "Home-trainer : augmenter l’intensité",
   "actionTrainerIntensityDown": "Home-trainer : réduire l’intensité",
+  "actionErgSetTarget": "Home-trainer : définir la cible ERG",
   "actionWorkoutPauseResume": "Enregistrement : pause/reprise",
   "actionScreenRecording": "Enregistrer l'écran",
   "actionCalibratePhoneSteering": "Calibrer la direction",
@@ -3394,5 +3395,6 @@
   "helpAssistantAskFirstSubtitle": "Il connaît souvent la réponse tout de suite. Sinon, je suis toujours là.",
   "readyBannerAskAssistant": "Bloqué ? Demande à l'assistant",
   "helpAssistantStuckAt": "Je suis bloqué ici : {problem}",
-  "helpAssistantAskJonas": "Demander à Jonas"
+  "helpAssistantAskJonas": "Demander à Jonas",
+  "ergSetTargetDialogDesc": "Appuyer sur ce bouton règle ERG sur cette puissance immédiatement. De 10 à {maxWatts} W."
 }

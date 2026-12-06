@@ -1,5 +1,6 @@
 import 'package:bike_control/bluetooth/devices/zwift/ride_controller_press.dart';
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
+import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/widgets/ui/bk_input_dialog.dart';
 import 'dart:async';
 import 'dart:io';
@@ -1127,7 +1128,12 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
             InGameAction.shiftDown => context.i18n.trainerActionGearDownErgDown,
             _ => action.title,
           }),
-          subtitle: (action.possibleValues != null && action == _keyPair.inGameAction)
+          subtitle:
+              (action == InGameAction.ergSetTarget &&
+                  action == _keyPair.inGameAction &&
+                  _keyPair.inGameActionValue != null)
+              ? Text('${_keyPair.inGameActionValue} W')
+              : (action.possibleValues != null && action == _keyPair.inGameAction)
               ? Text(_keyPair.inGameActionValue!.toString())
               : _zwiftHint(action) != null
               ? Text(_zwiftHint(action)!)
@@ -1135,8 +1141,22 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
               ? Text(RideControllerPress.caption(action)!)
               : null,
           isActive: displayedControllerAction(_keyPair.inGameAction) == action && supportedActions.contains(action),
-          onPressed: () {
-            if (action.possibleValues?.isNotEmpty == true) {
+          onPressed: () async {
+            if (action == InGameAction.ergSetTarget) {
+              final watts = await _promptErgTarget(context);
+              if (watts == null || !mounted) return;
+              _keyPair.touchPosition = Offset.zero;
+              _keyPair.physicalKey = null;
+              _keyPair.logicalKey = null;
+              _keyPair.androidAction = null;
+              _keyPair.androidIntentAction = null;
+              _keyPair.command = null;
+              _keyPair.screenshotPath = null;
+              _keyPair.inGameAction = action;
+              _keyPair.inGameActionValue = watts;
+              widget.onUpdate();
+              setState(() {});
+            } else if (action.possibleValues?.isNotEmpty == true) {
               showDropdown(
                 context: context,
                 builder: (c) => DropdownMenu(
@@ -1256,6 +1276,57 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
         );
       },
     );
+  }
+
+  static const int _ergTargetMinW = 10;
+  static const int _ergTargetDefaultW = 300;
+
+  /// Asks for the watts of a "Set ERG target" preset; null when cancelled.
+  Future<int?> _promptErgTarget(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    const maxW = ErgPowerStepping.maxManualW;
+    final current = _keyPair.inGameAction == InGameAction.ergSetTarget ? _keyPair.inGameActionValue : null;
+    final controller = TextEditingController(text: '${current ?? _ergTargetDefaultW}');
+    int? parse(String text) {
+      final watts = int.tryParse(text.trim());
+      if (watts == null) return null;
+      return watts.clamp(_ergTargetMinW, maxW);
+    }
+
+    final watts = await showDialog<int>(
+      context: context,
+      builder: (c) => BkInputDialog(
+        title: Text(l10n.overlayFieldErgTarget),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 10,
+          children: [
+            TextField(
+              controller: controller,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+              features: const [InputFeature.trailing(Text('W'))],
+              onSubmitted: (value) => Navigator.of(c).pop(parse(value)),
+            ),
+            Text(l10n.ergSetTargetDialogDesc(maxW)).small.muted,
+          ],
+        ),
+        actions: [
+          Button.outline(
+            onPressed: () => Navigator.of(c).pop(null),
+            child: Text(l10n.cancel),
+          ),
+          Button.primary(
+            onPressed: () => Navigator.of(c).pop(parse(controller.text)),
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return watts;
   }
 
   static const Set<InGameAction> _myWhooshPoorlySupportedObpActions = {

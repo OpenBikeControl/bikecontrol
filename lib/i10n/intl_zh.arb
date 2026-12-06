@@ -62,6 +62,7 @@
   "actionTrainerSwitchMode": "骑行台：切换 ERG/SIM",
   "actionTrainerIntensityUp": "骑行台：提高强度",
   "actionTrainerIntensityDown": "骑行台：降低强度",
+  "actionErgSetTarget": "骑行台：设定 ERG 目标",
   "actionWorkoutPauseResume": "记录：暂停/继续",
   "actionScreenRecording": "录制屏幕",
   "actionCalibratePhoneSteering": "校准转向",
@@ -4575,5 +4576,6 @@
   "helpAssistantAskFirstSubtitle": "它常常能立刻给出答案。如果不行，我依然在这里。",
   "readyBannerAskAssistant": "卡住了？问问助手",
   "helpAssistantStuckAt": "我卡在这里：{problem}",
-  "helpAssistantAskJonas": "改问 Jonas"
+  "helpAssistantAskJonas": "改问 Jonas",
+  "ergSetTargetDialogDesc": "按下此按钮会立即将 ERG 设为该功率。范围 10 至 {maxWatts} W。"
 }

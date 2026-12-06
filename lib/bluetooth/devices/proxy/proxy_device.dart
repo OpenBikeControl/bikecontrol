@@ -25,7 +25,8 @@ import 'package:bike_control/utils/gear_readout.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
-import 'package:bike_control/utils/keymap/apps/supported_app.dart' show SupportedApp, TrainerConnectionType, browserExtensionCarriesBridge;
+import 'package:bike_control/utils/keymap/apps/supported_app.dart'
+    show SupportedApp, TrainerConnectionType, browserExtensionCarriesBridge;
 import 'package:bike_control/utils/keymap/apps/tacx.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
@@ -1503,7 +1504,9 @@ class ProxyDevice extends BluetoothDevice {
     return Success(on ? l10n.zoneActionOn : l10n.zoneActionOff, button: button);
   }
 
-  ActionResult handleTrainerAction(ControllerButton button, InGameAction action) {
+  /// [value] is the number stored with the mapping ([KeyPair.inGameActionValue]),
+  /// e.g. the watts of an [InGameAction.ergSetTarget] preset.
+  ActionResult handleTrainerAction(ControllerButton button, InGameAction action, {int? value}) {
     final l10n = AppLocalizations.current;
     final def = emulator.fitnessBike;
     if (def == null) {
@@ -1552,9 +1555,27 @@ class ProxyDevice extends BluetoothDevice {
           final target = def.enterManualErg();
           return Success(l10n.trainerSwitchedToErg(target), button: button);
         }
-      case InGameAction.trainerIntensityUp || InGameAction.trainerIntensityDown when core.zoneMode.status.value.enforcing:
+      case InGameAction.trainerIntensityUp || InGameAction.trainerIntensityDown
+          when core.zoneMode.status.value.enforcing:
         // The target is Zone mode's until it hands back.
         return Ignored(l10n.zoneHoldsTarget, button: button);
+      case InGameAction.ergSetTarget when core.zoneMode.status.value.enforcing:
+        return Ignored(l10n.zoneHoldsTarget, button: button);
+      case InGameAction.ergSetTarget:
+        if (value == null) {
+          // Internal-only diagnostic; the Button Edit dialog always stores watts.
+          return Ignored('ERG target preset without watts', button: button);
+        }
+        if (def.trainerMode.value == TrainerMode.ergMode && !def.isManualErg) {
+          // The trainer app's workout owns this target; a preset would fight it.
+          return Ignored(l10n.trainerErgTargetGameControlled, button: button);
+        }
+        final previous = def.ergTargetPower.value;
+        final target = def.setManualErgTarget(value);
+        if (previous != null && previous != target) {
+          _reportShift(button, up: target > previous, didChange: true);
+        }
+        return Success(l10n.trainerErgTarget(target), button: button);
       case InGameAction.trainerIntensityUp:
         def.adjustIntensity(0.05);
         return Success(l10n.trainerIntensityIncreased, button: button);

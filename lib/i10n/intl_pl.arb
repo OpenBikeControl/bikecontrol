@@ -93,6 +93,7 @@
   "actionTrainerSwitchMode": "Trenażer: przełącz ERG/SIM",
   "actionTrainerIntensityUp": "Trenażer: zwiększ intensywność",
   "actionTrainerIntensityDown": "Trenażer: zmniejsz intensywność",
+  "actionErgSetTarget": "Trenażer: ustaw cel ERG",
   "actionWorkoutPauseResume": "Nagrywanie: wstrzymaj/wznów",
   "actionScreenRecording": "Nagraj ekran",
   "actionCalibratePhoneSteering": "Kalibruj kierowanie",
@@ -3394,5 +3395,6 @@
   "helpAssistantAskFirstSubtitle": "Często od razu zna odpowiedź. Jeśli nie, nadal tu jestem.",
   "readyBannerAskAssistant": "Utknąłeś? Zapytaj asystenta",
   "helpAssistantStuckAt": "Utknąłem tutaj: {problem}",
-  "helpAssistantAskJonas": "Zapytaj Jonasa"
+  "helpAssistantAskJonas": "Zapytaj Jonasa",
+  "ergSetTargetDialogDesc": "Naciśnięcie tego przycisku od razu ustawia ERG na tę moc. Od 10 do {maxWatts} W."
 }
