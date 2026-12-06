@@ -8,8 +8,8 @@ import 'package:http/http.dart' show ClientException;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Reads the server's switch for the help assistant (`help_assistant_settings`
-/// on Supabase): true when it is on, false when it is off, null when the
-/// row is missing (on, by default).
+/// on Supabase): true when it is on, false when it is off or paused by the
+/// daily budget, null when the row is missing (on, by default).
 typedef HelpAssistantSwitchFetcher = Future<bool?> Function();
 
 /// Whether the help assistant is on, server side. Every entry point listens
@@ -83,10 +83,21 @@ class HelpAssistantAvailability {
   static Future<bool?> _fetchFromSupabase() async {
     final row = await core.supabase
         .from('help_assistant_settings')
-        .select('enabled')
+        .select('enabled, paused_until')
         .maybeSingle()
         .timeout(const Duration(seconds: 10));
+    return readSwitchRow(row, DateTime.now());
+  }
+
+  /// The switch from its row: off when `enabled` is false, or while
+  /// `paused_until` (set when the day's budget is used up) lies after [now].
+  @visibleForTesting
+  static bool? readSwitchRow(Map<String, dynamic>? row, DateTime now) {
     final enabled = row?['enabled'];
-    return enabled is bool ? enabled : null;
+    if (enabled is! bool) return null;
+    if (!enabled) return false;
+    final pausedUntil = row?['paused_until'];
+    final until = pausedUntil is String ? DateTime.tryParse(pausedUntil) : null;
+    return until == null || !until.isAfter(now);
   }
 }
