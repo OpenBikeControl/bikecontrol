@@ -10,7 +10,7 @@ import 'package:bike_control/services/support_chat_service.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
-import 'package:bike_control/utils/keymap/apps/rouvy.dart';
+import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/requirements/multi.dart';
 import 'package:bike_control/utils/support/intake_options.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -254,8 +254,8 @@ Future<void> main() async {
       expect(find.text(l10n.bluetoothFallbackAction), findsNothing);
     });
 
-    testWidgets('not for an app without it', (tester) async {
-      core.settings.setTrainerApp(Rouvy());
+    testWidgets('not for an app whose Bluetooth method is only in beta', (tester) async {
+      core.settings.setTrainerApp(Zwift());
       await core.settings.setLastTarget(Target.otherDevice);
       await pump(tester, cantFind);
       expect(find.text(l10n.bluetoothFallbackAction), findsNothing);

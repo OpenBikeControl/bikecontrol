@@ -24,6 +24,7 @@ Checklist:
 - Use MyWhoosh Link app and connect, then close it, then open up BikeControl - this is key for some users
 - Both devices (if you use BikeControl on another device than MyWhoosh) are on the **same Wi‑Fi SSID**
   - Avoid “Guest” networks
+  - Avoid phone hotspots: many keep connected devices from seeing each other
   - Avoid “extenders/mesh guest mode” and networks with device isolation
 - If your router has it, disable:
   - “AP isolation / client isolation”
@@ -36,7 +37,7 @@ Checklist:
 - iOS Wi‑Fi settings for that network:
   - Turn off **Private Wi‑Fi Address**
   - Turn off **Limit IP Address Tracking**
-- Mesh networks: may work, but if it doesn’t, test with a simple router or phone hotspot.
+- Mesh networks: may work, but if it doesn’t, test with a simple router.
 
 Official MyWhoosh troubleshooting links:
 - https://mywhoosh.com/troubleshoot/

@@ -1,5 +1,6 @@
-// MyWhoosh on another device also takes BikeControl over Bluetooth, so a
-// network connection that won't come up gets Bluetooth offered instead.
+// A trainer app on another device that also takes BikeControl over Bluetooth
+// gets Bluetooth offered when the network connection won't come up: phone
+// hotspots and guest Wi-Fi often keep the two devices from finding each other.
 import 'dart:io';
 
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obp_mdns_backend.dart';
@@ -14,8 +15,11 @@ import 'package:bike_control/services/network_self_test/network_self_test_engine
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
+import 'package:bike_control/utils/keymap/apps/biketerra.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
+import 'package:bike_control/utils/keymap/apps/training_peaks.dart';
+import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/requirements/multi.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -55,6 +59,8 @@ Future<void> main() async {
     await core.settings.setObpMdnsEnabled(true);
     await core.settings.setZwiftMdnsEmulatorEnabled(true);
     await core.settings.setBc2BleEnabled(bluetooth);
+    await core.settings.setObpBleEnabled(bluetooth);
+    await core.settings.setZwiftBleEmulatorEnabled(bluetooth);
   }
 
   tearDown(() async {
@@ -62,6 +68,8 @@ Future<void> main() async {
     await core.settings.setObpMdnsEnabled(false);
     await core.settings.setZwiftMdnsEmulatorEnabled(false);
     await core.settings.setBc2BleEnabled(false);
+    await core.settings.setObpBleEnabled(false);
+    await core.settings.setZwiftBleEmulatorEnabled(false);
   });
 
   Future<AppLocalizations> pump(WidgetTester tester, Widget Function(BuildContext) child) async {
@@ -93,9 +101,25 @@ Future<void> main() async {
       await state(MyWhoosh(), target: Target.thisDevice);
       expect(offersBluetoothFallback(MyWhoosh()), isFalse);
     });
-    test('not for an app without the BC2 method', () async {
+    test('Rouvy on another device: it takes BikeControl as a Zwift controller over Bluetooth', () async {
       await state(Rouvy());
+      expect(offersBluetoothFallback(Rouvy()), isTrue);
+    });
+    test('TrainingPeaks Virtual on another device: OpenBikeControl over Bluetooth', () async {
+      await state(TrainingPeaks());
+      expect(offersBluetoothFallback(TrainingPeaks()), isTrue);
+    });
+    test('not once Rouvy\'s Bluetooth is on', () async {
+      await state(Rouvy(), bluetooth: true);
       expect(offersBluetoothFallback(Rouvy()), isFalse);
+    });
+    test('not for Zwift: its Bluetooth method is only in beta', () async {
+      await state(Zwift());
+      expect(offersBluetoothFallback(Zwift()), isFalse);
+    });
+    test('not for an app with no network method to fall back from', () async {
+      await state(Biketerra());
+      expect(offersBluetoothFallback(Biketerra()), isFalse);
     });
   });
 
@@ -113,8 +137,8 @@ Future<void> main() async {
     expect(find.text(l.bluetoothFallbackAction), findsOneWidget);
   });
 
-  testWidgets('onboarding: Rouvy\'s network tile does not', (tester) async {
-    await state(Rouvy());
+  testWidgets('onboarding: Zwift\'s network tile does not', (tester) async {
+    await state(Zwift());
     final l = await pump(tester, tiles);
     expect(find.text(l.networkTroubleshootTroubleshoot), findsOneWidget, reason: 'precondition: waiting');
     expect(find.text(l.bluetoothFallbackAction), findsNothing);
@@ -136,5 +160,23 @@ Future<void> main() async {
     await tester.pump(const Duration(seconds: 2));
     expect(find.byKey(const ValueKey('network-bluetooth-fallback')), findsOneWidget);
     expect(find.text(l.bluetoothFallbackBody('MyWhoosh')), findsOneWidget);
+  });
+
+  testWidgets('troubleshooting: an app other than MyWhoosh gets the general Bluetooth note', (tester) async {
+    await state(TrainingPeaks());
+    final engine = NetworkSelfTestEngine(
+      contextBuilder: _ctx,
+      probes: [
+        ProbeSpec(
+          id: NetworkCheckId.advertisedAddress,
+          timeout: const Duration(seconds: 1),
+          run: (ctx) async => const NetworkCheck(id: NetworkCheckId.advertisedAddress, verdict: NetworkVerdict.fail),
+        ),
+      ],
+    );
+    final l = await pump(tester, (_) => NetworkTroubleshootingPage(engineFactory: () => engine));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byKey(const ValueKey('network-bluetooth-fallback')), findsOneWidget);
+    expect(find.text(l.bluetoothFallbackBodyGeneric(TrainingPeaks().name)), findsOneWidget);
   });
 }
