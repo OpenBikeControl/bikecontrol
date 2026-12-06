@@ -1,3 +1,9 @@
+### 8.1.0 (06-12-2026)
+**Features**:
+- (Base) Windows, Mac et Linux : les apps d'entraînement dans le navigateur comme Grimpa, qui tournent sur le même ordinateur que BikeControl, trouvent maintenant BikeControl comme manette grâce à la nouvelle extension de navigateur BikeControl (Chrome, Edge, Brave et Opera, et Safari sur Mac). Avec Pro, elles trouvent aussi le home trainer virtuel de BikeControl pour le changement de vitesses virtuel.
+- (Pro) Nouvelle action de bouton « Home-trainer : définir la cible ERG » : une pression règle ERG directement sur les watts enregistrés avec ce bouton, par ex. pour un sprint. Chaque bouton garde ses propres watts.
+- (Base) Assistant d'aide : pose-lui ta question dans le Centre d'aide et obtiens tout de suite des réponses sur la configuration de BikeControl, de tes manettes, de ton home trainer et de ton app d'entraînement, selon ta configuration actuelle. S'il ne peut pas aider, le support prend le relais avec ta question déjà remplie.
+
 ### 8.0.0 (30-11-2026)
 **Features**:
 - (Pro) Zwift et Rouvy affichent maintenant la vitesse de BikeControl dans leur propre indicateur, avec plateau et pignon quand le dérailleur avant virtuel est activé.

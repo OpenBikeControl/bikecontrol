@@ -1,8 +1,3 @@
-8.0.0
-Nowość: Zwift, Rouvy i TrainingPeaks Virtual pokazują bieg BikeControl (Pro)
-Nowość: ustawienie wstępne biegów „Jak mój rower” (Pro)
-Nowość: tryb strefy – SIM z granicami mocy w ERG (Pro)
-Nowość: przesyłanie jazd do Strava i intervals.icu; Garmin przez import
-Nowość: piloty multimedialne i klawiatury Bluetooth jako kontrolery
-Poprawiono:
-• Click V2 tylko prawy: B znowu redukuje bieg
+8.1.0
+Nowość: Asystent pomocy – natychmiastowe odpowiedzi o Twojej konfiguracji, w Centrum pomocy
+Nowość: akcja przycisku „Trenażer: ustaw cel ERG” – jedno naciśnięcie, od razu Twoje waty (Pro)

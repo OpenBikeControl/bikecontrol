@@ -1,8 +1,3 @@
-8.0.0
-Nouveau : Zwift, Rouvy et TrainingPeaks Virtual affichent la vitesse de BikeControl (Pro)
-Nouveau : préréglage « Comme mon vélo » (Pro)
-Nouveau : mode zone – SIM avec limites en ERG (Pro)
-Nouveau : envoi des sorties vers Strava et intervals.icu ; Garmin par import
-Nouveau : télécommandes multimédia et claviers Bluetooth comme contrôleurs
-Corrigé :
-• Click V2 droite seule : B rétrograde à nouveau
+8.1.0
+Nouveau : Assistant d'aide – des réponses immédiates sur ta configuration, dans le Centre d'aide
+Nouveau : action de bouton « Home-trainer : définir la cible ERG » – une pression, directement à tes watts (Pro)

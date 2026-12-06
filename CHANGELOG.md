@@ -1,3 +1,9 @@
+### 8.1.0 (06-12-2026)
+**Features**:
+- (Base) Windows, Mac and Linux: browser trainer apps like Grimpa, running on the same computer as BikeControl, now find BikeControl as a controller through the new BikeControl browser extension (Chrome, Edge, Brave and Opera, and Safari on Mac). With Pro, they also find BikeControl's virtual trainer for virtual shifting.
+- (Pro) New button action "Trainer: Set ERG Target": one press sets ERG straight to the watts you saved with that button, e.g. for a sprint. Each button keeps its own watts.
+- (Base) Help assistant: ask it in the Help Center and get answers right away about setting up BikeControl, your controllers, your trainer and your trainer app, based on your current setup. If it can't help, support takes over with your question already filled in.
+
 ### 8.0.0 (30-11-2026)
 **Features**:
 - (Pro) Zwift and Rouvy now show BikeControl's gear in their own gear display, with chainring and sprocket when the virtual front derailleur is on.

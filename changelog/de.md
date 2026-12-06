@@ -1,3 +1,9 @@
+### 8.1.0 (06-12-2026)
+**Features**:
+- (Base) Windows, Mac und Linux: Trainer-Apps im Browser wie Grimpa, die auf demselben Computer wie BikeControl laufen, finden BikeControl jetzt als Controller über die neue BikeControl-Browsererweiterung (Chrome, Edge, Brave und Opera, auf dem Mac auch Safari). Mit Pro finden sie auch den virtuellen Trainer von BikeControl fürs virtuelle Schalten.
+- (Pro) Neue Tastenaktion „Trainer: ERG-Ziel setzen“: Ein Druck setzt ERG direkt auf die Watt, die du für diese Taste gespeichert hast, z. B. für einen Sprint. Jede Taste behält ihre eigenen Watt.
+- (Base) Hilfe-Assistent: Frag ihn im Hilfe-Center und bekomm sofort Antworten zur Einrichtung von BikeControl, deinen Controllern, deinem Trainer und deiner Trainings-App, passend zu deinem aktuellen Setup. Kann er nicht helfen, übernimmt der Support, deine Frage ist schon eingetragen.
+
 ### 8.0.0 (30-11-2026)
 **Features**:
 - (Pro) Zwift und Rouvy zeigen jetzt den Gang von BikeControl in ihrer eigenen Gangangabe, mit Kettenblatt und Ritzel, wenn der virtuelle Umwerfer an ist.

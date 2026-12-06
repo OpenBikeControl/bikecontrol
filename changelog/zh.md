@@ -1,3 +1,9 @@
+### 8.1.0 (06-12-2026)
+**Features**:
+- (Base) Windows、Mac 和 Linux：与 BikeControl 在同一台电脑上运行的浏览器训练应用（如 Grimpa），现在可以通过全新的 BikeControl 浏览器扩展（Chrome、Edge、Brave 和 Opera，Mac 上还支持 Safari）找到 BikeControl 控制器。使用 Pro 时，它们还能找到 BikeControl 的虚拟骑行台，用于虚拟变速。
+- (Pro) 新按键动作“骑行台：设定 ERG 目标”：按一下，ERG 直接设为你为该按键保存的功率，例如用于冲刺。每个按键保存各自的功率。
+- (Base) 帮助助手：在帮助中心提问，即可根据你当前的设置，立即获得关于设置 BikeControl、控制器、骑行台和训练应用的解答。如果它帮不上忙，客服会接手，你的问题已自动填好。
+
 ### 8.0.0 (30-11-2026)
 **Features**:
 - (Pro) Zwift 和 Rouvy 现在会在自己的挡位显示中显示 BikeControl 的挡位；开启虚拟前拨时还会显示牙盘和飞轮。

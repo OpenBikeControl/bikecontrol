@@ -1,8 +1,3 @@
-8.0.0
-Nuevo: Zwift, Rouvy y TrainingPeaks Virtual muestran la marcha de BikeControl (Pro)
-Nuevo: preajuste de marchas «Como mi bici» (Pro)
-Nuevo: modo zona – SIM con límites de potencia en ERG (Pro)
-Nuevo: subida de salidas a Strava e intervals.icu; Garmin por importación
-Nuevo: mandos multimedia y teclados Bluetooth como controladores
-Corregido:
-• Click V2 solo derecho: B vuelve a bajar de marcha
+8.1.0
+Nuevo: Asistente de ayuda – respuestas al instante sobre tu configuración, en el Centro de ayuda
+Nuevo: acción de botón «Rodillo: fijar objetivo ERG» – una pulsación, directo a tus vatios (Pro)

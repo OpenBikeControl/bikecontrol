@@ -1,3 +1,9 @@
+### 8.1.0 (06-12-2026)
+**Features**:
+- (Base) Windows, Mac e Linux: le app di allenamento nel browser come Grimpa, in esecuzione sullo stesso computer di BikeControl, ora trovano BikeControl come controller grazie alla nuova estensione del browser di BikeControl (Chrome, Edge, Brave e Opera, e Safari su Mac). Con Pro trovano anche il rullo virtuale di BikeControl per il cambio virtuale.
+- (Pro) Nuova azione dei tasti "Rullo: imposta obiettivo ERG": una pressione porta ERG direttamente ai watt salvati con quel tasto, ad es. per uno sprint. Ogni tasto mantiene i propri watt.
+- (Base) Assistente di aiuto: chiedigli nel Centro assistenza e ricevi subito risposte sulla configurazione di BikeControl, dei tuoi controller, del tuo rullo e della tua app di allenamento, in base alla tua configurazione attuale. Se non può aiutarti, subentra il supporto con la tua domanda già compilata.
+
 ### 8.0.0 (30-11-2026)
 **Features**:
 - (Pro) Zwift e Rouvy ora mostrano la marcia di BikeControl nel proprio indicatore, con corona e pignone quando il deragliatore anteriore virtuale è attivo.

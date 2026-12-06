@@ -1,3 +1,9 @@
+### 8.1.0 (06-12-2026)
+**Features**:
+- (Base) Windows, Mac y Linux: las apps de entrenamiento en el navegador como Grimpa, que se ejecutan en el mismo ordenador que BikeControl, ahora encuentran BikeControl como mando gracias a la nueva extensión de navegador de BikeControl (Chrome, Edge, Brave y Opera, y Safari en Mac). Con Pro, también encuentran el rodillo virtual de BikeControl para el cambio virtual.
+- (Pro) Nueva acción de botón «Rodillo: fijar objetivo ERG»: una pulsación pone ERG directamente en los vatios que guardaste con ese botón, p. ej. para un sprint. Cada botón guarda sus propios vatios.
+- (Base) Asistente de ayuda: pregúntale en el Centro de ayuda y obtén respuestas al instante sobre cómo configurar BikeControl, tus mandos, tu rodillo y tu app de entrenamiento, según tu configuración actual. Si no puede ayudarte, el soporte toma el relevo con tu pregunta ya escrita.
+
 ### 8.0.0 (30-11-2026)
 **Features**:
 - (Pro) Zwift y Rouvy ahora muestran la marcha de BikeControl en su propio indicador de marcha, con plato y piñón cuando el desviador delantero virtual está activado.
