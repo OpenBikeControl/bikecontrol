@@ -1986,7 +1986,8 @@ class _EmbeddedPicker extends StatelessWidget {
             panels.last.$2.add(child);
           }
         }
-        // With nothing assigned yet, the first destination opens.
+        // The trainer app always opens, as does the destination holding the
+        // current action; with nothing assigned yet, so does the first one.
         final anyHolds = panels.any((p) => p.$1.holdsCurrentAction);
 
         return SelectableCardMinLines(
@@ -2003,7 +2004,10 @@ class _EmbeddedPicker extends StatelessWidget {
                     key: ValueKey(band.destination),
                     band: band,
                     summary: summary(items),
-                    initiallyExpanded: band.holdsCurrentAction || (!anyHolds && i == 0),
+                    initiallyExpanded:
+                        band.holdsCurrentAction ||
+                        band.destination == ActionDestination.trainerApp ||
+                        (!anyHolds && i == 0),
                     child: PickerChips(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,

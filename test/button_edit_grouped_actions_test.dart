@@ -156,7 +156,7 @@ void main() {
     expect(find.descendant(of: lap, matching: find.byType(BkIconTile)), findsNothing);
   });
 
-  testWidgets('only the destination holding the current action is open; a closed one says what it holds', (tester) async {
+  testWidgets('the trainer app and the destination holding the current action are open; a closed one says what it holds', (tester) async {
     await pumpEditor(
       tester,
       keyPair: KeyPair(
@@ -168,21 +168,22 @@ void main() {
     final panels = tester.widgetList<ActionDestinationPanel>(find.byType(ActionDestinationPanel)).toList();
     final open = {for (final p in panels) p.band.destination: p.initiallyExpanded};
     expect(open[ActionDestination.thisDevice], isTrue);
-    expect(open[ActionDestination.trainerApp], isFalse);
-    // The closed trainer app shows its summary, not its actions.
-    expect(find.text(InGameAction.lap.title), findsNothing);
-    expect(find.textContaining('Navigate'), findsOneWidget);
-    expect(find.textContaining(' actions'), findsWidgets);
-    // Its head opens it.
+    expect(open[ActionDestination.trainerApp], isTrue);
+    expect(find.text(InGameAction.lap.title), findsOneWidget);
+    // Its head closes it, leaving the summary in place of its actions.
     await tester.tap(find.text('TrainingPeaks Virtual'));
     await tester.pump();
-    expect(find.text(InGameAction.lap.title), findsOneWidget);
+    expect(find.text(InGameAction.lap.title), findsNothing);
+    expect(find.textContaining(' actions'), findsWidgets);
   });
 
   testWidgets('with nothing assigned the first destination opens', (tester) async {
     await pumpEditor(tester);
     final panels = tester.widgetList<ActionDestinationPanel>(find.byType(ActionDestinationPanel)).toList();
     expect(panels.first.initiallyExpanded, isTrue);
-    expect(panels.skip(1).every((p) => !p.initiallyExpanded), isTrue);
+    expect(
+      panels.skip(1).where((p) => p.band.destination != ActionDestination.trainerApp).every((p) => !p.initiallyExpanded),
+      isTrue,
+    );
   });
 }
