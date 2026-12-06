@@ -1367,7 +1367,7 @@
   "onboardingHelpVsTitle": "Brauche ich einen Smart Trainer?",
   "onboardingHelpVsBody": "Nein — dieser Schritt ist optional. Verbinde einen nur, wenn BikeControl deine Gänge und den Widerstand berechnen soll. Das ist das Virtual Shifting von BikeControl, Teil von Pro. Ohne Pro übernimmt deine Trainer-App das Virtual Shifting.",
   "onboardingHelpConnectionTitle": "Es verbindet sich nicht",
-  "onboardingHelpConnectionBody": "Prüfe für Netzwerk, ob beide Geräte im selben WLAN sind, oder aktiviere Lokal als Alternative unter macOS, Windows und Android.",
+  "onboardingHelpConnectionBody": "Prüfe für Netzwerk, ob beide Geräte im selben WLAN sind, oder aktiviere Lokal als Alternative unter macOS, Windows und Android. Handy-Hotspots und Gast-WLANs verhindern oft, dass sich Geräte finden: Nutze dein Heim-WLAN oder Bluetooth.",
   "onboardingHelpDoneTitle": "Was sind die Grenzen der Testphase?",
   "onboardingHelpDoneBody": "Ein tägliches Befehlskontingent und eine tägliche Testzeit für das Virtual Shifting von BikeControl (eine Pro-Funktion). Genug, um deine Einrichtung zu prüfen.",
   "onboardingHelpDoneProTitle": "Wo ändere ich später etwas?",
@@ -1500,7 +1500,7 @@
   },
   "onboardingConnectionMethods": "Verbindungsmethoden",
   "onboardingMethodNetwork": "Netzwerk",
-  "onboardingMethodNetworkDesc": "{app} findet BikeControl über dein WLAN — bei zwei Geräten müssen beide im selben Netzwerk sein.",
+  "onboardingMethodNetworkDesc": "{app} findet BikeControl über dein WLAN — bei zwei Geräten müssen beide im selben Netzwerk sein. Ein Handy-Hotspot oder Gast-WLAN klappt oft nicht.",
   "@onboardingMethodNetworkDesc": {
     "placeholders": {
       "app": {
@@ -2222,7 +2222,7 @@
   "@networkHintVpn": {"placeholders": {"app": {"type": "String"}}},
   "networkHintNoWifi": "Dieses Gerät ist nicht im WLAN, deshalb erreicht {app} BikeControl über mobile Daten nicht. Verbinde dich mit demselben WLAN wie {app}.",
   "@networkHintNoWifi": {"placeholders": {"app": {"type": "String"}}},
-  "networkHintNoQuery": "{app} hat nie nach BikeControl gesucht. Achte darauf, dass {app} im selben WLAN wie dieses Gerät ist und das lokale Netzwerk nutzen darf — auf dem Mac: Systemeinstellungen › Datenschutz & Sicherheit › Lokales Netzwerk, {app} einschalten; auf iPhone oder iPad: Einstellungen › {app} › Lokales Netzwerk.",
+  "networkHintNoQuery": "{app} hat nie nach BikeControl gesucht. Achte darauf, dass {app} im selben WLAN wie dieses Gerät ist und das lokale Netzwerk nutzen darf — auf dem Mac: Systemeinstellungen › Datenschutz & Sicherheit › Lokales Netzwerk, {app} einschalten; auf iPhone oder iPad: Einstellungen › {app} › Lokales Netzwerk. Handy-Hotspots und Gast-WLANs blockieren diese Suche oft: Nutze dein Heim-WLAN oder Bluetooth, falls {app} das anbietet.",
   "@networkHintNoQuery": {"placeholders": {"app": {"type": "String"}}},
   "ltwooHintCloseApp": "Schließe die LTWOO-App während der Fahrt — das Schaltwerk erlaubt nur eine Bluetooth-Verbindung gleichzeitig.",
   "ltwooHintCassetteEnds": "Am Ende der Kassette sendet das Schaltwerk kein Signal mehr — es kann nicht weiter schalten.",
@@ -3243,6 +3243,7 @@
   "bluetoothFallbackTitle": "Klappt die Verbindung übers Netzwerk nicht?",
   "bluetoothFallbackBody": "{app} nimmt BikeControl auch über Bluetooth an, als Lenkgerät. Schalten und Abbiegen an Kreuzungen funktionieren genauso.",
   "@bluetoothFallbackBody": {"placeholders": {"app": {"type": "String"}}},
+  "bluetoothFallbackBodyGeneric": "{app} findet BikeControl auch über Bluetooth, unabhängig von deinem WLAN. Handy-Hotspots und Gast-WLANs verhindern oft, dass sich die beiden Geräte finden.",
   "bluetoothFallbackAction": "Stattdessen Bluetooth nutzen",
   "noBluetoothAdapterFound": "Kein Bluetooth-Adapter gefunden",
   "noBluetoothAdapterDescription": "Windows meldet kein Bluetooth auf diesem PC. Desktop-PCs haben oft keins – ein USB-Bluetooth-Adapter (Bluetooth 5.0 oder neuer) behebt das. WLAN-Trainer und Gamepads funktionieren auch ohne Bluetooth.",

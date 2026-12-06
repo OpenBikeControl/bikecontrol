@@ -386,9 +386,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _useBluetoothFallback() async {
     final app = core.settings.getTrainerApp();
     if (app == null) return;
-    await useBluetoothInstead(context, app, onUpdate: _update);
     // Refused the Bluetooth permission: the network method stays.
-    if (!core.settings.getBc2BleEnabled() || !mounted) return;
+    if (!await useBluetoothInstead(context, app, onUpdate: _update) || !mounted) return;
     _update();
     // Pairing over Bluetooth happens in the trainer app.
     unawaited(openAppGuideSheet(context));
