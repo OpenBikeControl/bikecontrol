@@ -3378,6 +3378,6 @@
   "helpAssistantExample3": "Die Tasten funktionieren, aber in der Trainings-App passiert nichts",
   "helpAssistantPlaceholder": "Stell eine Frage…",
   "helpAssistantError": "Ich konnte gerade nicht antworten. Prüfe deine Verbindung und versuch es noch einmal.",
-  "helpAssistantDisclaimer": "KI-Antworten können falsch sein. Deine Frage, dein Setup und, falls geteilt, dein App-Log (ohne Konto-IDs oder E-Mail-Adressen) werden an Anthropic gesendet, um die Antwort zu erstellen.",
+  "helpAssistantDisclaimer": "KI-Antworten können falsch sein. Deine Frage, dein Setup und, falls geteilt, dein App-Log (ohne Konto-IDs oder E-Mail-Adressen) werden an Anthropic gesendet, um die Antwort zu erstellen. Fragen und Antworten werden 30 Tage gespeichert, um den Assistenten zu verbessern.",
   "helpAssistantShareLog": "App-Log teilen, damit der Assistent sieht, was los ist"
 }

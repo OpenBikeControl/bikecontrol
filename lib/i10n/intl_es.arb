@@ -3378,6 +3378,6 @@
   "helpAssistantExample3": "Los botones funcionan, pero no pasa nada en la app de entrenamiento",
   "helpAssistantPlaceholder": "Haz una pregunta…",
   "helpAssistantError": "No he podido responder ahora. Comprueba tu conexión e inténtalo de nuevo.",
-  "helpAssistantDisclaimer": "Las respuestas de la IA pueden ser incorrectas. Tu pregunta, tu configuración y, si lo compartes, el registro de la app (sin ID de cuenta ni correos) se envían a Anthropic para generar la respuesta.",
+  "helpAssistantDisclaimer": "Las respuestas de la IA pueden ser incorrectas. Tu pregunta, tu configuración y, si lo compartes, el registro de la app (sin ID de cuenta ni correos) se envían a Anthropic para generar la respuesta. Las preguntas y respuestas se guardan 30 días para mejorar el asistente.",
   "helpAssistantShareLog": "Compartir el registro de la app para que el asistente vea qué pasa"
 }

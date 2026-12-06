@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/services/feedback_submission_service.dart';
@@ -66,6 +67,9 @@ class HelpAssistantService {
   /// (it scans the network) runs only once.
   Future<String?>? _diagnostics;
 
+  /// Groups this conversation's questions in the stored history.
+  final String _conversationId = _uuidV4();
+
   HelpAssistantService({
     SupabaseClient? supabase,
     HelpAssistantContextBuilder? contextBuilder,
@@ -111,6 +115,7 @@ class HelpAssistantService {
         body: {
           'messages': [for (final t in recent) t.toJson()],
           'context': context,
+          'conversation_id': _conversationId,
           'diagnostics': ?diagnostics,
         },
       );
@@ -169,6 +174,16 @@ Future<Map<String, dynamic>> riderSetupContext() async {
     if (devices.isNotEmpty) 'devices': devices,
     'is_pro': IAPManager.instance.isProEnabledForCurrentDevice,
   };
+}
+
+String _uuidV4() {
+  final random = Random.secure();
+  final bytes = [for (var i = 0; i < 16; i++) random.nextInt(256)];
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-'
+      '${hex.substring(16, 20)}-${hex.substring(20)}';
 }
 
 final _userIdPattern = RegExp(r' \(User ID: [^)]*\)');

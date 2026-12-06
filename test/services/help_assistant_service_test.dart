@@ -112,6 +112,20 @@ void main() {
     expect(sent['context'], {'platform': 'android', 'trainer_app': 'MyWhoosh'});
   });
 
+  test('sends one conversation id per service, as a UUID', () async {
+    await service.ask(conversation);
+    await service.ask(conversation);
+    final ids = [
+      for (final r in fakeHttp.assistantRequests) (jsonDecode(r.body) as Map<String, dynamic>)['conversation_id'],
+    ];
+    expect(ids[0], matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));
+    expect(ids[1], ids[0]);
+
+    final other = HelpAssistantService(supabase: client, contextBuilder: () async => {});
+    await other.ask(conversation);
+    expect((jsonDecode(fakeHttp.assistantRequests.last.body) as Map)['conversation_id'], isNot(ids[0]));
+  });
+
   test('starts an anonymous session when the rider has none', () async {
     await service.ask(conversation);
     expect(fakeHttp.signUps, 1);
