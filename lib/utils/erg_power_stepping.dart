@@ -90,6 +90,14 @@ extension ErgPowerStepping on FitnessBikeDefinition {
     return watts;
   }
 
+  /// Enters (or stays in) manual ERG at [watts], capped to 0…[maxManualW],
+  /// and returns the target set. For the "Set ERG target" button presets.
+  int setManualErgTarget(int watts) {
+    final target = watts.clamp(0, maxManualW);
+    setManualErgPower(target);
+    return target;
+  }
+
   /// Steps the manual ERG target by ±[ergStepW] and returns the new target, or
   /// null when nothing was changed:
   ///

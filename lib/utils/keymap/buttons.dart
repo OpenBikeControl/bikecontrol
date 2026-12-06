@@ -109,6 +109,7 @@ enum InGameAction {
   zoneMode('Trainer: Zone Mode', icon: LucideIcons.foldVertical, isOutsideTrainerApp: true),
   trainerIntensityUp('Trainer: Intensity Up', icon: LucideIcons.trendingUp, isOutsideTrainerApp: true),
   trainerIntensityDown('Trainer: Intensity Down', icon: LucideIcons.trendingDown, isOutsideTrainerApp: true),
+  ergSetTarget('Trainer: Set ERG Target', icon: LucideIcons.target, isOutsideTrainerApp: true),
   workoutPauseResume('Workout: Pause/Resume', icon: LucideIcons.pause, isOutsideTrainerApp: true),
   frontShift('Front Shift (Chainring)', icon: LucideIcons.arrowLeftRight, isOutsideTrainerApp: true),
 
@@ -200,6 +201,7 @@ enum InGameAction {
       InGameAction.zoneMode => l.actionZoneMode,
       InGameAction.trainerIntensityUp => l.actionTrainerIntensityUp,
       InGameAction.trainerIntensityDown => l.actionTrainerIntensityDown,
+      InGameAction.ergSetTarget => l.actionErgSetTarget,
       InGameAction.workoutPauseResume => l.actionWorkoutPauseResume,
       InGameAction.frontShift => l.actionFrontShift,
       InGameAction.calibratePhoneSteering => l.actionCalibratePhoneSteering,
@@ -218,6 +220,7 @@ const trainerActions = [
   InGameAction.zoneMode,
   InGameAction.trainerIntensityUp,
   InGameAction.trainerIntensityDown,
+  InGameAction.ergSetTarget,
   InGameAction.workoutPauseResume,
   InGameAction.frontShift,
 ];
@@ -227,6 +230,7 @@ const trainerOnlyActions = [
   InGameAction.zoneMode,
   InGameAction.trainerIntensityUp,
   InGameAction.trainerIntensityDown,
+  InGameAction.ergSetTarget,
   InGameAction.workoutPauseResume,
 ];
 
