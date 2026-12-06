@@ -3396,5 +3396,12 @@
   "readyBannerAskAssistant": "Utknąłeś? Zapytaj asystenta",
   "helpAssistantStuckAt": "Utknąłem tutaj: {problem}",
   "helpAssistantAskJonas": "Zapytaj Jonasa",
-  "ergSetTargetDialogDesc": "Naciśnięcie tego przycisku od razu ustawia ERG na tę moc. Od 10 do {maxWatts} W."
+  "ergSetTargetDialogDesc": "Naciśnięcie tego przycisku od razu ustawia ERG na tę moc. Od 10 do {maxWatts} W.",
+  "actionDestinationTrainer": "Trenażer",
+  "actionDestinationTrainerDesc": "Wysyłane prosto do trenażera, w każdej aplikacji",
+  "actionDestinationApp": "Aplikacja treningowa",
+  "actionDestinationAppDesc": "Wysyłane do aplikacji treningowej: menu, HUD i treningi",
+  "actionDestinationDevice": "To urządzenie",
+  "actionDestinationDeviceDesc": "Klawisze, dotknięcia i skróty na tym urządzeniu",
+  "actionDestinationAccessoryDesc": "Wentylatory i urządzenia nachylenia"
 }

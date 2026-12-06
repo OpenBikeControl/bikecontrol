@@ -3396,5 +3396,12 @@
   "readyBannerAskAssistant": "Bloccato? Chiedi all'assistente",
   "helpAssistantStuckAt": "Sono bloccato qui: {problem}",
   "helpAssistantAskJonas": "Chiedi a Jonas",
-  "ergSetTargetDialogDesc": "Premendo questo pulsante, ERG passa subito a questa potenza. Da 10 a {maxWatts} W."
+  "ergSetTargetDialogDesc": "Premendo questo pulsante, ERG passa subito a questa potenza. Da 10 a {maxWatts} W.",
+  "actionDestinationTrainer": "Rulli smart",
+  "actionDestinationTrainerDesc": "Inviato direttamente ai tuoi rulli, in ogni app",
+  "actionDestinationApp": "App di allenamento",
+  "actionDestinationAppDesc": "Inviato alla tua app di allenamento: menu, HUD e allenamenti",
+  "actionDestinationDevice": "Questo dispositivo",
+  "actionDestinationDeviceDesc": "Tasti, tocchi e scorciatoie su questo dispositivo",
+  "actionDestinationAccessoryDesc": "Ventilatori e dispositivi di pendenza"
 }

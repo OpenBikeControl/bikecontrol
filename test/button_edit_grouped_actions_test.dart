@@ -13,6 +13,7 @@ import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/utils/requirements/multi.dart';
 import 'package:bike_control/widgets/keymap/action_group_title.dart';
+import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -142,5 +143,35 @@ void main() {
       final widths = wrap.children.whereType<SizedBox>().map((b) => b.width).toSet();
       expect(widths, hasLength(1), reason: 'cards of one section: $widths');
     }
+  });
+
+  testWidgets('the head names the button the way a rider reads it, not its code name', (tester) async {
+    await pumpEditor(
+      tester,
+      keyPair: KeyPair(buttons: [const ControllerButton('shiftDown')], physicalKey: null, logicalKey: null),
+    );
+    expect(find.text('Shift Down'), findsWidgets);
+    expect(find.text('shiftDown'), findsNothing);
+  });
+
+  testWidgets('actions sit under the destination they go to, the trainer app before this device', (tester) async {
+    await pumpEditor(tester);
+    final bands = tester.widgetList<ActionDestinationBand>(find.byType(ActionDestinationBand)).toList();
+    expect(bands.map((b) => b.destination), containsAllInOrder([ActionDestination.trainerApp, ActionDestination.thisDevice]));
+    // The trainer app's band carries the app's name, prominently.
+    expect(find.descendant(of: find.byType(ActionDestinationBand), matching: find.text('TrainingPeaks Virtual')), findsOneWidget);
+    // Its intent groups follow its band, and come before this device's band.
+    final appBand = tester.getTopLeft(find.byWidget(bands.firstWhere((b) => b.destination == ActionDestination.trainerApp))).dy;
+    final deviceBand = tester.getTopLeft(find.byWidget(bands.firstWhere((b) => b.destination == ActionDestination.thisDevice))).dy;
+    final navigate = tester.getTopLeft(find.text('Navigate')).dy;
+    expect(navigate, greaterThan(appBand));
+    expect(navigate, lessThan(deviceBand));
+  });
+
+  testWidgets('picker cards show their icon on a brand icon tile', (tester) async {
+    await pumpEditor(tester);
+    final card = find.ancestor(of: find.text(InGameAction.lap.title), matching: find.byType(SelectableCard));
+    final tile = tester.widget<BkIconTile>(find.descendant(of: card, matching: find.byType(BkIconTile)));
+    expect(tile.size, SelectableCard.pickerIconTileSize);
   });
 }

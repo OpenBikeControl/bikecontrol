@@ -3396,5 +3396,12 @@
   "readyBannerAskAssistant": "¿Atascado? Pregunta al asistente",
   "helpAssistantStuckAt": "Estoy atascado aquí: {problem}",
   "helpAssistantAskJonas": "Preguntar a Jonas",
-  "ergSetTargetDialogDesc": "Al pulsar este botón, ERG pasa al instante a esta potencia. De 10 a {maxWatts} W."
+  "ergSetTargetDialogDesc": "Al pulsar este botón, ERG pasa al instante a esta potencia. De 10 a {maxWatts} W.",
+  "actionDestinationTrainer": "Rodillo inteligente",
+  "actionDestinationTrainerDesc": "Directo a tu rodillo, en cualquier app",
+  "actionDestinationApp": "App de entrenamiento",
+  "actionDestinationAppDesc": "A tu app de entrenamiento: menús, HUD y entrenamientos",
+  "actionDestinationDevice": "Este dispositivo",
+  "actionDestinationDeviceDesc": "Teclas, toques y atajos en este dispositivo",
+  "actionDestinationAccessoryDesc": "Ventiladores y dispositivos de inclinación"
 }

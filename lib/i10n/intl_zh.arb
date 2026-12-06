@@ -4577,5 +4577,12 @@
   "readyBannerAskAssistant": "卡住了？问问助手",
   "helpAssistantStuckAt": "我卡在这里：{problem}",
   "helpAssistantAskJonas": "改问 Jonas",
-  "ergSetTargetDialogDesc": "按下此按钮会立即将 ERG 设为该功率。范围 10 至 {maxWatts} W。"
+  "ergSetTargetDialogDesc": "按下此按钮会立即将 ERG 设为该功率。范围 10 至 {maxWatts} W。",
+  "actionDestinationTrainer": "智能骑行台",
+  "actionDestinationTrainerDesc": "直接发送到你的骑行台，适用于所有应用",
+  "actionDestinationApp": "训练应用",
+  "actionDestinationAppDesc": "发送到你的训练应用：菜单、HUD 和训练",
+  "actionDestinationDevice": "本设备",
+  "actionDestinationDeviceDesc": "本设备上的按键、点按和快捷指令",
+  "actionDestinationAccessoryDesc": "风扇和坡度设备"
 }

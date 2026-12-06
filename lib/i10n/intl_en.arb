@@ -4030,5 +4030,12 @@
         "type": "int"
       }
     }
-  }
+  },
+  "actionDestinationTrainer": "Smart trainer",
+  "actionDestinationTrainerDesc": "Sent straight to your trainer, in every app",
+  "actionDestinationApp": "Trainer app",
+  "actionDestinationAppDesc": "Sent to your trainer app: menus, HUD and workouts",
+  "actionDestinationDevice": "This device",
+  "actionDestinationDeviceDesc": "Keys, taps and shortcuts on this device",
+  "actionDestinationAccessoryDesc": "Fans and incline devices"
 }

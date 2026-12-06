@@ -1,5 +1,7 @@
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/keymap/action_groups.dart';
+import 'package:bike_control/widgets/ui/app_theme.dart';
+import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 /// The head of one [ActionGroup] in the action picker: a tinted icon in the
@@ -50,32 +52,88 @@ class ActionGroupTitle extends StatelessWidget {
       PickerSectionTitle(text: nameOf(context, group), icon: iconOf(group), hue: hueOf(group));
 }
 
-/// A section head in the action picker: an icon chip tinted in [hue] and the
-/// section's name.
+/// A section head inside one of the action picker's destinations: a small
+/// icon and the name in the brand's group-header colour, quieter than the
+/// [ActionDestinationBand] above it so the destination reads first.
 class PickerSectionTitle extends StatelessWidget {
   const PickerSectionTitle({super.key, required this.text, required this.icon, this.hue = const Color(0xFF94A3B8)});
 
   final String text;
   final IconData icon;
+
+  /// The intent group's hue, kept on the icon so groups stay apart.
   final Color hue;
 
   @override
   Widget build(BuildContext context) {
+    final header = BkBrandColors.of(context).groupHeader;
     return Semantics(
       header: true,
       child: Row(
-        spacing: 8,
+        spacing: 6,
         children: [
-          Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: hue.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(7),
-            ),
-            child: Icon(icon, size: 14, color: hue),
+          Icon(icon, size: 14, color: hue),
+          Text(text, style: TextStyle(color: header)).xSmall.semiBold,
+        ],
+      ),
+    );
+  }
+}
+
+/// Where a picked action goes: what decides which band of the picker it
+/// sits under.
+enum ActionDestination { trainer, trainerApp, thisDevice, accessory }
+
+/// The head of one destination in the action picker. A heading, not a
+/// control: no fill and no box (a filled band read as one more card), just a
+/// hairline across the picker, the destination's mark (an icon tile, or the
+/// trainer app's own logo), its name large and bold, and one muted line on
+/// how the action gets there.
+class ActionDestinationBand extends StatelessWidget {
+  const ActionDestinationBand({
+    super.key,
+    required this.destination,
+    required this.title,
+    required this.subtitle,
+    this.icon,
+    this.mark,
+  }) : assert((icon == null) != (mark == null), 'an icon or a mark');
+
+  final ActionDestination destination;
+  final String title;
+  final String subtitle;
+  final IconData? icon;
+
+  /// A drawn mark in place of [icon]: the trainer app's logo.
+  final Widget? mark;
+
+  static const double markSize = 32;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Semantics(
+      header: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 14,
+        children: [
+          Container(height: 1, color: cs.border),
+          Row(
+            spacing: 10,
+            children: [
+              mark ?? BkIconTile(icon: icon, size: markSize),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title).xLarge.bold,
+                    Text(subtitle).xSmall.muted,
+                  ],
+                ),
+              ),
+            ],
           ),
-          Text(text).small.semiBold,
         ],
       ),
     );

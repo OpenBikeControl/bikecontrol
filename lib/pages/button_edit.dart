@@ -26,6 +26,8 @@ import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/widgets/custom_keymap_selector.dart';
 import 'package:bike_control/widgets/go_pro_dialog.dart';
 import 'package:bike_control/widgets/keymap/action_group_title.dart';
+import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
+import 'package:bike_control/widgets/ui/trainer_app_logo.dart';
 import 'package:bike_control/widgets/keymap/hold_action_warning.dart';
 import 'package:bike_control/widgets/keymap/mapping.dart';
 import 'package:bike_control/widgets/ui/button_widget.dart';
@@ -253,7 +255,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                             child: ButtonWidget(button: _keyPair.buttons.first),
                           ),
                         ),
-                        Text(_keyPair.buttons.first.name).small,
+                        Text(_keyPair.buttons.first.displayName).small,
                       ],
                     ),
                     if (widget.steeringInput == null) Expanded(child: SizedBox()),
@@ -338,11 +340,11 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                       );
                     },
                   ),
-                ..._buildConnectionHints(),
-                ..._buildGroupedInGameActions(),
+                ..._buildTrainerAndAppActions(),
+
+                if (core.logic.showLocalRemoteOptions || !kIsWeb) _thisDeviceBand(),
 
                 if (core.logic.showLocalRemoteOptions) ...[
-                  SizedBox(height: 8),
                   ColoredTitle(text: context.i18n.localRemoteSetting, icon: LucideIcons.monitorSmartphone),
 
                   if (core.logic.showLocalKeyboardCard)
@@ -676,7 +678,6 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                 ],
 
                 if (!kIsWeb) ...[
-                  SizedBox(height: 8),
                   ColoredTitle(text: context.i18n.otherActions, icon: LucideIcons.ellipsis),
                   if (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux || HostPlatform.isIOS) ...[
                     SelectableCard(
@@ -744,8 +745,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                 ],
 
                 if (core.connection.accessories.isNotEmpty) ...[
-                  SizedBox(height: 8),
-                  ColoredTitle(text: context.i18n.accessoryActions, icon: LucideIcons.wind),
+                  _accessoryBand(),
                   Builder(
                     builder: (context) => SelectableCard(
                       icon: LucideIcons.wind,
@@ -860,8 +860,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                 ],
 
                 if (core.connection.inclineDevices.isNotEmpty) ...[
-                  SizedBox(height: 8),
-                  if (core.connection.accessories.isEmpty) ColoredTitle(text: context.i18n.accessoryActions, icon: LucideIcons.wind),
+                  if (core.connection.accessories.isEmpty) _accessoryBand(),
                   Builder(
                     builder: (context) => SelectableCard(
                       icon: LucideIcons.mountain,
@@ -1043,11 +1042,12 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     ];
   }
 
-  /// Every in-game action the current connections offer, sorted by what it is
-  /// for ([ActionGroup]) rather than by the connection that carries it. An
-  /// action two connections offer (shifting via the trainer and via the app)
-  /// is one card: both store the same [InGameAction].
-  List<Widget> _buildGroupedInGameActions() {
+  /// Every in-game action the current connections offer, split by where it
+  /// goes: the smart trainer first, then the trainer app, each under its own
+  /// [ActionDestinationBand] and sorted inside by what it is for
+  /// ([ActionGroup]). An action both offer (shifting via the trainer and via
+  /// the app) is one card, under the trainer: that's where the shift happens.
+  List<Widget> _buildTrainerAndAppActions() {
     final trainerDirect =
         core.connection.proxyDevices.any((e) => e.isConnected) || core.settings.getTrainerApp() is BikeControl
         ? trainerActions
@@ -1075,14 +1075,8 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
       return _obpControllerButtonAction(button, action, poorlySupported);
     }
 
-    final groups = groupActions([
-      ...trainerDirect,
-      ...whoosh,
-      ...zwift,
-      ...obpButtons.map((b) => b.action!),
-    ]);
-    return [
-      for (final (:group, :actions) in groups) ...[
+    List<Widget> grouped(Iterable<InGameAction> actions) => [
+      for (final (:group, :actions) in groupActions(actions)) ...[
         ActionGroupTitle(group: group),
         for (final action in actions) ...[
           card(action),
@@ -1091,7 +1085,64 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
         if (actions.any(marked.contains)) _myWhooshPoorSupportNote(),
       ],
     ];
+
+    final appActions = [
+      ...whoosh,
+      ...zwift,
+      ...obpButtons.map((b) => b.action!),
+    ].where((a) => !trainerDirect.contains(a));
+    final hints = _buildConnectionHints();
+    final app = core.settings.getTrainerApp();
+    final trainer = core.connection.proxyDevices.where((e) => e.isConnected).firstOrNull;
+    return [
+      if (trainerDirect.isNotEmpty) ...[
+        ActionDestinationBand(
+          destination: ActionDestination.trainer,
+          icon: LucideIcons.zap,
+          title: trainer?.name ?? context.i18n.actionDestinationTrainer,
+          subtitle: context.i18n.actionDestinationTrainerDesc,
+        ),
+        ...grouped(trainerDirect),
+      ],
+      if (appActions.isNotEmpty || hints.isNotEmpty) ...[
+        ActionDestinationBand(
+          destination: ActionDestination.trainerApp,
+          mark: app == null
+              ? null
+              : TrainerAppMark(
+                  name: app.name,
+                  logoAsset: app.logoAsset,
+                  logoUrl: app.logoUrl,
+                  size: ActionDestinationBand.markSize,
+                ),
+          icon: app == null ? LucideIcons.monitorPlay : null,
+          title: app?.name ?? context.i18n.actionDestinationApp,
+          subtitle: context.i18n.actionDestinationAppDesc,
+        ),
+        ...hints,
+        ...grouped(appActions),
+      ],
+    ];
   }
+
+  /// The band over the actions that run on this phone or computer itself:
+  /// keys, taps, media keys, shortcuts.
+  Widget _thisDeviceBand() => ActionDestinationBand(
+    destination: ActionDestination.thisDevice,
+    icon: HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux
+        ? LucideIcons.monitor
+        : LucideIcons.smartphone,
+    title: context.i18n.actionDestinationDevice,
+    subtitle: context.i18n.actionDestinationDeviceDesc,
+  );
+
+  /// The band over a connected fan's or incline device's actions.
+  Widget _accessoryBand() => ActionDestinationBand(
+    destination: ActionDestination.accessory,
+    icon: LucideIcons.wind,
+    title: context.i18n.accessoryActions,
+    subtitle: context.i18n.actionDestinationAccessoryDesc,
+  );
 
   /// Once under a group: the cards marked with a warning sign are ones
   /// MyWhoosh doesn't handle well yet.
@@ -1705,7 +1756,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                   children: [
                     Text(
                       keyPairAction.inGameActionValue != null
-                          ? keyPairAction.buttons.first.name
+                          ? keyPairAction.buttons.first.displayName
                           : keyPairAction.inGameAction?.title ?? '',
                     ),
                     Text(switch (supportedMode) {
@@ -1849,11 +1900,16 @@ class _EmbeddedPicker extends StatelessWidget {
               // One head style for the whole picker: the intent groups' icon
               // chip, in a neutral hue for the sections that aren't a group.
               ColoredTitle(:final text, :final icon) => Padding(
-                padding: const EdgeInsets.only(top: 14, bottom: 2),
+                padding: const EdgeInsets.only(top: 10, bottom: 2),
                 child: PickerSectionTitle(text: text, icon: icon ?? LucideIcons.layoutGrid),
               ),
               ActionGroupTitle() => Padding(
-                padding: const EdgeInsets.only(top: 14, bottom: 2),
+                padding: const EdgeInsets.only(top: 10, bottom: 2),
+                child: child,
+              ),
+              // A destination opens with more air than a group inside it.
+              ActionDestinationBand() => Padding(
+                padding: const EdgeInsets.only(top: 20, bottom: 2),
                 child: child,
               ),
               DestructiveButton() => Align(alignment: AlignmentDirectional.centerStart, child: child),
@@ -1894,6 +1950,9 @@ class SelectableCard extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool isProOnly;
   final AlignmentGeometry alignment;
+
+  /// The icon tile's edge on a card in the action picker.
+  static const double pickerIconTileSize = 28;
 
   const SelectableCard({
     super.key,
@@ -1938,12 +1997,15 @@ class SelectableCard extends StatelessWidget {
     // that once needed passthrough has its own tile widget now.
     final cs = Theme.of(context).colorScheme;
     const radius = BorderRadius.all(Radius.circular(12));
+    // In the action picker the cards are dense: many of them, scanned fast.
+    final inPicker = SelectableCardMinLines.of(context) != null;
     return Stack(
       children: [
         Button.outline(
           style:
               ButtonStyle(
                     variance: ButtonVariance.outline,
+                    density: inPicker ? ButtonDensity.dense : ButtonDensity.normal,
                   )
                   .withBorder(
                     // A tile, not an outlined box: the fill separates it; the
@@ -1967,22 +2029,31 @@ class SelectableCard extends StatelessWidget {
           alignment: alignment,
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 2.0),
+            padding: EdgeInsets.symmetric(vertical: inPicker ? 0 : 2.0, horizontal: inPicker ? 4 : 0),
             child: Basic(
               // Half a row in the picker's grid: a tighter icon gap leaves the
               // name room for its longest word.
               contentSpacing: SelectableCardMinLines.of(context) != null ? 10 : null,
               leadingAlignment: Alignment.centerLeft,
-              leading: icon != null
-                  ? Padding(
+              leading: icon == null
+                  ? null
+                  // In the picker the icon sits on the brand's icon tile, as
+                  // in the grouped rows elsewhere, large enough to scan by.
+                  : SelectableCardMinLines.of(context) != null && icon != LucideIcons.trash2
+                  ? BkIconTile(icon: icon, size: pickerIconTileSize)
+                  : Padding(
                       padding: const EdgeInsets.only(top: 3.0),
                       child: Icon(
                         icon,
                         color: icon == LucideIcons.trash2 ? Theme.of(context).colorScheme.destructive : null,
                       ),
-                    )
-                  : null,
-              title: _withMinLines(context, title, hasSubtitle: (value != null && isActive) || subtitle != null),
+                    ),
+              // The dense picker card leaves no room above its name: keep the
+              // name clear of the PRO badge in the corner.
+              title: Padding(
+                padding: EdgeInsetsDirectional.only(end: inPicker && isProOnly && !isPro ? 36 : 0),
+                child: _withMinLines(context, title, hasSubtitle: (value != null && isActive) || subtitle != null),
+              ),
               subtitle: value != null && isActive ? Text(value!) : subtitle,
               trailing: trailing,
             ),
