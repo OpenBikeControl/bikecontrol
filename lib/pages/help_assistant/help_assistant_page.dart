@@ -15,7 +15,9 @@ import 'package:bike_control/widgets/menu.dart' show debugText;
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
 import 'package:bike_control/widgets/ui/bk_page_header.dart';
 import 'package:bike_control/widgets/ui/bk_pill_button.dart';
+import 'package:bike_control/widgets/ui/bk_touch_target.dart';
 import 'package:bike_control/widgets/ui/colors.dart';
+import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:bike_control/widgets/ui/small_progress_indicator.dart';
 import 'package:bike_control/widgets/ui/bk_page_column.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -295,7 +297,10 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                         padding: const EdgeInsets.only(top: 8),
                         child: ChatBubble(
                           alignment: turn.fromRider ? AxisAlignmentDirectional.end : AxisAlignmentDirectional.start,
-                          color: turn.fromRider ? cs.primary.withAlpha(38) : cs.secondary,
+                          // Opaque, so the tail doesn't show as a second flap.
+                          color: turn.fromRider
+                              ? Color.alphaBlend(cs.primary.withAlpha(38), cs.background)
+                              : cs.secondary,
                           widthFactor: 0.85,
                           child: turn.fromRider
                               ? SelectableText(turn.text)
@@ -322,6 +327,32 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
                         child: Text(l10n.helpAssistantError).small.muted,
+                      ),
+                    // Always there, at the end of the conversation: a rider
+                    // who'd rather talk to a person never has to argue with the
+                    // assistant first. The bigger handoff below replaces it.
+                    if (!_offerSupport)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: BkTouchTarget(
+                            child: Button.ghost(
+                              key: const ValueKey('help-assistant-ask-jonas'),
+                              alignment: Alignment.center,
+                              style: const ButtonStyle.ghost(size: ButtonSize.small),
+                              onPressed: _contactSupport,
+                              leading: Icon(LucideIcons.messageCircle, size: 15, color: bkAccentText(context)),
+                              child: Text(
+                                l10n.helpAssistantAskJonas,
+                                style: context.typography.small.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: bkAccentText(context),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     if (_offerSupport)
                       Padding(

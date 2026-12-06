@@ -1001,8 +1001,7 @@
   "supportAccountRoutedCode": "Das sieht nach deinem Code aus, deshalb landet er hier statt im Chat.",
   "supportAccountRoutedSendToChat": "Stattdessen an den Support senden",
   "retry": "Erneut versuchen",
-  "supportChatIntro": "Du schreibst mit Jonas von BikeControl",
-  "supportChatIntroFatherNote": "Ich bin frisch Vater geworden, daher können die Antworten ein wenig dauern :-)",
+  "supportChatIntro": "Du schreibst mit Jonas, dem Entwickler von BikeControl",
   "supportIntakeTitle": "Worum geht's?",
   "supportIntakeSubtitle": "Zwei kurze Fragen helfen uns, schneller zu antworten – vielleicht löst eine Anleitung dein Problem schon vorab.",
   "supportIntakeCategoryLabel": "Was läuft schief?",
@@ -3393,5 +3392,6 @@
   "helpAssistantAskFirstTitle": "Frag zuerst den Assistenten",
   "helpAssistantAskFirstSubtitle": "Er kennt die Antwort oft sofort. Wenn nicht, bin ich weiter für dich da.",
   "readyBannerAskAssistant": "Kommst du nicht weiter? Frag den Assistenten",
-  "helpAssistantStuckAt": "Hier komme ich nicht weiter: {problem}"
+  "helpAssistantStuckAt": "Hier komme ich nicht weiter: {problem}",
+  "helpAssistantAskJonas": "Lieber Jonas fragen"
 }

@@ -668,14 +668,6 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
                           color: cs.foreground,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        context.i18n.supportChatIntroFatherNote,
-                        style: context.typography.small.copyWith(
-                          fontStyle: FontStyle.italic,
-                          color: cs.mutedForeground,
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -777,7 +769,7 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                bubble(Text('${context.i18n.supportChatGreeting} ${context.i18n.supportChatIntroFatherNote}')),
+                bubble(Text(context.i18n.supportChatGreeting)),
                 const Gap(6),
                 bubble(
                   Column(

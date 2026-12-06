@@ -47,7 +47,9 @@ class SupportMessageBubble extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final isUser = message.senderRole == SupportMessageSenderRole.user;
     final alignment = isUser ? AxisAlignmentDirectional.end : AxisAlignmentDirectional.start;
-    final bubbleColor = isUser ? cs.primary.withAlpha(38) : cs.secondary;
+    // Opaque: ChatBubble draws its tail over the body, and a translucent fill
+    // shows the overlap as a darker second flap.
+    final bubbleColor = isUser ? Color.alphaBlend(cs.primary.withAlpha(38), cs.background) : cs.secondary;
     final isRatingPrompt = !isUser && message.body == _kSuccessRatingToken;
     final renderedBody = isRatingPrompt ? context.i18n.successRatingMessage(_storeName()) : message.body;
 

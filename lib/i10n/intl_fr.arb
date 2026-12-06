@@ -985,8 +985,7 @@
   "supportAccountLinkFailed": "Un problème est survenu. Réessaie.",
   "supportAccountAlreadyLinked": "Ce compte appartient déjà à un autre compte BikeControl. Déconnecte-toi, puis connecte-toi avec celui-ci.",
   "retry": "Réessayer",
-  "supportChatIntro": "Tu vas parler avec Jonas de BikeControl",
-  "supportChatIntroFatherNote": "Je viens de devenir papa, donc les réponses peuvent prendre un peu de temps :-)",
+  "supportChatIntro": "Tu vas parler avec Jonas, le développeur de BikeControl",
   "supportIntakeTitle": "Décris-nous le problème",
   "supportIntakeSubtitle": "Deux menus nous aident à répondre plus vite — et te montreront peut-être un tutoriel qui résout tout.",
   "supportIntakeCategoryLabel": "Que se passe-t-il ?",
@@ -3393,5 +3392,6 @@
   "helpAssistantAskFirstTitle": "Demande d'abord à l'assistant",
   "helpAssistantAskFirstSubtitle": "Il connaît souvent la réponse tout de suite. Sinon, je suis toujours là.",
   "readyBannerAskAssistant": "Bloqué ? Demande à l'assistant",
-  "helpAssistantStuckAt": "Je suis bloqué ici : {problem}"
+  "helpAssistantStuckAt": "Je suis bloqué ici : {problem}",
+  "helpAssistantAskJonas": "Demander à Jonas"
 }

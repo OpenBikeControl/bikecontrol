@@ -46,7 +46,8 @@ Future<void> main() async {
   final l = await AppLocalizations.load(const Locale('en'));
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    // The disclaimer banner has its own test; the rest start with it closed.
+    SharedPreferences.setMockInitialValues({HelpAssistantPage.disclaimerDismissedKey: true});
     core.settings.prefs = await SharedPreferences.getInstance();
   });
 
@@ -160,6 +161,16 @@ Future<void> main() async {
 
   const rated = HelpAssistantReply(text: 'Pair the BikeControl entry.', suggestSupport: false, turnId: 't-1');
 
+  testWidgets('"Ask Jonas instead" is there from the start and hands over to support', (tester) async {
+    String? handedOver;
+    await pump(tester, HelpAssistantPage(service: _FakeService(), onContactSupport: (_, q) => handedOver = q));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('help-assistant-ask-jonas')));
+    await tester.pump();
+    expect(handedOver, '', reason: 'nothing asked yet, nothing to prefill');
+  });
+
   testWidgets('links in an answer open the page, or the screen in the app', (tester) async {
     final urls = <String>[];
     final screens = <AssistantAppLink>[];
@@ -180,6 +191,8 @@ Future<void> main() async {
   });
 
   testWidgets('the AI disclaimer sits on top until closed, then stays closed', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    core.settings.prefs = await SharedPreferences.getInstance();
     await pump(tester, HelpAssistantPage(service: _FakeService()));
     await tester.pump();
     final banner = find.byKey(const ValueKey('help-assistant-disclaimer'));

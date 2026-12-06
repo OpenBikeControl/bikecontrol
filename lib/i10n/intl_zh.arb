@@ -1673,8 +1673,7 @@
     }
   },
   "retry": "重试",
-  "supportChatIntro": "你将与 BikeControl 的 Jonas 对话",
-  "supportChatIntroFatherNote": "我刚当上爸爸，所以回复可能会慢一些 :-)",
+  "supportChatIntro": "你将与 BikeControl 的开发者 Jonas 对话",
   "supportIntakeTitle": "告诉我们问题所在",
   "supportIntakeSubtitle": "几个下拉菜单能帮我们更快回复——也可能直接出现能当场解决的教程。",
   "supportIntakeCategoryLabel": "怎么了？",
@@ -4574,5 +4573,6 @@
   "helpAssistantAskFirstTitle": "先问问助手",
   "helpAssistantAskFirstSubtitle": "它常常能立刻给出答案。如果不行，我依然在这里。",
   "readyBannerAskAssistant": "卡住了？问问助手",
-  "helpAssistantStuckAt": "我卡在这里：{problem}"
+  "helpAssistantStuckAt": "我卡在这里：{problem}",
+  "helpAssistantAskJonas": "改问 Jonas"
 }

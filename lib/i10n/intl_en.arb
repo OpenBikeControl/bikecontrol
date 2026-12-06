@@ -1633,8 +1633,7 @@
   "supportAccountRoutedCode": "That looks like your code, so it went here instead of into the chat.",
   "supportAccountRoutedSendToChat": "Send it to support instead",
   "retry": "Retry",
-  "supportChatIntro": "You'll be talking to Jonas from BikeControl",
-  "supportChatIntroFatherNote": "I've just become a father, so replies may take a little while :-)",
+  "supportChatIntro": "You'll be talking to Jonas, developer of BikeControl",
   "supportIntakeTitle": "Tell us about the problem",
   "supportIntakeSubtitle": "A couple of dropdowns help us answer faster — and may surface a tutorial that solves it on the spot.",
   "supportIntakeCategoryLabel": "What's going on?",
@@ -4019,5 +4018,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "helpAssistantAskJonas": "Ask Jonas instead"
 }
