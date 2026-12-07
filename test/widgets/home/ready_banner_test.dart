@@ -568,6 +568,12 @@ void main() async {
         onAskAssistant: asked.add,
       );
 
+      // The link spans the card rather than starting under the step text.
+      final banner = tester.getRect(find.byType(ReadyBanner));
+      final link = tester.getRect(ask);
+      expect(link.left - banner.left, lessThan(12));
+      expect(link.width, greaterThan(banner.width * 0.9));
+
       await tester.tap(ask);
       await tester.pump();
 

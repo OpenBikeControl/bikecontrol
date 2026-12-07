@@ -262,8 +262,7 @@ class ReadyBanner extends StatelessWidget {
           ),
           if (!calm && onAskAssistant != null)
             Padding(
-              // Under the words, past the status icon.
-              padding: const EdgeInsets.only(left: 32 + 12 - 12, top: 4),
+              padding: const EdgeInsets.only(top: 4),
               child: _AskAssistantLink(onPressed: () => onAskAssistant!('$title. $subtitle')),
             ),
         ],
@@ -396,9 +395,9 @@ class ReadyBanner extends StatelessWidget {
             ],
           ),
           if (onAskAssistant != null && shown.isNotEmpty) ...[
-            const BkGroupedDivider(indent: _stepTextInset),
+            const BkGroupedDivider(),
             Padding(
-              padding: const EdgeInsets.fromLTRB(_stepTextInset - 12, 2, 16, 0),
+              padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
               child: _AskAssistantLink(onPressed: () => onAskAssistant!(_stepQuestion(context, shown.first))),
             ),
           ],
@@ -418,7 +417,8 @@ class ReadyBanner extends StatelessWidget {
 }
 
 /// "Stuck? Ask the assistant": a quiet accent link under the banner's
-/// trouble, a fallback next to the fix rather than a second action.
+/// trouble, a fallback next to the fix rather than a second action. It
+/// spans the card, so the whole width is the target.
 class _AskAssistantLink extends StatelessWidget {
   const _AskAssistantLink({required this.onPressed});
 
@@ -427,8 +427,8 @@ class _AskAssistantLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = bkAccentText(context);
-    return Align(
-      alignment: Alignment.centerLeft,
+    return SizedBox(
+      width: double.infinity,
       child: BkTouchTarget(
         child: Button.ghost(
           key: const ValueKey('ready-banner-ask-assistant'),
