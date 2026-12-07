@@ -10,6 +10,7 @@ import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
 import 'package:bike_control/widgets/home/virtual_shifting_card.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -88,7 +89,49 @@ Future<void> main() async {
   }
 
   for (final brightness in Brightness.values) {
-    testWidgets('companion from the Ride card (${brightness.name}): the Ride data layout', (tester) async {
+    testWidgets('Ride card (${brightness.name}): hovering the readings shows the link\'s wash', (tester) async {
+      final (:proxy, :definition) = attachLiveTrainer(register: false);
+      definition
+        ..setExternalPower(214)
+        ..setExternalCadence(92);
+      AnimatedOpacity wash() => tester.widget<AnimatedOpacity>(
+        find.descendant(of: find.byKey(const ValueKey('ride-vs-open-ride-data')), matching: find.byType(AnimatedOpacity)),
+      );
+      await captureWidget(
+        tester,
+        name: 'ride_card_hover_${brightness.name}',
+        width: 380,
+        brightness: brightness,
+        settle: false,
+        builder: (_) => VirtualShiftingCard(
+          definition: definition,
+          trainerName: 'KICKR CORE',
+          layout: VsCardLayout.stacked,
+          onOpenRideData: () {},
+        ),
+        beforeCapture: (tester) async {
+          expect(wash().opacity, 0);
+          // A desktop's mouse; the test binding starts in touch mode.
+          FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+          addTearDown(() => FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic);
+          final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+          await mouse.addPointer(location: Offset.zero);
+          addTearDown(mouse.removePointer);
+          await mouse.moveTo(tester.getCenter(find.byKey(const ValueKey('ride-vs-open-ride-data'))));
+          // One frame starts the fade, the next runs it to the end.
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+        },
+      );
+      expect(wash().opacity, 1);
+    });
+  }
+
+  for (final (zones, brightness) in [(true, Brightness.light), (true, Brightness.dark), (false, Brightness.light)]) {
+    testWidgets('companion from the Ride card (${brightness.name}, zones: $zones): the Ride data layout', (tester) async {
+      await core.rides.prefs.setMaxHeartRateBpm(zones ? 185 : null);
+      if (!zones) await core.rides.prefs.setFtpWatts(null);
+      addTearDown(() => core.rides.prefs.setMaxHeartRateBpm(null));
       core.settings.setTrainerApp(Rouvy());
       core.settings.setKeyMap(Rouvy());
       final (:proxy, :definition) = attachLiveTrainer();
@@ -102,7 +145,7 @@ Future<void> main() async {
       core.rides.recorder.live.value = const LiveRideStats(avgPowerW: 205, speedKph: 31.2, distanceKm: 18.4);
       await captureWidget(
         tester,
-        name: 'erg_ftp_companion_${brightness.name}',
+        name: 'erg_ftp_companion_${brightness.name}${zones ? '' : '_no_zones'}',
         width: 414,
         height: 860,
         padding: EdgeInsets.zero,
@@ -124,9 +167,15 @@ Future<void> main() async {
         expect(find.byKey(ValueKey('companion-info-${kind.name}')), findsOneWidget, reason: kind.name);
       }
       expect(find.text('148 bpm'), findsOneWidget);
+      // The four small readings share one card; with zones, power and heart
+      // rate keep their own, without they share one too.
+      expect(find.byKey(const ValueKey('companion-group-t3')), findsOneWidget);
+      expect(find.byKey(const ValueKey('companion-group-t1')), zones ? findsNothing : findsOneWidget);
+      expect(find.byKey(const ValueKey('companion-zone-chip')), zones ? findsNWidgets(2) : findsNothing);
       expect(find.text('42:17'), findsOneWidget);
-      expect(find.text('85 %'), findsOneWidget);
-      expect(find.text('ERG · 213 W'), findsOneWidget);
+      // Without an FTP the ERG target stays in watts.
+      expect(find.text(zones ? '85%' : '213 W'), findsOneWidget);
+      expect(find.text(zones ? 'ERG · 213 W' : 'ERG'), findsOneWidget);
     });
   }
 }

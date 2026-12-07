@@ -326,4 +326,53 @@ void main() {
       expect(layout.tiles.map((t) => t.id).toSet(), hasLength(layout.tiles.length));
     });
   });
+
+  group('merged cards', () {
+    CompanionTile t(String id, int col, int row, int w, int h) =>
+        CompanionTile(id: id, kind: CompanionTileKind.cadence, col: col, row: row, w: w, h: h);
+    List<Set<String>> groups(List<CompanionTile> tiles, [Object? Function(CompanionTile)? surface]) => [
+      for (final g in companionMergedGroups(tiles, surface ?? (_) => 'card')) {for (final t in g) t.id},
+    ];
+
+    test('a 2×2 of one surface is one card', () {
+      expect(groups([t('a', 0, 0, 6, 1), t('b', 6, 0, 6, 1), t('c', 0, 1, 6, 1), t('d', 6, 1, 6, 1)]), [
+        {'a', 'b', 'c', 'd'},
+      ]);
+    });
+
+    test('touching tiles of one height on one row are one card', () {
+      expect(groups([t('a', 0, 0, 4, 2), t('b', 4, 0, 4, 2), t('c', 8, 0, 4, 2)]), [
+        {'a', 'b', 'c'},
+      ]);
+    });
+
+    test('a gap, another height or another surface keeps them apart', () {
+      expect(groups([t('a', 0, 0, 4, 2), t('b', 6, 0, 4, 2)]), isEmpty, reason: 'gap');
+      expect(groups([t('a', 0, 0, 6, 2), t('b', 6, 0, 6, 3)]), isEmpty, reason: 'height');
+      expect(groups([t('a', 0, 0, 6, 1), t('b', 6, 0, 6, 1)], (tile) => tile.id), isEmpty, reason: 'surface');
+      expect(groups([t('a', 0, 0, 6, 1), t('b', 6, 0, 6, 1)], (tile) => tile.id == 'a' ? null : 'card'), isEmpty);
+    });
+
+    test('lines split at other columns, or of another height, stay their own cards', () {
+      expect(groups([t('a', 0, 0, 6, 1), t('b', 6, 0, 6, 1), t('c', 0, 1, 4, 1), t('d', 4, 1, 8, 1)]), [
+        {'a', 'b'},
+        {'c', 'd'},
+      ]);
+      expect(groups([t('a', 0, 0, 6, 3), t('b', 6, 0, 6, 3), t('c', 0, 3, 6, 1), t('d', 6, 3, 6, 1)]), [
+        {'a', 'b'},
+        {'c', 'd'},
+      ]);
+    });
+
+    test('Ride data: the four small readings are one card', () {
+      final layout = CompanionLayout.rideData(landscape: false, hasShift: true);
+      Object? surface(CompanionTile tile) => switch (tile.kind) {
+        CompanionTileKind.action || CompanionTileKind.power || CompanionTileKind.heartRate => null,
+        _ => 'card',
+      };
+      expect(groups(layout.tiles, surface), [
+        {'t3', 't4', 't5', 't6'},
+      ]);
+    });
+  });
 }

@@ -73,3 +73,23 @@ List<BoxShadow> bkCardShadow(BuildContext context) => BkBrandColors.of(context).
   );
 }
 
+
+/// Training-zone colours, easy to hard: grey, blue, green, yellow, orange,
+/// red, purple — Coggan's seven power zones use all of them; five heart rate
+/// zones skip yellow and purple.
+const List<Color> _bkZones7 = [
+  Color(0xFF8E99A4),
+  Color(0xFF3B82C4),
+  Color(0xFF2FA36B),
+  Color(0xFFE5B300),
+  Color(0xFFF08C1A),
+  Color(0xFFE0413A),
+  Color(0xFF8B5CF6),
+];
+
+/// Zone [index] of [count] (5 or 7) in the zone palette.
+Color bkZoneColor(int index, int count) =>
+    count == 5 ? _bkZones7[const [0, 1, 2, 4, 5][index.clamp(0, 4)]] : _bkZones7[index.clamp(0, _bkZones7.length - 1)];
+
+/// Text on a zone colour: near-black on the light ones (yellow), else white.
+Color bkOnZoneColor(Color zone) => zone.computeLuminance() > 0.45 ? const Color(0xFF1C1C1F) : const Color(0xFFFFFFFF);

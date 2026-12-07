@@ -848,7 +848,11 @@ class _ButtonSimulatorState extends State<ButtonSimulator> {
 
   Widget _canvas(CompanionLayout layout, FitnessBikeDefinition? definition, {required double rowHeight}) {
     final l = AppLocalizations.of(context);
-    return CompanionCanvas(
+    // A set FTP or max heart rate gives power or heart rate its own zone
+    // colour, which takes it out of a merged card.
+    return ListenableBuilder(
+      listenable: core.rides.prefs,
+      builder: (context, _) => CompanionCanvas(
       key: ValueKey('companion-canvas-${layout.landscape ? 'landscape' : 'portrait'}'),
       layout: layout,
       rowHeight: rowHeight,
@@ -860,7 +864,10 @@ class _ButtonSimulatorState extends State<ButtonSimulator> {
         CompanionTileKind.music => _musicName(l, tile.music!),
         _ => companionTileName(l, tile.kind),
       }),
-      tileBuilder: (context, tile) => _buildTile(tile, definition),
+      surfaceOf: (tile) => CompanionInfoTile.surfaceOf(tile.kind),
+      groupBuilder: CompanionInfoTile.card,
+      tileBuilder: (context, tile, merged) => _buildTile(tile, definition, merged: merged),
+      ),
     );
   }
 
@@ -877,7 +884,7 @@ class _ButtonSimulatorState extends State<ButtonSimulator> {
     _PadSize.tile => BkComponentThemes.cardRadius,
   };
 
-  Widget _buildTile(CompanionTile tile, FitnessBikeDefinition? definition) {
+  Widget _buildTile(CompanionTile tile, FitnessBikeDefinition? definition, {bool merged = false}) {
     if (tile.kind == CompanionTileKind.music) {
       final music = tile.music!;
       return _pad(
@@ -889,7 +896,7 @@ class _ButtonSimulatorState extends State<ButtonSimulator> {
       );
     }
     if (tile.kind != CompanionTileKind.action) {
-      return CompanionInfoTile(kind: tile.kind, definition: definition);
+      return CompanionInfoTile(kind: tile.kind, definition: definition, merged: merged);
     }
     final action = tile.action!;
     final enabled = _canPress(action);

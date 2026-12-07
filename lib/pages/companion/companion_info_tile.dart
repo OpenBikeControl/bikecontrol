@@ -3,6 +3,7 @@ import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/companion/companion_layout.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/services/rides/ride_format.dart';
+import 'package:bike_control/services/rides/ride_zones.dart';
 import 'package:bike_control/services/workout/workout_recorder.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/units.dart';
@@ -55,9 +56,49 @@ const _fromRecording = {CompanionTileKind.rideTime, CompanionTileKind.distance, 
 /// value as big as the tile allows. Nothing on it can be tapped. With no
 /// virtual shifting session it shows "--".
 class CompanionInfoTile extends StatelessWidget {
-  const CompanionInfoTile({super.key, required this.kind, required this.definition, this.recorder});
+  const CompanionInfoTile({
+    super.key,
+    required this.kind,
+    required this.definition,
+    this.recorder,
+    this.merged = false,
+  });
 
   final CompanionTileKind kind;
+
+  /// On a card shared with its neighbours ([card]), so without its own.
+  final bool merged;
+
+  /// The background [kind]'s tile draws, for merging neighbours on one card:
+  /// the plain card, or null for a tile with a look of its own — the ride
+  /// card, and power or heart rate once a set FTP or max heart rate gives
+  /// them a zone colour.
+  static Object? surfaceOf(CompanionTileKind kind) {
+    final prefs = core.rides.prefs;
+    return switch (kind) {
+      CompanionTileKind.action || CompanionTileKind.music || CompanionTileKind.rideCard => null,
+      CompanionTileKind.power when (prefs.ftpWatts ?? 0) > 0 => null,
+      CompanionTileKind.heartRate when (prefs.maxHeartRateBpm ?? 0) > 0 => null,
+      _ => _plainCard,
+    };
+  }
+
+  static const _plainCard = 'card';
+
+  /// The card a tile sits on, alone or shared by a merged group; [tint] is a
+  /// zone colour washed into it.
+  static Widget card(BuildContext context, {Color? tint, Widget? child}) {
+    final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tint == null ? cs.card : Color.lerp(cs.card, tint, dark ? 0.24 : 0.16),
+        borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
+        boxShadow: bkCardShadow(context),
+      ),
+      child: child,
+    );
+  }
   final FitnessBikeDefinition? definition;
 
   /// Where time, distance and average power come from; the app's ride
@@ -78,6 +119,12 @@ class CompanionInfoTile extends StatelessWidget {
       );
     }
     if (def == null) return _frame(context, _label(context, null), '--');
+    if (kind == CompanionTileKind.power || kind == CompanionTileKind.heartRate) {
+      return ListenableBuilder(
+        listenable: Listenable.merge([core.rides.prefs, kind == CompanionTileKind.power ? def.powerW : def.heartRateBpm]),
+        builder: (context, _) => _frame(context, _label(context, def), _value(context, def), zone: _zone(def)),
+      );
+    }
     return AnimatedBuilder(
       animation: Listenable.merge([
         def.currentGear,
@@ -159,30 +206,64 @@ class CompanionInfoTile extends StatelessWidget {
     return kph == null ? '-- ${units.speedSymbol}' : '${units.fromKph(kph).toStringAsFixed(1)} ${units.speedSymbol}';
   }
 
-  Widget _frame(BuildContext context, String label, String value) {
+  /// Power's or heart rate's zone right now: its index and how many there
+  /// are. Null without an FTP or max heart rate, a reading, or (heart rate)
+  /// under the lowest zone.
+  ({int index, int count})? _zone(FitnessBikeDefinition def) {
+    final prefs = core.rides.prefs;
+    final (value, reference, edges, floor) = switch (kind) {
+      CompanionTileKind.power => (
+        def.powerW.value,
+        prefs.ftpWatts,
+        [for (final z in PowerZone.values) z.upToPercent],
+        null,
+      ),
+      _ => (
+        def.heartRateBpm.value,
+        prefs.maxHeartRateBpm,
+        [for (final z in HeartRateZone.values) z.upToPercent],
+        heartRateZoneFloorPercent,
+      ),
+    };
+    if (value == null || reference == null || reference <= 0) return null;
+    final percent = (value * 100 / reference).round();
+    if (floor != null && percent < floor) return null;
+    final index = edges.indexWhere((edge) => edge == null || percent <= edge);
+    return (index: index < 0 ? edges.length - 1 : index, count: edges.length);
+  }
+
+  /// "148 bpm" as the number and its unit, the unit drawn small.
+  static (String, String?) _split(String value) {
+    final space = value.lastIndexOf(' ');
+    if (space > 0 && !value.substring(space + 1).contains(RegExp('[0-9]'))) {
+      return (value.substring(0, space), value.substring(space + 1));
+    }
+    return (value, null);
+  }
+
+  Widget _frame(BuildContext context, String label, String value, {({int index, int count})? zone}) {
     final cs = Theme.of(context).colorScheme;
-    return Semantics(
-      container: true,
-      label: '$label $value',
-      excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: cs.card,
-          borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
-          boxShadow: bkCardShadow(context),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    final zoneColor = zone == null ? null : bkZoneColor(zone.index, zone.count);
+    final (number, unit) = _split(value);
+    final size = kind == CompanionTileKind.gear ? 64.0 : 56.0;
+    final style = kind == CompanionTileKind.gear
+        ? BkNumerals.gear(size, color: cs.foreground, height: 1.0)
+        : BkNumerals.display(size, color: cs.foreground, height: 1.0);
+    final centred = const {CompanionTileKind.gear, CompanionTileKind.ergTarget, CompanionTileKind.mode}.contains(kind);
+    final content = Padding(
+      padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              // A narrow tile shrinks the label rather than cut "GEAR · SIM".
-              FittedBox(
-                fit: BoxFit.scaleDown,
+              Icon(companionTileIcon(kind), size: 13, color: cs.mutedForeground),
+              const Gap(5),
+              Expanded(
                 child: Text(
                   label.toUpperCase(),
                   maxLines: 1,
-                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
                   style: context.typography.caption.copyWith(
                     color: cs.mutedForeground,
                     fontWeight: FontWeight.w600,
@@ -190,21 +271,99 @@ class CompanionInfoTile extends StatelessWidget {
                   ),
                 ),
               ),
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.contain,
-                  child: Text(
-                    value,
-                    key: ValueKey('companion-info-${kind.name}'),
-                    style: kind == CompanionTileKind.gear
-                        ? BkNumerals.gear(64, color: cs.foreground, height: 1.0)
-                        : BkNumerals.display(56, color: cs.foreground, height: 1.0),
-                  ),
-                ),
-              ),
+              if (zone != null) _ZoneChip(index: zone.index, color: zoneColor!),
             ],
           ),
+          const Gap(2),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.contain,
+              alignment: centred ? Alignment.center : AlignmentDirectional.centerStart,
+              child: Text.rich(
+                TextSpan(
+                  text: number,
+                  children: [
+                    if (unit != null)
+                      TextSpan(
+                        // "%" sits on the number, a word unit a space away.
+                        text: unit == '%' ? unit : ' $unit',
+                        style: style.copyWith(
+                          fontSize: size * 0.4,
+                          color: cs.mutedForeground,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                  ],
+                ),
+                key: ValueKey('companion-info-${kind.name}'),
+                style: style,
+              ),
+            ),
+          ),
+          if (zone != null) ...[const Gap(6), _ZoneBar(index: zone.index, count: zone.count)],
+        ],
+      ),
+    );
+    return Semantics(
+      container: true,
+      label: '$label $value',
+      excludeSemantics: true,
+      child: merged ? content : card(context, tint: zoneColor, child: content),
+    );
+  }
+}
+
+/// "Z4" on the zone's colour.
+class _ZoneChip extends StatelessWidget {
+  const _ZoneChip({required this.index, required this.color});
+
+  final int index;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey('companion-zone-chip'),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(99)),
+      child: Text(
+        'Z${index + 1}',
+        style: context.typography.caption.copyWith(
+          fontWeight: FontWeight.w700,
+          color: bkOnZoneColor(color),
         ),
+      ),
+    );
+  }
+}
+
+/// One segment per zone, those up to the current one in their colours.
+class _ZoneBar extends StatelessWidget {
+  const _ZoneBar({required this.index, required this.count});
+
+  final int index;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 4,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < count; i++) ...[
+            if (i > 0) const Gap(2),
+            Expanded(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: i <= index ? bkZoneColor(i, count) : cs.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

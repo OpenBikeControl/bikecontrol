@@ -6,6 +6,7 @@ import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/utils/gear_shift.dart';
 import 'package:bike_control/utils/gear_readout.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
+import 'package:bike_control/utils/reduced_motion.dart';
 import 'package:bike_control/widgets/drivetrain/drivetrain_controls.dart' show FrontRingToggle;
 import 'package:bike_control/widgets/drivetrain/drivetrain_view.dart';
 import 'package:bike_control/widgets/drivetrain/trainer_drivetrain.dart';
@@ -749,24 +750,40 @@ class _StatsRow extends StatelessWidget {
       ),
       child: onOpen == null
           ? readings
-          : BkTappable(
-              key: const ValueKey('ride-vs-open-ride-data'),
-              onPressed: onOpen,
-              label: context.i18n.rideDataOpen,
-              borderRadius: BorderRadius.circular(8),
-              child: Stack(
+          : _OpenRideData(
+              onOpen: onOpen,
+              builder: (hovered) => Stack(
                 clipBehavior: Clip.none,
                 children: [
+                  // The hover wash reaches a little past the readings, so the
+                  // text does not sit on its edge, without taking their width.
+                  Positioned(
+                    left: -8,
+                    right: -8,
+                    top: -2,
+                    bottom: -4,
+                    child: AnimatedOpacity(
+                      opacity: hovered ? 1 : 0,
+                      duration: prefersReducedMotion(context) ? Duration.zero : const Duration(milliseconds: 120),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: bkCardHover(context),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                  ),
                   readings,
                   // Centred on the hairline 10 px above, on the card's own
                   // colour so the line stops either side of it.
+                  // Its box stops where the hover wash starts.
                   PositionedDirectional(
-                    top: -22,
+                    top: -18,
                     end: 0,
                     child: ColoredBox(
                       color: cs.card,
                       child: Padding(
-                        padding: const EdgeInsets.all(4),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: Icon(LucideIcons.maximize2, size: 16, color: bkAccentText(context)),
                       ),
                     ),
@@ -1373,6 +1390,34 @@ class RideStatusLine extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// The readings row as the link to the ride data view, with a hover wash so
+/// a mouse user can see the whole row is one surface.
+class _OpenRideData extends StatefulWidget {
+  const _OpenRideData({required this.onOpen, required this.builder});
+
+  final VoidCallback onOpen;
+  final Widget Function(bool hovered) builder;
+
+  @override
+  State<_OpenRideData> createState() => _OpenRideDataState();
+}
+
+class _OpenRideDataState extends State<_OpenRideData> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return BkTappable(
+      key: const ValueKey('ride-vs-open-ride-data'),
+      onPressed: widget.onOpen,
+      onHover: (hovered) => setState(() => _hovered = hovered),
+      label: context.i18n.rideDataOpen,
+      borderRadius: BorderRadius.circular(10),
+      child: widget.builder(_hovered),
     );
   }
 }
