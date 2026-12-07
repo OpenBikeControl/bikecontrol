@@ -572,7 +572,7 @@
   "actionWaitsForConnectionMethod": "Won't work yet: turn on a connection method",
   "rideButtonsWaitForConnection": "Buttons marked – need a connection method.",
   "noActionAssignedForButton": "Could not perform {button}: No action assigned",
-  "trainerAppNotConnectedForButton": "Could not perform {button}: {app} is not connected",
+  "trainerAppNotConnectedForButton": "{button} didn't reach {app}: {app} is not connected to BikeControl. Open {app}'s pairing screen and connect BikeControl.",
   "@trainerAppNotConnectedForButton": {
     "placeholders": {
       "button": {

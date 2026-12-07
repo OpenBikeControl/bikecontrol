@@ -541,7 +541,7 @@
   "actionWaitsForConnectionMethod": "Ne marche pas encore : active une méthode de connexion",
   "rideButtonsWaitForConnection": "Les boutons marqués – ont besoin d'une méthode de connexion.",
   "noActionAssignedForButton": "Impossible d'effectuer {button}: Aucune action assignée",
-  "trainerAppNotConnectedForButton": "Impossible d'effectuer {button} : {app} n'est pas connecté",
+  "trainerAppNotConnectedForButton": "{button} n'est pas arrivé à {app} : {app} n'est pas connecté à BikeControl. Ouvre l’écran d’appairage de {app} et connecte BikeControl.",
   "trainerAppNoKeyboardCommand": "Impossible d'effectuer {action} : {app} n'a pas de commande clavier pour cela.",
   "trainerAppNoKeyboardCommandForAction": "Impossible d'effectuer {action} : {app} n'a pas de commande clavier pour cela. Utilise plutôt la méthode de connexion « {method} ».",
   "trainerAppActionUnsupportedForButton": "Impossible d'effectuer {button} : {app} ne le prend pas en charge",

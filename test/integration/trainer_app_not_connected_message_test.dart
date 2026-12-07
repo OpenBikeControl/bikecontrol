@@ -52,7 +52,7 @@ Future<void> main() async {
     final result = await press(ZwiftButtons.shiftUpRight);
 
     expect(result, isA<Error>());
-    expect((result as Error).type, ErrorType.trainerNotConnected);
+    expect((result as Error).type, ErrorType.trainerAppNotConnected);
     // The real reason — not the misleading "No action assigned".
     expect(result.message, contains('Zwift'));
     expect(result.message, contains('not connected'));
@@ -73,7 +73,7 @@ Future<void> main() async {
     final result = await press(ZwiftButtons.shiftUpRight);
 
     expect(result, isA<Error>());
-    expect((result as Error).type, ErrorType.trainerNotConnected);
+    expect((result as Error).type, ErrorType.trainerAppNotConnected);
     expect(result.message, isNot(contains('No action assigned')));
   });
 
@@ -128,7 +128,7 @@ Future<void> main() async {
     );
 
     expect(result, isA<Error>());
-    expect((result as Error).type, ErrorType.trainerNotConnected);
+    expect((result as Error).type, ErrorType.trainerAppNotConnected);
     expect(
       result.message,
       AppLocalizations.current.trainerAppNotConnectedForButton(ZwiftButtons.z.name.splitByUpperCase(), 'Zwift'),

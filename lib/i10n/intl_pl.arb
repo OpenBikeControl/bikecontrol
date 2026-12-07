@@ -541,7 +541,7 @@
   "actionWaitsForConnectionMethod": "Jeszcze nie działa: włącz metodę połączenia",
   "rideButtonsWaitForConnection": "Przyciski oznaczone – wymagają metody połączenia.",
   "noActionAssignedForButton": "Nie można wykonać {button}: Brak przypisanej akcji",
-  "trainerAppNotConnectedForButton": "Nie można wykonać {button}: {app} nie jest połączony",
+  "trainerAppNotConnectedForButton": "{button} nie dotarł do {app}: {app} nie jest połączony z BikeControl. Otwórz ekran parowania w {app} i połącz BikeControl.",
   "trainerAppNoKeyboardCommand": "Nie można wykonać {action}: {app} nie ma do tego polecenia klawiatury.",
   "trainerAppNoKeyboardCommandForAction": "Nie można wykonać {action}: {app} nie ma do tego polecenia klawiatury. Użyj zamiast tego metody połączenia „{method}”.",
   "trainerAppActionUnsupportedForButton": "Nie można wykonać {button}: {app} tego nie obsługuje",
