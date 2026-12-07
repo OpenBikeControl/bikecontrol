@@ -1,7 +1,7 @@
 ### 8.1.0 (06-12-2026)
 **Features**:
 - (Pro) ERG in % della FTP: in Cambio virtuale › ERG imposti e regoli l'obiettivo ERG come quota della tua FTP invece che in watt, 1, 2, 5 o 10 % per pressione. Anche i pulsanti "Rullo: imposta obiettivo ERG" possono salvare una percentuale.
-- (Pro) Vista dati di uscita: tocca i valori nella scheda Pedala per numeri grandi: obiettivo ERG o rapporto, potenza, frequenza cardiaca, cadenza, tempo, distanza e velocità, con − e +. Disponi i riquadri come vuoi; puoi aggiungere anche la potenza media.
+- (Pro) Vista dati di uscita: tocca i valori nella scheda Pedala per numeri grandi: obiettivo ERG o rapporto, potenza e frequenza cardiaca in alto, cadenza, tempo, distanza e velocità più piccoli sotto, con − e +. Con FTP e frequenza cardiaca massima impostate, potenza e frequenza cardiaca mostrano la loro zona di allenamento a colori. Disponi i riquadri come vuoi; puoi aggiungere anche la potenza media.
 - (Pro) L'ERG manuale ora arriva fino a 2000 W. Prima, bloccare la potenza o premere + si fermava a 500 W.
 - (Base) Windows, Mac e Linux: le app di allenamento nel browser come Grimpa, in esecuzione sullo stesso computer di BikeControl, ora trovano BikeControl come controller grazie alla nuova estensione del browser di BikeControl (Chrome, Edge, Brave e Opera, e Safari su Mac). Con Pro trovano anche il rullo virtuale di BikeControl per il cambio virtuale.
 - (Pro) Nuova azione dei tasti "Rullo: imposta obiettivo ERG": una pressione porta ERG direttamente ai watt salvati con quel tasto, ad es. per uno sprint. Ogni tasto mantiene i propri watt.

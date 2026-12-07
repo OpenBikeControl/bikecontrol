@@ -1,7 +1,7 @@
 ### 8.1.0 (06-12-2026)
 **Features**:
 - (Pro) ERG in % der FTP: Unter Virtuelles Schalten › ERG setzt und änderst du das ERG-Ziel als Anteil deiner FTP statt in Watt, 1, 2, 5 oder 10 % pro Druck. Tasten mit „Trainer: ERG-Ziel setzen“ können auch einen Prozentwert speichern.
-- (Pro) Fahrdaten-Ansicht: Tipp unter Fahren auf die Werte und du bekommst große Zahlen: ERG-Ziel oder Gang, Leistung, Herzfrequenz, Trittfrequenz, Fahrzeit, Distanz und Geschwindigkeit, mit − und +. Die Kacheln ordnest du selbst an, auch die Durchschnittsleistung lässt sich hinzufügen.
+- (Pro) Fahrdaten-Ansicht: Tipp unter Fahren auf die Werte und du bekommst große Zahlen: ERG-Ziel oder Gang, Leistung und Herzfrequenz groß oben, Trittfrequenz, Fahrzeit, Distanz und Geschwindigkeit kleiner darunter, mit − und +. Hast du deine FTP und maximale Herzfrequenz eingetragen, zeigen Leistung und Herzfrequenz ihre Trainingszone in Farbe. Die Kacheln ordnest du selbst an, auch die Durchschnittsleistung lässt sich hinzufügen.
 - (Pro) Manuelles ERG geht jetzt bis 2000 W. Vorher blieb das Festhalten deiner Leistung oder + bei 500 W stehen.
 - (Base) Windows, Mac und Linux: Trainer-Apps im Browser wie Grimpa, die auf demselben Computer wie BikeControl laufen, finden BikeControl jetzt als Controller über die neue BikeControl-Browsererweiterung (Chrome, Edge, Brave und Opera, auf dem Mac auch Safari). Mit Pro finden sie auch den virtuellen Trainer von BikeControl fürs virtuelle Schalten.
 - (Pro) Neue Tastenaktion „Trainer: ERG-Ziel setzen“: Ein Druck setzt ERG direkt auf die Watt, die du für diese Taste gespeichert hast, z. B. für einen Sprint. Jede Taste behält ihre eigenen Watt.

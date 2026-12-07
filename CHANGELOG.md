@@ -1,7 +1,7 @@
 ### 8.1.0 (06-12-2026)
 **Features**:
 - (Pro) ERG in % of FTP: under Virtual shifting › ERG, set and step the ERG target as a share of your FTP instead of watts, 1, 2, 5 or 10 % per press. "Trainer: Set ERG Target" buttons can save a percent too.
-- (Pro) Ride data view: tap the readings on the Ride tab for big numbers: ERG target or gear, power, heart rate, cadence, ride time, distance and speed, with − and +. Arrange the tiles yourself, average power can be added too.
+- (Pro) Ride data view: tap the readings on the Ride tab for big numbers: ERG target or gear, power and heart rate on top, cadence, ride time, distance and speed smaller below, with − and +. With your FTP and max heart rate set, power and heart rate show their training zone in colour. Arrange the tiles yourself, average power can be added too.
 - (Pro) Manual ERG now goes up to 2000 W. Before, locking your power or pressing + stopped at 500 W.
 - (Base) Windows, Mac and Linux: browser trainer apps like Grimpa, running on the same computer as BikeControl, now find BikeControl as a controller through the new BikeControl browser extension (Chrome, Edge, Brave and Opera, and Safari on Mac). With Pro, they also find BikeControl's virtual trainer for virtual shifting.
 - (Pro) New button action "Trainer: Set ERG Target": one press sets ERG straight to the watts you saved with that button, e.g. for a sprint. Each button keeps its own watts.
