@@ -178,4 +178,43 @@ Future<void> main() async {
       expect(find.text(zones ? 'ERG · 213 W' : 'ERG'), findsOneWidget);
     });
   }
+
+  testWidgets('companion in a low window: the small readings move beside their labels, still readable', (
+    tester,
+  ) async {
+    await core.rides.prefs.setMaxHeartRateBpm(185);
+    addTearDown(() => core.rides.prefs.setMaxHeartRateBpm(null));
+    core.settings.setTrainerApp(Rouvy());
+    core.settings.setKeyMap(Rouvy());
+    final (:proxy, :definition) = attachLiveTrainer();
+    definition
+      ..setExternalPower(58)
+      ..setExternalCadence(94)
+      ..setExternalHeartRate(143);
+    core.rides.recorder.elapsed.value = const Duration(seconds: 13);
+    core.rides.recorder.live.value = const LiveRideStats(avgPowerW: 60, speedKph: 11.8, distanceKm: 0.04);
+    await captureWidget(
+      tester,
+      name: 'companion_low_window',
+      width: 440,
+      height: 620,
+      padding: EdgeInsets.zero,
+      settle: false,
+      builder: (_) => const ButtonSimulator(startWithRideData: true),
+      beforeCapture: (tester) async {
+        definition.setExternalHeartRate(143);
+        await tester.pump();
+      },
+    );
+    for (final kind in [
+      CompanionTileKind.cadence,
+      CompanionTileKind.rideTime,
+      CompanionTileKind.distance,
+      CompanionTileKind.speed,
+    ]) {
+      // The drawn (scaled) height, not the text's own.
+      final rect = tester.getRect(find.byKey(ValueKey('companion-info-${kind.name}')));
+      expect(rect.height, greaterThan(18), reason: kind.name);
+    }
+  });
 }

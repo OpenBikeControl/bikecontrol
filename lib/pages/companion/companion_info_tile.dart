@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/companion/companion_layout.dart';
@@ -84,6 +86,14 @@ class CompanionInfoTile extends StatelessWidget {
   }
 
   static const _plainCard = 'card';
+
+  /// The least height a reading gets under its label before it moves beside
+  /// it.
+  static const double _minStackedReading = 28;
+
+  /// The least width a reading beside its label keeps before the label is
+  /// shortened.
+  static const double _minInlineReadingWidth = 56;
 
   /// The card a tile sits on, alone or shared by a merged group; [tint] is a
   /// zone colour washed into it.
@@ -250,59 +260,79 @@ class CompanionInfoTile extends StatelessWidget {
         ? BkNumerals.gear(size, color: cs.foreground, height: 1.0)
         : BkNumerals.display(size, color: cs.foreground, height: 1.0);
     final centred = const {CompanionTileKind.gear, CompanionTileKind.ergTarget, CompanionTileKind.mode}.contains(kind);
-    final content = Padding(
-      padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(companionTileIcon(kind), size: 13, color: cs.mutedForeground),
-              const Gap(5),
-              Expanded(
-                child: Text(
-                  label.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.typography.caption.copyWith(
-                    color: cs.mutedForeground,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.8,
+    final labelStyle = context.typography.caption.copyWith(
+      color: cs.mutedForeground,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0.8,
+    );
+    final labelText = Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: labelStyle);
+    List<Widget> labelRow({required bool expand}) => [
+      Icon(companionTileIcon(kind), size: 13, color: cs.mutedForeground),
+      const Gap(5),
+      Flexible(fit: expand ? FlexFit.tight : FlexFit.loose, child: labelText),
+    ];
+    final chip = zone == null ? null : _ZoneChip(index: zone.index, color: zoneColor!);
+    Widget reading(AlignmentGeometry alignment) => FittedBox(
+      fit: BoxFit.contain,
+      alignment: alignment,
+      child: Text.rich(
+        TextSpan(
+          text: number,
+          children: [
+            if (unit != null)
+              TextSpan(
+                // "%" sits on the number, a word unit a space away.
+                text: unit == '%' ? unit : ' $unit',
+                style: style.copyWith(fontSize: size * 0.4, color: cs.mutedForeground, fontWeight: FontWeight.w600),
+              ),
+          ],
+        ),
+        key: ValueKey('companion-info-${kind.name}'),
+        style: style,
+      ),
+    );
+    final content = LayoutBuilder(
+      builder: (context, constraints) {
+        // Under the label a short tile (a low window, a one-row tile) would
+        // leave the reading a sliver; there it goes beside the label instead,
+        // as tall as the tile.
+        final stackedRoom = constraints.maxHeight - 15 - 18 - (zone != null ? 10 : 0);
+        if (stackedRoom < _minStackedReading) {
+          // The label keeps its whole width while the reading still has
+          // [_minInlineReadingWidth]; only a tile too narrow for both
+          // shortens it.
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Row(
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: math.max(0, constraints.maxWidth - 24 - 8 - _minInlineReadingWidth),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [...labelRow(expand: false), if (chip != null) ...[const Gap(6), chip]],
                   ),
                 ),
-              ),
-              if (zone != null) _ZoneChip(index: zone.index, color: zoneColor!),
+                const Gap(8),
+                Expanded(child: reading(AlignmentDirectional.centerEnd)),
+              ],
+            ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [...labelRow(expand: true), ?chip]),
+              const Gap(2),
+              Expanded(child: reading(centred ? Alignment.center : AlignmentDirectional.centerStart)),
+              if (zone != null) ...[const Gap(6), _ZoneBar(index: zone.index, count: zone.count)],
             ],
           ),
-          const Gap(2),
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.contain,
-              alignment: centred ? Alignment.center : AlignmentDirectional.centerStart,
-              child: Text.rich(
-                TextSpan(
-                  text: number,
-                  children: [
-                    if (unit != null)
-                      TextSpan(
-                        // "%" sits on the number, a word unit a space away.
-                        text: unit == '%' ? unit : ' $unit',
-                        style: style.copyWith(
-                          fontSize: size * 0.4,
-                          color: cs.mutedForeground,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                  ],
-                ),
-                key: ValueKey('companion-info-${kind.name}'),
-                style: style,
-              ),
-            ),
-          ),
-          if (zone != null) ...[const Gap(6), _ZoneBar(index: zone.index, count: zone.count)],
-        ],
-      ),
+        );
+      },
     );
     return Semantics(
       container: true,
