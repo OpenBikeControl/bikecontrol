@@ -722,7 +722,9 @@ class _ButtonList extends StatelessWidget {
       }
       for (final button in group) {
         final pair = pairOf(button, trigger);
-        final label = pair == null || pair.waitsForConnectionMethod ? null : pair.actionLabel;
+        final label = pair == null || pair.waitsForConnectionMethod || pair.doesNothingInTrainerApp
+            ? null
+            : pair.actionLabel;
         final action = (label == null || label.isEmpty) ? '–' : label;
         children.add(
           BkTappable(
