@@ -4,6 +4,7 @@ import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prop/emulators/definitions/trainer_own_gear.dart';
 
 import '../../../helpers/live_trainer.dart';
 
@@ -68,5 +69,32 @@ void main() {
     def.shiftDown();
     await Future<void>.delayed(const Duration(milliseconds: 1));
     expect(sink.sent, hasLength(2)); // one press and its release
+  });
+
+  test('riding the trainer\'s own gears, its gear changes reach the app as presses', () async {
+    final live = attachLiveTrainer(register: false);
+    final def = live.definition..useTrainerOwnGears = (() => true);
+    final gear = BridgeGearPosition(proxies: () => [live.proxy])..watchDevices(const Stream.empty());
+    final sink = _FakeSink();
+    final mirror = ObcShiftMirror(
+      sinks: () => [sink],
+      position: gear,
+      layout: gear.layout,
+      mirrorsTo: (_) => true,
+      pressGap: Duration.zero,
+    );
+    addTearDown(() {
+      mirror.dispose();
+      gear.dispose();
+    });
+    def.reportTrainerOwnGear(const TrainerOwnGear(gear: 0, min: -20, max: 15, label: '0'));
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+    expect(gear.value!.flat, 21, reason: 'gear 0 at the 8 % interval is the 21st of 36');
+    sink.sent.clear();
+
+    def.reportTrainerOwnGear(const TrainerOwnGear(gear: 2, min: -20, max: 15, label: '+2'));
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+    expect(gear.value!.flat, 23);
+    expect(sink.sent, hasLength(4), reason: 'two gears up: two presses and their releases');
   });
 }

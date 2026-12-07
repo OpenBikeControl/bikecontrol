@@ -10,6 +10,7 @@ import 'dart:convert';
 
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/support_chat/support_chat_page.dart';
+import 'package:bike_control/pages/support_chat/widgets/support_account_link_card.dart';
 import 'package:bike_control/pages/support_chat/widgets/support_composer.dart';
 import 'package:bike_control/services/feedback_submission_service.dart';
 import 'package:bike_control/services/support_chat_service.dart';
@@ -181,7 +182,7 @@ Future<void> main() async {
   late SupportChatService chatService;
   late FeedbackSubmissionService accountService;
 
-  Widget app({String? pinnedContext, String? pinnedContextLabel}) {
+  Widget app({String? pinnedContext, String? pinnedContextLabel, bool offerAssistant = true}) {
     return ShadcnApp(
       debugShowCheckedModeBanner: false,
       localizationsDelegates: const [AppLocalizations.delegate],
@@ -193,6 +194,7 @@ Future<void> main() async {
           accountService: accountService,
           pinnedContext: pinnedContext,
           pinnedContextLabel: pinnedContextLabel,
+          offerAssistant: offerAssistant,
         ),
       ),
     );
@@ -237,6 +239,48 @@ Future<void> main() async {
       expect(find.text('Sign in to chat with support'), findsNothing);
       // ...and the real intake form is right there instead, no gate in the way.
       expect(find.text(l10n.supportIntakeTitle), findsOneWidget);
+    });
+  });
+
+  // Before a conversation exists the assistant is offered above the form —
+  // a rider who already talks to me, or comes from the assistant, isn't.
+  group('ask the assistant first', () {
+    const card = ValueKey('support-chat-ask-assistant');
+
+    testWidgets('offered above the intake form with no conversation yet', (tester) async {
+      await tester.pumpWidget(app());
+      await tester.pump();
+
+      expect(find.byKey(card), findsOneWidget);
+      expect(find.text(l10n.helpAssistantAskFirstTitle), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byKey(card)).dy,
+        lessThan(tester.getTopLeft(find.text(l10n.supportIntakeTitle)).dy),
+      );
+    });
+
+    testWidgets('hidden while the assistant is switched off on the server', (tester) async {
+      core.helpAssistantAvailability.available.value = false;
+      addTearDown(() => core.helpAssistantAvailability.available.value = true);
+      await tester.pumpWidget(app());
+      await tester.pump();
+      expect(find.byKey(card), findsNothing);
+
+      core.helpAssistantAvailability.available.value = true;
+      await tester.pump();
+      expect(find.byKey(card), findsOneWidget, reason: 'back as soon as it is switched on');
+    });
+
+    testWidgets('not offered to a rider coming from the assistant', (tester) async {
+      await tester.pumpWidget(app(offerAssistant: false));
+      await tester.pump();
+      expect(find.byKey(card), findsNothing);
+    });
+
+    testWidgets('not offered for a handoff that already carries its context', (tester) async {
+      await tester.pumpWidget(app(pinnedContext: 'Network self-test: failed', pinnedContextLabel: 'Self-test'));
+      await tester.pump();
+      expect(find.byKey(card), findsNothing);
     });
   });
 
@@ -392,6 +436,19 @@ Future<void> main() async {
 
       expect(find.byKey(const ValueKey('support-account-link-card')), findsOneWidget);
       expect(find.text(l10n.supportAccountLinkTitle), findsOneWidget);
+    });
+
+    testWidgets('tells the card a chat now exists, so it links instead of signing in', (tester) async {
+      await tester.pumpWidget(app());
+      await tester.pump();
+      await selectSomethingElseAndContinue(tester);
+      await tester.enterText(find.byKey(supportComposerFieldKey), 'help please, nothing shifts');
+      await tester.pump();
+      await tester.tap(find.byIcon(LucideIcons.send));
+      await tester.pumpAndSettle();
+
+      final card = tester.widget<SupportAccountLinkCard>(find.byType(SupportAccountLinkCard));
+      expect(card.hasChat?.call(), isTrue);
     });
 
     // On macOS the card's four sign-in buttons, email
@@ -657,6 +714,19 @@ Future<void> main() async {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('support-account-link-card')), findsOneWidget);
+    });
+
+    // Chat d0b7e017: Sign In before the first message must sign in, not link
+    // onto a throwaway anonymous session (see support_account_link_card_test).
+    testWidgets('before the first message the card is told there is no chat yet', (tester) async {
+      await tester.pumpWidget(app());
+      await tester.pump();
+
+      await tester.tap(find.byKey(const ValueKey('support-header-sign-in')));
+      await tester.pumpAndSettle();
+
+      final card = tester.widget<SupportAccountLinkCard>(find.byType(SupportAccountLinkCard));
+      expect(card.hasChat?.call(), isFalse);
     });
   });
 

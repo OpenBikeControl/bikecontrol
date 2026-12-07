@@ -1,3 +1,4 @@
+import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/proxy_device_details.dart';
@@ -126,6 +127,7 @@ class _OverlayPreviewState extends State<OverlayPreview> {
     powerW: null,
     cadenceRpm: null,
     ergTargetW: _def.ergTargetPower.value,
+    ergTargetPct: _def.ergTargetPercent,
     fields: widget.fields,
     frontShiftEnabled: _def.frontShiftEnabled,
     frontRingLarge: _def.frontRing.value == FrontRing.large,

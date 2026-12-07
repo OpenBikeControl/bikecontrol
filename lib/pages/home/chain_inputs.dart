@@ -58,6 +58,7 @@ class ControllerInput {
     this.unlockedUntil,
     this.unlockUncertain = false,
     this.unlockIsRideV2 = false,
+    this.unlockAwaitsPress = false,
     this.sramSetupDone,
     this.shimanoSetupDone,
     this.sramCanRestore = false,
@@ -108,6 +109,10 @@ class ControllerInput {
   /// Whether the controller to unlock is a Zwift Ride V2 rather than a Click
   /// V2 — the unlock step's hint names the right one.
   final bool unlockIsRideV2;
+
+  /// Whether the controller has an unlock on record that no button press has
+  /// confirmed since it connected — the unlock step then asks for a press.
+  final bool unlockAwaitsPress;
 
   /// Whether this controller's guided setup has run, or null when it has none.
   ///

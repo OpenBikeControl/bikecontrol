@@ -1,6 +1,7 @@
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_mdns_emulator.dart';
 import 'package:bike_control/main.dart' show screenshotMode;
 import 'package:bike_control/pages/home/chain_state.dart';
+import 'package:bike_control/pages/onboarding/onboarding_methods.dart' show bluetoothFallbackBodyFor;
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -51,6 +52,8 @@ ChainStepText chainStepText(BuildContext context, SetupStep step, {String? appNa
                 ? l.chainStepUnlockedLikelyUntil(step.hintArg!)
                 : l.chainStepUnlockedUntil(step.hintArg!),
           )
+        : step.variant == SetupStepVariant.unlockUnconfirmed
+        ? ChainStepText(l.chainStepUnlockConfirmPending, l.chainStepUnlockConfirmHint)
         : ChainStepText(
             l.chainStepUnlockedPending,
             step.variant == SetupStepVariant.zwiftRideV2 ? l.chainStepUnlockedHintRideV2 : l.chainStepUnlockedHint,
@@ -175,7 +178,13 @@ ChainStepText chainStepText(BuildContext context, SetupStep step, {String? appNa
     SetupStepId.appLocalControl => step.done
         ? ChainStepText(l.chainStepLocalControlDone)
         : ChainStepText(l.chainStepLocalControl, l.chainStepLocalControlHint(app)),
-    SetupStepId.appBluetoothFallback => ChainStepText(l.bluetoothFallbackTitle, l.bluetoothFallbackBody(app)),
+    SetupStepId.appBluetoothFallback => ChainStepText(
+        l.bluetoothFallbackTitle,
+        switch (core.settings.isInitialized ? core.settings.getTrainerApp() : null) {
+          final trainerApp? => bluetoothFallbackBodyFor(l, trainerApp),
+          null => l.bluetoothFallbackBodyGeneric(app),
+        },
+      ),
   };
 }
 

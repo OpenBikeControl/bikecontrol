@@ -298,7 +298,15 @@ class BridgeGearPosition extends ValueNotifier<ObcGearPosition?> {
     if (!identical(def, _def)) {
       _defListenable?.removeListener(_read);
       _def = def;
-      _defListenable = def == null ? null : Listenable.merge([def.currentGear, def.frontRing, def.gearRatios]);
+      _defListenable = def == null
+          ? null
+          : Listenable.merge([
+              def.currentGear,
+              def.frontRing,
+              def.gearRatios,
+              def.trainerOwnGear,
+              def.trainerGearsInEffect,
+            ]);
       _defListenable?.addListener(_read);
     }
     _read();
@@ -306,6 +314,12 @@ class BridgeGearPosition extends ValueNotifier<ObcGearPosition?> {
 
   void _read() {
     final def = _def;
+    // The trainer shifts by itself: its gear is the one the apps show.
+    if (def?.shownTrainerOwnGear case final own?) {
+      layout.value = (def, own.count, own.frontCount);
+      value = ObcGearPosition(flat: own.index, chainring: own.front, cassette: own.front == null ? null : own.index);
+      return;
+    }
     layout.value = def == null ? null : (def, def.maxGear);
     value = def == null
         ? null

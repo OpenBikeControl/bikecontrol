@@ -1,3 +1,4 @@
+import 'package:bike_control/widgets/rides/ride_zone_settings.dart' show RideFtpField;
 import 'package:bike_control/pages/settings/zone_mode_settings_page.dart' show ZoneModeLinkSection;
 import 'dart:async';
 
@@ -175,7 +176,12 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
     def.setCadenceFilterEnabled(cfg.cadenceFilterEnabled);
     def.setDifficultyPct(cfg.difficultyPct);
     def.setRealChainRatio(cfg.realChainRatio);
-    def.setErgPreferences(stepW: cfg.ergStepW, startSource: cfg.ergStartSource);
+    def.setErgPreferences(
+      stepW: cfg.ergStepW,
+      stepPct: cfg.ergStepPct,
+      unit: cfg.ergUnit,
+      startSource: cfg.ergStartSource,
+    );
     def.setPowerLockAutoRelease(cfg.powerLockAutoRelease);
     // Like [ProxyDevice._seedFitnessBikeDefinition]: only a saved config is the
     // rider's choice. Without one, the trainer stays on its capability default
@@ -197,9 +203,7 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
     if (def.frontShiftEnabled != cfg.frontShiftEnabled) {
       def.setFrontShiftEnabled(cfg.frontShiftEnabled);
     }
-    // While following the app's gears this keeps the app's ratio in effect.
     def.setGearRatios(cfg.gearRatios ?? FitnessBikeDefinition.defaultGearRatiosFor(def.maxGear));
-    def.syncFollowAppGears();
   }
 
   Future<void> _update(ShiftingConfig Function(ShiftingConfig) mutate) =>
@@ -282,17 +286,17 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
               const Gap(20),
               _shiftingConfig(context),
               const Gap(12),
-              VirtualShiftingModeCard(definition: def, device: widget.device),
-              if (ProxyDevice.trainerAppHasOwnGears) ...[
+              _unlessTrainerGears(VirtualShiftingModeCard(definition: def, device: widget.device)),
+              if (widget.device.offersTrainerGears) ...[
                 const Gap(12),
-                _appGears(context),
+                _trainerGears(context),
               ],
               if (core.settings.getTrainerApp() is TrainingPeaks) ...[
                 const Gap(12),
                 _tpvGearReadout(context, def),
               ],
               const Gap(24),
-              _drivetrain(context),
+              _unlessTrainerGears(_drivetrain(context)),
               const Gap(20),
               _gears(context),
               // A smart bike has no chain.
@@ -379,13 +383,12 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
 
   Widget _gears(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final app = core.settings.getTrainerApp()?.name ?? '';
     return BkGroupedSection(
       key: const ValueKey('vs-gears'),
       header: l10n.vsGroupGears,
-      footer: widget.device.followsAppGears ? l10n.followAppGearsSetsGears(app) : null,
+      footer: widget.device.usesTrainerGears ? l10n.useTrainerGearsSetsGears : null,
       children: [
-        _unlessFollowingApp(Padding(
+        _unlessTrainerGears(Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -396,8 +399,8 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
             ],
           ),
         )),
-        _unlessFollowingApp(GearCountRow(definition: def, device: widget.device)),
-        _unlessFollowingApp(_frontDerailleur(context)),
+        _unlessTrainerGears(GearCountRow(definition: def, device: widget.device)),
+        _unlessTrainerGears(_frontDerailleur(context)),
         ValueListenableBuilder<bool>(
           valueListenable: def.gradeSmoothingEnabled,
           builder: (context, enabled, _) => _switchRow(
@@ -426,7 +429,7 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
         ),
         ValueListenableBuilder<List<double>>(
           valueListenable: def.gearRatios,
-          builder: (context, ratios, _) => _unlessFollowingApp(BkGroupedRow(
+          builder: (context, ratios, _) => _unlessTrainerGears(BkGroupedRow(
             key: const ValueKey('vs-per-gear'),
             icon: LucideIcons.slidersHorizontal,
             title: l10n.perGearRatiosTitle,
@@ -439,21 +442,20 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
     );
   }
 
-  /// Ride the trainer app's own gears: presses shift in the app, the bridge
-  /// follows the ratio it sends ([ShiftingConfig.followAppGears]).
-  Widget _appGears(BuildContext context) {
+  /// Ride the trainer's own gears: a trainer that shifts by itself with its
+  /// own shifter ([ShiftingConfig.useTrainerGears]).
+  Widget _trainerGears(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final app = core.settings.getTrainerApp()?.name ?? '';
-    final enabled = widget.device.activeShiftingConfig.followAppGears;
+    final enabled = widget.device.trainerGearsSetting;
     return BkGroupedSection(
-      key: const ValueKey('vs-follow-app-gears'),
+      key: const ValueKey('vs-trainer-gears'),
       children: [
         _switchRow(
           icon: LucideIcons.cog,
-          title: l10n.followAppGearsLabel(app),
-          subtitle: l10n.followAppGearsDesc(app),
+          title: l10n.useTrainerGearsLabel,
+          subtitle: l10n.useTrainerGearsDesc,
           value: enabled,
-          onChanged: (v) => _update((c) => c.copyWith(followAppGears: v)),
+          onChanged: (v) => _update((c) => c.copyWith(useTrainerGears: v)),
         ),
       ],
     );
@@ -486,14 +488,13 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
     );
   }
 
-  /// Greys out and locks [child] while the bridge rides the trainer app's
-  /// gears ([ProxyDevice.followsAppGears]): the app sets the gear then, so
-  /// BikeControl's own gear settings have no effect.
-  Widget _unlessFollowingApp(Widget child) {
-    final following = widget.device.followsAppGears;
+  /// Greys out and locks [child] while the trainer shifts by itself ([ProxyDevice.usesTrainerGears]):
+  /// it gets the plain terrain, so BikeControl's mode and gear do nothing.
+  Widget _unlessTrainerGears(Widget child) {
+    final paused = widget.device.usesTrainerGears;
     return IgnorePointer(
-      ignoring: following,
-      child: Opacity(opacity: following ? 0.4 : 1, child: child),
+      ignoring: paused,
+      child: Opacity(opacity: paused ? 0.4 : 1, child: child),
     );
   }
 
@@ -713,6 +714,12 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
       ErgStartSource.currentPower => l10n.ergStartCurrentPower,
     };
     String stepLabel(int watts) => '$watts W';
+    String stepLabelPct(int pct) => '$pct %';
+    String unitLabel(ErgUnit unit) => switch (unit) {
+      ErgUnit.watts => l10n.ergUnitWatts,
+      ErgUnit.ftpPercent => l10n.zoneUnitFtpPercent,
+    };
+    final percent = config.ergUnit == ErgUnit.ftpPercent;
 
     return BkGroupedSection(
       key: const ValueKey('vs-erg'),
@@ -743,28 +750,87 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
           ),
         ),
         BkGroupedRow(
-          key: const ValueKey('vs-erg-step'),
-          icon: LucideIcons.chevronsUpDown,
-          title: l10n.ergStepLabel,
-          subtitle: l10n.ergStepDesc,
-          trailing: Select<int>(
-            value: config.ergStepW,
+          key: const ValueKey('vs-erg-unit'),
+          icon: LucideIcons.percent,
+          title: l10n.ergUnitLabel,
+          subtitle: l10n.ergUnitDesc,
+          trailing: Select<ErgUnit>(
+            value: config.ergUnit,
             popup: SelectPopup(
               items: SelectItemList(
                 children: [
-                  for (final watts in ErgPowerStepping.stepChoicesW)
-                    SelectItemButton<int>(value: watts, child: Text(stepLabel(watts))),
+                  for (final unit in ErgUnit.values)
+                    SelectItemButton<ErgUnit>(value: unit, child: Text(unitLabel(unit))),
                 ],
               ),
             ).call,
-            itemBuilder: (context, watts) => Text(stepLabel(watts)),
-            onChanged: (watts) async {
-              if (watts == null) return;
-              def.setErgPreferences(stepW: watts);
-              await _update((c) => c.copyWith(ergStepW: watts));
+            itemBuilder: (context, unit) => Text(unitLabel(unit)),
+            onChanged: (unit) async {
+              if (unit == null) return;
+              def.setErgPreferences(unit: unit);
+              await _update((c) => c.copyWith(ergUnit: unit));
             },
           ),
         ),
+        if (percent)
+          ListenableBuilder(
+            key: const ValueKey('vs-erg-ftp'),
+            listenable: core.rides.prefs,
+            builder: (context, _) => BkGroupedRow(
+              icon: LucideIcons.zap,
+              title: l10n.ridesFtpTitle,
+              subtitle: core.rides.prefs.ftpWatts == null ? l10n.ergFtpNeeded : l10n.ergFtpShared,
+              trailing: const SizedBox(width: 120, child: RideFtpField()),
+            ),
+          ),
+        if (percent)
+          BkGroupedRow(
+            key: const ValueKey('vs-erg-step-pct'),
+            icon: LucideIcons.chevronsUpDown,
+            title: l10n.ergStepLabel,
+            subtitle: l10n.ergStepDescPercent,
+            trailing: Select<int>(
+              value: config.ergStepPct,
+              popup: SelectPopup(
+                items: SelectItemList(
+                  children: [
+                    for (final pct in ErgPowerStepping.stepChoicesPct)
+                      SelectItemButton<int>(value: pct, child: Text(stepLabelPct(pct))),
+                  ],
+                ),
+              ).call,
+              itemBuilder: (context, pct) => Text(stepLabelPct(pct)),
+              onChanged: (pct) async {
+                if (pct == null) return;
+                def.setErgPreferences(stepPct: pct);
+                await _update((c) => c.copyWith(ergStepPct: pct));
+              },
+            ),
+          )
+        else
+          BkGroupedRow(
+            key: const ValueKey('vs-erg-step'),
+            icon: LucideIcons.chevronsUpDown,
+            title: l10n.ergStepLabel,
+            subtitle: l10n.ergStepDesc,
+            trailing: Select<int>(
+              value: config.ergStepW,
+              popup: SelectPopup(
+                items: SelectItemList(
+                  children: [
+                    for (final watts in ErgPowerStepping.stepChoicesW)
+                      SelectItemButton<int>(value: watts, child: Text(stepLabel(watts))),
+                  ],
+                ),
+              ).call,
+              itemBuilder: (context, watts) => Text(stepLabel(watts)),
+              onChanged: (watts) async {
+                if (watts == null) return;
+                def.setErgPreferences(stepW: watts);
+                await _update((c) => c.copyWith(ergStepW: watts));
+              },
+            ),
+          ),
         KeyedSubtree(
           key: const ValueKey('vs-erg-auto-release'),
           child: _switchRow(

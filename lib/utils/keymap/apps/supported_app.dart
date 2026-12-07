@@ -3,6 +3,7 @@ import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/keymap/apps/bike_control.dart';
 import 'package:bike_control/utils/keymap/apps/biketerra.dart';
 import 'package:bike_control/utils/keymap/apps/fulgaz.dart';
+import 'package:bike_control/utils/keymap/apps/kinomap.dart';
 import 'package:bike_control/utils/keymap/apps/wahoo.dart';
 import 'package:bike_control/utils/keymap/apps/grimpa.dart';
 import 'package:bike_control/utils/keymap/apps/openbikecontrol.dart';
@@ -14,6 +15,7 @@ import 'package:bike_control/utils/keymap/apps/tacx.dart';
 import 'package:bike_control/utils/keymap/apps/training_peaks.dart';
 import 'package:bike_control/utils/keymap/apps/velotoss.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
+import 'package:bike_control/utils/requirements/multi.dart' show Target;
 import 'package:dartx/dartx.dart';
 
 import '../buttons.dart';
@@ -74,11 +76,27 @@ enum VsSameDeviceBlock {
 /// and [SupportedApp.windowsStoreApp].
 VsSameDeviceBlock? vsSameDeviceBlock(SupportedApp app) {
   if (!app.virtualShiftingTransportsHere.contains(TrainerConnectionType.wifi)) {
+    // A browser app reaches the bridge through the BikeControl browser
+    // extension, which speaks DirCon to it over loopback.
+    if (browserExtensionCarriesBridge(app)) return null;
     return VsSameDeviceBlock.bluetoothOnly;
   }
   if (HostPlatform.isWindows && app.windowsStoreApp) return VsSameDeviceBlock.storeAppIsolation;
   return null;
 }
+
+/// Whether the BikeControl browser extension carries the Bridge to [app]: a
+/// browser app on this computer, with "Connect using the browser extension"
+/// on. The extension reaches the Bridge over loopback DirCon, the WiFi
+/// bridge's transport — so such an app takes the trainer over WiFi. Not for
+/// an app on another device: the switch is hidden there and may still be on
+/// from before, and that app only finds the Bridge over Bluetooth.
+bool browserExtensionCarriesBridge(SupportedApp app) =>
+    app.supports(AppConnectionMethod.obpBle) &&
+    (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux) &&
+    core.settings.isInitialized &&
+    core.settings.getLastTarget() == Target.thisDevice &&
+    core.settings.getObpBrowserEnabled();
 
 abstract class SupportedApp {
   final String packageName;
@@ -290,6 +308,7 @@ abstract class SupportedApp {
     ...OpenBikeControlTrainerApp.all,
     Tacx(),
     FulGaz(),
+    Kinomap(),
     WahooApp(),
     BikeControl(),
     OpenBikeControl(),
@@ -341,5 +360,8 @@ InGameAction? resolveControllerAction(InGameAction? action) {
 /// The name a stored controller [action] goes by in the selected app: a button
 /// saved under the raw controller action (Rouvy's `openActionBar`, before the
 /// app renamed it Up) still shows, and is matched, as the renamed one.
-InGameAction? displayedControllerAction(InGameAction? action) =>
-    core.settings.getTrainerApp()?.inGameActionsMapping[action] ?? action;
+///
+/// A % FTP "Set ERG target" preset goes by the one Set ERG Target action.
+InGameAction? displayedControllerAction(InGameAction? action) => action == InGameAction.ergSetTargetPct
+    ? InGameAction.ergSetTarget
+    : core.settings.getTrainerApp()?.inGameActionsMapping[action] ?? action;

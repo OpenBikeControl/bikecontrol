@@ -177,7 +177,7 @@ class _CustomizeState extends State<CustomizePage> {
             selection: widget.selection,
             master: widget.master,
             onUpdate: () {
-              setState(() {});
+              if (mounted) setState(() {});
               widget.onChanged?.call();
             },
           )

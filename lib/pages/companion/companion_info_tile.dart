@@ -1,7 +1,14 @@
+import 'dart:math' as math;
+
+import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/companion/companion_layout.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
+import 'package:bike_control/services/rides/ride_format.dart';
+import 'package:bike_control/services/rides/ride_zones.dart';
+import 'package:bike_control/services/workout/workout_recorder.dart';
 import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/units.dart';
 import 'package:bike_control/utils/gear_readout.dart';
 import 'package:bike_control/widgets/overlay/trainer_overlay_view.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
@@ -20,6 +27,11 @@ String companionTileName(AppLocalizations l, CompanionTileKind kind) => switch (
   CompanionTileKind.ergTarget => l.overlayFieldErgTarget,
   CompanionTileKind.mode => l.companionTileMode,
   CompanionTileKind.rideCard => l.companionTileRideCard,
+  CompanionTileKind.heartRate => l.sensorQuantityHeartRate,
+  CompanionTileKind.speed => l.sensorQuantitySpeed,
+  CompanionTileKind.rideTime => l.miniWorkoutSummaryDuration,
+  CompanionTileKind.distance => l.miniWorkoutSummaryDistance,
+  CompanionTileKind.avgPower => l.miniWorkoutSummaryAvgPower,
 };
 
 IconData companionTileIcon(CompanionTileKind kind) => switch (kind) {
@@ -32,16 +44,76 @@ IconData companionTileIcon(CompanionTileKind kind) => switch (kind) {
   CompanionTileKind.mode => LucideIcons.toggleLeft,
   CompanionTileKind.rideCard => LucideIcons.panelTop,
   CompanionTileKind.music => LucideIcons.music,
+  CompanionTileKind.heartRate => LucideIcons.heart,
+  CompanionTileKind.speed => LucideIcons.gauge,
+  CompanionTileKind.rideTime => LucideIcons.timer,
+  CompanionTileKind.distance => LucideIcons.route,
+  CompanionTileKind.avgPower => LucideIcons.chartNoAxesColumn,
 };
+
+/// The tiles read from the ride being recorded rather than the trainer.
+const _fromRecording = {CompanionTileKind.rideTime, CompanionTileKind.distance, CompanionTileKind.avgPower};
 
 /// A ride-data tile: one reading of [definition], its label above and the
 /// value as big as the tile allows. Nothing on it can be tapped. With no
 /// virtual shifting session it shows "--".
 class CompanionInfoTile extends StatelessWidget {
-  const CompanionInfoTile({super.key, required this.kind, required this.definition});
+  const CompanionInfoTile({
+    super.key,
+    required this.kind,
+    required this.definition,
+    this.recorder,
+    this.merged = false,
+  });
 
   final CompanionTileKind kind;
+
+  /// On a card shared with its neighbours ([card]), so without its own.
+  final bool merged;
+
+  /// The background [kind]'s tile draws, for merging neighbours on one card:
+  /// the plain card, or null for a tile with a look of its own — the ride
+  /// card, and power or heart rate once a set FTP or max heart rate gives
+  /// them a zone colour.
+  static Object? surfaceOf(CompanionTileKind kind) {
+    final prefs = core.rides.prefs;
+    return switch (kind) {
+      CompanionTileKind.action || CompanionTileKind.music || CompanionTileKind.rideCard => null,
+      CompanionTileKind.power when (prefs.ftpWatts ?? 0) > 0 => null,
+      CompanionTileKind.heartRate when (prefs.maxHeartRateBpm ?? 0) > 0 => null,
+      _ => _plainCard,
+    };
+  }
+
+  static const _plainCard = 'card';
+
+  /// The least height a reading gets under its label before it moves beside
+  /// it.
+  static const double _minStackedReading = 28;
+
+  /// The least width a reading beside its label keeps before the label is
+  /// shortened.
+  static const double _minInlineReadingWidth = 56;
+
+  /// The card a tile sits on, alone or shared by a merged group; [tint] is a
+  /// zone colour washed into it.
+  static Widget card(BuildContext context, {Color? tint, Widget? child}) {
+    final cs = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tint == null ? cs.card : Color.lerp(cs.card, tint, dark ? 0.24 : 0.16),
+        borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
+        boxShadow: bkCardShadow(context),
+      ),
+      child: child,
+    );
+  }
   final FitnessBikeDefinition? definition;
+
+  /// Where time, distance and average power come from; the app's ride
+  /// recorder unless a test gives one.
+  final WorkoutRecorder? recorder;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +121,20 @@ class CompanionInfoTile extends StatelessWidget {
     if (kind == CompanionTileKind.rideCard) {
       return def == null ? _frame(context, companionTileName(context.l, kind), '--') : _RideCard(definition: def);
     }
+    if (_fromRecording.contains(kind)) {
+      final rec = recorder ?? core.rides.recorder;
+      return AnimatedBuilder(
+        animation: Listenable.merge([rec.elapsed, rec.live]),
+        builder: (context, _) => _frame(context, companionTileName(context.l, kind), _recorded(context, rec)),
+      );
+    }
     if (def == null) return _frame(context, _label(context, null), '--');
+    if (kind == CompanionTileKind.power || kind == CompanionTileKind.heartRate) {
+      return ListenableBuilder(
+        listenable: Listenable.merge([core.rides.prefs, kind == CompanionTileKind.power ? def.powerW : def.heartRateBpm]),
+        builder: (context, _) => _frame(context, _label(context, def), _value(context, def), zone: _zone(def)),
+      );
+    }
     return AnimatedBuilder(
       animation: Listenable.merge([
         def.currentGear,
@@ -59,9 +144,27 @@ class CompanionInfoTile extends StatelessWidget {
         def.cadenceRpm,
         def.gearRatio,
         def.frontRing,
+        def.heartRateBpm,
+        def.speedKph,
+        if (kind == CompanionTileKind.speed) (recorder ?? core.rides.recorder).live,
       ]),
-      builder: (context, _) => _frame(context, _label(context, def), _value(def)),
+      builder: (context, _) => _frame(context, _label(context, def), _value(context, def)),
     );
+  }
+
+  String _recorded(BuildContext context, WorkoutRecorder rec) {
+    final live = rec.live.value;
+    if (live == null) return '--';
+    final units = unitSystemOf(context);
+    return switch (kind) {
+      CompanionTileKind.rideTime => formatRideDuration(rec.elapsed.value),
+      CompanionTileKind.distance =>
+        live.distanceKm == null
+            ? '-- ${units.distanceSymbol}'
+            : '${units.fromKm(live.distanceKm!).toStringAsFixed(1)} ${units.distanceSymbol}',
+      CompanionTileKind.avgPower => live.avgPowerW == null ? '-- W' : '${live.avgPowerW} W',
+      _ => '--',
+    };
   }
 
   String _label(BuildContext context, FitnessBikeDefinition? def) {
@@ -70,18 +173,24 @@ class CompanionInfoTile extends StatelessWidget {
     return switch (kind) {
       // The mode rides along with the gear: "GEAR · SIM", or "ERG" while the
       // number is the target.
-      CompanionTileKind.gear => erg ? l.ergMode : '${l.rideGear} · ${l.simMode}',
+      // In % FTP the number is the percent; its watts ride along in the label.
+      CompanionTileKind.gear =>
+        erg
+            ? (def?.ergTargetPercent != null ? '${l.ergMode} · ${def!.ergTargetPower.value} W' : l.ergMode)
+            : '${l.rideGear} · ${l.simMode}',
+      CompanionTileKind.ergTarget when def?.ergTargetPercent != null =>
+        '${companionTileName(l, kind)} · ${def!.ergTargetPower.value} W',
       _ => companionTileName(l, kind),
     };
   }
 
-  String _value(FitnessBikeDefinition def) {
+  String _value(BuildContext context, FitnessBikeDefinition def) {
     final erg = def.trainerMode.value == TrainerMode.ergMode;
     final target = def.ergTargetPower.value;
     return switch (kind) {
       CompanionTileKind.gear =>
         erg
-            ? (target == null ? '--' : '$target W')
+            ? (target == null ? '--' : formatErgTarget(target, percent: def.ergTargetPercent))
             : formatGearReadout(
                 currentGear: def.currentGear.value,
                 maxGear: def.maxGear,
@@ -91,58 +200,200 @@ class CompanionInfoTile extends StatelessWidget {
       CompanionTileKind.power => def.powerW.value == null ? '-- W' : '${def.powerW.value} W',
       CompanionTileKind.cadence => def.cadenceRpm.value == null ? '-- rpm' : '${def.cadenceRpm.value} rpm',
       CompanionTileKind.ratio => erg ? '--' : formatGearRatio(def.gearRatio.value),
-      CompanionTileKind.ergTarget => target == null ? '--' : '$target W',
+      CompanionTileKind.ergTarget => target == null ? '--' : formatErgTarget(target, percent: def.ergTargetPercent),
       CompanionTileKind.mode => erg ? 'ERG' : 'SIM',
+      CompanionTileKind.heartRate => def.heartRateBpm.value == null ? '-- bpm' : '${def.heartRateBpm.value} bpm',
+      CompanionTileKind.speed => _speed(context, def),
       _ => '',
     };
   }
 
-  Widget _frame(BuildContext context, String label, String value) {
+  /// The recorded ride's speed (worked out from power when the trainer
+  /// sends none), else the trainer's own.
+  String _speed(BuildContext context, FitnessBikeDefinition def) {
+    final units = unitSystemOf(context);
+    final kph = (recorder ?? core.rides.recorder).live.value?.speedKph ?? def.speedKph.value;
+    return kph == null ? '-- ${units.speedSymbol}' : '${units.fromKph(kph).toStringAsFixed(1)} ${units.speedSymbol}';
+  }
+
+  /// Power's or heart rate's zone right now: its index and how many there
+  /// are. Null without an FTP or max heart rate, a reading, or (heart rate)
+  /// under the lowest zone.
+  ({int index, int count})? _zone(FitnessBikeDefinition def) {
+    final prefs = core.rides.prefs;
+    final (value, reference, edges, floor) = switch (kind) {
+      CompanionTileKind.power => (
+        def.powerW.value,
+        prefs.ftpWatts,
+        [for (final z in PowerZone.values) z.upToPercent],
+        null,
+      ),
+      _ => (
+        def.heartRateBpm.value,
+        prefs.maxHeartRateBpm,
+        [for (final z in HeartRateZone.values) z.upToPercent],
+        heartRateZoneFloorPercent,
+      ),
+    };
+    if (value == null || reference == null || reference <= 0) return null;
+    final percent = (value * 100 / reference).round();
+    if (floor != null && percent < floor) return null;
+    final index = edges.indexWhere((edge) => edge == null || percent <= edge);
+    return (index: index < 0 ? edges.length - 1 : index, count: edges.length);
+  }
+
+  /// "148 bpm" as the number and its unit, the unit drawn small.
+  static (String, String?) _split(String value) {
+    final space = value.lastIndexOf(' ');
+    if (space > 0 && !value.substring(space + 1).contains(RegExp('[0-9]'))) {
+      return (value.substring(0, space), value.substring(space + 1));
+    }
+    return (value, null);
+  }
+
+  Widget _frame(BuildContext context, String label, String value, {({int index, int count})? zone}) {
     final cs = Theme.of(context).colorScheme;
+    final zoneColor = zone == null ? null : bkZoneColor(zone.index, zone.count);
+    final (number, unit) = _split(value);
+    final size = kind == CompanionTileKind.gear ? 64.0 : 56.0;
+    final style = kind == CompanionTileKind.gear
+        ? BkNumerals.gear(size, color: cs.foreground, height: 1.0)
+        : BkNumerals.display(size, color: cs.foreground, height: 1.0);
+    final centred = const {CompanionTileKind.gear, CompanionTileKind.ergTarget, CompanionTileKind.mode}.contains(kind);
+    final labelStyle = context.typography.caption.copyWith(
+      color: cs.mutedForeground,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0.8,
+    );
+    final labelText = Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: labelStyle);
+    List<Widget> labelRow({required bool expand}) => [
+      Icon(companionTileIcon(kind), size: 13, color: cs.mutedForeground),
+      const Gap(5),
+      Flexible(fit: expand ? FlexFit.tight : FlexFit.loose, child: labelText),
+    ];
+    final chip = zone == null ? null : _ZoneChip(index: zone.index, color: zoneColor!);
+    Widget reading(AlignmentGeometry alignment) => FittedBox(
+      fit: BoxFit.contain,
+      alignment: alignment,
+      child: Text.rich(
+        TextSpan(
+          text: number,
+          children: [
+            if (unit != null)
+              TextSpan(
+                // "%" sits on the number, a word unit a space away.
+                text: unit == '%' ? unit : ' $unit',
+                style: style.copyWith(fontSize: size * 0.4, color: cs.mutedForeground, fontWeight: FontWeight.w600),
+              ),
+          ],
+        ),
+        key: ValueKey('companion-info-${kind.name}'),
+        style: style,
+      ),
+    );
+    final content = LayoutBuilder(
+      builder: (context, constraints) {
+        // Under the label a short tile (a low window, a one-row tile) would
+        // leave the reading a sliver; there it goes beside the label instead,
+        // as tall as the tile.
+        final stackedRoom = constraints.maxHeight - 15 - 18 - (zone != null ? 10 : 0);
+        if (stackedRoom < _minStackedReading) {
+          // The label keeps its whole width while the reading still has
+          // [_minInlineReadingWidth]; only a tile too narrow for both
+          // shortens it.
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Row(
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: math.max(0, constraints.maxWidth - 24 - 8 - _minInlineReadingWidth),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [...labelRow(expand: false), if (chip != null) ...[const Gap(6), chip]],
+                  ),
+                ),
+                const Gap(8),
+                Expanded(child: reading(AlignmentDirectional.centerEnd)),
+              ],
+            ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [...labelRow(expand: true), ?chip]),
+              const Gap(2),
+              Expanded(child: reading(centred ? Alignment.center : AlignmentDirectional.centerStart)),
+              if (zone != null) ...[const Gap(6), _ZoneBar(index: zone.index, count: zone.count)],
+            ],
+          ),
+        );
+      },
+    );
     return Semantics(
       container: true,
       label: '$label $value',
       excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: cs.card,
-          borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
-          boxShadow: bkCardShadow(context),
+      child: merged ? content : card(context, tint: zoneColor, child: content),
+    );
+  }
+}
+
+/// "Z4" on the zone's colour.
+class _ZoneChip extends StatelessWidget {
+  const _ZoneChip({required this.index, required this.color});
+
+  final int index;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey('companion-zone-chip'),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(99)),
+      child: Text(
+        'Z${index + 1}',
+        style: context.typography.caption.copyWith(
+          fontWeight: FontWeight.w700,
+          color: bkOnZoneColor(color),
         ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // A narrow tile shrinks the label rather than cut "GEAR · SIM".
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label.toUpperCase(),
-                  maxLines: 1,
-                  textAlign: TextAlign.center,
-                  style: context.typography.caption.copyWith(
-                    color: cs.mutedForeground,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.8,
-                  ),
+      ),
+    );
+  }
+}
+
+/// One segment per zone, those up to the current one in their colours.
+class _ZoneBar extends StatelessWidget {
+  const _ZoneBar({required this.index, required this.count});
+
+  final int index;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 4,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < count; i++) ...[
+            if (i > 0) const Gap(2),
+            Expanded(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: i <= index ? bkZoneColor(i, count) : cs.border,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.contain,
-                  child: Text(
-                    value,
-                    key: ValueKey('companion-info-${kind.name}'),
-                    style: kind == CompanionTileKind.gear
-                        ? BkNumerals.gear(64, color: cs.foreground, height: 1.0)
-                        : BkNumerals.display(56, color: cs.foreground, height: 1.0),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -206,6 +457,7 @@ class _RideCardState extends State<_RideCard> {
     powerW: _def.powerW.value,
     cadenceRpm: _def.cadenceRpm.value,
     ergTargetW: _def.ergTargetPower.value,
+    ergTargetPct: _def.ergTargetPercent,
     fields: {...core.settings.getOverlayFields()}..remove(OverlayField.controls),
     frontShiftEnabled: _def.frontShiftEnabled,
     frontRingLarge: _def.frontRing.value == FrontRing.large,

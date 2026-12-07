@@ -6,6 +6,7 @@ import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
+import 'package:prop/emulators/definitions/trainer_own_gear.dart';
 import 'package:prop/prop.dart' show Logger;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:universal_ble/universal_ble.dart';
@@ -249,7 +250,15 @@ class TacxNeoBike extends BluetoothDevice with SmartBikeHost {
       }
     }
     final shifts = _shifts.update(front: status.front, rear: status.rear);
+    // The bike's gear is the trainer's own gear: shown, and ridden as it is
+    // when the rider picked "Use the trainer's gears".
+    trainer?.reportTrainerOwnGear(_shifts.ownGear());
     if (shifts.isEmpty) return;
+    if (trainer?.fitnessBike?.trainerGearsInEffect.value ?? false) {
+      // The bike shifts itself; a BikeControl shift on top would count twice.
+      _log('gear ${_shifts.describe()} (the bike\'s own gears are in effect)');
+      return;
+    }
     _log(
       'gear ${_shifts.describe()} → ${shifts.map((b) => b.name).join(', ')}',
     );
@@ -285,6 +294,7 @@ class TacxNeoBike extends BluetoothDevice with SmartBikeHost {
 
   @override
   Future<void> disconnect() {
+    trainer?.reportTrainerOwnGear(null);
     _held = const {};
     _shifts.reset();
     _features = null;
@@ -324,6 +334,35 @@ class TacxShiftDetector {
   }
 
   String describe() => 'front=${_front ?? '-'} rear=${_rear ?? '-'}';
+
+  /// The bike's gear as a trainer's own gear: the rear position from the
+  /// easiest cog (1 = largest), the chainring from the smallest, labelled in
+  /// teeth (`50×17`). Null until the rear gear and its table are known.
+  TrainerOwnGear? ownGear() {
+    final rear = _rear;
+    final rt = rearTable;
+    if (rear == null || rt == null) return null;
+    final ri = rt.indexOf(rear);
+    if (ri < 0) return null;
+    // The rear table may come largest-first or smallest-first.
+    final easiestFirst = rt.length < 2 || rt.first > rt.last;
+    final position = easiestFirst ? ri + 1 : rt.length - ri;
+    final front = _front;
+    final ft = frontTable;
+    int? frontIndex;
+    if (front != null && ft != null && ft.contains(front)) {
+      final sorted = [...ft]..sort();
+      frontIndex = sorted.indexOf(front) + 1;
+    }
+    return TrainerOwnGear(
+      gear: position,
+      min: 1,
+      max: rt.length,
+      label: front != null ? '$front×$rear' : '$rear',
+      front: frontIndex,
+      frontCount: frontIndex != null ? ft!.length : null,
+    );
+  }
 
   /// The presses the change to [front] / [rear] means; a null value is one
   /// the frame did not carry. The first values seen only set the start.

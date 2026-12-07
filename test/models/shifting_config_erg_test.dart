@@ -72,4 +72,18 @@ void main() {
     expect(restored.ergStartSource, ErgStartSource.currentPower);
     expect(restored.ergStepW, 1);
   });
+
+  test('ERG unit and percent step: default watts / 5 %, round-trip, unknowns fall back', () {
+    final cfg = ShiftingConfig.defaults(trainerKey: 'KICKR');
+    expect(cfg.ergUnit, ErgUnit.watts);
+    expect(cfg.ergStepPct, ErgPowerStepping.defaultStepPct);
+    final pct = cfg.copyWith(ergUnit: ErgUnit.ftpPercent, ergStepPct: 2);
+    expect(pct, isNot(cfg));
+    final back = ShiftingConfig.fromJson(pct.toJson());
+    expect(back.ergUnit, ErgUnit.ftpPercent);
+    expect(back.ergStepPct, 2);
+    final wild = ShiftingConfig.fromJson({...cfg.toJson(), 'ergUnit': 'nonsense', 'ergStepPct': 3});
+    expect(wild.ergUnit, ErgUnit.watts);
+    expect(wild.ergStepPct, ErgPowerStepping.defaultStepPct);
+  });
 }

@@ -23,7 +23,16 @@ enum CompanionTileKind {
   rideCard,
 
   /// A music control: [CompanionTile.music] on whatever is playing.
-  music;
+  music,
+
+  heartRate,
+  speed,
+
+  /// The recorded ride's time, distance and average power; "--" while no
+  /// ride records.
+  rideTime,
+  distance,
+  avgPower;
 
   bool get isRideData => this != action && this != music;
 
@@ -369,6 +378,55 @@ class CompanionLayout {
     return CompanionLayout(landscape: landscape, tiles: tiles);
   }
 
+  /// Big numbers to read mid-effort: the gear (ERG target in ERG) on top,
+  /// power, heart rate, cadence, time, distance and speed under it, and −
+  /// and + at the bottom (either side in landscape) when [hasShift].
+  factory CompanionLayout.rideData({required bool landscape, required bool hasShift}) {
+    CompanionTile t(int i, CompanionTileKind kind, int col, int row, int w, int h, [InGameAction? action]) =>
+        CompanionTile(id: 't$i', kind: kind, action: action, col: col, row: row, w: w, h: h);
+    // Three big readings (gear, power, heart rate), then the four quieter
+    // ones small, side by side in pairs, so they read as one card.
+    if (landscape) {
+      final x = hasShift ? 2 : 0;
+      final w = hasShift ? 8 : gridColumns;
+      final half = w ~/ 2;
+      return CompanionLayout(
+        landscape: true,
+        tiles: [
+          t(0, CompanionTileKind.gear, x, 0, w, 4),
+          t(1, CompanionTileKind.power, x, 4, half, 4),
+          t(2, CompanionTileKind.heartRate, x + half, 4, half, 4),
+          t(3, CompanionTileKind.cadence, x, 8, half, 2),
+          t(4, CompanionTileKind.rideTime, x + half, 8, half, 2),
+          t(5, CompanionTileKind.distance, x, 10, half, 2),
+          t(6, CompanionTileKind.speed, x + half, 10, half, 2),
+          if (hasShift) ...[
+            t(7, CompanionTileKind.action, 0, 0, 2, gridRows, InGameAction.shiftDown),
+            t(8, CompanionTileKind.action, gridColumns - 2, 0, 2, gridRows, InGameAction.shiftUp),
+          ],
+        ],
+      );
+    }
+    // Without − and + the small readings take the room they would have had.
+    final small = hasShift ? 1 : 2;
+    return CompanionLayout(
+      landscape: false,
+      tiles: [
+        t(0, CompanionTileKind.gear, 0, 0, 12, 3),
+        t(1, CompanionTileKind.power, 0, 3, 6, 3),
+        t(2, CompanionTileKind.heartRate, 6, 3, 6, 3),
+        t(3, CompanionTileKind.cadence, 0, 6, 6, small),
+        t(4, CompanionTileKind.rideTime, 6, 6, 6, small),
+        t(5, CompanionTileKind.distance, 0, 6 + small, 6, small),
+        t(6, CompanionTileKind.speed, 6, 6 + small, 6, small),
+        if (hasShift) ...[
+          t(7, CompanionTileKind.action, 0, 8, 6, 4, InGameAction.shiftDown),
+          t(8, CompanionTileKind.action, 6, 8, 6, 4, InGameAction.shiftUp),
+        ],
+      ],
+    );
+  }
+
   /// Big − and + taking most of the screen, the readings between them:
   /// + on top and − at the bottom in portrait, − left and + right in
   /// landscape. Nothing else to tap.
@@ -418,4 +476,68 @@ class CompanionLayout {
       ],
     );
   }
+}
+
+/// The tiles that read as one card: neighbours of the same [surfaceOf] that
+/// together form a grid of their own. Tiles of one height side by side in a
+/// row form a line; lines of that height stacked right under each other,
+/// split at the same columns, form a grid (2×2, 2×3, a column of two…).
+/// A tile whose surface is null never joins one. Groups of one are left out.
+List<List<CompanionTile>> companionMergedGroups(
+  Iterable<CompanionTile> tiles,
+  Object? Function(CompanionTile tile) surfaceOf,
+) {
+  final candidates = [
+    for (final t in tiles)
+      if (surfaceOf(t) case final surface?) (tile: t, surface: surface),
+  ]..sort((a, b) => a.tile.row != b.tile.row ? a.tile.row - b.tile.row : a.tile.col - b.tile.col);
+
+  // Lines: runs of touching tiles on one row, of one height and one surface.
+  final lines = <({List<CompanionTile> tiles, Object surface})>[];
+  for (final c in candidates) {
+    final last = lines.lastOrNull;
+    final prev = last?.tiles.last;
+    if (last != null &&
+        prev != null &&
+        last.surface == c.surface &&
+        prev.row == c.tile.row &&
+        prev.h == c.tile.h &&
+        prev.right == c.tile.col) {
+      last.tiles.add(c.tile);
+    } else {
+      lines.add((tiles: [c.tile], surface: c.surface));
+    }
+  }
+
+  // Grids: a line joins the group whose bottom line it sits right under.
+  List<int> cuts(List<CompanionTile> line) => [for (final t in line) ...[t.col, t.w]];
+  final groups = <({List<List<CompanionTile>> lines, Object surface})>[];
+  for (final line in lines) {
+    final first = line.tiles.first;
+    final cutsHere = cuts(line.tiles);
+    final into = groups.where((g) {
+      final bottom = g.lines.last.first;
+      return g.surface == line.surface &&
+          bottom.h == first.h &&
+          bottom.row + bottom.h == first.row &&
+          _sameInts(cuts(g.lines.last), cutsHere);
+    }).firstOrNull;
+    if (into != null) {
+      into.lines.add(line.tiles);
+    } else {
+      groups.add((lines: [line.tiles], surface: line.surface));
+    }
+  }
+  return [
+    for (final g in groups)
+      if (g.lines.expand((l) => l).length > 1) g.lines.expand((l) => l).toList(),
+  ];
+}
+
+bool _sameInts(List<int> a, List<int> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }

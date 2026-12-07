@@ -1,3 +1,4 @@
+import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_tappable.dart';
@@ -174,6 +175,17 @@ class TrainerOverlayView extends StatelessWidget {
   static String _widestNumeral(TrainerMode mode, {required bool frontShift}) =>
       mode == TrainerMode.ergMode ? '888 W' : (frontShift ? '2×88' : '88');
 
+  /// The widest trainer gear of [label]'s kind: a chainring and cog
+  /// (`50×17`), or a gear around neutral (`+3`, `-12`).
+  static String _widestTrainerGear(String label) => label.contains('×') || label.contains('-') && label.indexOf('-') > 0
+      ? '88×88'
+      : '-88';
+
+  /// The rider shifts on the trainer itself: − / + would shift nothing.
+  /// In ERG they step the target watts, whoever shifts.
+  static bool _showsControls(TrainerOverlayState s) =>
+      s.fields.contains(OverlayField.controls) && (s.trainerGear == null || s.mode == TrainerMode.ergMode);
+
   /// The desktop window for [state]'s mode and fields at [textScaler]: as
   /// wide as the content, with room for the widest value of each reading
   /// that is on and none for the ones that are off. Only the fields, the
@@ -184,24 +196,28 @@ class TrainerOverlayView extends StatelessWidget {
     required TextScaler textScaler,
     Typography typography = const Typography.geist(),
     String gearLabel = 'GEAR',
+    String trainerGearLabel = 'TRAINER GEAR',
     String zoneLabel = 'ZONE',
     bool? touch,
     bool drag = true,
   }) {
     final isErg = state.mode == TrainerMode.ergMode;
-    final controls = state.fields.contains(OverlayField.controls);
+    final controls = _showsControls(state);
     final hit = _hitFor(touch ?? _isTouchPlatform);
+    final trainerGear = isErg || state.zone.active ? null : state.trainerGear;
     // Zone mode may step into ERG at any moment: keep room for its watts
     // the whole time it is on, so the window doesn't jump when it does.
     final numeral = _measure(
-      _widestNumeral(state.zone.active ? TrainerMode.ergMode : state.mode, frontShift: state.frontShiftEnabled),
+      trainerGear != null
+          ? _widestTrainerGear(trainerGear)
+          : _widestNumeral(state.zone.active ? TrainerMode.ergMode : state.mode, frontShift: state.frontShiftEnabled),
       typography.sans.merge(_gearStyle(null)),
       textScaler,
     );
     final microStyle = typography.sans.merge(_microStyle(typography, null));
     // In ERG the label line stays (empty), so the height doesn't jump.
     final labelHeight = _measure('GEAR', microStyle, textScaler).height;
-    final label = isErg ? 0.0 : _measure(gearLabel, microStyle, textScaler).width;
+    final label = isErg ? 0.0 : _measure(trainerGear != null ? trainerGearLabel : gearLabel, microStyle, textScaler).width;
     final numeralWidth = [
       numeral.width,
       label,
@@ -270,6 +286,7 @@ class TrainerOverlayView extends StatelessWidget {
     textScaler: MediaQuery.textScalerOf(context),
     typography: Theme.of(context).typography,
     gearLabel: AppLocalizations.maybeOf(context)?.rideGear.toUpperCase() ?? 'GEAR',
+    trainerGearLabel: AppLocalizations.maybeOf(context)?.rideTrainerGear.toUpperCase() ?? 'TRAINER GEAR',
     zoneLabel: AppLocalizations.maybeOf(context)?.zoneModeSegment ?? 'ZONE',
   );
 
@@ -287,7 +304,7 @@ class TrainerOverlayView extends StatelessWidget {
     return ValueListenableBuilder<TrainerOverlayState>(
       valueListenable: state,
       builder: (context, s, _) {
-        final controls = s.fields.contains(OverlayField.controls);
+        final controls = _showsControls(s);
         return Container(
           // As wide as what it shows, like the desktop window: no empty room
           // for fields that are off. The Android window follows this size.
@@ -318,9 +335,12 @@ class TrainerOverlayView extends StatelessWidget {
     // The overlay engine may run without localizations (older hosts); the
     // buttons are still buttons, just unlabelled, rather than a crash.
     final l10n = AppLocalizations.maybeOf(context);
+    // The rider shifts on the trainer itself: its gear is the one to show.
+    final trainerGear = isErg ? null : s.trainerGear;
     final primary = isErg
-        ? '${s.ergTargetW ?? '--'} W'
-        : formatGearReadout(
+        ? formatErgTarget(s.ergTargetW, percent: s.ergTargetPct)
+        : trainerGear ??
+              formatGearReadout(
             currentGear: s.gear,
             maxGear: s.maxGear,
             frontShiftEnabled: s.frontShiftEnabled,
@@ -354,6 +374,8 @@ class TrainerOverlayView extends StatelessWidget {
               ? formatZoneCountdown(s.zone.remaining ?? Duration.zero)
               : isErg
               ? ''
+              : trainerGear != null
+              ? (l10n?.rideTrainerGear.toUpperCase() ?? 'TRAINER GEAR')
               : (l10n?.rideGear.toUpperCase() ?? 'GEAR'),
           key: s.zone.enforcing ? const ValueKey('overlay-zone-countdown') : null,
           maxLines: 1,

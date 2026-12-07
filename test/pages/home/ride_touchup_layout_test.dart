@@ -57,13 +57,15 @@ Future<void> main() async {
 /// The switch is SIM | ZONE | ERG since Zone mode: under the test font it no
 /// longer fits beside the trainer's name either and takes a line of its own
 /// (+48 to the card and everything under it). With the app's fonts English
-/// keeps it beside the title (zone_mode_snapshot_test.dart).
+/// keeps it beside the title (zone_mode_snapshot_test.dart). The card and
+/// everything under it sit 51 dp lower since the setup steps end in "Stuck?
+/// Ask the assistant".
 const _before = (
-  cardTop: 456.0,
+  cardTop: 507.0,
   // 36 shorter since the SIM / ERG explainer line left the card.
   cardHeight: 529.0,
-  numberTop: 640.0,
-  ergCenterY: 582.0,
-  buttonsTop: 1005.0,
+  numberTop: 691.0,
+  ergCenterY: 633.0,
+  buttonsTop: 1056.0,
   titleCenterY: 32.0,
 );

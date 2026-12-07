@@ -747,39 +747,21 @@ Future<void> main() async {
     });
   });
 
-  // With "Use Zwift's gears" on, Zwift sets the gear: BikeControl's own gear
-  // table, gear count and front derailleur do nothing, so they are greyed
-  // out and say why. Resistance and physics still apply.
-  group("following Zwift's gears", () {
-    bool ignored(WidgetTester tester, Finder f) => tester
+  // Zwift shows BikeControl's gear in its own readout, like Rouvy: there is
+  // no switch to ride Zwift's gears instead, and every gear setting applies.
+  testWidgets('with Zwift every gear setting stays editable and there is no switch for its gears', (tester) async {
+    core.settings.setTrainerApp(Zwift());
+    final (:proxy, :definition) = attachLiveTrainer();
+    await _pump(tester, VirtualShiftingSettingsPage(definition: definition, device: proxy));
+    await tester.pump();
+
+    bool ignored(Finder f) => tester
         .widgetList<IgnorePointer>(find.ancestor(of: f, matching: find.byType(IgnorePointer)))
         .any((w) => w.ignoring);
-
-    testWidgets('greys out what Zwift takes over and keeps the rest', (tester) async {
-      core.settings.setTrainerApp(Zwift());
-      final (:proxy, :definition) = attachLiveTrainer();
-      await core.shiftingConfigs.upsert(proxy.activeShiftingConfig.copyWith(followAppGears: true));
-      await _pump(tester, VirtualShiftingSettingsPage(definition: definition, device: proxy));
-      await tester.pump();
-
-      expect(ignored(tester, find.byType(GearCountRow)), isTrue);
-      expect(ignored(tester, find.byType(GearRatioCurve)), isTrue);
-      expect(ignored(tester, find.byKey(const ValueKey('vs-per-gear'))), isTrue);
-      // The live gear stays readable; its −/+ go to Zwift instead.
-      expect(ignored(tester, find.byType(DrivetrainControls)), isFalse);
-      expect(find.text(l.followAppGearsSetsGears('Zwift')), findsOneWidget);
-      expect(ignored(tester, find.text(l.gradeSmoothing)), isFalse);
-    });
-
-    testWidgets('everything stays editable while the switch is off', (tester) async {
-      core.settings.setTrainerApp(Zwift());
-      final (:proxy, :definition) = attachLiveTrainer();
-      await core.shiftingConfigs.upsert(proxy.activeShiftingConfig.copyWith(followAppGears: false));
-      await _pump(tester, VirtualShiftingSettingsPage(definition: definition, device: proxy));
-      expect(ignored(tester, find.byType(GearCountRow)), isFalse);
-      expect(ignored(tester, find.byType(DrivetrainControls)), isFalse);
-      expect(find.text(l.followAppGearsSetsGears('Zwift')), findsNothing);
-    });
+    expect(find.byKey(const ValueKey('vs-follow-app-gears')), findsNothing);
+    expect(ignored(find.byType(GearCountRow)), isFalse);
+    expect(ignored(find.byType(GearRatioCurve)), isFalse);
+    expect(ignored(find.byType(DrivetrainControls)), isFalse);
   });
 }
 

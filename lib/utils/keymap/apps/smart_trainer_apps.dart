@@ -40,6 +40,7 @@ const _smartTrainerAppsSlugs = {
   'SaddleOut': 'saddleout',
   'Tacx Training': 'tacx-training',
   'FulGaz': 'fulgaz',
+  'Kinomap': 'kinomap',
 };
 
 /// The app's smarttrainerapps.com entry, tagged so visits from BikeControl

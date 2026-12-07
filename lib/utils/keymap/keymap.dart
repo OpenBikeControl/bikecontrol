@@ -542,8 +542,16 @@ class KeyPair {
 
   /// True when this keypair has an action, but no connection method that's
   /// on right now can carry it — so pressing the button does nothing yet.
-  bool get waitsForConnectionMethod =>
-      !hasNoAction && label == AppLocalizations.current.actionWaitsForConnectionMethod;
+  bool get waitsForConnectionMethod => !hasNoAction && label == AppLocalizations.current.actionWaitsForConnectionMethod;
+
+  /// True when this keypair has an action that only a connection method could
+  /// carry, but the selected app takes no button input at all (FulGaz,
+  /// Kinomap, the Wahoo app): there is no method to turn on, so the press does
+  /// nothing, and asking the rider to turn one on would send them nowhere.
+  bool get doesNothingInTrainerApp =>
+      !hasNoAction && _appTakesNoButtonInput && label == AppLocalizations.current.noActionAssigned;
+
+  static bool get _appTakesNoButtonInput => core.settings.getTrainerApp()?.receivesButtonEvents == false;
 
   /// What this keypair does, for UI and log text. Use this, not string
   /// interpolation of the keypair: release builds can drop [toString]
@@ -566,7 +574,12 @@ class KeyPair {
             (core.logic.emulatorEnabled || inGameAction!.isOutsideTrainerApp || runsInSelfHostedBikeControl))
         ? [
             actionTitle!,
-            if (inGameActionValue != null) '$inGameActionValue',
+            if (inGameActionValue != null)
+              switch (inGameAction) {
+                InGameAction.ergSetTarget => '$inGameActionValue W',
+                InGameAction.ergSetTargetPct => '$inGameActionValue %',
+                _ => '$inGameActionValue',
+              },
           ].joinToString(separator: ': ')
         : (androidAction != null && core.logic.showLocalControl && core.actionHandler is AndroidActions)
         ? androidAction!.title
@@ -592,7 +605,9 @@ class KeyPair {
     }
     // Nothing on the button, or an action that nothing turned on can carry
     // yet — two different things for the rider, so two different labels.
-    final notShown = hasNoAction
+    // An app that takes no button input has no method to turn on: the press
+    // simply does nothing there.
+    final notShown = hasNoAction || _appTakesNoButtonInput
         ? AppLocalizations.current.noActionAssigned
         : AppLocalizations.current.actionWaitsForConnectionMethod;
     final baseKey = logicalKey?.keyLabel ?? text ?? notShown;

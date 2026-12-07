@@ -77,6 +77,14 @@ class SupportAccountLinkCard extends StatefulWidget {
   /// with?"). Resolves to whether the message went out. No button when null.
   final Future<bool> Function(String text)? onSendToChat;
 
+  /// Whether this session already has a support chat (read at tap time).
+  /// Without one there is nothing to orphan, so every provider signs in the
+  /// way `LoginPage` does instead of linking onto the session: that needs no
+  /// manual identity linking on the project, and an identity that is already
+  /// its own account (the one holding a purchase, say) lands the rider on
+  /// that account instead of failing. Null counts as having a chat.
+  final bool Function()? hasChat;
+
   /// Test seam: replaces the real Google-SDK token fetch — see
   /// support_account_link_card_test.dart.
   final Future<GoogleIdTokenResult> Function()? googleIdTokenFetcher;
@@ -90,6 +98,7 @@ class SupportAccountLinkCard extends StatefulWidget {
     this.onLinked,
     this.onDismiss,
     this.onSendToChat,
+    this.hasChat,
     this.googleIdTokenFetcher,
     this.appleIdTokenFetcher,
   });
@@ -118,6 +127,15 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
   /// are owned one-per-user, so switching to that account would leave the
   /// chat this rider is writing in behind under the anonymous session.
   String? _emailTaken;
+
+  /// Set once a browser sign-in (not a link) has been opened and until it
+  /// lands or the rider cancels it. That sign-in replaces the session when it
+  /// completes, so a chat started in between would be left behind under the
+  /// anonymous one — the chat page holds messages back while this is set.
+  bool _signInPending = false;
+
+  /// See [_signInPending].
+  bool get signInPending => _signInPending && !_linked;
 
   /// Set when the email or code arrived through the chat composer (see
   /// [acceptFromChat]), so the card says where the rider's text went instead
@@ -160,6 +178,7 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
       setState(() {
         _linked = true;
         _busy = false;
+        _signInPending = false;
       });
       widget.onLinked?.call();
     }
@@ -290,6 +309,9 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
     }
   }
 
+  /// See [SupportAccountLinkCard.hasChat].
+  bool get _signInInstead => !(widget.hasChat?.call() ?? true);
+
   // Dispatchers: Google/Apple each pick the native id-token path where it
   // exists on this platform, falling back to the browser-redirect link
   // exactly like LoginPage's own `_nativeGoogleSignIn`/`_signInWithApple`
@@ -317,7 +339,11 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
     try {
       final fetch = widget.googleIdTokenFetcher ?? fetchGoogleIdToken;
       final token = await fetch();
-      await widget.accountService.linkGoogleIdentity(idToken: token.idToken, accessToken: token.accessToken);
+      if (_signInInstead) {
+        await widget.accountService.signInWithProvider(OAuthProvider.google, googleToken: token);
+      } else {
+        await widget.accountService.linkGoogleIdentity(idToken: token.idToken, accessToken: token.accessToken);
+      }
       if (!mounted) return;
       setState(() {
         _linked = true;
@@ -345,7 +371,11 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
     try {
       final fetch = widget.appleIdTokenFetcher ?? fetchAppleIdToken;
       final token = await fetch();
-      await widget.accountService.linkAppleIdentity(idToken: token.idToken, nonce: token.rawNonce);
+      if (_signInInstead) {
+        await widget.accountService.signInWithProvider(OAuthProvider.apple, appleToken: token);
+      } else {
+        await widget.accountService.linkAppleIdentity(idToken: token.idToken, nonce: token.rawNonce);
+      }
       if (!mounted) return;
       setState(() {
         _linked = true;
@@ -376,8 +406,13 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
       _failed = false;
       _alreadyLinked = false;
     });
+    final signIn = _signInInstead;
     try {
-      await widget.accountService.linkOAuthIdentity(provider);
+      if (signIn) {
+        await widget.accountService.signInWithProvider(provider);
+      } else {
+        await widget.accountService.linkOAuthIdentity(provider);
+      }
     } catch (e, s) {
       await recordError(e, s, context: 'SupportAccountLinkCard.linkViaOAuthRedirect.${provider.name}');
       if (!mounted) return;
@@ -388,7 +423,10 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
       return;
     }
     if (!mounted) return;
-    setState(() => _busy = false);
+    setState(() {
+      _busy = false;
+      _signInPending = signIn;
+    });
   }
 
   @override
@@ -538,6 +576,23 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
                   style: const ButtonStyle.ghost(size: ButtonSize.small),
                   onPressed: _busy ? null : _changeEmail,
                   child: Text(l10n.supportAccountChangeEmail),
+                ),
+              ),
+            ],
+            if (signInPending) ...[
+              const Gap(8),
+              Text(
+                l10n.supportSignInPendingHint,
+                key: const ValueKey('support-account-sign-in-pending'),
+                style: context.typography.xSmall.copyWith(color: cs.mutedForeground),
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Button.ghost(
+                  key: const ValueKey('support-account-sign-in-cancel'),
+                  style: const ButtonStyle.ghost(size: ButtonSize.small),
+                  onPressed: () => setState(() => _signInPending = false),
+                  child: Text(l10n.cancel),
                 ),
               ),
             ],

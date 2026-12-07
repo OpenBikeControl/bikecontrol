@@ -19,6 +19,7 @@ import 'package:universal_ble/universal_ble.dart';
 import '../base_device.dart' show DeviceSetupNeed;
 import '../bluetooth_device.dart';
 import 'sram_ble_transport.dart';
+import 'sram_cloud_sync.dart';
 import 'sram_link_errors.dart';
 import 'sram_setup_sheet.dart';
 
@@ -87,6 +88,24 @@ class SramAxs extends BluetoothDevice {
   final List<int> _serialOrder = [];
 
   String get _serialKey => device.deviceId;
+
+  /// Where the derailleur's bond key / backup / shifting flag are shared with
+  /// the rider's other devices. Swappable for tests.
+  @visibleForTesting
+  static SramCloudStore cloudStore = const SupabaseSramCloudStore();
+
+  /// The serial the rear derailleur advertises (§2.2) — the same on every
+  /// phone and computer, so it keys the account copy. Null when the advert
+  /// carried no parsable SRAM record (then nothing is shared).
+  int? get derailleurSerial {
+    for (final e in scanResult.serviceData.entries) {
+      if (!e.key.toLowerCase().contains('fe51')) continue;
+      return SramAdvertisement.parse(e.value)?.serial;
+    }
+    return null;
+  }
+
+  SramCloudSync? _cloud;
 
   String _shifterLabel(int? serial) {
     if (serial == null) return '';
@@ -203,6 +222,16 @@ class SramAxs extends BluetoothDevice {
     if (storedKey != null) {
       logic.seedKey(_hexToBytes(storedKey));
     }
+    final serial = derailleurSerial;
+    _cloud = serial == null
+        ? null
+        : SramCloudSync(
+            store: cloudStore,
+            settings: core.settings,
+            localId: _serialKey,
+            derailleurSerial: serial,
+            keyWorks: logic.keyWorks,
+          );
 
     // Subscribe: press trigger, component event (plaintext), bond channel,
     // and gear state. The gear char generates periodic notifications that
@@ -247,6 +276,24 @@ class SramAxs extends BluetoothDevice {
     }
 
     _startKeepAlive(services);
+    // In the background: the account may hold a newer bond made on another of
+    // the rider's devices (every bond re-keys the derailleur). Not awaited so a
+    // slow network never holds up the connection.
+    unawaited(_syncFromAccount(logic));
+  }
+
+  /// Take over the account's state for this derailleur (see [SramCloudSync]).
+  Future<void> _syncFromAccount(SramAxsLogic logic) async {
+    final cloud = _cloud;
+    if (cloud == null) return;
+    final key = await cloud.pull();
+    if (!identical(logic, _logic)) return; // reconnected meanwhile
+    final current = logic.sessionKey;
+    if (key != null && (current == null || _bytesToHex(key) != _bytesToHex(current))) {
+      logic.seedKey(key);
+      actionStreamInternal.add(LogNotification('SramAxs: using the bond key from your account'));
+    }
+    core.connection.signalChange(this);
   }
 
   void _startKeepAlive(List<BleService> services) {
@@ -302,6 +349,8 @@ class SramAxs extends BluetoothDevice {
       // Persist a re-bond if the key was just dropped.
       if (_logic != null && !_logic!.isBonded && core.settings.getSramKey(_serialKey) != null) {
         await core.settings.setSramKey(_serialKey, null);
+        // Another of the rider's devices may have re-bonded; its key is on the account.
+        unawaited(_syncFromAccount(_logic!));
       }
       final serial = press.controllerSerial;
       final mask = press.buttonMask;
@@ -410,12 +459,22 @@ class SramAxs extends BluetoothDevice {
       // Capture the ORIGINAL config exactly once. Never overwrite a saved backup:
       // a re-run (or a mid-unassign failure retry) reads the already-cleared
       // device and would otherwise wipe the only copy of the user's config.
-      if (core.settings.getSramBackup(_serialKey) == null) {
+      if (!isUsableSramBackup(core.settings.getSramBackup(_serialKey))) {
         final backup = await logic.backupConfig();
-        await core.settings.setSramBackup(_serialKey, backup);
+        // A derailleur already cleared (setup done on another device that
+        // isn't sharing via the account) has nothing to back up — saving that
+        // would make "restore" write an empty config and leave shifting off.
+        if (isUsableSramBackup(backup)) {
+          await core.settings.setSramBackup(_serialKey, backup);
+        } else {
+          actionStreamInternal.add(
+            LogNotification('SramAxs: derailleur shifting is already cleared — no original config to back up'),
+          );
+        }
       }
       await logic.disableShifting();
       await core.settings.setSramShiftingDisabled(_serialKey, true);
+      await _cloud?.push();
       core.connection.signalChange(this);
     } catch (e, st) {
       actionStreamInternal.add(LogNotification('SramAxs setup failed: $e\n$st'));
@@ -427,13 +486,14 @@ class SramAxs extends BluetoothDevice {
   Future<void> restoreShifting() async {
     final logic = _logic;
     final backup = core.settings.getSramBackup(_serialKey);
-    if (logic == null || backup == null) return;
+    if (logic == null || !isUsableSramBackup(backup)) return;
     try {
       if (_linkResetting) throw const SramLinkResettingException();
-      await logic.restoreConfig(backup);
+      await logic.restoreConfig(backup!);
       await core.settings.setSramKey(_serialKey, _bytesToHex(logic.sessionKey!)); // persist any re-bond
       await core.settings.setSramShiftingDisabled(_serialKey, false);
       await core.settings.clearSramBackup(_serialKey); // next setup captures fresh
+      await _cloud?.push();
       core.connection.signalChange(this);
     } catch (e, st) {
       actionStreamInternal.add(LogNotification('SramAxs restore failed: $e\n$st'));
@@ -477,7 +537,7 @@ class SramAxs extends BluetoothDevice {
   /// offer restore even before the session key is re-established — the guided
   /// flow re-bonds ([restoreConfig] calls `ensureBonded`). Presence gating (the
   /// derailleur must be here for BLE to reach it) is the caller's job.
-  bool get canRestoreShifting => isShiftingDisabled && core.settings.getSramBackup(_serialKey) != null;
+  bool get canRestoreShifting => isShiftingDisabled && isUsableSramBackup(core.settings.getSramBackup(_serialKey));
 
   /// The guided setup, while it has not run and the derailleur is here for it
   /// to talk to: until then the derailleur shifts itself and sends nothing.
@@ -536,7 +596,7 @@ class SramAxs extends BluetoothDevice {
     final scheme = Theme.of(context).colorScheme;
     final l = context.i18n;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final hasBackup = core.settings.getSramBackup(_serialKey) != null;
+    final hasBackup = isUsableSramBackup(core.settings.getSramBackup(_serialKey));
 
     // This renders inside the device card, which already shows the device header
     // and the mappable-button list — so keep it to just the current status and

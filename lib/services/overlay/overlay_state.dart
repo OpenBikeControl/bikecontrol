@@ -28,6 +28,10 @@ class TrainerOverlayState {
   final int? powerW;
   final int? cadenceRpm;
   final int? ergTargetW;
+
+  /// The ERG target in % FTP while the rider sets ERG in percent; null in
+  /// watts. Shown instead of the watts.
+  final int? ergTargetPct;
   final Set<OverlayField> fields;
   final bool frontShiftEnabled;
   final bool frontRingLarge;
@@ -35,6 +39,11 @@ class TrainerOverlayState {
   /// Zone mode, while it is on: the pill reads ZONE, and while it holds a
   /// limit the label line counts down to the hand-back.
   final ZoneModeStatus zone;
+
+  /// The gear the trainer shifts by itself (`+3`, `0`, `-2`), while the rider
+  /// shifts on the trainer ([trainerGearLabel]); null otherwise. Shown in
+  /// place of BikeControl's gear.
+  final String? trainerGear;
 
   const TrainerOverlayState({
     required this.gear,
@@ -44,10 +53,12 @@ class TrainerOverlayState {
     required this.powerW,
     required this.cadenceRpm,
     required this.ergTargetW,
+    this.ergTargetPct,
     required this.fields,
     this.frontShiftEnabled = false,
     this.frontRingLarge = false,
     this.zone = const ZoneModeStatus.off(),
+    this.trainerGear,
   });
 
   Map<String, dynamic> toJson() => {
@@ -58,10 +69,12 @@ class TrainerOverlayState {
     'powerW': powerW,
     'cadenceRpm': cadenceRpm,
     'ergTargetW': ergTargetW,
+    if (ergTargetPct != null) 'ergTargetPct': ergTargetPct,
     'fields': fields.map((f) => f.name).toList(),
     'frontShiftEnabled': frontShiftEnabled,
     'frontRingLarge': frontRingLarge,
     'zone': zone.toJson(),
+    if (trainerGear != null) 'trainerGear': trainerGear,
   };
 
   /// Permissive parse — silently fills missing/wrong-typed fields with sane
@@ -85,10 +98,12 @@ class TrainerOverlayState {
       powerW: (json['powerW'] as num?)?.toInt(),
       cadenceRpm: (json['cadenceRpm'] as num?)?.toInt(),
       ergTargetW: (json['ergTargetW'] as num?)?.toInt(),
+      ergTargetPct: (json['ergTargetPct'] as num?)?.toInt(),
       fields: fields,
       frontShiftEnabled: (json['frontShiftEnabled'] as bool?) ?? false,
       frontRingLarge: (json['frontRingLarge'] as bool?) ?? false,
       zone: ZoneModeStatus.fromJson(json['zone']),
+      trainerGear: json['trainerGear'] is String ? json['trainerGear'] as String : null,
     );
   }
 
@@ -103,9 +118,11 @@ class TrainerOverlayState {
         other.powerW == powerW &&
         other.cadenceRpm == cadenceRpm &&
         other.ergTargetW == ergTargetW &&
+        other.ergTargetPct == ergTargetPct &&
         other.frontShiftEnabled == frontShiftEnabled &&
         other.frontRingLarge == frontRingLarge &&
         other.zone == zone &&
+        other.trainerGear == trainerGear &&
         _setEquals(other.fields, fields);
   }
 
@@ -118,10 +135,12 @@ class TrainerOverlayState {
     powerW,
     cadenceRpm,
     ergTargetW,
+    ergTargetPct,
     Object.hashAllUnordered(fields),
     frontShiftEnabled,
     frontRingLarge,
     zone,
+    trainerGear,
   );
 
   static bool _setEquals(Set<OverlayField> a, Set<OverlayField> b) {
@@ -132,6 +151,11 @@ class TrainerOverlayState {
     return true;
   }
 }
+
+/// The trainer's own gear for [TrainerOverlayState.trainerGear]: set while the
+/// rider rides the trainer's own gears
+/// ([FitnessBikeDefinition.shownTrainerOwnGear]).
+String? trainerGearLabel(FitnessBikeDefinition def) => def.shownTrainerOwnGear?.label;
 
 /// Serialize overlay state to the map shape consumed by the iOS Live Activity
 /// (via the live_activities plugin's App Group UserDefaults) AND by the PiP
@@ -164,6 +188,8 @@ Map<String, dynamic> overlayStateToActivityMap(
   if (s.powerW != null) m['powerW'] = s.powerW;
   if (s.cadenceRpm != null) m['cadenceRpm'] = s.cadenceRpm;
   if (s.ergTargetW != null) m['ergTargetW'] = s.ergTargetW;
+  // Always written (-1 = watts): a Live Activity keeps a key it isn't given.
+  m['ergTargetPct'] = s.ergTargetPct ?? -1;
   // Always all of them: a Live Activity update only writes the keys it is
   // given, so a key left out would keep its last value after Zone mode ends.
   final zone = s.zone;

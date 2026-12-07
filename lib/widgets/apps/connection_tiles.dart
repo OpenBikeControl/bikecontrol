@@ -4,6 +4,7 @@ import 'package:bike_control/widgets/apps/cycplus_bc2_ble_tile.dart';
 import 'package:bike_control/widgets/apps/local_tile.dart';
 import 'package:bike_control/widgets/apps/mywhoosh_link_tile.dart';
 import 'package:bike_control/widgets/apps/openbikecontrol_ble_tile.dart';
+import 'package:bike_control/widgets/apps/openbikecontrol_browser_tile.dart';
 import 'package:bike_control/widgets/apps/openbikecontrol_mdns_tile.dart';
 import 'package:bike_control/widgets/apps/zwift_mdns_tile.dart';
 import 'package:bike_control/widgets/apps/zwift_tile.dart';
@@ -28,6 +29,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
   final recommendedTiles = [
     if (core.logic.showObpMdnsEmulator) OpenBikeControlMdnsTile(small: small),
     if (core.logic.showObpBluetoothEmulator) OpenBikeControlBluetoothTile(small: small),
+    if (core.logic.showObpBrowserExtension) OpenBikeControlBrowserTile(small: small),
     if (core.logic.showBc2BluetoothEmulator) CycplusBc2BluetoothTile(small: small),
 
     if (core.logic.showZwiftMsdnEmulator)

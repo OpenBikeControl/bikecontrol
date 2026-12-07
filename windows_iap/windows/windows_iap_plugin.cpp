@@ -390,6 +390,29 @@ namespace windows_iap
 		}
 	}
 
+	/// The app's own listing price without any sale, as the Store formats it
+	/// ("5,99 €", "Free"): tells the app whether its licence was paid for.
+	foundation::IAsyncAction getAppBasePrice(
+		std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> resultCallback)
+	{
+		try
+		{
+			auto result = co_await getStore().GetStoreProductForCurrentAppAsync();
+			if (result.ExtendedError().value != S_OK || result.Product() == nullptr)
+			{
+				resultCallback->Error(std::to_string(result.ExtendedError().value), getExtendedErrorString(result.ExtendedError()));
+				co_return;
+			}
+			resultCallback->Success(flutter::EncodableValue(to_string(result.Product().Price().FormattedBasePrice())));
+		}
+		catch (const winrt::hresult_error &error)
+		{
+			resultCallback->Error(
+				std::to_string(error.code().value),
+				to_string(error.message()));
+		}
+	}
+
 	//////////////////////////////////////////////////////////////////////// END OF MY CODE //////////////////////////////////////////////////////////////
 
 	// static
@@ -498,6 +521,10 @@ namespace windows_iap
 		else if (method_call.method_name().compare("getStoreId") == 0)
 		{
 			getStoreId(std::move(result));
+		}
+		else if (method_call.method_name().compare("getAppBasePrice") == 0)
+		{
+			getAppBasePrice(std::move(result));
 		}
 		else
 		{

@@ -21,6 +21,8 @@ enum ActionGroup {
     InGameAction.zoneMode ||
     InGameAction.trainerIntensityUp ||
     InGameAction.trainerIntensityDown ||
+    InGameAction.ergSetTarget ||
+    InGameAction.ergSetTargetPct ||
     InGameAction.increaseResistance ||
     InGameAction.decreaseResistance ||
     InGameAction.changeMode => ActionGroup.trainer,
@@ -84,6 +86,7 @@ const _displayOrder = <InGameAction>[
   InGameAction.zoneMode,
   InGameAction.trainerIntensityUp,
   InGameAction.trainerIntensityDown,
+  InGameAction.ergSetTarget,
   InGameAction.increaseResistance,
   InGameAction.decreaseResistance,
   InGameAction.changeMode,

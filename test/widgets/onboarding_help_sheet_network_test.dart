@@ -81,7 +81,8 @@ Future<void> main() async {
         home: Scaffold(
           child: SingleChildScrollView(
             child: Builder(
-              builder: (context) => onboardingHelpSheetBody(context, topic: OnboardingHelpTopic.connection, onClose: () {}),
+              builder: (context) =>
+                  onboardingHelpSheetBody(context, topic: OnboardingHelpTopic.connection, onClose: () {}),
             ),
           ),
         ),
@@ -96,5 +97,67 @@ Future<void> main() async {
       find.descendant(of: support, matching: find.byIcon(LucideIcons.externalLink)),
       findsNothing,
     );
+  });
+
+  // The assistant leads the channels: it answers now, with this rider's setup.
+  testWidgets('the assistant is offered first, in-app', (tester) async {
+    await tester.pumpWidget(
+      ShadcnApp(
+        debugShowCheckedModeBanner: false,
+        localizationsDelegates: [
+          ...ShadcnLocalizations.localizationsDelegates,
+          const OtherLocalizationsDelegate(),
+          AppLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.delegate.supportedLocales,
+        home: Scaffold(
+          child: SingleChildScrollView(
+            child: Builder(
+              builder: (context) =>
+                  onboardingHelpSheetBody(context, topic: OnboardingHelpTopic.connection, onClose: () {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
+    final assistant = find.byKey(const ValueKey('onboarding-help-ask-assistant'));
+    expect(find.descendant(of: assistant, matching: find.text(l10n.helpAssistantEntryTitle)), findsOneWidget);
+    expect(find.descendant(of: assistant, matching: find.byIcon(LucideIcons.externalLink)), findsNothing);
+    expect(
+      tester.getTopLeft(assistant).dy,
+      lessThan(tester.getTopLeft(find.widgetWithText(Button, l10n.onboardingHelpGuides)).dy),
+    );
+  });
+
+  testWidgets('no assistant channel while it is switched off on the server', (tester) async {
+    core.helpAssistantAvailability.available.value = false;
+    addTearDown(() => core.helpAssistantAvailability.available.value = true);
+    await tester.pumpWidget(
+      ShadcnApp(
+        debugShowCheckedModeBanner: false,
+        localizationsDelegates: [
+          ...ShadcnLocalizations.localizationsDelegates,
+          const OtherLocalizationsDelegate(),
+          AppLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.delegate.supportedLocales,
+        home: Scaffold(
+          child: SingleChildScrollView(
+            child: Builder(
+              builder: (context) =>
+                  onboardingHelpSheetBody(context, topic: OnboardingHelpTopic.connection, onClose: () {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
+    expect(find.byKey(const ValueKey('onboarding-help-ask-assistant')), findsNothing);
+    expect(find.widgetWithText(Button, l10n.onboardingHelpGuides), findsOneWidget);
   });
 }

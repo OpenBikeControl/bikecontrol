@@ -72,6 +72,10 @@ class ShellController {
   }
 
   final ValueNotifier<AppSection> section = ValueNotifier(AppSection.ride);
+
+  /// The shell on screen, for pages pushed above it that switch its section
+  /// (the help assistant's links to Devices or Settings). Null without one.
+  static ShellController? active;
   final ActivityLogController activity = ActivityLogController();
 
   final BlogNewsController news;

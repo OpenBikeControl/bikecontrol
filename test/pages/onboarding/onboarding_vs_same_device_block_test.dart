@@ -12,6 +12,7 @@ import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/keymap/apps/fulgaz.dart';
+import 'package:bike_control/utils/keymap/apps/grimpa.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
@@ -73,6 +74,33 @@ Future<void> main() async {
     test('Tacx Training on the same Mac works', () async {
       await on(TargetPlatform.macOS, Tacx(), Target.thisDevice);
       expect(onboardingVirtualShiftingBlocked(Tacx()), isFalse);
+    });
+
+    test('Grimpa in the browser on the same Mac: through the browser extension only', () async {
+      await on(TargetPlatform.macOS, Grimpa(), Target.thisDevice);
+      await core.settings.setObpBrowserEnabled(false);
+      expect(vsSameDeviceBlock(Grimpa()), VsSameDeviceBlock.bluetoothOnly);
+
+      await core.settings.setObpBrowserEnabled(true);
+      addTearDown(() => core.settings.setObpBrowserEnabled(false));
+      expect(vsSameDeviceBlock(Grimpa()), isNull);
+
+      debugHostPlatformOverride = TargetPlatform.android;
+      expect(vsSameDeviceBlock(Grimpa()), VsSameDeviceBlock.bluetoothOnly, reason: 'no extension on a phone');
+    });
+
+    test('with the browser extension, Grimpa takes the Bridge over WiFi, not Bluetooth', () async {
+      await on(TargetPlatform.macOS, Grimpa(), Target.thisDevice);
+      await core.settings.setObpBrowserEnabled(false);
+      expect(ProxyDevice.appTakesTrainerOverWifi(Grimpa()), isFalse);
+
+      await core.settings.setObpBrowserEnabled(true);
+      addTearDown(() => core.settings.setObpBrowserEnabled(false));
+      expect(ProxyDevice.appTakesTrainerOverWifi(Grimpa()), isTrue);
+
+      // Moved to another device with the switch still on: Bluetooth again.
+      await core.settings.setLastTarget(Target.otherDevice);
+      expect(browserExtensionCarriesBridge(Grimpa()), isFalse);
     });
 
     test('Zwift and Rouvy on the same Windows PC work', () async {

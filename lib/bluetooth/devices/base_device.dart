@@ -37,6 +37,10 @@ enum DeviceSetupNeed {
   /// A recurring unlock: a controller Zwift locks to its own app, until it has
   /// been unlocked again. A chore every day, so it is shown, never pushed.
   unlock,
+
+  /// Such a controller with an unlock on record that nothing has confirmed
+  /// since it connected: it most likely works, and one button press tells.
+  confirmUnlock,
 }
 
 abstract class BaseDevice {
@@ -92,6 +96,13 @@ abstract class BaseDevice {
   static const Duration _doubleClickDelay = Duration(milliseconds: 320);
   static const Duration _repeatInterval = Duration(milliseconds: 250);
 
+  /// The longest a held button keeps repeating its single click. A release
+  /// can get lost while the link stays up (a Zwift Ride's did in the field),
+  /// and without a cap the repeat then fires every
+  /// [_repeatInterval] until the app is restarted, undoing every press of
+  /// another button. A full sweep of the virtual gears takes about 6 s.
+  static const Duration maxRepeatDuration = Duration(seconds: 15);
+
   Timer? _longPressTimer;
   Timer? _singleClickTimer;
   Timer? _repeatTimer;
@@ -105,7 +116,10 @@ abstract class BaseDevice {
 
   String get name => _name ?? runtimeType.toString();
 
-  String get buttonExplanation => isConnected ? 'Connecting...' : 'Click a button on this device to configure them.';
+  /// Shown under Button Mapping while no button of this device is known yet.
+  /// Some controllers (SRAM AXS) only reveal their buttons with the first
+  /// press, so a connected one must ask for a press, not read "Connecting...".
+  String get buttonExplanation => AppLocalizations.current.pressButtonToAddIt;
 
   @override
   bool operator ==(Object other) =>
@@ -470,7 +484,14 @@ abstract class BaseDevice {
     _repeatInFlight = false;
     // Fire immediately, then repeat periodically with in-flight guard
     unawaited(_fireRepeatClick(button));
-    _repeatTimer = Timer.periodic(_repeatInterval, (_) {
+    _repeatTimer = Timer.periodic(_repeatInterval, (timer) {
+      if (_repeatInterval * timer.tick > maxRepeatDuration) {
+        // The button stays held: its release, if it ever comes, ends the
+        // press as usual without firing anything more.
+        _stopRepeatingSingleClick();
+        actionStreamInternal.add(LogNotification('Repeat stopped after ${maxRepeatDuration.inSeconds} s: no release'));
+        return;
+      }
       if (_repeatInFlight) return;
       unawaited(_fireRepeatClick(button));
     });

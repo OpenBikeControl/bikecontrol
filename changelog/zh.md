@@ -1,8 +1,16 @@
+### 8.1.0 (06-12-2026)
+**Features**:
+- (Pro) ERG 按 FTP 百分比：在虚拟换挡 › ERG 中，可按 FTP 百分比而非瓦数设定和调整 ERG 目标，每次按 1、2、5 或 10 %。"骑行台：设定 ERG 目标"按钮也可保存百分比。
+- (Pro) 骑行数据视图：在骑行页点按数据，即可查看大号数字：上方大字显示 ERG 目标或档位、功率和心率，下方小字显示踏频、骑行时间、距离和速度，并带有 − 和 +。设置 FTP 和最大心率后，功率和心率会以颜色显示所处的训练区间。磁贴可自行排列，也可添加平均功率。
+- (Pro) 手动 ERG 现在最高可达 2000 W。此前锁定功率或按 + 最高只到 500 W。
+- (Base) Windows、Mac 和 Linux：与 BikeControl 在同一台电脑上运行的浏览器训练应用（如 Grimpa），现在可以通过全新的 BikeControl 浏览器扩展（Chrome、Edge、Brave 和 Opera，Mac 上还支持 Safari）找到 BikeControl 控制器。使用 Pro 时，它们还能找到 BikeControl 的虚拟骑行台，用于虚拟变速。
+- (Pro) 新按键动作“骑行台：设定 ERG 目标”：按一下，ERG 直接设为你为该按键保存的功率，例如用于冲刺。每个按键保存各自的功率。
+- (Base) 帮助助手：在帮助中心提问，即可根据你当前的设置，立即获得关于设置 BikeControl、控制器、骑行台和训练应用的解答。如果它帮不上忙，客服会接手，你的问题已自动填好。
+
 ### 8.0.0 (30-11-2026)
 **Features**:
-- (Pro) Rouvy 现在会在自己的挡位显示中显示 BikeControl 的挡位；开启虚拟前拨时还会显示牙盘和飞轮。
+- (Pro) Zwift 和 Rouvy 现在会在自己的挡位显示中显示 BikeControl 的挡位；开启虚拟前拨时还会显示牙盘和飞轮。
 - (Pro) TrainingPeaks Virtual 的挡位显示现在会跟随 BikeControl 的挡位。为此请关闭 TrainingPeaks Virtual 的兼容模式。
-- (Pro) Zwift：在 设置 › 虚拟换挡 中新增“使用 Zwift 的挡位”选项。你的变速按键会在 Zwift 中换挡，Zwift 显示自己的挡位，BikeControl 随之跟随。
 - (Pro) 新挡位预设“像我的车”：输入你的牙盘和飞轮，虚拟挡位就与你自己的车一致。使用双盘时，虚拟前拨会在两个牙盘之间切换。
 - (Pro) 区间模式：在 SIM 中骑行，并设置功率下限、上限或两者。超出区间太久时，骑行台会用 ERG 短暂保持边界，然后回到 SIM。在 设置 › 区间模式 中以瓦特、FTP 百分比或功率区间设置范围，并在 骑行 中选择“区间”。这是 Trent 的点子，也是为他打造的：边看剧边骑 SIM，不再掉功率。
 - (Base) 已连接的账户：连接 Strava 或 intervals.icu 后，你的骑行会自动上传。对于 Garmin Connect，BikeControl 会保存骑行文件并打开 Garmin 的导入页面。连接需要一个 BikeControl 账户。

@@ -62,6 +62,7 @@
   "actionTrainerSwitchMode": "骑行台：切换 ERG/SIM",
   "actionTrainerIntensityUp": "骑行台：提高强度",
   "actionTrainerIntensityDown": "骑行台：降低强度",
+  "actionErgSetTarget": "骑行台：设定 ERG 目标",
   "actionWorkoutPauseResume": "记录：暂停/继续",
   "actionScreenRecording": "录制屏幕",
   "actionCalibratePhoneSteering": "校准转向",
@@ -223,6 +224,7 @@
   "chooseBikeControlInConnectionScreen": "在连接界面中选择 BikeControl。",
   "clear": "清除",
   "clickAButtonOnYourController": "单击控制器上的按键以编辑其动作，或点按编辑图标。",
+  "pressButtonToAddIt": "还没有按键。按一下此设备上的按键，它就会显示在这里。",
   "clickV2EventInfo": "你的 Click V2 可能不再发送按键事件。请点按几个按键，看看它们是否在 BikeControl 中显示。",
   "clickV2Instructions": "为了让 Zwift Click V2 达到最佳效果，你应在每次训练前在 Zwift 应用中连接它。\n如果不这样做，Click V2 会在一分钟后停止工作。\n\n1. 打开 Zwift 应用（不是 Companion！）\n2. 登录（无需订阅）并打开设备连接界面\n3. 连接你的骑行台，然后连接 Zwift Click V2\n4. 再次关闭 Zwift 应用，然后在 BikeControl 中重新连接",
   "clickV2Onboarding_cardTitle": "来设置你的 Zwift Click V2",
@@ -752,7 +754,7 @@
   "onboardingHelpVsTitle": "我需要智能骑行台吗？",
   "onboardingHelpVsBody": "不需要——这一步是可选的。只有当你想让 BikeControl 计算挡位和阻力时才连接。这就是 BikeControl 的虚拟换挡，属于 Pro。没有 Pro 时，由你的骑行软件处理虚拟换挡。",
   "onboardingHelpConnectionTitle": "无法连接",
-  "onboardingHelpConnectionBody": "若使用网络，请确认两台设备在同一 Wi-Fi 下；或在 macOS、Windows 和安卓上启用本机作为备用。",
+  "onboardingHelpConnectionBody": "若使用网络，请确认两台设备在同一 Wi-Fi 下；或在 macOS、Windows 和安卓上启用本机作为备用。手机热点和访客 Wi-Fi 常常让设备互相找不到：请使用家里的 Wi-Fi 或蓝牙。",
   "onboardingHelpDoneTitle": "试用有哪些限制？",
   "onboardingHelpDoneBody": "每天有指令额度，外加 BikeControl 虚拟换挡的每日试用（Pro 功能）。足够用来确认你的设置是否有效。",
   "onboardingHelpDoneProTitle": "之后在哪里更改？",
@@ -924,7 +926,7 @@
   },
   "onboardingConnectionMethods": "连接方式",
   "onboardingMethodNetwork": "网络",
-  "onboardingMethodNetworkDesc": "{app} 通过你的 Wi-Fi 发现 BikeControl——若在两台设备上，请让它们处于同一网络。",
+  "onboardingMethodNetworkDesc": "{app} 通过你的 Wi-Fi 发现 BikeControl——若在两台设备上，请让它们处于同一网络。手机热点或访客 Wi-Fi 通常无法使用。",
   "@onboardingMethodNetworkDesc": {
     "placeholders": {
       "app": {
@@ -1665,6 +1667,7 @@
   "supportAccountRoutedEmail": "这看起来是你的邮箱地址，所以它被放到了这里，而不是发到聊天中。",
   "supportAccountRoutedCode": "这看起来是你的验证码，所以它被放到了这里，而不是发到聊天中。",
   "supportAccountRoutedSendToChat": "改为发送给客服",
+  "supportSignInPendingHint": "请先在浏览器中完成登录，然后再发送消息。",
     "placeholders": {
       "email": {
         "type": "String"
@@ -1672,8 +1675,7 @@
     }
   },
   "retry": "重试",
-  "supportChatIntro": "你将与 BikeControl 的 Jonas 对话",
-  "supportChatIntroFatherNote": "我刚当上爸爸，所以回复可能会慢一些 :-)",
+  "supportChatIntro": "你将与 BikeControl 的开发者 Jonas 对话",
   "supportIntakeTitle": "告诉我们问题所在",
   "supportIntakeSubtitle": "几个下拉菜单能帮我们更快回复——也可能直接出现能当场解决的教程。",
   "supportIntakeCategoryLabel": "怎么了？",
@@ -1762,6 +1764,7 @@
   },
   "trainerAlreadyHighestGear": "已在最高挡位",
   "trainerAlreadyLowestGear": "已在最低挡位",
+  "trainerShiftsByItself": "骑行台自行换挡——请使用它自带的变速器",
   "trainerSwitchedToSim": "已切换到 SIM 模式",
   "trainerSwitchedToErg": "已切换到 ERG 模式 @ {watts} W",
   "@trainerSwitchedToErg": {
@@ -2582,7 +2585,7 @@
       }
     }
   },
-  "networkHintNoQuery": "{app} 从未搜索过 BikeControl。请确认 {app} 与此设备在同一个 Wi-Fi 上，并被允许使用本地网络 — 在 Mac 上：系统设置 › 隐私与安全性 › 本地网络，打开 {app}；在 iPhone 或 iPad 上：设置 › {app} › 本地网络。",
+  "networkHintNoQuery": "{app} 从未搜索过 BikeControl。请确认 {app} 与此设备在同一个 Wi-Fi 上，并被允许使用本地网络 — 在 Mac 上：系统设置 › 隐私与安全性 › 本地网络，打开 {app}；在 iPhone 或 iPad 上：设置 › {app} › 本地网络。手机热点和访客 Wi-Fi 常常会阻止这种搜索：请使用家里的 Wi-Fi，或在 {app} 支持时使用蓝牙。",
   "@networkHintNoQuery": {
     "placeholders": {
       "app": {
@@ -2839,7 +2842,6 @@
     }
   },
   "paywall_baseFreeOnLinux": "基础版在 Linux 上免费 — 无需购买。",
-  "paywall_storeDirectDownload": "直接下载",
   "purchaseBaseDoneTitle": "你现在拥有基础版",
   "purchaseBaseDoneBody": "在骑行软件中不限次数的按键操作。BikeControl 自己的虚拟换挡属于 Pro — 你每天仍可以试用 30 分钟。",
   "purchaseBaseDoneTrainerHandedBack": "你的智能骑行台已与 BikeControl 断开，骑行软件会直接连接它并无限制地换挡。你可以在骑行台设置中重新开启。",
@@ -3716,6 +3718,12 @@
   },
   "rideGear": "挡位",
   "@rideGear": {
+  "rideTrainerGear": "骑行台挡位",
+  "useTrainerGearsLabel": "使用骑行台自带挡位",
+  "useTrainerGearsDesc": "使用与骑行台配对的变速器换挡。骑行台自行换挡；BikeControl 显示其挡位，并原样发送地形坡度。",
+  "useTrainerGearsSetsGears": "开启“使用骑行台自带挡位”时由骑行台决定挡位，因此这些设置暂停。",
+  "trainerShifterOnTrainer": "你的 {shifter} 直接连接在骑行台上，BikeControl 无法使用它。请在 ThinkRider Tools 应用中解除配对，以便用 BikeControl 换挡。",
+  "trainerShifterOnTrainerUseGears": "或在虚拟变速设置中开启“使用骑行台自带挡位”。",
     "description": "Label under the current gear number (e.g. 12 / 24)."
   },
   "shellTrainerChipLabel": "{trainer}，正在发送到 {app}",
@@ -4422,6 +4430,7 @@
   "bluetoothFallbackTitle": "无法通过网络连接？",
   "bluetoothFallbackBody": "{app} 也可以通过蓝牙连接 BikeControl，作为转向设备。换挡和路口转弯同样可用。",
   "@bluetoothFallbackBody": {"placeholders": {"app": {"type": "String"}}},
+  "bluetoothFallbackBodyGeneric": "{app} 也可以通过蓝牙找到 BikeControl，不依赖你的 Wi-Fi。手机热点和访客 Wi-Fi 常常让两台设备互相找不到。",
   "bluetoothFallbackAction": "改用蓝牙",
   "onboardingAppDirectoryLink": "在 smarttrainerapps.com 查看 {app}",
   "onboardingGrimpaDeal": "首次购买 Grimpa Plus 立减 {percent}%",
@@ -4470,13 +4479,10 @@
   "ridesUploadError": "无法上传到 {service}",
   "ridesGarminTitle": "Garmin Connect",
   "ridesGarminSub": "保存 .fit 文件，然后在 Garmin Connect 网站上导入",
-  "followAppGearsLabel": "使用 {app} 的挡位",
-  "followAppGearsDesc": "你的变速按钮在 {app} 中换挡，BikeControl 应用 {app} 发送的挡位。不会使用 BikeControl 的挡位表和前拨。",
   "tpvGearReadoutTitle": "TrainingPeaks Virtual 中的档位",
   "tpvGearReadoutDesc": "TrainingPeaks Virtual 的档位显示会跟随你在 BikeControl 中的档位。请在 TrainingPeaks Virtual 中保持兼容模式关闭（Settings › Trainer Settings）。",
   "tpvCompatibilityModeOnTitle": "TrainingPeaks Virtual 的兼容模式已开启",
   "tpvCompatibilityModeOnDesc": "它的档位显示不再跟随 BikeControl。请在 TrainingPeaks Virtual 的 Settings › Trainer Settings 中关闭兼容模式。",
-  "followAppGearsSetsGears": "开启“使用 {app} 的档位”时，档位由 {app} 决定，因此这些设置暂停生效。",
   "zoneModeTitle": "区间模式",
   "zoneModeSegment": "区间",
   "trainerControlWithZone": "阻力模式：SIM、区间或 ERG",
@@ -4524,5 +4530,95 @@
   "zoneNeedsPro": "区间模式需要 Pro",
   "zoneActionOn": "区间模式已开启",
   "zoneActionOff": "区间模式已关闭",
-  "zoneHoldsTarget": "区间模式正在锁定功率"
+  "zoneHoldsTarget": "区间模式正在锁定功率",
+  "connectUsingBrowserExtension": "通过浏览器扩展连接",
+  "letsAppConnectViaBrowserExtension": "让本电脑浏览器中的 {appName} 通过 BikeControl 浏览器扩展连接到 BikeControl。",
+  "@letsAppConnectViaBrowserExtension": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseBikeControlInBrowser": "在浏览器中打开 {appName}，当它要求选择控制器时选择 BikeControl。",
+  "@chooseBikeControlInBrowser": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "getBrowserExtension": "获取浏览器扩展",
+  "turnOnSafariExtension": "开启 Safari 扩展",
+  "safariExtensionIsOn": "Safari 扩展已开启",
+  "helpAssistantTitle": "帮助助手",
+  "helpAssistantEntryTitle": "询问助手",
+  "helpAssistantEntrySubtitle": "即时解答设置和连接问题",
+  "helpAssistantIntro": "你好！关于 BikeControl 的设置、控制器、骑行台和训练应用，有任何问题都可以问我。我能看到你当前的设置，可以据此调整回答。",
+  "helpAssistantExample1": "找不到我的控制器",
+  "helpAssistantExample2": "如何设置虚拟变速？",
+  "helpAssistantExample3": "按键有效，但训练应用中没有反应",
+  "helpAssistantPlaceholder": "输入问题…",
+  "helpAssistantError": "暂时无法回答。请检查网络连接后重试。",
+  "helpAssistantDisclaimer": "AI 回答可能有误。你的问题、设置以及（如已分享）应用日志（不含账户 ID 和邮箱）会发送给 AI 服务提供商（见隐私政策）以生成回答。问题和回答会保存 30 天，用于改进助手。",
+  "helpAssistantShareLog": "分享应用日志，以便助手了解具体情况",
+  "helpAssistantRateUp": "有帮助",
+  "helpAssistantRateDown": "没有帮助",
+  "helpAssistantFeedbackThanks": "感谢你的反馈",
+  "helpAssistantFeedbackReasonsTitle": "哪里不对？（可选）",
+  "helpAssistantReasonWrong": "错误",
+  "helpAssistantReasonUnclear": "不清楚",
+  "helpAssistantReasonNotSolved": "没有解决问题",
+  "helpAssistantReasonTooLong": "太长",
+  "helpAssistantSupportHint": "还是没解决？支持人员可以接手，你的问题已自动填好。",
+  "helpAssistantContactSupport": "联系支持",
+  "helpAssistantAskFirstTitle": "先问问助手",
+  "helpAssistantAskFirstSubtitle": "它常常能立刻给出答案。如果不行，我依然在这里。",
+  "readyBannerAskAssistant": "卡住了？问问助手",
+  "helpAssistantStuckAt": "我卡在这里：{problem}",
+  "helpAssistantAskJonas": "改问 Jonas",
+  "ergSetTargetDialogDesc": "按下此按钮会立即将 ERG 设为该功率。范围 10 至 {maxWatts} W。",
+  "actionDestinationTrainer": "智能骑行台",
+  "actionDestinationApp": "训练应用",
+  "actionDestinationDevice": "本设备",
+  "helpAssistantUnavailable": "助手目前已关闭。Jonas 很乐意直接帮助你。",
+  "helpAssistantSentTitle": "助手会收到什么",
+  "helpAssistantSentSetup": "你的设置",
+  "helpAssistantSentSetupHint": "随每个问题一起发送，让回答符合你的设置。不含账户 ID。",
+  "helpAssistantSentLog": "应用日志",
+  "helpAssistantSentLogOff": "未分享。日志保留在你的设备上。",
+  "helpAssistantSentLogShow": "显示完整日志",
+  "helpAssistantSentLogHide": "隐藏日志",
+  "helpAssistantSentFooter": "你的问题、此设置以及（如已分享）此日志会发送给 AI 服务提供商（见隐私政策）以生成回答。问题和回答会保存 30 天。",
+  "helpAssistantWhatsSent": "查看发送的内容",
+  "helpAssistantSentLogPrivacy": "随你的下一个问题发送，不含账户 ID 和邮箱。",
+  "helpAssistantSentShowRaw": "按发送的原样显示请求",
+  "helpAssistantSentHideRaw": "隐藏原始数据",
+  "helpAssistantSentChat": "本次对话",
+  "helpAssistantSentChatHint": "你的问题会连同本次对话中之前的消息、对话的随机 ID 以及你打开助手的位置一起发送。分享的日志会按下方显示的内容附上。",
+  "browserConnectionPortInUse": "浏览器扩展连接无法启动：这台电脑上的其他程序正在使用端口 {port}。请关闭该程序，然后重新开启连接。",
+  "@browserConnectionPortInUse": {"placeholders": {"port": {"type": "int"}}},
+  "browserConnectionStartFailed": "浏览器扩展连接无法启动。请关闭后重新开启。",
+  "actionDestinationActionCount": "{count, plural, other{{count} 个操作}}",
+  "storeBaseSignInTitle": "将 Base 保存到你的账户",
+  "storeBaseSignInBody": "登录一次，即可在新电脑上或重新安装 BikeControl 后继续使用你在 Microsoft Store 的购买。",
+  "storeBaseSignInLater": "稍后",
+  "trainerConnectedTwiceTitle": "骑行台被连接了两次",
+  "trainerConnectedTwiceBody": "{app} 直接连接了“{trainer}”，所以 BikeControl 无法换挡。请在其中移除“{trainer}”，改为配对“{bridge}”。",
+  "trainerConnectedTwiceYourTrainer": "你的骑行台",
+  "rideControllerPressToConfirm": "按一下按键，确认它已解锁",
+  "chainStepUnlockConfirmPending": "按一下它的按键",
+  "chainStepUnlockConfirmHint": "它在过去 24 小时内解锁过，但连接后还没有收到按键。如果按键没有反应，请再用 Zwift 解锁一次。",
+  "ergUnitLabel": "ERG 目标单位",
+  "ergUnitDesc": "瓦数，或 FTP 的百分比",
+  "ergUnitWatts": "瓦",
+  "ergFtpNeeded": "使用 % FTP 时需要",
+  "ergFtpShared": "与骑行记录和区间模式使用同一 FTP",
+  "ergStepDescPercent": "每次点按 − / + 的 FTP 百分比",
+  "ergSetTargetDialogDescPercent": "按下此按钮会立即将 ERG 设为 FTP 的该百分比。范围 {minPercent} 至 {maxPercent} %。",
+  "trainerErgTargetPercent": "ERG 目标：{percent} %（{watts} W）",
+  "trainerSwitchedToErgPercent": "已切换到 ERG 模式 @ {percent} %（{watts} W）",
+  "ergPresetNeedsFtp": "请先设置 FTP：此按钮设定的是 FTP 的百分比",
+  "rideDataOpen": "打开骑行数据",
+  "companionResetLayoutChoiceBody": "以大号骑行数据或全部按钮重新开始。此方向上的更改将丢失。"
 }

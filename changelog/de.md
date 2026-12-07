@@ -1,8 +1,16 @@
+### 8.1.0 (06-12-2026)
+**Features**:
+- (Pro) ERG in % der FTP: Unter Virtuelles Schalten › ERG setzt und änderst du das ERG-Ziel als Anteil deiner FTP statt in Watt, 1, 2, 5 oder 10 % pro Druck. Tasten mit „Trainer: ERG-Ziel setzen“ können auch einen Prozentwert speichern.
+- (Pro) Fahrdaten-Ansicht: Tipp unter Fahren auf die Werte und du bekommst große Zahlen: ERG-Ziel oder Gang, Leistung und Herzfrequenz groß oben, Trittfrequenz, Fahrzeit, Distanz und Geschwindigkeit kleiner darunter, mit − und +. Hast du deine FTP und maximale Herzfrequenz eingetragen, zeigen Leistung und Herzfrequenz ihre Trainingszone in Farbe. Die Kacheln ordnest du selbst an, auch die Durchschnittsleistung lässt sich hinzufügen.
+- (Pro) Manuelles ERG geht jetzt bis 2000 W. Vorher blieb das Festhalten deiner Leistung oder + bei 500 W stehen.
+- (Base) Windows, Mac und Linux: Trainer-Apps im Browser wie Grimpa, die auf demselben Computer wie BikeControl laufen, finden BikeControl jetzt als Controller über die neue BikeControl-Browsererweiterung (Chrome, Edge, Brave und Opera, auf dem Mac auch Safari). Mit Pro finden sie auch den virtuellen Trainer von BikeControl fürs virtuelle Schalten.
+- (Pro) Neue Tastenaktion „Trainer: ERG-Ziel setzen“: Ein Druck setzt ERG direkt auf die Watt, die du für diese Taste gespeichert hast, z. B. für einen Sprint. Jede Taste behält ihre eigenen Watt.
+- (Base) Hilfe-Assistent: Frag ihn im Hilfe-Center und bekomm sofort Antworten zur Einrichtung von BikeControl, deinen Controllern, deinem Trainer und deiner Trainings-App, passend zu deinem aktuellen Setup. Kann er nicht helfen, übernimmt der Support, deine Frage ist schon eingetragen.
+
 ### 8.0.0 (30-11-2026)
 **Features**:
-- (Pro) Rouvy zeigt jetzt den Gang von BikeControl in seiner eigenen Gangangabe, mit Kettenblatt und Ritzel, wenn der virtuelle Umwerfer an ist.
+- (Pro) Zwift und Rouvy zeigen jetzt den Gang von BikeControl in ihrer eigenen Gangangabe, mit Kettenblatt und Ritzel, wenn der virtuelle Umwerfer an ist.
 - (Pro) Die Gangangabe von TrainingPeaks Virtual folgt jetzt dem Gang von BikeControl. Lass dafür den Kompatibilitätsmodus in TrainingPeaks Virtual aus.
-- (Pro) Zwift: neue Option „Gänge von Zwift nutzen“ unter Einstellungen › Virtuelles Schalten. Deine Schalttasten schalten in Zwift, Zwift zeigt seinen eigenen Gang, und BikeControl folgt ihm.
 - (Pro) Neue Gang-Voreinstellung „Wie mein Rad“: Gib deine Kurbel und Kassette ein, und deine virtuellen Gänge entsprechen deinem eigenen Rad. Mit einer Zweifach-Kurbel wechselt der virtuelle Umwerfer zwischen deinen Kettenblättern.
 - (Pro) Zonenmodus: Fahr in SIM mit einer Leistungs-Untergrenze, -Obergrenze oder beidem. Bist du zu lange außerhalb deines Bereichs, hält der Trainer die Grenze kurz in ERG und gibt dann wieder an SIM ab. Den Bereich legst du in Watt, % der FTP oder als Leistungszone unter Einstellungen › Zonenmodus fest, und unter Fahren wählst du ZONE. Die Idee kam von Trent, gebaut für ihn: SIM beim Serienschauen, ohne abzudriften.
 - (Base) Verbundene Konten: Verbinde Strava oder intervals.icu, und deine Fahrten werden automatisch hochgeladen. Für Garmin Connect speichert BikeControl die Fahrt-Datei und öffnet die Importseite von Garmin. Zum Verbinden brauchst du ein BikeControl-Konto.

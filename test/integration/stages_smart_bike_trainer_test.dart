@@ -8,6 +8,7 @@ import 'package:bike_control/bluetooth/emulation/profiles/stages_profiles.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 import 'package:prop/emulators/dircon_emulator.dart' show RetrofitMode;
@@ -83,16 +84,56 @@ Future<void> main() async {
     expect(bike.connectAttempts, 1);
   });
 
-  test('the button characteristic is subscribed; the bike API is left alone', () async {
+  test('buttons are subscribed; on the bike API only the gear is asked for', () async {
     final bike = buildStagesBike();
     await connectBike(bike);
     await IntegrationEnv.waitFor(() => core.connection.proxyDevices.isNotEmpty, description: 'trainer listed');
 
     expect(bike.subscriptions, contains(stagesButtonCharacteristicUuid));
-    for (final uuid in stagesApiCharacteristicUuids) {
-      expect(bike.subscriptions, isNot(contains(uuid)));
-      expect(bike.writes.where((w) => w.characteristic.toLowerCase() == uuid), isEmpty);
-    }
+    expect(bike.subscriptions, contains(StagesSmartBikeConstants.API_NOTIFY_UUID));
+    final apiWrites = bike.writes
+        .where((w) => w.characteristic.toLowerCase() == StagesSmartBikeConstants.API_WRITE_UUID)
+        .map((w) => w.value.toList())
+        .toList();
+    expect(apiWrites, [StagesSmartBikeConstants.REQUEST_GEARS, StagesSmartBikeConstants.REQUEST_GEAR]);
+  });
+
+  group('the bike\'s own gear', () {
+    List<int> gearFrame(int gear) => [0x0C, 0x0B, 0x02, 0x00, gear, 0x47, 0x09, 0x00, 0x00, 0x00, 0x00];
+
+    test('a gear frame is the bike\'s gear, and reaches its trainer', () async {
+      final bike = buildStagesBike();
+      final controller = await connectBike(bike);
+      await IntegrationEnv.waitFor(() => core.connection.proxyDevices.isNotEmpty, description: 'trainer listed');
+      final trainer = core.connection.proxyDevices.single;
+      final def = FitnessBikeDefinition(
+        connectedDevice: trainer.scanResult,
+        connectedDeviceServices: const [],
+        data: ValueNotifier<String>(''),
+      );
+      trainer.debugAttachFitnessBike(def);
+      addTearDown(() => trainer.debugAttachFitnessBike(null));
+
+      env.ble.notify(bike.deviceId, StagesSmartBikeConstants.API_NOTIFY_UUID, gearFrame(11));
+      await IntegrationEnv.waitFor(() => controller.gear != null, description: 'gear read');
+      expect(controller.gear!.gear, 11);
+      expect(def.trainerOwnGear.value!.label, '11');
+      expect(def.trainerOwnGear.value!.count, 25);
+      expect(stubActions.performedActions, isEmpty, reason: 'a gear frame is no button press');
+    });
+
+    test('a shift button asks for the gear again', () async {
+      final bike = buildStagesBike();
+      await connectBike(bike);
+      await IntegrationEnv.waitFor(() => core.connection.proxyDevices.isNotEmpty, description: 'trainer listed');
+      int requests() => bike.writes
+          .where((w) => w.characteristic.toLowerCase() == StagesSmartBikeConstants.API_WRITE_UUID)
+          .length;
+      final before = requests();
+      await pressRightUp(bike);
+      await Future<void>.delayed(StagesSmartBike.gearAfterPressDelay + const Duration(milliseconds: 200));
+      expect(requests(), greaterThan(before));
+    });
   });
 
   test('the trainer role mirrors neither vendor service', () async {

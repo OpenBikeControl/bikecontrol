@@ -1085,7 +1085,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
             pressGenerations: _pressGeneration,
             presses: _presses,
             onSetupDevice: (d) => unawaited(_openSetupFor(d)),
-            onUpdate: () => setState(() {}),
+            onUpdate: () {
+              if (mounted) setState(() {});
+            },
             virtualShiftingBlocked: onboardingVirtualShiftingBlocked(_selectedApp!),
             needsSecondDevice: onboardingVsNeedsSecondDevice(_selectedApp!),
             vsDailyMinutesWithoutPro: IAPManager.instance.isProEnabledForCurrentDevice

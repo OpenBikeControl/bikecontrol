@@ -77,19 +77,61 @@ void main() {
 
   test('base_any_platform unlocks Base on every build once signed in', () {
     const grant = Entitlement(productKey: 'base_any_platform', status: 'active', activeUntil: null, source: 'promo');
-    expect(entitlementsGrantBase(entitlements: const [grant], isLoggedIn: true, isOutsideStoreWindowsBuild: false), isTrue);
-    expect(entitlementsGrantBase(entitlements: const [grant], isLoggedIn: false, isOutsideStoreWindowsBuild: false), isFalse);
+    expect(entitlementsGrantBase(entitlements: const [grant], isLoggedIn: true, sellsBaseThroughStripe: false), isTrue);
+    expect(
+      entitlementsGrantBase(entitlements: const [grant], isLoggedIn: false, sellsBaseThroughStripe: false),
+      isFalse,
+    );
   });
 
-  test('full_version from the account unlocks Base only on the Windows download', () {
+  test('full_version from the account unlocks Base only where Base is sold through Stripe', () {
     const row = Entitlement(productKey: 'full_version', status: 'active', activeUntil: null, source: 'stripe');
-    expect(entitlementsGrantBase(entitlements: const [row], isLoggedIn: true, isOutsideStoreWindowsBuild: true), isTrue);
-    expect(entitlementsGrantBase(entitlements: const [row], isLoggedIn: true, isOutsideStoreWindowsBuild: false), isFalse);
+    expect(entitlementsGrantBase(entitlements: const [row], isLoggedIn: true, sellsBaseThroughStripe: true), isTrue);
+    expect(entitlementsGrantBase(entitlements: const [row], isLoggedIn: true, sellsBaseThroughStripe: false), isFalse);
+  });
+
+  test('ms_store_base unlocks Base on the Microsoft Store build only', () {
+    const row = Entitlement(
+      productKey: 'ms_store_base',
+      status: 'active',
+      activeUntil: null,
+      source: 'microsoft_store',
+    );
+    expect(
+      entitlementsGrantBase(
+        entitlements: const [row],
+        isLoggedIn: true,
+        sellsBaseThroughStripe: true,
+        isMicrosoftStoreBuild: true,
+      ),
+      isTrue,
+    );
+    expect(entitlementsGrantBase(entitlements: const [row], isLoggedIn: true, sellsBaseThroughStripe: true), isFalse);
+    const expired = Entitlement(
+      productKey: 'ms_store_base',
+      status: 'expired',
+      activeUntil: null,
+      source: 'microsoft_store',
+    );
+    expect(
+      entitlementsGrantBase(
+        entitlements: const [expired],
+        isLoggedIn: true,
+        sellsBaseThroughStripe: true,
+        isMicrosoftStoreBuild: true,
+      ),
+      isFalse,
+    );
   });
 
   test('a store Base row on the account stays store-bound', () {
-    const row = Entitlement(productKey: 'full_access_unlock', status: 'active', activeUntil: null, source: 'revenuecat');
-    expect(entitlementsGrantBase(entitlements: const [row], isLoggedIn: true, isOutsideStoreWindowsBuild: false), isFalse);
+    const row = Entitlement(
+      productKey: 'full_access_unlock',
+      status: 'active',
+      activeUntil: null,
+      source: 'revenuecat',
+    );
+    expect(entitlementsGrantBase(entitlements: const [row], isLoggedIn: true, sellsBaseThroughStripe: false), isFalse);
   });
 
   test('a manual full_version grant without an end date keeps the purchase', () async {

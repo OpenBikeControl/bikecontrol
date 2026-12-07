@@ -13,6 +13,8 @@ import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/utils/requirements/multi.dart';
 import 'package:bike_control/widgets/keymap/action_group_title.dart';
+import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey, PhysicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -123,24 +125,77 @@ void main() {
     expect(find.text(AppLocalizations.current.notWellSupportedByMyWhoosh), findsNothing);
   });
 
-  testWidgets('a one-line card is as tall as a two-line one', (tester) async {
-    await pumpEditor(tester, size: const Size(390, 3000));
-    final line = tester.getSize(find.text(InGameAction.lap.title)).height;
-    // The title area of a card whose name fits one line still takes two.
-    final titleArea = find.ancestor(of: find.text(InGameAction.lap.title), matching: find.byType(Stack)).first;
-    expect(tester.getSize(titleArea).height, 2 * line);
+  testWidgets('the head names the button the way a rider reads it, not its code name', (tester) async {
+    await pumpEditor(
+      tester,
+      keyPair: KeyPair(buttons: [const ControllerButton('shiftDown')], physicalKey: null, logicalKey: null),
+    );
+    expect(find.text('Shift Down'), findsWidgets);
+    expect(find.text('shiftDown'), findsNothing);
   });
 
-  testWidgets('no section mixes half- and full-width cards', (tester) async {
-    core.settings.setTrainerApp(MyWhoosh());
-    await core.settings.setObpBleEnabled(true);
-    core.actionHandler.init(MyWhoosh());
+  testWidgets('actions sit under the destination they go to, the trainer app before this device', (tester) async {
+    await pumpEditor(tester);
+    final bands = tester.widgetList<ActionDestinationBand>(find.byType(ActionDestinationBand)).toList();
+    expect(bands.map((b) => b.destination), containsAllInOrder([ActionDestination.trainerApp, ActionDestination.thisDevice]));
+    // The trainer app's band carries the app's name, prominently.
+    expect(find.descendant(of: find.byType(ActionDestinationBand), matching: find.text('TrainingPeaks Virtual')), findsOneWidget);
+    // Its intent groups follow its band, and come before this device's band.
+    final appBand = tester.getTopLeft(find.byWidget(bands.firstWhere((b) => b.destination == ActionDestination.trainerApp))).dy;
+    final deviceBand = tester.getTopLeft(find.byWidget(bands.firstWhere((b) => b.destination == ActionDestination.thisDevice))).dy;
+    final navigate = tester.getTopLeft(find.text('Navigate')).dy;
+    expect(navigate, greaterThan(appBand));
+    expect(navigate, lessThan(deviceBand));
+  });
+
+
+  testWidgets('inside a destination the actions are chips as wide as their names', (tester) async {
     await pumpEditor(tester, size: const Size(390, 3000));
-    final sections = find.descendant(of: find.byType(ButtonEditPage), matching: find.byType(Wrap));
-    expect(sections, findsWidgets);
-    for (final wrap in tester.widgetList<Wrap>(sections)) {
-      final widths = wrap.children.whereType<SizedBox>().map((b) => b.width).toSet();
-      expect(widths, hasLength(1), reason: 'cards of one section: $widths');
+    final lap = find.ancestor(of: find.text(InGameAction.lap.title), matching: find.byType(SelectableCard));
+    expect(tester.getSize(lap).width, lessThan(390 / 2 - 40));
+    expect(find.descendant(of: lap, matching: find.byType(BkIconTile)), findsNothing);
+  });
+
+  testWidgets('the trainer app and the destination holding the current action are open; a closed one says what it holds', (tester) async {
+    await pumpEditor(
+      tester,
+      keyPair: KeyPair(
+        buttons: [ZwiftButtons.a],
+        physicalKey: PhysicalKeyboardKey.keyA,
+        logicalKey: LogicalKeyboardKey.keyA,
+      ),
+    );
+    final panels = tester.widgetList<ActionDestinationPanel>(find.byType(ActionDestinationPanel)).toList();
+    final open = {for (final p in panels) p.band.destination: p.initiallyExpanded};
+    expect(open[ActionDestination.thisDevice], isTrue);
+    expect(open[ActionDestination.trainerApp], isTrue);
+    expect(find.text(InGameAction.lap.title), findsOneWidget);
+    // Its head closes it, leaving the summary in place of its actions.
+    await tester.tap(find.text('TrainingPeaks Virtual'));
+    await tester.pump();
+    expect(find.text(InGameAction.lap.title), findsNothing);
+    expect(find.textContaining(' actions'), findsWidgets);
+  });
+
+  testWidgets('with nothing assigned the first destination opens', (tester) async {
+    await pumpEditor(tester);
+    final panels = tester.widgetList<ActionDestinationPanel>(find.byType(ActionDestinationPanel)).toList();
+    expect(panels.first.initiallyExpanded, isTrue);
+    expect(
+      panels.skip(1).where((p) => p.band.destination != ActionDestination.trainerApp).every((p) => !p.initiallyExpanded),
+      isTrue,
+    );
+  });
+
+  testWidgets('a destination with three actions or fewer starts open', (tester) async {
+    await pumpEditor(tester);
+    for (final panel in tester.widgetList<ActionDestinationPanel>(find.byType(ActionDestinationPanel))) {
+      final cards = find.descendant(of: find.byWidget(panel), matching: find.byType(SelectableCard));
+      if (panel.initiallyExpanded) continue;
+      // A closed panel holds more than three; its summary says how many.
+      expect(cards, findsNothing);
+      final count = int.parse(RegExp(r'(\d+) actions').firstMatch(panel.summary)!.group(1)!);
+      expect(count, greaterThan(3), reason: '${panel.band.destination} is closed with $count actions');
     }
   });
 }

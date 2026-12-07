@@ -5,6 +5,7 @@ import 'package:bike_control/pages/controller_settings.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prop/prop.dart' show SramReactionTrigger;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -67,7 +68,9 @@ void main() {
     expect(find.textContaining('Restore original shifting'), findsNothing);
 
     // What setupControl() persists on success…
-    await core.settings.setSramBackup('dev1', {});
+    await core.settings.setSramBackup('dev1', {
+      'd9050028-90aa-4c7c-b036-1e01fb8eb7ee': const SramReactionTrigger([0], [1]),
+    });
     await core.settings.setSramShiftingDisabled('dev1', true);
     // …and the change signal it emits. The page must react to it.
     core.connection.signalChange(device);

@@ -201,6 +201,11 @@ String describeProxyDevice(ProxyDevice device) {
     // switched to power — the line that explains vsMode=targetPower on a
     // bundle whose rider picked Track Resistance.
     if (def.trackResistanceRefused.value) parts.add('simGrade=refused→power');
+    // Fitness Machine Status changes BikeControl never caused: another app is
+    // (or was) controlling the trainer directly; `!` once that is the verdict.
+    if (def.foreignControlSummary case final n?) {
+      parts.add('foreignCtl=$n${def.foreignControllerSuspected.value ? '!' : ''}');
+    }
     // The trainer refused to start its FTMS session while the rider pedalled:
     // every target is then acknowledged and none reaches the brake, which
     // lastCtl=ok below cannot show.
@@ -208,6 +213,17 @@ String describeProxyDevice(ProxyDevice device) {
     // Whether the measured power follows the power targets; `no` is the
     // trainer acknowledging targets it does not apply.
     if (def.ergFollowSummary case final follow?) parts.add('ergFollow=$follow');
+    // The trainer's own gear (ThinkRider with a VS200 paired to the trainer):
+    // what the trainer answers on its vendor service, or `off` when it has the
+    // service but reading it is not enabled for this rider.
+    if (def.trainerOwnGearSummary case final ownGear?) {
+      parts.add('ownGear=$ownGear');
+    } else if (def.hasTrainerOwnGearService) {
+      parts.add('ownGear=off');
+    }
+    // Riding the trainer's own gears: BikeControl sends the plain grade and
+    // ignores its own shifts.
+    if (def.trainerGearsInEffect.value) parts.add('trainerGears=on');
     final ctl = def.lastControlWrite;
     if (ctl != null) {
       final age = DateTime.now().difference(ctl.at).inSeconds;

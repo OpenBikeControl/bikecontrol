@@ -146,6 +146,19 @@ Future<void> main() async {
     }
   });
 
+  test('an ERG target preset while Zone mode holds leaves its target alone', () {
+    def.setManualErgPower(150);
+    core.zoneMode.status.value = const ZoneModeStatus.enforcing(
+      edge: ZoneEdge.floor,
+      targetW: 150,
+      remaining: Duration(seconds: 20),
+    );
+    final result = device.handleTrainerAction(button, InGameAction.ergSetTarget, value: 400);
+    expect(result, isA<Ignored>());
+    expect(result.message, AppLocalizations.current.zoneHoldsTarget);
+    expect(def.ergTargetPower.value, 150);
+  });
+
   test('SIM / ERG while Zone mode holds hands back', () {
     var released = 0;
     core.zoneMode.onRelease = () => released++;

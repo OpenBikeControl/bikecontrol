@@ -1,8 +1,16 @@
+### 8.1.0 (06-12-2026)
+**Features**:
+- (Pro) ERG en % de la FTP : dans Changement de vitesse virtuel › ERG, réglez et ajustez la cible ERG en part de votre FTP plutôt qu'en watts, 1, 2, 5 ou 10 % par appui. Les boutons « Home-trainer : définir la cible ERG » peuvent aussi enregistrer un pourcentage.
+- (Pro) Vue des données de sortie : touchez les valeurs dans l'onglet Rouler pour de grands chiffres : cible ERG ou braquet, puissance et fréquence cardiaque en haut, cadence, durée, distance et vitesse plus petites en dessous, avec − et +. Avec votre FTP et votre fréquence cardiaque maximale renseignées, la puissance et la fréquence cardiaque affichent leur zone d'entraînement en couleur. Disposez les tuiles vous-même ; la puissance moyenne peut aussi être ajoutée.
+- (Pro) L'ERG manuel va maintenant jusqu'à 2000 W. Avant, bloquer votre puissance ou appuyer sur + s'arrêtait à 500 W.
+- (Base) Windows, Mac et Linux : les apps d'entraînement dans le navigateur comme Grimpa, qui tournent sur le même ordinateur que BikeControl, trouvent maintenant BikeControl comme manette grâce à la nouvelle extension de navigateur BikeControl (Chrome, Edge, Brave et Opera, et Safari sur Mac). Avec Pro, elles trouvent aussi le home trainer virtuel de BikeControl pour le changement de vitesses virtuel.
+- (Pro) Nouvelle action de bouton « Home-trainer : définir la cible ERG » : une pression règle ERG directement sur les watts enregistrés avec ce bouton, par ex. pour un sprint. Chaque bouton garde ses propres watts.
+- (Base) Assistant d'aide : pose-lui ta question dans le Centre d'aide et obtiens tout de suite des réponses sur la configuration de BikeControl, de tes manettes, de ton home trainer et de ton app d'entraînement, selon ta configuration actuelle. S'il ne peut pas aider, le support prend le relais avec ta question déjà remplie.
+
 ### 8.0.0 (30-11-2026)
 **Features**:
-- (Pro) Rouvy affiche maintenant la vitesse de BikeControl dans son propre indicateur, avec plateau et pignon quand le dérailleur avant virtuel est activé.
+- (Pro) Zwift et Rouvy affichent maintenant la vitesse de BikeControl dans leur propre indicateur, avec plateau et pignon quand le dérailleur avant virtuel est activé.
 - (Pro) L'indicateur de vitesse de TrainingPeaks Virtual suit maintenant la vitesse de BikeControl. Laisse pour cela le mode de compatibilité de TrainingPeaks Virtual désactivé.
-- (Pro) Zwift : nouvelle option « Utiliser les vitesses de Zwift » dans Réglages › Virtual Shifting. Tes boutons changent de vitesse dans Zwift, Zwift affiche sa propre vitesse et BikeControl la suit.
 - (Pro) Nouveau préréglage de vitesses « Comme mon vélo » : indique ton pédalier et ta cassette, et tes vitesses virtuelles correspondent à celles de ton vélo. Avec un double plateau, le dérailleur avant virtuel passe d'un plateau à l'autre.
 - (Pro) Mode zone : roule en SIM avec un plancher de puissance, un plafond ou les deux. Si tu sors trop longtemps de ta plage, le home trainer maintient la limite en ERG un instant, puis repasse en SIM. Règle la plage en watts, en % de la FTP ou comme zone de puissance dans Réglages › Mode zone, et choisis ZONE dans Rouler. L'idée vient de Trent, et c'est pour lui : du SIM devant une série, sans décrocher.
 - (Base) Comptes connectés : connecte Strava ou intervals.icu et tes sorties sont envoyées automatiquement. Pour Garmin Connect, BikeControl enregistre le fichier de la sortie et ouvre la page d'import de Garmin. La connexion nécessite un compte BikeControl.

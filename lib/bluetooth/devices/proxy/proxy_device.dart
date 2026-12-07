@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
+import 'package:bike_control/bluetooth/devices/proxy/trainer_connected_twice.dart';
 import 'package:bike_control/bluetooth/devices/proxy/stale_bluetooth_link_watch.dart';
 import 'package:bike_control/bluetooth/devices/proxy/vs_trial_rules.dart';
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
@@ -24,7 +25,8 @@ import 'package:bike_control/utils/gear_readout.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
-import 'package:bike_control/utils/keymap/apps/supported_app.dart' show SupportedApp, TrainerConnectionType;
+import 'package:bike_control/utils/keymap/apps/supported_app.dart'
+    show SupportedApp, TrainerConnectionType, browserExtensionCarriesBridge;
 import 'package:bike_control/utils/keymap/apps/tacx.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
@@ -37,6 +39,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:prop/dircon/dircon_trainer_transport.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 import 'package:prop/emulators/definitions/proxy_bike_definition.dart';
+import 'package:prop/emulators/definitions/trainer_own_gear.dart';
 import 'package:prop/emulators/transporter/bluetooth_transporter.dart' show BluetoothPeripheralUnauthorizedException;
 import 'package:prop/prop.dart' hide TrainerMode;
 import 'package:prop/transports/ble_trainer_transport.dart';
@@ -140,7 +143,7 @@ class ProxyDevice extends BluetoothDevice {
     if (fitnessDef != null && proxyDef == null) {
       if (fitnessDef.trainerMode.value == TrainerMode.ergMode) {
         final watts = fitnessDef.ergTargetPower.value;
-        if (watts != null) parts.add('ERG $watts W');
+        if (watts != null) parts.add('ERG ${formatErgTarget(watts, percent: fitnessDef.ergPercentOf(watts))}');
       } else {
         parts.add(
           'Gear ${formatGearReadout(
@@ -536,61 +539,100 @@ class ProxyDevice extends BluetoothDevice {
     return trainerApp is Rouvy || trainerApp is Zwift;
   }
 
-  /// Whether the rider rides the trainer app's own gears on this trainer
-  /// ([ShiftingConfig.followAppGears]): shift presses go on to the app, and
-  /// the bridge follows the gear ratio it sends (Zwift only). Read live,
-  /// so a settings change or an app switch needs no rebuild.
-  bool get followsAppGears => core.shiftingConfigs.activeFor(trainerKey).followAppGears && trainerAppHasOwnGears;
+  /// Whether the rider rides the trainer's own gears ([ShiftingConfig.useTrainerGears]):
+  /// a trainer that shifts by itself and reports its gear. Beta testers only
+  /// for now.
+  bool get usesTrainerGears => trainerGearsSetting && (fitnessBike?.hasTrainerOwnGearSource ?? false);
 
-  /// Whether the selected trainer app runs virtual shifting of its own that
-  /// the bridge can follow ([followsAppGears]). Zwift only: Rouvy shows the
-  /// bridge's own gear ([reportsGearToApp]), so BikeControl's gears are
-  /// already what the rider sees there.
-  static bool get trainerAppHasOwnGears => core.settings.getTrainerApp() is Zwift;
+  /// What "Use the trainer's gears" stands at: the rider's choice, or until
+  /// they make one, whether the trainer shifts by itself whatever BikeControl
+  /// sends ([FitnessBikeDefinition.trainerShiftsByItself]) — BikeControl's
+  /// gear would only stack on top of it.
+  bool get trainerGearsSetting => _trainerGearsSetting(fitnessBike);
 
-  /// Asks the definition, which carries the live [followsAppGears] once it
-  /// is seeded: the press and the gear ratio then always agree on who shifts.
-  static bool _defFollowsAppGears(FitnessBikeDefinition def) => def.followAppGearRatio?.call() ?? false;
+  bool _trainerGearsSetting(FitnessBikeDefinition? def) =>
+      core.shiftingConfigs.activeFor(trainerKey).useTrainerGears ?? (def?.trainerShiftsByItself ?? false);
 
-  /// Whether [action] is a shift the trainer app makes rather than the bridge
-  /// ([followsAppGears], outside ERG, where the buttons step the power target).
-  bool forwardsShiftsToApp(InGameAction action) {
-    if (action != InGameAction.shiftUp && action != InGameAction.shiftDown) return false;
-    final def = emulator.fitnessBike;
-    if (def == null || def.trainerMode.value == TrainerMode.ergMode) return false;
-    return _defFollowsAppGears(def);
+  /// The trainer's own gear as its host reports it (a smart bike's own
+  /// shifters, read on its vendor service): handed to the definition now and
+  /// to every one created later for this trainer.
+  void reportTrainerOwnGear(TrainerOwnGear? gear) {
+    _reportedOwnGear = gear;
+    fitnessBike?.reportTrainerOwnGear(gear);
+  }
+
+  TrainerOwnGear? _reportedOwnGear;
+
+  /// Whether the trainer connected here can shift by itself and report its
+  /// gear, so "Use the trainer's gears" has something to offer.
+  bool get offersTrainerGears {
+    final def = fitnessBike;
+    return def != null && (def.hasTrainerOwnGearService || def.hasTrainerOwnGearSource);
   }
 
   /// Whether the bridge pushes its own gear to the trainer app
-  /// ([FitnessBikeDefinition.reportGearToApp]): Rouvy shows that gear in its
-  /// readout, so the rider sees BikeControl's gear there while BikeControl
-  /// shifts. Rouvy's own on-screen shift buttons only move its readout — it
-  /// tells the bridge nothing — and its next gear poll puts BikeControl's
-  /// gear back.
-  bool get reportsGearToApp => core.settings.isInitialized && core.settings.getTrainerApp() is Rouvy;
-
-  void _wireFollowAppGears(FitnessBikeDefinition def) {
-    def.followAppGearRatio = () => followsAppGears;
-    def.reportGearToApp = () => reportsGearToApp;
-    // Leaving the app's gears (the setting, or another trainer app) puts the
-    // rider's table gear back in effect at once rather than on the next shift.
-    def.syncFollowAppGears();
-    if (identical(_followSyncedDef, def)) return;
-    final previous = _followSyncListener;
-    if (previous != null) core.shiftingConfigs.removeListener(previous);
-    void onConfigs() => def.syncFollowAppGears();
-    core.shiftingConfigs.addListener(onConfigs);
-    _followSyncedDef = def;
-    _followSyncListener = onConfigs;
+  /// ([FitnessBikeDefinition.reportGearToApp]): Rouvy and Zwift show that gear
+  /// in their readout ("GEAR 14", or "GEAR 2-14" with the front derailleur),
+  /// so the rider sees BikeControl's gear there while BikeControl shifts.
+  /// Rouvy's own on-screen shift buttons only move its readout — it tells the
+  /// bridge nothing — and its next gear poll puts BikeControl's gear back.
+  bool get reportsGearToApp {
+    if (!core.settings.isInitialized) return false;
+    final app = core.settings.getTrainerApp();
+    return app is Rouvy || app is Zwift;
   }
 
-  /// The definition [_followSyncListener] keeps in step with the follow
-  /// setting — one listener, however often the definition is re-seeded.
-  FitnessBikeDefinition? _followSyncedDef;
-  VoidCallback? _followSyncListener;
+  void _wireGears(FitnessBikeDefinition def) {
+    def.reportGearToApp = () => reportsGearToApp;
+    // Zwift reads the gear page of a GET reply bare, Rouvy wrapped.
+    def.gearIndexPageUnwrapped = () => core.settings.isInitialized && core.settings.getTrainerApp() is Zwift;
+    // Read for every rider: it only asks, and it is what tells a rider whose
+    // shifter is connected to the trainer why BikeControl cannot reach it.
+    def.readTrainerOwnGear = () => true;
+    def.useTrainerOwnGears = () => _trainerGearsSetting(def);
+    def.resetTrainerOwnGear = () => !_trainerGearsSetting(def);
+    if (_reportedOwnGear case final gear? when def.trainerOwnGear.value == null) {
+      def.reportTrainerOwnGear(gear);
+    }
+    def.syncTrainerOwnGear();
+    if (identical(_gearSyncedDef, def)) return;
+    final previous = _gearSyncListener;
+    if (previous != null) core.shiftingConfigs.removeListener(previous);
+    void onConfigs() => def.syncTrainerOwnGear();
+    core.shiftingConfigs.addListener(onConfigs);
+    _gearSyncedDef = def;
+    _gearSyncListener = onConfigs;
+    // Lives as long as the definition, which disposes its notifier.
+    def.trainerOwnShifter.addListener(() => _noticeTrainerShifter(def));
+  }
+
+  /// Once per connection: the trainer's own shifter is connected to the
+  /// trainer, so BikeControl cannot reach it, and its presses shift the
+  /// trainer rather than BikeControl.
+  void _noticeTrainerShifter(FitnessBikeDefinition def) {
+    if (!identical(_gearSyncedDef, def) || _trainerShifterNoticed) return;
+    if (!def.trainerShifterConnected || def.trainerGearsInEffect.value) return;
+    _trainerShifterNoticed = true;
+    final name = def.trainerOwnShifter.value?.name ?? '';
+    final l10n = AppLocalizations.current;
+    final text = l10n.trainerShifterOnTrainer(name.isEmpty ? 'VS200' : name);
+    core.connection.signalNotification(
+      AlertNotification(
+        LogLevel.LOGLEVEL_INFO,
+        '$text ${l10n.trainerShifterOnTrainerUseGears}',
+      ),
+    );
+  }
+
+  bool _trainerShifterNoticed = false;
+
+  /// The definition [_gearSyncListener] keeps in step with the shifting
+  /// settings — one listener, however often the definition is re-seeded.
+  FitnessBikeDefinition? _gearSyncedDef;
+  VoidCallback? _gearSyncListener;
 
   @visibleForTesting
-  void debugWireFollowAppGears(FitnessBikeDefinition def) => _wireFollowAppGears(def);
+  void debugWireGears(FitnessBikeDefinition def) => _wireGears(def);
 
   /// True when [_zwiftControllerEmulator] rides along in the composite next to
   /// the FBD, adding the Zwift *Ride* service (`0000fc82-…`).
@@ -774,9 +816,14 @@ class ProxyDevice extends BluetoothDevice {
     def.setCadenceFilterEnabled(cfg.cadenceFilterEnabled);
     def.setDifficultyPct(cfg.difficultyPct);
     def.setRealChainRatio(cfg.realChainRatio);
-    def.setErgPreferences(stepW: cfg.ergStepW, startSource: cfg.ergStartSource);
+    def.setErgPreferences(
+      stepW: cfg.ergStepW,
+      stepPct: cfg.ergStepPct,
+      unit: cfg.ergUnit,
+      startSource: cfg.ergStartSource,
+    );
     def.setPowerLockAutoRelease(cfg.powerLockAutoRelease);
-    _wireFollowAppGears(def);
+    _wireGears(def);
     def.onPowerLockReleased = () {
       // Zone mode's hold let go because the rider stopped: Zone mode tells
       // them itself, it was not their Power Lock.
@@ -849,6 +896,7 @@ class ProxyDevice extends BluetoothDevice {
 
     _wireGearEchoLog(def);
     _wireSimRefusalLog(def);
+    _wireForeignControllerWarning(def);
     _wireChainHintLog(def);
   }
 
@@ -950,6 +998,60 @@ class ProxyDevice extends BluetoothDevice {
     def.trackResistanceRefused.addListener(onRefused);
     _simRefusalLoggedDef = def;
     _simRefusalLogListener = onRefused;
+  }
+
+  /// Same idempotency contract as [_wireGearEchoLog], for the second-controller
+  /// verdict: the trainer reports grade/power changes BikeControl never sent,
+  /// which is what a rider who picked the real trainer in MyWhoosh (instead of
+  /// BikeControl's virtual one) looks like from here.
+  FitnessBikeDefinition? _foreignCtlDef;
+  VoidCallback? _foreignCtlListener;
+
+  void _wireForeignControllerWarning(FitnessBikeDefinition def) {
+    if (identical(_foreignCtlDef, def)) return;
+    final previous = _foreignCtlListener;
+    if (previous != null) {
+      _foreignCtlDef?.foreignControllerSuspected.removeListener(previous);
+    }
+    void onSuspected() {
+      if (!def.foreignControllerSuspected.value) {
+        _clearTrainerConnectedTwice();
+        return;
+      }
+      final notice = TrainerConnectedTwice(
+        trainerId: scanResult.deviceId,
+        trainerName: scanResult.name ?? AppLocalizations.current.trainerConnectedTwiceYourTrainer,
+        // Same fallback as the onboarding guides: the bridge's default name.
+        bridgeName: bridgeAdvertisementName() ?? '${scanResult.name ?? ''} - BikeControl',
+        appName: core.settings.getTrainerApp()?.name,
+      );
+      trainerConnectedTwiceNotice.value = notice;
+      final body = trainerConnectedTwiceBody(notice);
+      core.connection.signalNotification(LogNotification('$trainerConnectedTwiceTitle — $body'));
+      // The home banner stays until it is fixed, but the trainer app is in
+      // front (MyWhoosh usually fullscreen), so raise a system notification too.
+      core.flutterLocalNotificationsPlugin.show(
+        id: 1342,
+        title: trainerConnectedTwiceTitle,
+        body: body,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails('TrainerConnectedTwice', trainerConnectedTwiceTitle),
+          iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true),
+          macOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true),
+        ),
+      );
+    }
+
+    def.foreignControllerSuspected.addListener(onSuspected);
+    _foreignCtlDef = def;
+    _foreignCtlListener = onSuspected;
+  }
+
+  /// Drops the home banner if this trainer raised it.
+  void _clearTrainerConnectedTwice() {
+    if (trainerConnectedTwiceNotice.value?.trainerId == scanResult.deviceId) {
+      trainerConnectedTwiceNotice.value = null;
+    }
   }
 
   /// Same idempotency contract as [_wireGearEchoLog], for the chain-position
@@ -1130,6 +1232,7 @@ class ProxyDevice extends BluetoothDevice {
   /// WiFi bridge or WiFi Proxy. False for apps that pair trainers over
   /// Bluetooth only (e.g. Biketerra); true when no app is picked yet.
   static bool appTakesTrainerOverWifi(SupportedApp? app) {
+    if (app != null && browserExtensionCarriesBridge(app)) return true;
     final transports = app?.virtualShiftingTransports;
     return transports == null || transports.isEmpty || transports.contains(TrainerConnectionType.wifi);
   }
@@ -1247,7 +1350,12 @@ class ProxyDevice extends BluetoothDevice {
               if (fitnessDef.trainerMode.value == TrainerMode.ergMode) {
                 final watts = fitnessDef.ergTargetPower.value;
                 if (watts != null) {
-                  _addTextMetric(parts, context, 'ERG $watts W', LucideIcons.target);
+                  _addTextMetric(
+                    parts,
+                    context,
+                    'ERG ${formatErgTarget(watts, percent: fitnessDef.ergPercentOf(watts))}',
+                    LucideIcons.target,
+                  );
                 }
               } else {
                 _addTextMetric(
@@ -1363,12 +1471,18 @@ class ProxyDevice extends BluetoothDevice {
     final next = def.stepManualErgPower(up: up);
     _reportShift(button, up: up, didChange: next != null);
     if (next != null) {
-      return Success(l10n.trainerErgTarget(next), button: button);
+      return Success(_ergTargetText(def, l10n, next), button: button);
     }
     final current = def.ergTargetPower.value;
     return current == null
         ? Ignored(l10n.trainerErgTargetGameControlled, button: button)
-        : Ignored(l10n.trainerErgTarget(current), button: button);
+        : Ignored(_ergTargetText(def, l10n, current), button: button);
+  }
+
+  /// "ERG target: 213 W", or "ERG target: 85 % (213 W)" in % FTP.
+  static String _ergTargetText(FitnessBikeDefinition def, AppLocalizations l10n, int watts) {
+    final pct = def.ergPercentOf(watts);
+    return pct == null ? l10n.trainerErgTarget(watts) : l10n.trainerErgTargetPercent(pct, watts);
   }
 
   /// Phone and controller feedback for a shifter press handled here. This is the only place
@@ -1404,7 +1518,9 @@ class ProxyDevice extends BluetoothDevice {
     return Success(on ? l10n.zoneActionOn : l10n.zoneActionOff, button: button);
   }
 
-  ActionResult handleTrainerAction(ControllerButton button, InGameAction action) {
+  /// [value] is the number stored with the mapping ([KeyPair.inGameActionValue]),
+  /// e.g. the watts of an [InGameAction.ergSetTarget] preset.
+  ActionResult handleTrainerAction(ControllerButton button, InGameAction action, {int? value}) {
     final l10n = AppLocalizations.current;
     final def = emulator.fitnessBike;
     if (def == null) {
@@ -1412,11 +1528,6 @@ class ProxyDevice extends BluetoothDevice {
       return NotHandled('No active FitnessBikeDefinition', button: button);
     }
     switch (action) {
-      // Following the app's gears, a shift is the app's to make: NotHandled
-      // sends the press on as a controller press, and the ratio the app then
-      // sends moves the bridge. ERG keeps stepping the power target here.
-      case InGameAction.shiftUp || InGameAction.shiftDown when forwardsShiftsToApp(action):
-        return NotHandled('', button: button);
       case InGameAction.shiftUp:
         // While Zone mode holds a limit the target is its; a shift moves the
         // gear the rider gets back when it hands back, and the trainer stays
@@ -1427,6 +1538,7 @@ class ProxyDevice extends BluetoothDevice {
         } else {
           final didChange = def.shiftUp(keepErg: zoneHolds);
           _reportShift(button, up: true, didChange: didChange);
+          if (!didChange && def.trainerGearsInEffect.value) return Ignored(l10n.trainerShiftsByItself, button: button);
           return didChange
               ? Ignored(l10n.trainerShiftedUp(def.currentGear.value), button: button)
               : Ignored(l10n.trainerAlreadyHighestGear, button: button);
@@ -1438,6 +1550,7 @@ class ProxyDevice extends BluetoothDevice {
         } else {
           final didChange = def.shiftDown(keepErg: zoneHolds);
           _reportShift(button, up: false, didChange: didChange);
+          if (!didChange && def.trainerGearsInEffect.value) return Ignored(l10n.trainerShiftsByItself, button: button);
           return didChange
               ? Ignored(l10n.trainerShiftedDown(def.currentGear.value), button: button)
               : Ignored(l10n.trainerAlreadyLowestGear, button: button);
@@ -1454,11 +1567,49 @@ class ProxyDevice extends BluetoothDevice {
           return Success(l10n.trainerSwitchedToSim, button: button);
         } else {
           final target = def.enterManualErg();
-          return Success(l10n.trainerSwitchedToErg(target), button: button);
+          final pct = def.ergPercentOf(target);
+          return Success(
+            pct == null ? l10n.trainerSwitchedToErg(target) : l10n.trainerSwitchedToErgPercent(pct, target),
+            button: button,
+          );
         }
-      case InGameAction.trainerIntensityUp || InGameAction.trainerIntensityDown when core.zoneMode.status.value.enforcing:
+      case InGameAction.trainerIntensityUp || InGameAction.trainerIntensityDown
+          when core.zoneMode.status.value.enforcing:
         // The target is Zone mode's until it hands back.
         return Ignored(l10n.zoneHoldsTarget, button: button);
+      case InGameAction.ergSetTarget when core.zoneMode.status.value.enforcing:
+        return Ignored(l10n.zoneHoldsTarget, button: button);
+      case InGameAction.ergSetTarget:
+        if (value == null) {
+          // Internal-only diagnostic; the Button Edit dialog always stores watts.
+          return Ignored('ERG target preset without watts', button: button);
+        }
+        if (def.trainerMode.value == TrainerMode.ergMode && !def.isManualErg) {
+          // The trainer app's workout owns this target; a preset would fight it.
+          return Ignored(l10n.trainerErgTargetGameControlled, button: button);
+        }
+        final previous = def.ergTargetPower.value;
+        final target = def.setManualErgTarget(value);
+        if (previous != null && previous != target) {
+          _reportShift(button, up: target > previous, didChange: true);
+        }
+        return Success(_ergTargetText(def, l10n, target), button: button);
+      case InGameAction.ergSetTargetPct when core.zoneMode.status.value.enforcing:
+        return Ignored(l10n.zoneHoldsTarget, button: button);
+      case InGameAction.ergSetTargetPct:
+        if (value == null) {
+          return Ignored('ERG target preset without percent', button: button);
+        }
+        if (def.trainerMode.value == TrainerMode.ergMode && !def.isManualErg) {
+          return Ignored(l10n.trainerErgTargetGameControlled, button: button);
+        }
+        final previousW = def.ergTargetPower.value;
+        final targetW = def.setManualErgTargetPercent(value);
+        if (targetW == null) return Ignored(l10n.ergPresetNeedsFtp, button: button);
+        if (previousW != null && previousW != targetW) {
+          _reportShift(button, up: targetW > previousW, didChange: true);
+        }
+        return Success(l10n.trainerErgTargetPercent(value, targetW), button: button);
       case InGameAction.trainerIntensityUp:
         def.adjustIntensity(0.05);
         return Success(l10n.trainerIntensityIncreased, button: button);
@@ -1469,7 +1620,7 @@ class ProxyDevice extends BluetoothDevice {
         // During a Zone mode hold the ring moves for the hand-back, like a
         // rear shift does.
         final zoneHolds = core.zoneMode.status.value.enforcing;
-        if ((def.trainerMode.value == TrainerMode.ergMode && !zoneHolds) || _defFollowsAppGears(def)) {
+        if (def.trainerMode.value == TrainerMode.ergMode && !zoneHolds) {
           return Ignored(l10n.trainerFrontShiftUnavailable, button: button);
         }
         if (!def.frontShiftEnabled) {
@@ -1498,8 +1649,30 @@ class ProxyDevice extends BluetoothDevice {
   /// covers both entries, and honouring it twice opened two upstream paths to
   /// one trainer that fought over resistance. Read live rather than parked in
   /// a cooldown — the twin may hold the trainer for the whole ride.
+  ///
+  /// Nor while the rider uses the other path ([upstreamRemembered]): on
+  /// launch the Bluetooth scan finds a trainer long before mDNS does, so no
+  /// twin holds it yet and the shared consent alone brought up the path the
+  /// rider does not use. Unless that path turned out not to be there
+  /// ([rememberedPathUnavailable]).
   @override
-  bool get shouldAutoConnect => core.settings.getAutoConnect(trainerKey) && !twinHoldsTrainer;
+  bool get shouldAutoConnect =>
+      core.settings.getAutoConnect(trainerKey) &&
+      !twinHoldsTrainer &&
+      (upstreamRemembered != false || rememberedPathUnavailable);
+
+  /// Set by [Connection] once the path the rider uses has had its time to
+  /// turn up and did not, or gave up connecting: this entry then comes up in
+  /// its place for this session, so the trainer is not left disconnected.
+  bool rememberedPathUnavailable = false;
+
+  /// Whether this entry's path is the one the rider reaches the trainer over:
+  /// null when none is remembered yet, false when it is the other transport.
+  bool? get upstreamRemembered {
+    final remembered = core.settings.getTrainerUpstream(trainerKey);
+    if (remembered == null) return null;
+    return remembered == (isWifiUpstream ? 'wifi' : 'bluetooth');
+  }
 
   /// A trainer the trainer app already holds (Windows: service discovery
   /// fails with AccessDenied while MyWhoosh is connected) fails every
@@ -1759,6 +1932,8 @@ class ProxyDevice extends BluetoothDevice {
 
   @override
   Future<void> disconnect() async {
+    // The warning is about this trainer's connection; it goes with it.
+    _clearTrainerConnectedTwice();
     _transportNotificationSub?.cancel();
     _transportNotificationSub = null;
     transport.onDisconnected = null;
@@ -1780,10 +1955,11 @@ class ProxyDevice extends BluetoothDevice {
       core.bridgeUsageTracker.usedTodayListenable.removeListener(_checkTrialHeadsUp);
     }
     core.bridgeUsageTracker.stopSession();
-    final followSync = _followSyncListener;
-    if (followSync != null) core.shiftingConfigs.removeListener(followSync);
-    _followSyncListener = null;
-    _followSyncedDef = null;
+    final gearSync = _gearSyncListener;
+    if (gearSync != null) core.shiftingConfigs.removeListener(gearSync);
+    _gearSyncListener = null;
+    _gearSyncedDef = null;
+    _trainerShifterNoticed = false;
 
     // Detach FBD from shared emulator if we contributed one.
     await _releaseFbd('detach FBD on disconnect');

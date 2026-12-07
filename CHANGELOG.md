@@ -1,8 +1,16 @@
+### 8.1.0 (06-12-2026)
+**Features**:
+- (Pro) ERG in % of FTP: under Virtual shifting › ERG, set and step the ERG target as a share of your FTP instead of watts, 1, 2, 5 or 10 % per press. "Trainer: Set ERG Target" buttons can save a percent too.
+- (Pro) Ride data view: tap the readings on the Ride tab for big numbers: ERG target or gear, power and heart rate on top, cadence, ride time, distance and speed smaller below, with − and +. With your FTP and max heart rate set, power and heart rate show their training zone in colour. Arrange the tiles yourself, average power can be added too.
+- (Pro) Manual ERG now goes up to 2000 W. Before, locking your power or pressing + stopped at 500 W.
+- (Base) Windows, Mac and Linux: browser trainer apps like Grimpa, running on the same computer as BikeControl, now find BikeControl as a controller through the new BikeControl browser extension (Chrome, Edge, Brave and Opera, and Safari on Mac). With Pro, they also find BikeControl's virtual trainer for virtual shifting.
+- (Pro) New button action "Trainer: Set ERG Target": one press sets ERG straight to the watts you saved with that button, e.g. for a sprint. Each button keeps its own watts.
+- (Base) Help assistant: ask it in the Help Center and get answers right away about setting up BikeControl, your controllers, your trainer and your trainer app, based on your current setup. If it can't help, support takes over with your question already filled in.
+
 ### 8.0.0 (30-11-2026)
 **Features**:
-- (Pro) Rouvy now shows BikeControl's gear in its own gear display, with chainring and sprocket when the virtual front derailleur is on.
+- (Pro) Zwift and Rouvy now show BikeControl's gear in their own gear display, with chainring and sprocket when the virtual front derailleur is on.
 - (Pro) TrainingPeaks Virtual's gear display now follows BikeControl's gear. Keep TrainingPeaks Virtual's Compatibility Mode off for this.
-- (Pro) Zwift: new option "Use Zwift's gears" under Settings › Virtual shifting. Your shift buttons shift in Zwift, Zwift shows its own gear, and BikeControl follows it.
 - (Pro) New gear preset "Like my bike": enter your crankset and cassette, and your virtual gears match your own bike. With a double crank, the virtual front derailleur switches between your chainrings.
 - (Pro) Zone mode: ride in SIM with a power floor, a ceiling or both. Stay outside your range for too long and the trainer holds the limit in ERG for a moment, then hands back to SIM. Set the range in watts, % of FTP or as a power zone under Settings › Zone mode, and pick ZONE on the Ride tab. Trent's idea, built for him: SIM while watching a show, without drifting off.
 - (Base) Connected accounts: connect Strava or intervals.icu and your rides upload automatically. For Garmin Connect, BikeControl saves the ride file and opens Garmin's import page. Connecting needs a BikeControl account.

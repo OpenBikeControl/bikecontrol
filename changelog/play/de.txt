@@ -1,9 +1,4 @@
-8.0.0
-Neu: Rouvy und TrainingPeaks Virtual zeigen den Gang von BikeControl (Pro)
-Neu: „Gänge von Zwift nutzen“ – schalte in Zwift, BikeControl folgt (Pro)
-Neu: Gang-Preset „Wie mein Rad“ (Pro)
-Neu: Zonenmodus – SIM mit Leistungsgrenzen per ERG (Pro)
-Neu: Fahrten-Upload zu Strava und intervals.icu; Garmin per Import
-Neu: Bluetooth-Medienfernbedienungen und Tastaturen als Controller, auch mit der Trainer-App auf einem anderen Gerät
-Behoben:
-• Click V2 nur rechts: B schaltet wieder runter
+8.1.0
+Neu: Hilfe-Assistent – sofort Antworten zu deinem Setup, direkt im Hilfe-Center
+Neu: Tastenaktion „Trainer: ERG-Ziel setzen“ – ein Druck, direkt auf deine Watt (Pro)
+Neu: ERG in % der FTP, manuelles ERG bis 2000 W und eine große Fahrdaten-Ansicht (Pro)

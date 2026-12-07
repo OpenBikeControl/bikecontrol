@@ -50,6 +50,7 @@ class _NavigationState extends State<Navigation> {
   @override
   void initState() {
     super.initState();
+    ShellController.active = _shell;
     _shell.select(widget.initialSection);
     // A newly opened tab starts at its top.
     _shell.section.addListener(_resetScrolled);
@@ -119,6 +120,7 @@ class _NavigationState extends State<Navigation> {
     _overlayAutoShowSub?.cancel();
     _reassertConnSub?.cancel();
     _reassertScheduler?.dispose();
+    if (ShellController.active == _shell) ShellController.active = null;
     _shell.dispose();
     super.dispose();
   }

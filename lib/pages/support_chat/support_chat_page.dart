@@ -4,6 +4,8 @@ import 'package:bike_control/widgets/ui/bk_page_header.dart';
 import 'dart:async';
 
 import 'package:bike_control/main.dart' show recordError;
+import 'package:bike_control/pages/help_assistant/help_assistant_entry_card.dart';
+import 'package:bike_control/pages/help_assistant/help_assistant_page.dart';
 import 'package:bike_control/pages/support_chat/support_thread_page.dart';
 import 'package:bike_control/pages/support_chat/widgets/support_account_link_card.dart';
 import 'package:bike_control/pages/support_chat/widgets/support_composer.dart';
@@ -49,6 +51,11 @@ class SupportChatPage extends StatefulWidget {
   final String? pinnedContext;
   final String? pinnedContextLabel;
 
+  /// Offers the help assistant above the intake form while the rider has no
+  /// conversation yet. Off when the rider comes from the assistant; never
+  /// shown for handoffs that already carry an intake or a self-test result.
+  final bool offerAssistant;
+
   /// Test-only injection point for the chat's Supabase-backed service.
   /// Production call sites never pass this and get the default
   /// `SupportChatService()`, which talks to `core.supabase`.
@@ -67,6 +74,7 @@ class SupportChatPage extends StatefulWidget {
     this.initialIntake,
     this.pinnedContext,
     this.pinnedContextLabel,
+    this.offerAssistant = true,
     this.service,
     this.accountService,
   }) : assert(pinnedContext == null || pinnedContextLabel != null, 'pinnedContext needs a pinnedContextLabel');
@@ -262,6 +270,16 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
         setState(() => _showAccountLink = true);
         return;
       }
+    }
+
+    // A browser sign-in the rider started before writing anything replaces
+    // the session once it lands; a chat opened now would stay behind under
+    // the anonymous one. Hold the message (the composer keeps it) until the
+    // sign-in is finished or cancelled in the card.
+    if (_accountLinkKey.currentState?.signInPending ?? false) {
+      setState(() => _showAccountLink = true);
+      buildToast(level: LogLevel.LOGLEVEL_WARNING, title: context.i18n.supportSignInPendingHint);
+      throw const SupportChatException('Sign-in pending');
     }
 
     setState(() => _sending = true);
@@ -581,6 +599,9 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
                     key: _accountLinkKey,
                     accountService: _accountService,
                     onLinked: () => setState(() {}),
+                    // A sign-in replaces the session, so it is only safe while
+                    // nothing (not even a message on its way) belongs to it.
+                    hasChat: () => _chat != null || _sending || _messages.isNotEmpty || _pendingMessages.isNotEmpty,
                     onDismiss: () => setState(() {
                       _showAccountLink = false;
                       _accountLinkDismissed = true;
@@ -657,20 +678,30 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
                           color: cs.foreground,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        context.i18n.supportChatIntroFatherNote,
-                        style: context.typography.small.copyWith(
-                          fontStyle: FontStyle.italic,
-                          color: cs.mutedForeground,
-                        ),
-                      ),
                     ],
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
+            if (widget.offerAssistant && widget.pinnedContext == null && widget.initialIntake == null)
+              // Only while the assistant is switched on server side.
+              ValueListenableBuilder<bool>(
+                valueListenable: core.helpAssistantAvailability.available,
+                builder: (context, available, _) => !available
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: HelpAssistantEntryCard(
+                          key: const ValueKey('support-chat-ask-assistant'),
+                          title: context.i18n.helpAssistantAskFirstTitle,
+                          subtitle: context.i18n.helpAssistantAskFirstSubtitle,
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const HelpAssistantPage(entryPoint: 'support_chat')),
+                          ),
+                        ),
+                      ),
+              ),
             SupportIntakeForm(
               service: _service,
               initial: _intakeAnswers,
@@ -755,7 +786,7 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                bubble(Text('${context.i18n.supportChatGreeting} ${context.i18n.supportChatIntroFatherNote}')),
+                bubble(Text(context.i18n.supportChatGreeting)),
                 const Gap(6),
                 bubble(
                   Column(

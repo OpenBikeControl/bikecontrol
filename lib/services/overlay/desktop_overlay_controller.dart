@@ -321,10 +321,12 @@ class DesktopOverlayController implements TrainerOverlayController {
       powerW: def.powerW.value,
       cadenceRpm: def.cadenceRpm.value,
       ergTargetW: def.ergTargetPower.value,
+      ergTargetPct: def.ergTargetPercent,
       fields: _fields,
       frontShiftEnabled: def.frontShiftEnabled,
       frontRingLarge: def.frontRing.value == FrontRing.large,
       zone: core.zoneMode.config.enabled ? core.zoneMode.status.value : const ZoneModeStatus.off(),
+      trainerGear: trainerGearLabel(def),
     );
     if (!force && s == _lastPushed) return;
     _lastPushed = s;

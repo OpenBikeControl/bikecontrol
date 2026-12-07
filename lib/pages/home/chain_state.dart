@@ -95,6 +95,11 @@ enum SetupStepVariant {
   /// Ride V2 instead of the Click V2.
   zwiftRideV2,
 
+  /// [SetupStepId.controllerUnlocked] for a controller with an unlock on
+  /// record that no button press has confirmed since it connected: the step
+  /// asks for a press, not for Zwift.
+  unlockUnconfirmed,
+
   /// [SetupStepId.controllerInRange] for a controller remembered from an
   /// earlier ride that has not connected in this session. It is almost always
   /// just asleep: the step asks to wake it rather than to bring it back in

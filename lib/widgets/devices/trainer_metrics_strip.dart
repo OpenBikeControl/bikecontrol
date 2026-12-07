@@ -1,3 +1,4 @@
+import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/widgets/home/virtual_shifting_card.dart' show RideStat;
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
@@ -50,8 +51,8 @@ class TrainerMetricsStrip extends StatelessWidget {
             Expanded(
               child: erg
                   ? RideStat(
-                      value: definition.ergTargetPower.value?.toString() ?? '--',
-                      unit: 'W',
+                      value: (definition.ergTargetPercent ?? definition.ergTargetPower.value)?.toString() ?? '--',
+                      unit: definition.ergTargetPercent != null ? '%' : 'W',
                       label: 'ERG',
                       scale: 0.85,
                     )

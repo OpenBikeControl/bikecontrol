@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bike_control/bluetooth/devices/base_device.dart' show DeviceSetupNeed;
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_device.dart';
@@ -57,12 +59,18 @@ final ValueNotifier<bool> zwiftUnlockInProgress = ValueNotifier(false);
 /// it advertises. The advertised name and TXT record are read on every
 /// advertisement, so a restart is what puts the change on the wire. A failed
 /// restart is recorded; the state changes regardless.
+///
+/// Connected controllers follow it onto or off the bridge (see
+/// [ZwiftUnlock.attachesClickDefToBridge]), so a changed set of services
+/// re-advertises as well.
 Future<void> setZwiftUnlockInProgress(bool value, {DirconEmulator? emulator}) async {
   if (zwiftUnlockInProgress.value == value) return;
   final bridge = emulator ?? ftmsEmulator;
   final before = bridge.advertisementName;
+  final servicesBefore = bridge.composite.advertiseServiceUUIDs;
   zwiftUnlockInProgress.value = value;
-  if (!bridge.isStarted.value || bridge.advertisementName == before) return;
+  final servicesChanged = !listEquals(servicesBefore, bridge.composite.advertiseServiceUUIDs);
+  if (!bridge.isStarted.value || (bridge.advertisementName == before && !servicesChanged)) return;
   try {
     await bridge.restart();
   } catch (e, s) {
@@ -98,6 +106,11 @@ bool unlockBridgeStopsOnClose({required bool startedByPage, DirconEmulator? emul
 
 /// The blog post that explains why these controllers need unlocking.
 const zwiftUnlockBlogUrl = 'https://bikecontrol.app/blog/zwift-click-v2-with-other-trainer-apps/';
+
+/// How long a stored unlock is believed after the controller connects without
+/// a button press coming through — see [ZwiftUnlock.isUnlockedForStatus].
+/// The same minute the "confirm by pressing a button" countdown asks for.
+const zwiftUnlockProofWindow = Duration(minutes: 1);
 
 /// The unlock-with-Zwift capability shared by every Zwift controller that Zwift
 /// locks to its own app: the Zwift Click V2 and the Zwift Ride V2.
@@ -171,9 +184,38 @@ mixin ZwiftUnlock on ZwiftDevice {
   }
 
   void _listenForUnlock() {
+    _followUnlockInProgress(true);
     if (_listensForUnlock) return;
     _listensForUnlock = true;
     isUnlocked.addListener(_leaveBridgeOnceUnlocked);
+  }
+
+  bool _followsUnlockInProgress = false;
+
+  /// [zwiftUnlockInProgress] is global: listen while this controller is
+  /// connected, and let go of it on disconnect.
+  void _followUnlockInProgress(bool follow) {
+    if (follow == _followsUnlockInProgress) return;
+    _followsUnlockInProgress = follow;
+    if (follow) {
+      zwiftUnlockInProgress.addListener(_followBridgeMembership);
+    } else {
+      zwiftUnlockInProgress.removeListener(_followBridgeMembership);
+    }
+  }
+
+  /// Puts the definition on or takes it off the shared composite to match
+  /// [_clickDefBelongsOnBridge]. Composite-only: whoever changed the rule
+  /// re-advertises the bridge.
+  void _followBridgeMembership() {
+    final def = _clickDef;
+    if (def == null) return;
+    final attached = ftmsEmulator.composite.children.contains(def);
+    if (_clickDefBelongsOnBridge && !attached) {
+      ftmsEmulator.composite.attach(def);
+    } else if (!_clickDefBelongsOnBridge && attached) {
+      ftmsEmulator.composite.detach(def);
+    }
   }
 
   /// Whether this controller's definition rides on the shared bridge composite.
@@ -183,7 +225,18 @@ mixin ZwiftUnlock on ZwiftDevice {
   /// controller service alongside the trainer (the pairing dialog spins
   /// forever), and it takes its controller input from the standalone
   /// controller endpoint, where this controller is served anyway.
-  bool get attachesClickDefToBridge => core.settings.getTrainerApp() is! Rouvy;
+  ///
+  /// An app that reads no controller input at all (Kinomap, FulGaz) only
+  /// pairs the bridge as a Bluetooth trainer. The controller's Wahoo and Zwift
+  /// UUIDs would leave the advertisement no room for the bridge's name, and
+  /// such an app never lists it (support chat e80d85b7). There the controller
+  /// joins the bridge only while it is unlocked through Zwift.
+  bool get attachesClickDefToBridge {
+    final app = core.settings.getTrainerApp();
+    if (app is Rouvy) return false;
+    if (app != null && !app.receivesButtonEvents) return zwiftUnlockInProgress.value;
+    return true;
+  }
 
   /// Whether the controller itself should be on the bridge right now. Only
   /// while it still needs unlocking: while it is there, it answers the
@@ -217,21 +270,14 @@ mixin ZwiftUnlock on ZwiftDevice {
     } else {
       core.rouvyMdnsEmulator.clearUnlockChallenge(_onRouvyUnlockReply);
     }
-    final def = _clickDef;
-    if (def == null) return;
-    final attached = ftmsEmulator.composite.children.contains(def);
-    if (_clickDefBelongsOnBridge && !attached) {
-      ftmsEmulator.composite.attach(def);
-    } else if (!_clickDefBelongsOnBridge && attached) {
-      ftmsEmulator.composite.detach(def);
-    }
+    _followBridgeMembership();
   }
 
   /// Whether the unlock runs through the trainer app's controller endpoint
   /// instead of the bridge: Rouvy unlocks the controller itself, but talks to
   /// BikeControl's controller endpoint, not to the controller. So the
   /// controller's challenge is relayed there and Rouvy's answer back.
-  bool get _relaysUnlockThroughRouvy => usesZwiftUnlock && !attachesClickDefToBridge;
+  bool get _relaysUnlockThroughRouvy => usesZwiftUnlock && core.settings.getTrainerApp() is Rouvy;
 
   /// Hands the captured challenge to the Rouvy endpoint while still locked.
   void _offerChallengeToRouvy() {
@@ -273,6 +319,52 @@ mixin ZwiftUnlock on ZwiftDevice {
     return lastUnlock > DateTime.now().subtract(const Duration(days: 1));
   }
 
+  /// Whether the controller is reported as unlocked: in the status line, the
+  /// home chain and [setupNeed].
+  ///
+  /// A stored unlock ([isPersistedUnlocked]) is only a guess. It outlives a
+  /// controller that was switched off and is locked again, and "Mark as
+  /// Unlocked" stores one without BikeControl ever seeing the unlock. Such a
+  /// controller connects normally but never sends a press. So the stored
+  /// unlock is believed for [zwiftUnlockProofWindow] after connecting; past
+  /// that, only a press that came through on this connection, or Zwift (or
+  /// Rouvy) unlocking it, keeps it reported as unlocked.
+  bool get isUnlockedForStatus {
+    if (!isPersistedUnlocked) return false;
+    if (isUnlocked.value || _pressSeenThisConnection) return true;
+    final since = _unlockProofSince;
+    return since == null || DateTime.now().isBefore(since.add(zwiftUnlockProofWindow));
+  }
+
+  /// The stored unlock ran out of its benefit of the doubt without a press:
+  /// reported as not unlocked, but one button press is all it may take. A
+  /// rider who spends a few minutes starting the trainer app before touching
+  /// the shifters is here with a controller that works.
+  bool get unlockAwaitsPress => isPersistedUnlocked && !isUnlockedForStatus;
+
+  /// A button press came through since the last connect.
+  bool _pressSeenThisConnection = false;
+
+  /// When the stored unlock started being given the benefit of the doubt.
+  DateTime? _unlockProofSince;
+  Timer? _unlockProofTimer;
+
+  /// Starts the [zwiftUnlockProofWindow]: forgets earlier presses and rebuilds
+  /// the status once the window runs out, so a controller that stayed silent
+  /// turns to locked on screen without the rider doing anything.
+  void _startUnlockProof(DateTime at) {
+    _pressSeenThisConnection = false;
+    _unlockProofSince = at;
+    _unlockProofTimer?.cancel();
+    final remaining = at.add(zwiftUnlockProofWindow).difference(DateTime.now());
+    // Without a stored unlock it is reported as locked already; nothing to flip.
+    if (remaining <= Duration.zero || !isPersistedUnlocked) return;
+    _unlockProofTimer = Timer(remaining + const Duration(milliseconds: 100), () => core.connection.signalChange(this));
+  }
+
+  @visibleForTesting
+  void debugStartUnlockProof(DateTime at) => _startUnlockProof(at);
+
   bool get isLikelyUnlocked {
     return propPrefs.notSureIfUnlocked(scanResult.deviceId, keyPrefix: unlockKeyPrefix);
   }
@@ -290,6 +382,8 @@ mixin ZwiftUnlock on ZwiftDevice {
   void markUnlockedManually() {
     propPrefs.setZwiftClickV2LastUnlock(scanResult.deviceId, DateTime.now(), keyPrefix: unlockKeyPrefix);
     propPrefs.setNotSureIfUnlocked(scanResult.deviceId, true, keyPrefix: unlockKeyPrefix);
+    // The rider's word earns the same minute to prove it with a press.
+    _startUnlockProof(DateTime.now());
   }
 
   /// Called instead of failing when a controller using the Zwift unlock
@@ -320,6 +414,7 @@ mixin ZwiftUnlock on ZwiftDevice {
     alreadyUnlocked.value = false;
     waiting.value = false;
     unlockServiceHidden = false;
+    _startUnlockProof(DateTime.now());
 
     final hasCustomService = services.any(
       (service) =>
@@ -406,6 +501,12 @@ mixin ZwiftUnlock on ZwiftDevice {
     super.handleButtonsClicked(buttonsClicked, longPress: longPress);
     if (!usesZwiftUnlock) return;
 
+    if (buttonsClicked != null && buttonsClicked.isNotEmpty && !_pressSeenThisConnection) {
+      _pressSeenThisConnection = true;
+      _unlockProofTimer?.cancel();
+      core.connection.signalChange(this);
+    }
+
     if (isLikelyUnlocked && initializationTime != null) {
       if (initializationTime!.add(const Duration(minutes: 1)).isBefore(DateTime.now())) {
         propPrefs.setNotSureIfUnlocked(scanResult.deviceId, false, keyPrefix: unlockKeyPrefix);
@@ -415,7 +516,9 @@ mixin ZwiftUnlock on ZwiftDevice {
 
   @override
   Future<void> disconnect() async {
+    _unlockProofTimer?.cancel();
     core.rouvyMdnsEmulator.clearUnlockChallenge(_onRouvyUnlockReply);
+    _followUnlockInProgress(false);
     if (usesZwiftUnlock || _clickDef != null) {
       if (_clickDef != null) {
         await ftmsEmulator.detachDefinition(_clickDef!).catchError((Object e, StackTrace s) {
@@ -445,12 +548,14 @@ mixin ZwiftUnlock on ZwiftDevice {
   @override
   DeviceSetupNeed? get setupNeed {
     if (!requiresZwiftUnlock || !isConnected || screenshotMode) return null;
-    return isPersistedUnlocked ? null : DeviceSetupNeed.unlock;
+    if (isUnlockedForStatus) return null;
+    return unlockAwaitsPress ? DeviceSetupNeed.confirmUnlock : DeviceSetupNeed.unlock;
   }
 
   @override
   Future<void> openSetup(BuildContext context) async {
-    if (setupNeed != DeviceSetupNeed.unlock) return;
+    final need = setupNeed;
+    if (need != DeviceSetupNeed.unlock && need != DeviceSetupNeed.confirmUnlock) return;
     await openDrawer(
       context: context,
       position: OverlayPosition.bottom,
@@ -473,7 +578,7 @@ mixin ZwiftUnlock on ZwiftDevice {
   List<Widget> unlockWarnings(BuildContext context) {
     final lastUnlockDate = propPrefs.getZwiftClickV2LastUnlock(scanResult.deviceId, keyPrefix: unlockKeyPrefix);
     if (!isConnected || screenshotMode || trainerAppUnlocksZwiftControllers()) return [];
-    if (isPersistedUnlocked && lastUnlockDate != null && isLikelyUnlocked) {
+    if (isUnlockedForStatus && lastUnlockDate != null && isLikelyUnlocked) {
       return [
         UnlockStatusPanel(
           label:
@@ -483,7 +588,7 @@ mixin ZwiftUnlock on ZwiftDevice {
           footer: [if (initializationTime != null) UnlockConfirm(device: this)],
         ),
       ];
-    } else if (isPersistedUnlocked && lastUnlockDate != null) {
+    } else if (isUnlockedForStatus && lastUnlockDate != null) {
       return [
         UnlockStatusPanel(
           label: AppLocalizations.of(context).unlock_unlockedUntilAroundDate(

@@ -67,15 +67,24 @@ class ShiftingConfig {
   /// Watts per ERG −/+ press; one of [ErgPowerStepping.stepChoicesW].
   final int ergStepW;
 
+  /// Whether manual ERG is set and shown in watts or % FTP.
+  final ErgUnit ergUnit;
+
+  /// Percent of FTP per ERG −/+ press; one of [ErgPowerStepping.stepChoicesPct].
+  final int ergStepPct;
+
   /// Whether manual ERG (Power Lock) returns to SIM when the rider stops
   /// pedalling ([FitnessBikeDefinition.setPowerLockAutoRelease]).
   final bool powerLockAutoRelease;
 
-  /// Ride the trainer app's own gears instead of BikeControl's: shift presses
-  /// go to Zwift as controller presses, Zwift runs its virtual shifting, and
-  /// the bridge applies the gear ratio it sends
-  /// ([FitnessBikeDefinition.followAppGearRatio]). No effect with other apps.
-  final bool followAppGears;
+  /// Ride the trainer's own gears instead of BikeControl's, on a trainer that
+  /// shifts by itself with its own shifter: BikeControl sends the plain grade
+  /// and shows the trainer's gear
+  /// ([FitnessBikeDefinition.useTrainerOwnGears]). No effect on other trainers.
+  /// Null until the rider chooses: then it is on for a trainer that shifts by
+  /// itself whatever BikeControl sends
+  /// ([FitnessBikeDefinition.trainerShiftsByItself]) and off otherwise.
+  final bool? useTrainerGears;
 
   const ShiftingConfig({
     required this.name,
@@ -97,8 +106,10 @@ class ShiftingConfig {
     this.difficultyPct = FitnessBikeDefinition.defaultDifficultyPct,
     this.ergStartSource = ErgPowerStepping.defaultStartSource,
     this.ergStepW = ErgPowerStepping.defaultStepW,
+    this.ergUnit = ErgUnit.watts,
+    this.ergStepPct = ErgPowerStepping.defaultStepPct,
     this.powerLockAutoRelease = true,
-    this.followAppGears = false,
+    this.useTrainerGears,
   });
 
   factory ShiftingConfig.defaults({
@@ -137,6 +148,7 @@ class ShiftingConfig {
     final rawErgStart = json['ergStart'] as String? ??
         (json['ergStartSource'] == ErgStartSource.currentPower.name ? ErgStartSource.currentPower.name : null);
     final rawErgStep = (json['ergStepW'] as num?)?.toInt();
+    final rawErgStepPct = (json['ergStepPct'] as num?)?.toInt();
     final parsedRatios = rawRatios?.whereType<num>().map((e) => e.toDouble()).toList();
     return ShiftingConfig(
       name: (json['name'] as String?) ?? 'Default',
@@ -173,8 +185,14 @@ class ShiftingConfig {
         orElse: () => ErgPowerStepping.defaultStartSource,
       ),
       ergStepW: ErgPowerStepping.stepChoicesW.contains(rawErgStep) ? rawErgStep! : ErgPowerStepping.defaultStepW,
+      ergUnit: ErgUnit.values.firstWhere((e) => e.name == json['ergUnit'], orElse: () => ErgUnit.watts),
+      ergStepPct: ErgPowerStepping.stepChoicesPct.contains(rawErgStepPct)
+          ? rawErgStepPct!
+          : ErgPowerStepping.defaultStepPct,
       powerLockAutoRelease: (json['powerLockAutoRelease'] as bool?) ?? true,
-      followAppGears: (json['followAppGears'] as bool?) ?? false,
+      // 8.0 saved `useTrainerGears: false` for every rider, chosen or not, so
+      // only its true counts as a choice.
+      useTrainerGears: (json['trainerGears'] as bool?) ?? (json['useTrainerGears'] == true ? true : null),
     );
   }
 
@@ -198,8 +216,10 @@ class ShiftingConfig {
         'difficultyPct': difficultyPct,
         'ergStart': ergStartSource.name,
         'ergStepW': ergStepW,
+        'ergUnit': ergUnit.name,
+        'ergStepPct': ergStepPct,
         'powerLockAutoRelease': powerLockAutoRelease,
-        'followAppGears': followAppGears,
+        if (useTrainerGears != null) 'trainerGears': useTrainerGears,
       };
 
   ShiftingConfig copyWith({
@@ -224,8 +244,10 @@ class ShiftingConfig {
     int? difficultyPct,
     ErgStartSource? ergStartSource,
     int? ergStepW,
+    ErgUnit? ergUnit,
+    int? ergStepPct,
     bool? powerLockAutoRelease,
-    bool? followAppGears,
+    bool? useTrainerGears,
   }) {
     final resolvedMaxGear = maxGear ?? this.maxGear;
     final resolvedRatios = clearGearRatios ? null : (gearRatios ?? this.gearRatios);
@@ -254,8 +276,10 @@ class ShiftingConfig {
       difficultyPct: difficultyPct ?? this.difficultyPct,
       ergStartSource: ergStartSource ?? this.ergStartSource,
       ergStepW: ergStepW ?? this.ergStepW,
+      ergUnit: ergUnit ?? this.ergUnit,
+      ergStepPct: ergStepPct ?? this.ergStepPct,
       powerLockAutoRelease: powerLockAutoRelease ?? this.powerLockAutoRelease,
-      followAppGears: followAppGears ?? this.followAppGears,
+      useTrainerGears: useTrainerGears ?? this.useTrainerGears,
     );
   }
 
@@ -282,8 +306,10 @@ class ShiftingConfig {
           difficultyPct == other.difficultyPct &&
           ergStartSource == other.ergStartSource &&
           ergStepW == other.ergStepW &&
+          ergUnit == other.ergUnit &&
+          ergStepPct == other.ergStepPct &&
           powerLockAutoRelease == other.powerLockAutoRelease &&
-          followAppGears == other.followAppGears);
+          useTrainerGears == other.useTrainerGears);
 
   @override
   int get hashCode => Object.hashAll([
@@ -306,7 +332,9 @@ class ShiftingConfig {
         difficultyPct,
         ergStartSource,
         ergStepW,
+        ergUnit,
+        ergStepPct,
         powerLockAutoRelease,
-        followAppGears,
+        useTrainerGears,
       ]);
 }

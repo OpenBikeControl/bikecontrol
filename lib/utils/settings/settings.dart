@@ -280,6 +280,17 @@ class Settings {
     await prefs.setBool(_autoConnectKey(trainerKey), autoConnect);
   }
 
+  static String _trainerUpstreamKey(String trainerKey) => 'trainer_upstream_$trainerKey';
+
+  /// Which path the rider reaches this trainer over — `wifi` or `bluetooth` —
+  /// for a trainer listed over both ([Connection.twinOf]). The consent in
+  /// [getAutoConnect] is shared by both entries, so this decides which one
+  /// auto-connects. Null when no path has been remembered yet.
+  String? getTrainerUpstream(String trainerKey) => prefs.getString(_trainerUpstreamKey(trainerKey));
+
+  Future<void> setTrainerUpstream(String trainerKey, {required bool wifi}) =>
+      prefs.setString(_trainerUpstreamKey(trainerKey), wifi ? 'wifi' : 'bluetooth');
+
   static String _controlProtocolKey(String trainerKey) => 'control_protocol_$trainerKey';
 
   /// The rider's forced trainer control protocol for this trainer as a
@@ -655,6 +666,14 @@ class Settings {
 
   Future<void> setObpBleEnabled(bool enabled) async {
     await prefs.setBool('openbikeprotocol_ble_enabled', enabled);
+  }
+
+  bool getObpBrowserEnabled() {
+    return prefs.getBool('openbikeprotocol_browser_enabled') ?? false;
+  }
+
+  Future<void> setObpBrowserEnabled(bool enabled) async {
+    await prefs.setBool('openbikeprotocol_browser_enabled', enabled);
   }
 
   bool getBc2BleEnabled() {
@@ -1083,6 +1102,15 @@ class Settings {
   }
 
   Future<void> clearSramBackup(String serial) async => prefs.remove('sram_config_backup_$serial');
+
+  /// True while this device holds SRAM state (key / backup / shifting flag)
+  /// that it changed but hasn't yet written to the rider's account — e.g. setup
+  /// ran offline. Until it's pushed, the local copy wins over the account's.
+  bool getSramCloudDirty(String serial) => prefs.getBool('sram_cloud_dirty_$serial') ?? false;
+
+  Future<void> setSramCloudDirty(String serial, bool dirty) async => dirty
+      ? prefs.setBool('sram_cloud_dirty_$serial', true)
+      : prefs.remove('sram_cloud_dirty_$serial');
 
   bool getSramShiftingDisabled(String serial) => prefs.getBool('sram_disabled_$serial') ?? false;
 

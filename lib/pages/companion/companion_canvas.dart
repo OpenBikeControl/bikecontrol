@@ -16,6 +16,8 @@ class CompanionCanvas extends StatefulWidget {
     required this.tileBuilder,
     required this.removeLabel,
     this.radiusOf,
+    this.surfaceOf,
+    this.groupBuilder,
     this.gap = 8,
   });
 
@@ -23,7 +25,17 @@ class CompanionCanvas extends StatefulWidget {
   final double rowHeight;
   final bool editing;
   final ValueChanged<CompanionLayout> onChanged;
-  final Widget Function(BuildContext context, CompanionTile tile) tileBuilder;
+  /// [merged] when the tile sits on a shared card of [groupBuilder]'s and
+  /// so draws none of its own.
+  final Widget Function(BuildContext context, CompanionTile tile, bool merged) tileBuilder;
+
+  /// The background a tile draws, for merging neighbours of the same one into
+  /// a single card (see [companionMergedGroups]); null never merges. Only
+  /// outside editing, where each tile needs its own outline.
+  final Object? Function(CompanionTile tile)? surfaceOf;
+
+  /// The shared card behind a merged group.
+  final WidgetBuilder? groupBuilder;
 
   /// The remove button's accessibility label for [tile].
   final String Function(CompanionTile tile) removeLabel;
@@ -100,6 +112,18 @@ class _CompanionCanvasState extends State<CompanionCanvas> {
         final cellWidth = width / widget.layout.columns;
         final rows = widget.layout.usedRows + (widget.editing ? 2 : 0);
         final half = widget.gap / 2;
+        Rect rectOf(CompanionTile t) => Rect.fromLTWH(
+          t.col * cellWidth + half,
+          t.row * widget.rowHeight + half,
+          t.w * cellWidth - widget.gap,
+          t.h * widget.rowHeight - widget.gap,
+        );
+        final surfaceOf = widget.surfaceOf;
+        final groupBuilder = widget.groupBuilder;
+        final groups = widget.editing || surfaceOf == null || groupBuilder == null
+            ? const <List<CompanionTile>>[]
+            : companionMergedGroups(widget.layout.tiles, surfaceOf);
+        final merged = {for (final g in groups) ...g.map((t) => t.id)};
         return SizedBox(
           width: width,
           height: rows * widget.rowHeight,
@@ -118,14 +142,19 @@ class _CompanionCanvasState extends State<CompanionCanvas> {
                     ),
                   ),
                 ),
+              for (final group in groups)
+                _placed(
+                  ValueKey('companion-group-${group.first.id}'),
+                  group.map(rectOf).reduce((a, b) => a.expandToInclude(b)),
+                  groupBuilder!(context),
+                ),
               for (final tile in widget.layout.tiles)
-                Positioned(
-                  key: ValueKey('companion-tile-${tile.id}'),
-                  left: tile.col * cellWidth + half,
-                  top: tile.row * widget.rowHeight + half,
-                  width: tile.w * cellWidth - widget.gap,
-                  height: tile.h * widget.rowHeight - widget.gap,
-                  child: widget.editing ? _editable(context, tile, cellWidth) : widget.tileBuilder(context, tile),
+                _placed(
+                  ValueKey('companion-tile-${tile.id}'),
+                  rectOf(tile),
+                  widget.editing
+                      ? _editable(context, tile, cellWidth)
+                      : widget.tileBuilder(context, tile, merged.contains(tile.id)),
                 ),
             ],
           ),
@@ -133,6 +162,9 @@ class _CompanionCanvasState extends State<CompanionCanvas> {
       },
     );
   }
+
+  static Widget _placed(Key key, Rect rect, Widget child) =>
+      Positioned(key: key, left: rect.left, top: rect.top, width: rect.width, height: rect.height, child: child);
 
   Widget _editable(BuildContext context, CompanionTile tile, double cellWidth) {
     final cs = Theme.of(context).colorScheme;
@@ -159,7 +191,7 @@ class _CompanionCanvasState extends State<CompanionCanvas> {
                 child: AnimatedOpacity(
                   duration: const Duration(milliseconds: 120),
                   opacity: active ? 0.7 : 0.9,
-                  child: widget.tileBuilder(context, tile),
+                  child: widget.tileBuilder(context, tile, false),
                 ),
               ),
             ),

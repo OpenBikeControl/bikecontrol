@@ -1,0 +1,189 @@
+{
+  "manifest_version": 3,
+  "name": "BikeControl",
+  "short_name": "BikeControl",
+  "version": "1.2.3",
+  "description": "Use BikeControl on this computer as a controller and virtual trainer in browser trainer apps.",
+  "homepage_url": "https://bikecontrol.app",
+  "minimum_chrome_version": "121",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "BikeControl",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "host_permissions": [
+    "http://127.0.0.1:36880/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.apogee.training/*",
+        "https://*.auuki.com/*",
+        "https://*.biketerra.com/*",
+        "https://*.browserturbo.com/*",
+        "https://*.bullwatt.com/*",
+        "https://*.cadencerides.com/*",
+        "https://*.bikotic.com/*",
+        "https://*.chomik.cc/*",
+        "https://*.croissantride.com/*",
+        "https://ridefree-e2d6e.web.app/*",
+        "https://*.dirtwatts.com/*",
+        "https://*.drumuri.bike/*",
+        "https://dustandspokes.trainforrecords.com/*",
+        "https://*.endure-cycling.com/*",
+        "https://*.everycol.com/*",
+        "https://seanrjohnson.github.io/flybike/*",
+        "https://*.globe-dash.com/*",
+        "https://*.gradient.bike/*",
+        "https://*.grimpa.cc/*",
+        "https://*.gruvetto.com/*",
+        "https://*.grynd.wtf/*",
+        "https://*.hiitaddict.com/*",
+        "https://*.indoorspaceprogram.com/*",
+        "https://*.intervalradio.com/*",
+        "https://*.koerske.be/*",
+        "https://*.lecoach.app/*",
+        "https://literide.cyclingintervals.com/*",
+        "https://maximumtrainer.github.io/MaximumTrainer_Redux/*",
+        "https://*.mytrainpal.app/*",
+        "https://*.opencycle.net/*",
+        "https://*.openradlr.com/*",
+        "https://*.paincave.fit/*",
+        "https://*.pedalcraft.online/*",
+        "https://*.pedalon.app/*",
+        "https://*.pedalparty.cc/*",
+        "https://*.pedalrealm.com/*",
+        "https://*.poorleton.fit/*",
+        "https://*.rampida.com/*",
+        "https://*.ridecave.com/*",
+        "https://*.rideloom.de/*",
+        "https://*.ridewarp.cc/*",
+        "https://sonnelacloche.enavarro.eu/*",
+        "https://*.rydrcycling.com/*",
+        "https://*.smartertraining.ai/*",
+        "https://*.spokelings.com/*",
+        "https://*.stride.is/*",
+        "https://*.structuredride.com/*",
+        "https://*.suffer.online/*",
+        "https://*.tourdupain.app/*",
+        "https://*.trainerarcade.com/*",
+        "https://twin-ride.fly.dev/*",
+        "https://*.velotoss.de/*",
+        "https://*.veloworkout.com/*",
+        "https://*.virtualride.app/*",
+        "https://*.wattascent.com/*",
+        "https://*.wattlog.pro/*",
+        "https://*.xertonline.com/*",
+        "https://steffenr.github.io/zwo-trainer/*"
+      ],
+      "js": [
+        "page.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://*.apogee.training/*",
+        "https://*.auuki.com/*",
+        "https://*.biketerra.com/*",
+        "https://*.browserturbo.com/*",
+        "https://*.bullwatt.com/*",
+        "https://*.cadencerides.com/*",
+        "https://*.bikotic.com/*",
+        "https://*.chomik.cc/*",
+        "https://*.croissantride.com/*",
+        "https://ridefree-e2d6e.web.app/*",
+        "https://*.dirtwatts.com/*",
+        "https://*.drumuri.bike/*",
+        "https://dustandspokes.trainforrecords.com/*",
+        "https://*.endure-cycling.com/*",
+        "https://*.everycol.com/*",
+        "https://seanrjohnson.github.io/flybike/*",
+        "https://*.globe-dash.com/*",
+        "https://*.gradient.bike/*",
+        "https://*.grimpa.cc/*",
+        "https://*.gruvetto.com/*",
+        "https://*.grynd.wtf/*",
+        "https://*.hiitaddict.com/*",
+        "https://*.indoorspaceprogram.com/*",
+        "https://*.intervalradio.com/*",
+        "https://*.koerske.be/*",
+        "https://*.lecoach.app/*",
+        "https://literide.cyclingintervals.com/*",
+        "https://maximumtrainer.github.io/MaximumTrainer_Redux/*",
+        "https://*.mytrainpal.app/*",
+        "https://*.opencycle.net/*",
+        "https://*.openradlr.com/*",
+        "https://*.paincave.fit/*",
+        "https://*.pedalcraft.online/*",
+        "https://*.pedalon.app/*",
+        "https://*.pedalparty.cc/*",
+        "https://*.pedalrealm.com/*",
+        "https://*.poorleton.fit/*",
+        "https://*.rampida.com/*",
+        "https://*.ridecave.com/*",
+        "https://*.rideloom.de/*",
+        "https://*.ridewarp.cc/*",
+        "https://sonnelacloche.enavarro.eu/*",
+        "https://*.rydrcycling.com/*",
+        "https://*.smartertraining.ai/*",
+        "https://*.spokelings.com/*",
+        "https://*.stride.is/*",
+        "https://*.structuredride.com/*",
+        "https://*.suffer.online/*",
+        "https://*.tourdupain.app/*",
+        "https://*.trainerarcade.com/*",
+        "https://twin-ride.fly.dev/*",
+        "https://*.velotoss.de/*",
+        "https://*.veloworkout.com/*",
+        "https://*.virtualride.app/*",
+        "https://*.wattascent.com/*",
+        "https://*.wattlog.pro/*",
+        "https://*.xertonline.com/*",
+        "https://steffenr.github.io/zwo-trainer/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "permissions": [
+    "scripting",
+    "activeTab",
+    "storage"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "fonts/BarlowCondensed-ExtraBold.ttf",
+        "page.js"
+      ],
+      "matches": [
+        "https://*/*"
+      ],
+      "use_dynamic_url": true
+    }
+  ]
+}

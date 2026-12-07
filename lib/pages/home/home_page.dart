@@ -17,6 +17,7 @@ import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/models/remembered_device.dart';
 import 'package:bike_control/pages/controller_settings.dart';
+import 'package:bike_control/pages/help_assistant/help_assistant_page.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_right_side.dart';
 import 'package:bike_control/pages/click_v2_onboarding.dart';
 import 'package:bike_control/utils/click_v2_onboarding.dart';
@@ -27,11 +28,13 @@ import 'package:bike_control/widgets/ui/bk_motion.dart';
 import 'package:bike_control/widgets/ui/bk_touch_target.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:intl/intl.dart';
+import 'package:bike_control/pages/home/trainer_connected_twice_banner.dart';
 import 'package:bike_control/pages/home/chain_builder.dart';
 import 'package:bike_control/pages/home/chain_inputs.dart';
 import 'package:bike_control/pages/home/chain_state.dart';
 import 'package:bike_control/pages/home/home_sheets.dart';
 import 'package:bike_control/pages/home/pro_unregistered_banner.dart';
+import 'package:bike_control/pages/home/store_base_sign_in_banner.dart';
 import 'package:bike_control/pages/home/startup_settling.dart';
 import 'package:bike_control/pages/network_troubleshooting_page.dart';
 import 'package:bike_control/pages/proxy_device_details.dart';
@@ -48,7 +51,8 @@ import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/apps/bike_control.dart';
 import 'package:bike_control/services/local_network_access.dart';
-import 'package:bike_control/pages/onboarding/onboarding_methods.dart' show offersBluetoothFallback, useBluetoothInstead;
+import 'package:bike_control/pages/onboarding/onboarding_methods.dart'
+    show offersBluetoothFallback, useBluetoothInstead;
 import 'package:bike_control/services/mdns_discovery_scan.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart'
     show SupportedApp, TrainerConnectionType, VsSameDeviceBlock, vsSameDeviceBlock;
@@ -385,9 +389,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _useBluetoothFallback() async {
     final app = core.settings.getTrainerApp();
     if (app == null) return;
-    await useBluetoothInstead(context, app, onUpdate: _update);
     // Refused the Bluetooth permission: the network method stays.
-    if (!core.settings.getBc2BleEnabled() || !mounted) return;
+    if (!await useBluetoothInstead(context, app, onUpdate: _update) || !mounted) return;
     _update();
     // Pairing over Bluetooth happens in the trainer app.
     unawaited(openAppGuideSheet(context));
@@ -692,7 +695,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// locked at all. See [ZwiftUnlock.requiresZwiftUnlock].
   bool? _unlockState(BaseDevice device) {
     if (device is! ZwiftUnlock || !device.requiresZwiftUnlock) return null;
-    return device.isPersistedUnlocked;
+    return device.isUnlockedForStatus;
   }
 
   /// When this controller's unlock runs out, or null if it isn't unlocked.
@@ -846,6 +849,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             unlockedUntil: _unlockedUntil(device),
             unlockUncertain: _unlockUncertain(device),
             unlockIsRideV2: device is ZwiftUnlock && device.isRideV2,
+            unlockAwaitsPress: device is ZwiftUnlock && device.requiresZwiftUnlock && device.unlockAwaitsPress,
             sramSetupDone: device is SramAxs ? !device.needsGuidedSetup : null,
             shimanoSetupDone: device is ShimanoDi2 ? device.buttonModeSetupDone : null,
             sramCanRestore: device is SramAxs && device.canRestoreShifting,
@@ -1101,20 +1105,37 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
 
     final status = <Widget>[
-      ReadyBanner(
-        banner: shownBanner,
-        appName: inputs.app.name,
-        brokenLinkName: _linkName(links, shownBanner.targetLinkId),
-        onAction: shownBanner.hasAction
-            ? () => _openInstructions(links.firstWhere((l) => l.id == shownBanner.targetLinkId))
-            : null,
-        onRevealOutstanding: () => _showOutstanding(links, shownBanner.outstandingLinkIds),
-        steps: steps,
-        settling: settling,
-        // Nothing left but the devices on their way back: say so, calmly.
-        connectingNames: (settling || shownBanner.outstandingLinkIds.isEmpty) && reconnectingLinks.isNotEmpty
-            ? [for (final l in reconnectingLinks) _linkName(links, l.id) ?? chainLinkName(context, l.key)]
-            : null,
+      // Trainer app paired to the real trainer instead of BikeControl: shifting
+      // can't work, so it leads the stack until fixed. Carries its own gap.
+      const TrainerConnectedTwiceBanner(),
+      ValueListenableBuilder<bool>(
+        valueListenable: core.helpAssistantAvailability.available,
+        builder: (context, assistantAvailable, _) => ReadyBanner(
+          banner: shownBanner,
+          appName: inputs.app.name,
+          brokenLinkName: _linkName(links, shownBanner.targetLinkId),
+          onAction: shownBanner.hasAction
+              ? () => _openInstructions(links.firstWhere((l) => l.id == shownBanner.targetLinkId))
+              : null,
+          onRevealOutstanding: () => _showOutstanding(links, shownBanner.outstandingLinkIds),
+          steps: steps,
+          settling: settling,
+          // Nothing left but the devices on their way back: say so, calmly.
+          connectingNames: (settling || shownBanner.outstandingLinkIds.isEmpty) && reconnectingLinks.isNotEmpty
+              ? [for (final l in reconnectingLinks) _linkName(links, l.id) ?? chainLinkName(context, l.key)]
+              : null,
+          // Offered while the assistant is switched on server side.
+          onAskAssistant: !assistantAvailable
+              ? null
+              : (problem) => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => HelpAssistantPage(
+                      entryPoint: 'ready_banner',
+                      initialQuestion: context.i18n.helpAssistantStuckAt(problem),
+                    ),
+                  ),
+                ),
+        ),
       ),
       if (trial != null) ...[
         TrialCard(
@@ -1147,6 +1168,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       ],
       // Pro on the account, not on this device: carries its own gap.
       const ProUnregisteredBanner(),
+      const StoreBaseSignInBanner(),
     ];
 
     return Padding(
@@ -1438,6 +1460,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             layout: layout,
             onOpenSettings: () => _openVsSettings(proxy),
             onOpenTrainer: () => _openTrainerPage(proxy),
+            onOpenRideData: () => context.push(const ButtonSimulator(startWithRideData: true)),
             footer: _vsFooter(proxy),
             zoneMode: core.zoneMode,
             onZoneSetup: _openZoneSettings,

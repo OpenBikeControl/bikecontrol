@@ -69,6 +69,9 @@ Future<void> applyTrainerAppSelection(
   if (core.obpBluetoothEmulator.isStarted.value) {
     core.obpBluetoothEmulator.stopServer();
   }
+  if (core.obpBrowserEmulator.isStarted.value) {
+    core.obpBrowserEmulator.stopServer();
+  }
   if (core.bc2BluetoothEmulator.isStarted.value) {
     core.bc2BluetoothEmulator.stopServer();
   }
@@ -125,6 +128,15 @@ Future<void> applyTargetSelection(Target target) async {
     // network one it can't use. It starts once Android's advertise
     // permission is granted (asked for on the controller step).
     _enableBluetoothOnlyMethod(picked);
+  }
+
+  // A browser app (Grimpa) on this computer is reached through the browser
+  // extension: Bluetooth from this computer can't reach its own browser.
+  if (picked != null &&
+      target == Target.thisDevice &&
+      core.logic.showObpBrowserExtension &&
+      !core.logic.emulatorEnabled) {
+    core.settings.setObpBrowserEnabled(true);
   }
 
   // Zwift and Rouvy find BikeControl over the network too — the method the

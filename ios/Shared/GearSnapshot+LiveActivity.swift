@@ -32,6 +32,7 @@ extension GearSnapshot {
         snapshot.zoneRemainingS = defaults.integer(forKey: k("zoneRemainingS"))
         snapshot.zoneLabel = defaults.string(forKey: k("zoneLabel")) ?? "ZONE"
         snapshot.zoneBackLabel = defaults.string(forKey: k("zoneBackLabel")) ?? "Back to SIM"
+        snapshot.ergTargetPct = optInt(k("ergTargetPct")).flatMap { $0 >= 0 ? $0 : nil }
         return snapshot
     }
 }

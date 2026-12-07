@@ -21,14 +21,26 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
+		06B50C42B545A0E090401839 /* bridge.js in Resources */ = {isa = PBXBuildFile; fileRef = 04AB072B529DCC30B74C9C7B /* bridge.js */; };
+		2B8B2E50F4F7C29856DE988A /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D4093D701E877310A9BF451 /* SafariWebExtensionHandler.swift */; };
+		2CFEF665550825DB24D87CC9 /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = 30538BB8D0F6B7CC7C2E09D1 /* fonts */; };
 		331C80D8294CF71000263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C80D7294CF71000263BE5 /* RunnerTests.swift */; };
 		335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335BBD1A22A9A15E00E9071D /* GeneratedPluginRegistrant.swift */; };
 		33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC10F02044A3C60003C045 /* AppDelegate.swift */; };
 		33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F42044A3C60003C045 /* MainMenu.xib */; };
 		33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC11122044BFA00003C045 /* MainFlutterWindow.swift */; };
+		40174E466E0CF7A6C1A7F41D /* icons in Resources */ = {isa = PBXBuildFile; fileRef = 493A7227221BF7C0A607ABEA /* icons */; };
+		62514DD3A3BFD04567A10B9F /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = 86656768CE13DA186BA3F1C1 /* manifest.json */; };
 		74C2E383F32990193E6CB903 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8B3C733522C0D4DA32BDE037 /* Pods_RunnerTests.framework */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
+		84B473C2A7F1F7DE383FCE74 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D059B6BD8BC630A79434361A /* Cocoa.framework */; };
+		B449CD53817E2DB4E04E4109 /* popup.html in Resources */ = {isa = PBXBuildFile; fileRef = FA17060669498AFF4A2250F5 /* popup.html */; };
+		C42034B9CF167A5201B070C3 /* BikeControl Safari Extension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C2BDA993436E80C2F2D06304 /* BikeControl Safari Extension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D1DBD39B54A023B360746352 /* page.js in Resources */ = {isa = PBXBuildFile; fileRef = 05E00E7E9A5349E0AE297753 /* page.js */; };
+		D8CD348600B9BE7A1EB59162 /* SafariExtensionChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA46C0C690B0129F88D21765 /* SafariExtensionChannel.swift */; };
 		F02438522EA222AE00C673A3 /* assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F02438512EA222AE00C673A3 /* assets.xcassets */; };
+		F4A9F73BEC4B74ED50380687 /* popup.js in Resources */ = {isa = PBXBuildFile; fileRef = 6C29CDEAC0FF13DC6DCA28B1 /* popup.js */; };
+		F8DF8F6F6AB887E802CB74F5 /* background.js in Resources */ = {isa = PBXBuildFile; fileRef = 8434FF4D8317CD55A7CE8893 /* background.js */; };
 		FDDED5BC8AE9088C0B2FD749 /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 38D2ED8D4AF83D5BAAC8B750 /* Pods_Runner.framework */; };
 /* End PBXBuildFile section */
 
@@ -47,6 +59,13 @@
 			remoteGlobalIDString = 33CC111A2044C6BA0003C045;
 			remoteInfo = FLX;
 		};
+		4EC68FAD85155CE689A18CA0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 33CC10E52044A3C60003C045 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 57365D687AA98042E617F3B7;
+			remoteInfo = "BikeControl Safari Extension";
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -60,10 +79,25 @@
 			name = "Bundle Framework";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7C14A39B3DD0B0BD24E04F48 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				C42034B9CF167A5201B070C3 /* BikeControl Safari Extension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		04AB072B529DCC30B74C9C7B /* bridge.js */ = {isa = PBXFileReference; includeInIndex = 1; path = bridge.js; sourceTree = "<group>"; };
+		05E00E7E9A5349E0AE297753 /* page.js */ = {isa = PBXFileReference; includeInIndex = 1; path = page.js; sourceTree = "<group>"; };
 		1214C73C0A9D0DF8E46E2062 /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
+		244DC42AB081BEA19716B8E5 /* SafariExtension.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = SafariExtension.xcconfig; sourceTree = "<group>"; };
+		30538BB8D0F6B7CC7C2E09D1 /* fonts */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = fonts; sourceTree = "<group>"; };
 		331C80D5294CF71000263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		331C80D7294CF71000263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		333000ED22D3DE5D00554162 /* Warnings.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Warnings.xcconfig; sourceTree = "<group>"; };
@@ -80,15 +114,26 @@
 		33E51914231749380026EE4D /* Release.entitlements */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.entitlements; path = Release.entitlements; sourceTree = "<group>"; };
 		33E5194F232828860026EE4D /* AppInfo.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = AppInfo.xcconfig; sourceTree = "<group>"; };
 		38D2ED8D4AF83D5BAAC8B750 /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		493A7227221BF7C0A607ABEA /* icons */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = icons; sourceTree = "<group>"; };
+		4D4093D701E877310A9BF451 /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
+		6C29CDEAC0FF13DC6DCA28B1 /* popup.js */ = {isa = PBXFileReference; includeInIndex = 1; path = popup.js; sourceTree = "<group>"; };
 		6F6E35429F102BF1B750D24C /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
+		8434FF4D8317CD55A7CE8893 /* background.js */ = {isa = PBXFileReference; includeInIndex = 1; path = background.js; sourceTree = "<group>"; };
+		86656768CE13DA186BA3F1C1 /* manifest.json */ = {isa = PBXFileReference; includeInIndex = 1; path = manifest.json; sourceTree = "<group>"; };
 		8B3C733522C0D4DA32BDE037 /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		908BC77C226B69E5F533D3D6 /* SafariExtension.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = SafariExtension.entitlements; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		A126A3BE8A8EB6B8BE260F53 /* Pods-RunnerTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug.xcconfig"; sourceTree = "<group>"; };
 		A7250649471FBC62B0CBB090 /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
+		BA46C0C690B0129F88D21765 /* SafariExtensionChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SafariExtensionChannel.swift; sourceTree = "<group>"; };
+		C2BDA993436E80C2F2D06304 /* BikeControl Safari Extension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "BikeControl Safari Extension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		D059B6BD8BC630A79434361A /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.0.sdk/System/Library/Frameworks/Cocoa.framework; sourceTree = DEVELOPER_DIR; };
 		E286BD279B92C2469232E49F /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
+		E6EC34C73F64D6145EADC3B3 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F02438512EA222AE00C673A3 /* assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = assets.xcassets; sourceTree = "<group>"; };
+		FA17060669498AFF4A2250F5 /* popup.html */ = {isa = PBXFileReference; includeInIndex = 1; path = popup.html; sourceTree = "<group>"; };
 		FC66CAEEF21DAD867099FB4F /* Pods-Runner.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -107,6 +152,14 @@
 			files = (
 				78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */,
 				FDDED5BC8AE9088C0B2FD749 /* Pods_Runner.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA1401E9883062C23945D587 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				84B473C2A7F1F7DE383FCE74 /* Cocoa.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -154,6 +207,7 @@
 				33CC10EE2044A3C60003C045 /* Products */,
 				D73912EC22F37F3D000D13A0 /* Frameworks */,
 				269344D57D6BCEAD9CF210F9 /* Pods */,
+				A45A7E0FC779F9CE1CF811AD /* SafariExtension */,
 			);
 			sourceTree = "<group>";
 		};
@@ -162,6 +216,7 @@
 			children = (
 				33CC10ED2044A3C60003C045 /* BikeControl.app */,
 				331C80D5294CF71000263BE5 /* RunnerTests.xctest */,
+				C2BDA993436E80C2F2D06304 /* BikeControl Safari Extension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -198,8 +253,46 @@
 				33E51914231749380026EE4D /* Release.entitlements */,
 				33CC11242044D66E0003C045 /* Resources */,
 				33BA886A226E78AF003329D5 /* Configs */,
+				BA46C0C690B0129F88D21765 /* SafariExtensionChannel.swift */,
 			);
 			path = Runner;
+			sourceTree = "<group>";
+		};
+		A45A7E0FC779F9CE1CF811AD /* SafariExtension */ = {
+			isa = PBXGroup;
+			children = (
+				4D4093D701E877310A9BF451 /* SafariWebExtensionHandler.swift */,
+				E6EC34C73F64D6145EADC3B3 /* Info.plist */,
+				908BC77C226B69E5F533D3D6 /* SafariExtension.entitlements */,
+				244DC42AB081BEA19716B8E5 /* SafariExtension.xcconfig */,
+				C49833BCAD64CDC3B6D95A6D /* browser_extension */,
+			);
+			name = SafariExtension;
+			path = SafariExtension;
+			sourceTree = "<group>";
+		};
+		AC4E9F2DDFE179D649C95344 /* OS X */ = {
+			isa = PBXGroup;
+			children = (
+				D059B6BD8BC630A79434361A /* Cocoa.framework */,
+			);
+			name = "OS X";
+			sourceTree = "<group>";
+		};
+		C49833BCAD64CDC3B6D95A6D /* browser_extension */ = {
+			isa = PBXGroup;
+			children = (
+				86656768CE13DA186BA3F1C1 /* manifest.json */,
+				8434FF4D8317CD55A7CE8893 /* background.js */,
+				04AB072B529DCC30B74C9C7B /* bridge.js */,
+				05E00E7E9A5349E0AE297753 /* page.js */,
+				FA17060669498AFF4A2250F5 /* popup.html */,
+				6C29CDEAC0FF13DC6DCA28B1 /* popup.js */,
+				493A7227221BF7C0A607ABEA /* icons */,
+				30538BB8D0F6B7CC7C2E09D1 /* fonts */,
+			);
+			name = browser_extension;
+			path = ../../browser_extension;
 			sourceTree = "<group>";
 		};
 		D73912EC22F37F3D000D13A0 /* Frameworks */ = {
@@ -207,6 +300,7 @@
 			children = (
 				38D2ED8D4AF83D5BAAC8B750 /* Pods_Runner.framework */,
 				8B3C733522C0D4DA32BDE037 /* Pods_RunnerTests.framework */,
+				AC4E9F2DDFE179D649C95344 /* OS X */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -244,11 +338,13 @@
 				33CC110E2044A8840003C045 /* Bundle Framework */,
 				3399D490228B24CF009A79C7 /* ShellScript */,
 				416B733CA2212067A6157BC2 /* [CP] Embed Pods Frameworks */,
+				7C14A39B3DD0B0BD24E04F48 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				33CC11202044C79F0003C045 /* PBXTargetDependency */,
+				7C9F21961E0B5D87FB542E95 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -257,6 +353,23 @@
 			productName = Runner;
 			productReference = 33CC10ED2044A3C60003C045 /* BikeControl.app */;
 			productType = "com.apple.product-type.application";
+		};
+		57365D687AA98042E617F3B7 /* BikeControl Safari Extension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 80A184D8B0836CCCEC282B42 /* Build configuration list for PBXNativeTarget "BikeControl Safari Extension" */;
+			buildPhases = (
+				A626ACF99963548D69566633 /* Sources */,
+				AA1401E9883062C23945D587 /* Frameworks */,
+				49F3EC0E5A615A806A17EAB2 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "BikeControl Safari Extension";
+			productName = "BikeControl Safari Extension";
+			productReference = C2BDA993436E80C2F2D06304 /* BikeControl Safari Extension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -307,6 +420,7 @@
 				33CC10EC2044A3C60003C045 /* Runner */,
 				331C80D4294CF70F00263BE5 /* RunnerTests */,
 				33CC111A2044C6BA0003C045 /* Flutter Assemble */,
+				57365D687AA98042E617F3B7 /* BikeControl Safari Extension */,
 			);
 		};
 /* End PBXProject section */
@@ -325,6 +439,21 @@
 			files = (
 				33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */,
 				F02438522EA222AE00C673A3 /* assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		49F3EC0E5A615A806A17EAB2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				62514DD3A3BFD04567A10B9F /* manifest.json in Resources */,
+				F8DF8F6F6AB887E802CB74F5 /* background.js in Resources */,
+				06B50C42B545A0E090401839 /* bridge.js in Resources */,
+				D1DBD39B54A023B360746352 /* page.js in Resources */,
+				B449CD53817E2DB4E04E4109 /* popup.html in Resources */,
+				F4A9F73BEC4B74ED50380687 /* popup.js in Resources */,
+				40174E466E0CF7A6C1A7F41D /* icons in Resources */,
+				2CFEF665550825DB24D87CC9 /* fonts in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -448,6 +577,15 @@
 				33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */,
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
+				D8CD348600B9BE7A1EB59162 /* SafariExtensionChannel.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A626ACF99963548D69566633 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2B8B2E50F4F7C29856DE988A /* SafariWebExtensionHandler.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -463,6 +601,12 @@
 			isa = PBXTargetDependency;
 			target = 33CC111A2044C6BA0003C045 /* Flutter Assemble */;
 			targetProxy = 33CC111F2044C79F0003C045 /* PBXContainerItemProxy */;
+		};
+		7C9F21961E0B5D87FB542E95 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = "BikeControl Safari Extension";
+			target = 57365D687AA98042E617F3B7 /* BikeControl Safari Extension */;
+			targetProxy = 4EC68FAD85155CE689A18CA0 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -793,6 +937,87 @@
 			};
 			name = Release;
 		};
+		3DE7ABE404A5D62FDE0C4434 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 244DC42AB081BEA19716B8E5 /* SafariExtension.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SafariExtension/SafariExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = UZRHKPVWN9;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SafariExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.4;
+				PRODUCT_BUNDLE_IDENTIFIER = de.jonasbark.swiftcontrol.darwin.SafariExtension;
+				PRODUCT_NAME = "BikeControl Safari Extension";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A9797259D25905BDDDFA41E5 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 244DC42AB081BEA19716B8E5 /* SafariExtension.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SafariExtension/SafariExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "3rd Party Mac Developer Application";
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = UZRHKPVWN9;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SafariExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.4;
+				PRODUCT_BUNDLE_IDENTIFIER = de.jonasbark.swiftcontrol.darwin.SafariExtension;
+				PRODUCT_NAME = "BikeControl Safari Extension";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]" = "mac app store safari extension";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Profile;
+		};
+		FE45B2022434DB59EAE332CC /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 244DC42AB081BEA19716B8E5 /* SafariExtension.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SafariExtension/SafariExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "3rd Party Mac Developer Application";
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = UZRHKPVWN9;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SafariExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 12.4;
+				PRODUCT_BUNDLE_IDENTIFIER = de.jonasbark.swiftcontrol.darwin.SafariExtension;
+				PRODUCT_NAME = "BikeControl Safari Extension";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]" = "mac app store safari extension";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -832,6 +1057,16 @@
 				33CC111C2044C6BA0003C045 /* Debug */,
 				33CC111D2044C6BA0003C045 /* Release */,
 				338D0CEB231458BD00FA5F75 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		80A184D8B0836CCCEC282B42 /* Build configuration list for PBXNativeTarget "BikeControl Safari Extension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FE45B2022434DB59EAE332CC /* Release */,
+				3DE7ABE404A5D62FDE0C4434 /* Debug */,
+				A9797259D25905BDDDFA41E5 /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

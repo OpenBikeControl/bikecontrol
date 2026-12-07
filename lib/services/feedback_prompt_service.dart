@@ -92,6 +92,13 @@ class FeedbackPromptService {
 
   final ValueNotifier<bool> shouldShowPrompt = ValueNotifier(false);
 
+  final StreamController<DateTime> _successfulSessions = StreamController.broadcast();
+
+  /// The end time of every session that counts as successful (see the class
+  /// docs). The help assistant uses it to learn whether a rider rode soon
+  /// after asking.
+  Stream<DateTime> get successfulSessions => _successfulSessions.stream;
+
   bool _sessionActive = false;
   DateTime? _sessionStartedAt;
   bool _sessionCommandDelivered = false;
@@ -161,6 +168,7 @@ class FeedbackPromptService {
       _refreshBannerState();
       return;
     }
+    _successfulSessions.add(now());
     unawaited(_persistSuccessfulSession());
   }
 
@@ -229,5 +237,6 @@ class FeedbackPromptService {
     }
     _disposers.clear();
     shouldShowPrompt.dispose();
+    unawaited(_successfulSessions.close());
   }
 }

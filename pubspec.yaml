@@ -1,7 +1,7 @@
 name: bike_control
 description: "BikeControl - Control your virtual riding"
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
-version: 8.0.0+175
+version: 8.1.0+176
 
 environment:
   sdk: ^3.9.0
@@ -184,6 +184,7 @@ flutter:
     - INSTRUCTIONS_ROUVY.md
     - INSTRUCTIONS_ZWIFT.md
     - INSTRUCTIONS_LOCAL.md
+    - INSTRUCTIONS_BROWSER_EXTENSION.md
     - shorebird.yaml
     - assets/silence.mp3
     - assets/splash/splash.png

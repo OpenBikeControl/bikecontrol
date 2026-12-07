@@ -1,9 +1,4 @@
-8.0.0
-New: Rouvy and TrainingPeaks Virtual show BikeControl's gear (Pro)
-New: "Use Zwift's gears" – shift in Zwift, BikeControl follows (Pro)
-New: gear preset "Like my bike" (Pro)
-New: Zone mode – SIM with a power floor and ceiling, held in ERG (Pro)
-New: rides upload to Strava and intervals.icu; Garmin via import
-New: Bluetooth media remotes and keyboards as controllers, also with the trainer app on another device
-Fixed:
-• Click V2 right controller only: B shifts down again
+8.1.0
+New: Help assistant – instant answers about your setup, right in the Help Center
+New: button action "Trainer: Set ERG Target" – one press, straight to your watts (Pro)
+New: ERG in % of FTP, manual ERG up to 2000 W, and a big ride data view (Pro)

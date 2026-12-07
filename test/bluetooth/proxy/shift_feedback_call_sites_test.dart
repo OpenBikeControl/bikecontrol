@@ -58,7 +58,7 @@ Future<void> main() async {
     def.setManualErgPower(150);
     device.handleTrainerAction(ZwiftButtons.shiftUpRight, InGameAction.shiftUp);
     device.handleTrainerAction(ZwiftButtons.shiftDownLeft, InGameAction.shiftDown);
-    def.setManualErgPower(500);
+    def.setManualErgPower(2000);
     device.handleTrainerAction(ZwiftButtons.shiftUpRight, InGameAction.shiftUp);
 
     expect(feedback.cues, [ShiftCue.up, ShiftCue.down, ShiftCue.limit]);

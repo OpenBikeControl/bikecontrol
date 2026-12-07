@@ -46,6 +46,7 @@ const _overlayActionKey = ValueKey('help-check-overlay-settings');
 const _networkTestActionKey = ValueKey('help-check-network-test');
 const _searchAgainActionKey = ValueKey('help-answer-action-search-again');
 const _contactSupportActionKey = ValueKey('help-answer-action-contact-support');
+const _askAssistantActionKey = ValueKey('help-answer-action-ask-assistant');
 const _vsBlogActionKey = ValueKey('help-answer-action-vs-blog');
 const _clickV2RestartActionKey = ValueKey('help-answer-action-clickv2-restart-blog');
 
@@ -85,6 +86,7 @@ Future<void> _pump(
   List<TrainerConnection>? connections,
   VoidCallback? onSearchAgain,
   void Function(String? controllerId)? onContactSupport,
+  ValueChanged<String>? onAskAssistant,
   bool? commandLimited,
   Set<String> excludedArticleUrls = const {},
 }) {
@@ -99,6 +101,7 @@ Future<void> _pump(
           connectionsOverride: connections,
           onSearchAgain: onSearchAgain,
           onContactSupport: onContactSupport,
+          onAskAssistant: onAskAssistant,
           commandLimitedOverride: commandLimited,
           excludedArticleUrls: excludedArticleUrls,
         ),
@@ -417,6 +420,39 @@ Future<void> main() async {
       await _tapAction(tester, _contactSupportActionKey);
       await tester.pump(const Duration(milliseconds: 400));
       expect(asked, ['zwift_click_v2']);
+    });
+
+    testWidgets('no assistant action while it is switched off on the server', (tester) async {
+      core.helpAssistantAvailability.available.value = false;
+      addTearDown(() => core.helpAssistantAvailability.available.value = true);
+      final rightSide = ZwiftClickV2RightSide(BleDevice(deviceId: 'r1', name: 'Zwift Click'));
+
+      await _pump(tester, devices: [rightSide], connections: const []);
+      await tester.pump();
+      await _openSheet(tester, _controllerNotFoundRowKey);
+
+      expect(find.byKey(_askAssistantActionKey), findsNothing);
+      expect(find.byKey(_contactSupportActionKey), findsOneWidget);
+    });
+
+    testWidgets('the assistant comes before support, asked about the missing controller', (tester) async {
+      final rightSide = ZwiftClickV2RightSide(BleDevice(deviceId: 'r1', name: 'Zwift Click'));
+      final asked = <String>[];
+
+      await _pump(tester, devices: [rightSide], connections: const [], onAskAssistant: asked.add);
+      await tester.pump();
+      await _openSheet(tester, _controllerNotFoundRowKey);
+
+      expect(
+        tester.getTopLeft(find.byKey(_askAssistantActionKey)).dy,
+        allOf(
+          greaterThan(tester.getTopLeft(find.byKey(_searchAgainActionKey)).dy),
+          lessThan(tester.getTopLeft(find.byKey(_contactSupportActionKey)).dy),
+        ),
+      );
+      await _tapAction(tester, _askAssistantActionKey);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(asked, [l10n.helpCenterControllerNotFoundEntry]);
     });
 
     testWidgets('a known Zwift controller gets the Zwift Companion firmware step', (tester) async {

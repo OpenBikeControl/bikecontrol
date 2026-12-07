@@ -1,8 +1,16 @@
+### 8.1.0 (06-12-2026)
+**Features**:
+- (Pro) ERG in % della FTP: in Cambio virtuale › ERG imposti e regoli l'obiettivo ERG come quota della tua FTP invece che in watt, 1, 2, 5 o 10 % per pressione. Anche i pulsanti "Rullo: imposta obiettivo ERG" possono salvare una percentuale.
+- (Pro) Vista dati di uscita: tocca i valori nella scheda Pedala per numeri grandi: obiettivo ERG o rapporto, potenza e frequenza cardiaca in alto, cadenza, tempo, distanza e velocità più piccoli sotto, con − e +. Con FTP e frequenza cardiaca massima impostate, potenza e frequenza cardiaca mostrano la loro zona di allenamento a colori. Disponi i riquadri come vuoi; puoi aggiungere anche la potenza media.
+- (Pro) L'ERG manuale ora arriva fino a 2000 W. Prima, bloccare la potenza o premere + si fermava a 500 W.
+- (Base) Windows, Mac e Linux: le app di allenamento nel browser come Grimpa, in esecuzione sullo stesso computer di BikeControl, ora trovano BikeControl come controller grazie alla nuova estensione del browser di BikeControl (Chrome, Edge, Brave e Opera, e Safari su Mac). Con Pro trovano anche il rullo virtuale di BikeControl per il cambio virtuale.
+- (Pro) Nuova azione dei tasti "Rullo: imposta obiettivo ERG": una pressione porta ERG direttamente ai watt salvati con quel tasto, ad es. per uno sprint. Ogni tasto mantiene i propri watt.
+- (Base) Assistente di aiuto: chiedigli nel Centro assistenza e ricevi subito risposte sulla configurazione di BikeControl, dei tuoi controller, del tuo rullo e della tua app di allenamento, in base alla tua configurazione attuale. Se non può aiutarti, subentra il supporto con la tua domanda già compilata.
+
 ### 8.0.0 (30-11-2026)
 **Features**:
-- (Pro) Rouvy ora mostra la marcia di BikeControl nel proprio indicatore, con corona e pignone quando il deragliatore anteriore virtuale è attivo.
+- (Pro) Zwift e Rouvy ora mostrano la marcia di BikeControl nel proprio indicatore, con corona e pignone quando il deragliatore anteriore virtuale è attivo.
 - (Pro) L'indicatore di marcia di TrainingPeaks Virtual ora segue la marcia di BikeControl. Per questo lascia disattivata la modalità di compatibilità di TrainingPeaks Virtual.
-- (Pro) Zwift: nuova opzione «Usa le marce di Zwift» in Impostazioni › Virtual Shifting. I tuoi pulsanti cambiano marcia in Zwift, Zwift mostra la propria marcia e BikeControl la segue.
 - (Pro) Nuova preimpostazione delle marce «Come la mia bici»: inserisci guarnitura e cassetta, e le tue marce virtuali corrispondono a quelle della tua bici. Con una doppia guarnitura, il deragliatore anteriore virtuale passa da una corona all'altra.
 - (Pro) Modalità zona: pedala in SIM con un minimo di potenza, un massimo o entrambi. Se resti troppo a lungo fuori dal tuo intervallo, il rullo mantiene il limite in ERG per un momento, poi torna a SIM. Imposta l'intervallo in watt, % della FTP o come zona di potenza in Impostazioni › Modalità zona, e scegli ZONA in Pedala. L'idea è di Trent, ed è fatta per lui: SIM guardando una serie, senza distrarsi.
 - (Base) Account collegati: collega Strava o intervals.icu e le tue uscite vengono caricate automaticamente. Per Garmin Connect, BikeControl salva il file dell'uscita e apre la pagina di importazione di Garmin. Per collegarti serve un account BikeControl.

@@ -445,6 +445,7 @@ class _SetupWarning extends StatelessWidget {
     final (message, action) = switch (need) {
       DeviceSetupNeed.setup => (l.onboardingSetupNeeded, l.chainSetUp),
       DeviceSetupNeed.unlock => (l.rideControllerLocked, l.unlock_unlockNow),
+      DeviceSetupNeed.confirmUnlock => (l.rideControllerPressToConfirm, l.unlock_unlockNow),
     };
     return DecoratedBox(
       decoration: BoxDecoration(color: status.warningWash, borderRadius: BorderRadius.circular(10)),
@@ -721,7 +722,9 @@ class _ButtonList extends StatelessWidget {
       }
       for (final button in group) {
         final pair = pairOf(button, trigger);
-        final label = pair == null || pair.waitsForConnectionMethod ? null : pair.actionLabel;
+        final label = pair == null || pair.waitsForConnectionMethod || pair.doesNothingInTrainerApp
+            ? null
+            : pair.actionLabel;
         final action = (label == null || label.isEmpty) ? '–' : label;
         children.add(
           BkTappable(

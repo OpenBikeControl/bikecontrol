@@ -23,6 +23,7 @@ import 'package:bike_control/widgets/ui/trainer_app_logo.dart';
 import 'package:bike_control/widgets/ui/openbikecontrol_logo.dart';
 import 'package:bike_control/utils/keymap/apps/biketerra.dart';
 import 'package:bike_control/utils/keymap/apps/fulgaz.dart';
+import 'package:bike_control/utils/keymap/apps/kinomap.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/apps/openbikecontrol_trainer_apps.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
@@ -283,7 +284,8 @@ bool _isBigPlatform(SupportedApp a) =>
     a is Biketerra ||
     a is Rouvy ||
     a is Tacx ||
-    a is FulGaz;
+    a is FulGaz ||
+    a is Kinomap;
 
 /// Every supported trainer app as a grid of tiles: the big platforms first
 /// (official ones marked with the OpenBikeControl badge), then the other

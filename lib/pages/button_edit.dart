@@ -1,5 +1,6 @@
 import 'package:bike_control/bluetooth/devices/zwift/ride_controller_press.dart';
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
+import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/widgets/ui/bk_input_dialog.dart';
 import 'dart:async';
 import 'dart:io';
@@ -25,6 +26,9 @@ import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/widgets/custom_keymap_selector.dart';
 import 'package:bike_control/widgets/go_pro_dialog.dart';
 import 'package:bike_control/widgets/keymap/action_group_title.dart';
+import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
+import 'package:bike_control/widgets/ui/colors.dart';
+import 'package:bike_control/widgets/ui/trainer_app_logo.dart';
 import 'package:bike_control/widgets/keymap/hold_action_warning.dart';
 import 'package:bike_control/widgets/keymap/mapping.dart';
 import 'package:bike_control/widgets/ui/button_widget.dart';
@@ -252,7 +256,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                             child: ButtonWidget(button: _keyPair.buttons.first),
                           ),
                         ),
-                        Text(_keyPair.buttons.first.name).small,
+                        Text(_keyPair.buttons.first.displayName).small,
                       ],
                     ),
                     if (widget.steeringInput == null) Expanded(child: SizedBox()),
@@ -337,11 +341,11 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                       );
                     },
                   ),
-                ..._buildConnectionHints(),
-                ..._buildGroupedInGameActions(),
+                ..._buildTrainerAndAppActions(),
+
+                if (core.logic.showLocalRemoteOptions || !kIsWeb) _thisDeviceBand(),
 
                 if (core.logic.showLocalRemoteOptions) ...[
-                  SizedBox(height: 8),
                   ColoredTitle(text: context.i18n.localRemoteSetting, icon: LucideIcons.monitorSmartphone),
 
                   if (core.logic.showLocalKeyboardCard)
@@ -428,7 +432,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                                     _keyPair.command = null;
                                     _keyPair.screenshotPath = null;
 
-                                    setState(() {});
+                                    if (mounted) setState(() {});
                                     widget.onUpdate();
                                   },
                                   child: _buildProMenuItemLabel(
@@ -455,7 +459,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                                     _keyPair.command = null;
                                     _keyPair.screenshotPath = null;
 
-                                    setState(() {});
+                                    if (mounted) setState(() {});
                                     widget.onUpdate();
                                   },
                                   child: _buildProMenuItemLabel(context.i18n.stop, isAllowedForOldPurchases: true),
@@ -479,7 +483,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                                     _keyPair.command = null;
                                     _keyPair.screenshotPath = null;
 
-                                    setState(() {});
+                                    if (mounted) setState(() {});
                                     widget.onUpdate();
                                   },
                                   child: _buildProMenuItemLabel(
@@ -506,7 +510,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                                     _keyPair.command = null;
                                     _keyPair.screenshotPath = null;
 
-                                    setState(() {});
+                                    if (mounted) setState(() {});
                                     widget.onUpdate();
                                   },
                                   child: _buildProMenuItemLabel(context.i18n.next, isAllowedForOldPurchases: true),
@@ -530,7 +534,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                                     _keyPair.command = null;
                                     _keyPair.screenshotPath = null;
 
-                                    setState(() {});
+                                    if (mounted) setState(() {});
                                     widget.onUpdate();
                                   },
                                   child: _buildProMenuItemLabel(
@@ -561,7 +565,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                                     _keyPair.command = null;
                                     _keyPair.screenshotPath = null;
 
-                                    setState(() {});
+                                    if (mounted) setState(() {});
                                     widget.onUpdate();
                                   },
                                 ),
@@ -617,7 +621,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                                         _keyPair.inGameActionValue = null;
                                         _keyPair.command = null;
                                         _keyPair.screenshotPath = null;
-                                        setState(() {});
+                                        if (mounted) setState(() {});
                                         widget.onUpdate();
                                       },
                                       child: _buildProMenuItemLabel(action.title),
@@ -675,7 +679,6 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                 ],
 
                 if (!kIsWeb) ...[
-                  SizedBox(height: 8),
                   ColoredTitle(text: context.i18n.otherActions, icon: LucideIcons.ellipsis),
                   if (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux || HostPlatform.isIOS) ...[
                     SelectableCard(
@@ -743,8 +746,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                 ],
 
                 if (core.connection.accessories.isNotEmpty) ...[
-                  SizedBox(height: 8),
-                  ColoredTitle(text: context.i18n.accessoryActions, icon: LucideIcons.wind),
+                  _accessoryBand(),
                   Builder(
                     builder: (context) => SelectableCard(
                       icon: LucideIcons.wind,
@@ -859,8 +861,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                 ],
 
                 if (core.connection.inclineDevices.isNotEmpty) ...[
-                  SizedBox(height: 8),
-                  if (core.connection.accessories.isEmpty) ColoredTitle(text: context.i18n.accessoryActions, icon: LucideIcons.wind),
+                  if (core.connection.accessories.isEmpty) _accessoryBand(),
                   Builder(
                     builder: (context) => SelectableCard(
                       icon: LucideIcons.mountain,
@@ -993,7 +994,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                   padding: EdgeInsets.only(
                     top: 8,
                     right: asSheet ? 0 : 14,
-                    bottom: asSheet ? 16 + MediaQuery.paddingOf(context).bottom : 0,
+                    bottom: 16 + (asSheet ? MediaQuery.paddingOf(context).bottom : 0),
                   ),
                   child: _EmbeddedPicker(children: body),
                 ),
@@ -1042,14 +1043,15 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     ];
   }
 
-  /// Every in-game action the current connections offer, sorted by what it is
-  /// for ([ActionGroup]) rather than by the connection that carries it. An
-  /// action two connections offer (shifting via the trainer and via the app)
-  /// is one card: both store the same [InGameAction].
-  List<Widget> _buildGroupedInGameActions() {
+  /// Every in-game action the current connections offer, split by where it
+  /// goes: the smart trainer first, then the trainer app, each under its own
+  /// [ActionDestinationBand] and sorted inside by what it is for
+  /// ([ActionGroup]). An action both offer (shifting via the trainer and via
+  /// the app) is one card, under the trainer: that's where the shift happens.
+  List<Widget> _buildTrainerAndAppActions() {
     final trainerDirect =
         core.connection.proxyDevices.any((e) => e.isConnected) || core.settings.getTrainerApp() is BikeControl
-        ? trainerActions
+        ? trainerActions.where((a) => a != InGameAction.ergSetTargetPct).toList()
         : const <InGameAction>[];
     final whoosh = _myWhooshLinkListed && core.settings.getMyWhooshLinkEnabled()
         ? core.whooshLink.supportedActions
@@ -1074,14 +1076,8 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
       return _obpControllerButtonAction(button, action, poorlySupported);
     }
 
-    final groups = groupActions([
-      ...trainerDirect,
-      ...whoosh,
-      ...zwift,
-      ...obpButtons.map((b) => b.action!),
-    ]);
-    return [
-      for (final (:group, :actions) in groups) ...[
+    List<Widget> grouped(Iterable<InGameAction> actions) => [
+      for (final (:group, :actions) in groupActions(actions)) ...[
         ActionGroupTitle(group: group),
         for (final action in actions) ...[
           card(action),
@@ -1090,7 +1086,90 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
         if (actions.any(marked.contains)) _myWhooshPoorSupportNote(),
       ],
     ];
+
+    final appActions = [
+      ...whoosh,
+      ...zwift,
+      ...obpButtons.map((b) => b.action!),
+    ].where((a) => !trainerDirect.contains(a)).toList();
+    final hints = _buildConnectionHints();
+    final app = core.settings.getTrainerApp();
+    final trainer = core.connection.proxyDevices.where((e) => e.isConnected).firstOrNull;
+    final current = displayedControllerAction(_keyPair.inGameAction);
+    return [
+      if (trainerDirect.isNotEmpty) ...[
+        ActionDestinationBand(
+          destination: ActionDestination.trainer,
+          icon: LucideIcons.zap,
+          eyebrow: trainer == null ? null : context.i18n.actionDestinationTrainer,
+          title: trainer?.name ?? context.i18n.actionDestinationTrainer,
+          holdsCurrentAction: trainerDirect.contains(current),
+        ),
+        ...grouped(trainerDirect),
+      ],
+      if (appActions.isNotEmpty || hints.isNotEmpty) ...[
+        ActionDestinationBand(
+          destination: ActionDestination.trainerApp,
+          mark: app == null
+              ? null
+              : TrainerAppMark(
+                  name: app.name,
+                  logoAsset: app.logoAsset,
+                  logoUrl: app.logoUrl,
+                  size: ActionDestinationBand.markSize,
+                ),
+          icon: app == null ? LucideIcons.monitorPlay : null,
+          eyebrow: app == null ? null : context.i18n.actionDestinationApp,
+          title: app?.name ?? context.i18n.actionDestinationApp,
+          holdsCurrentAction: current != null && appActions.contains(current),
+        ),
+        ...hints,
+        ...grouped(appActions),
+      ],
+    ];
   }
+
+  /// The band over the actions that run on this phone or computer itself:
+  /// keys, taps, media keys, shortcuts.
+  Widget _thisDeviceBand() => ActionDestinationBand(
+    destination: ActionDestination.thisDevice,
+    icon: HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux
+        ? LucideIcons.monitor
+        : LucideIcons.smartphone,
+    title: context.i18n.actionDestinationDevice,
+    holdsCurrentAction: _keyPairRunsOnThisDevice,
+  );
+
+  /// The button's action is a key, tap, media key, shortcut, command,
+  /// screenshot or system action on this phone or computer.
+  bool get _keyPairRunsOnThisDevice =>
+      _keyPair.physicalKey != null ||
+      _keyPair.touchPosition != Offset.zero ||
+      _keyPair.androidAction != null ||
+      _keyPair.androidIntentAction != null ||
+      _keyPair.command?.trim().isNotEmpty == true ||
+      _keyPair.screenshotPath?.trim().isNotEmpty == true ||
+      _keyPair.inGameAction == InGameAction.screenRecording;
+
+  /// The band over a connected fan's or incline device's actions.
+  Widget _accessoryBand() => ActionDestinationBand(
+    destination: ActionDestination.accessory,
+    icon: LucideIcons.wind,
+    title: context.i18n.accessoryActions,
+    holdsCurrentAction: switch (_keyPair.inGameAction) {
+      InGameAction.headwindSpeed ||
+      InGameAction.headwindSpeedInc ||
+      InGameAction.headwindSpeedDec ||
+      InGameAction.headwindSpeedCyclicInc ||
+      InGameAction.headwindSpeedCyclicDec ||
+      InGameAction.headwindHeartRateMode ||
+      InGameAction.inclineIncrease ||
+      InGameAction.inclineDecrease ||
+      InGameAction.inclineZero ||
+      InGameAction.inclineAutoMode => true,
+      _ => false,
+    },
+  );
 
   /// Once under a group: the cards marked with a warning sign are ones
   /// MyWhoosh doesn't handle well yet.
@@ -1127,7 +1206,14 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
             InGameAction.shiftDown => context.i18n.trainerActionGearDownErgDown,
             _ => action.title,
           }),
-          subtitle: (action.possibleValues != null && action == _keyPair.inGameAction)
+          subtitle:
+              (action == InGameAction.ergSetTarget &&
+                  displayedControllerAction(_keyPair.inGameAction) == action &&
+                  _keyPair.inGameActionValue != null)
+              ? Text(
+                  '${_keyPair.inGameActionValue} ${_keyPair.inGameAction == InGameAction.ergSetTargetPct ? '%' : 'W'}',
+                )
+              : (action.possibleValues != null && action == _keyPair.inGameAction)
               ? Text(_keyPair.inGameActionValue!.toString())
               : _zwiftHint(action) != null
               ? Text(_zwiftHint(action)!)
@@ -1135,8 +1221,22 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
               ? Text(RideControllerPress.caption(action)!)
               : null,
           isActive: displayedControllerAction(_keyPair.inGameAction) == action && supportedActions.contains(action),
-          onPressed: () {
-            if (action.possibleValues?.isNotEmpty == true) {
+          onPressed: () async {
+            if (action == InGameAction.ergSetTarget) {
+              final preset = await _promptErgTarget(context);
+              if (preset == null || !mounted) return;
+              _keyPair.touchPosition = Offset.zero;
+              _keyPair.physicalKey = null;
+              _keyPair.logicalKey = null;
+              _keyPair.androidAction = null;
+              _keyPair.androidIntentAction = null;
+              _keyPair.command = null;
+              _keyPair.screenshotPath = null;
+              _keyPair.inGameAction = preset.percent ? InGameAction.ergSetTargetPct : action;
+              _keyPair.inGameActionValue = preset.value;
+              widget.onUpdate();
+              setState(() {});
+            } else if (action.possibleValues?.isNotEmpty == true) {
               showDropdown(
                 context: context,
                 builder: (c) => DropdownMenu(
@@ -1258,6 +1358,98 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     );
   }
 
+  static const int _ergTargetMinW = 10;
+  static const int _ergTargetDefaultW = 300;
+  static const int _ergTargetMinPct = 10;
+  static const int _ergTargetMaxPct = 300;
+  static const int _ergTargetDefaultPct = 90;
+
+  /// Whether a new preset starts in % FTP: a connected trainer is set to it.
+  bool get _trainerErgInPercent => core.connection.proxyDevices.any(
+    (d) => d.isConnected && d.activeShiftingConfig.ergUnit == ErgUnit.ftpPercent,
+  );
+
+  /// Asks for a "Set ERG target" preset, in watts or % FTP; null when
+  /// cancelled.
+  Future<({int value, bool percent})?> _promptErgTarget(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    const maxW = ErgPowerStepping.maxManualW;
+    final saved = _keyPair.inGameAction;
+    var percent = saved == InGameAction.ergSetTargetPct || (saved != InGameAction.ergSetTarget && _trainerErgInPercent);
+    final current = (saved == InGameAction.ergSetTarget || saved == InGameAction.ergSetTargetPct)
+        ? _keyPair.inGameActionValue
+        : null;
+    final controller = TextEditingController(
+      text: '${current ?? (percent ? _ergTargetDefaultPct : _ergTargetDefaultW)}',
+    );
+    ({int value, bool percent})? parse(String text) {
+      final value = int.tryParse(text.trim());
+      if (value == null) return null;
+      return (
+        value: percent ? value.clamp(_ergTargetMinPct, _ergTargetMaxPct) : value.clamp(_ergTargetMinW, maxW),
+        percent: percent,
+      );
+    }
+
+    final result = await showDialog<({int value, bool percent})>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setDialogState) => BkInputDialog(
+          title: Text(l10n.overlayFieldErgTarget),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 10,
+            children: [
+              Row(
+                spacing: 8,
+                children: [
+                  for (final pct in [false, true])
+                    Expanded(
+                      child: (pct == percent ? Button.primary : Button.outline)(
+                        key: ValueKey(pct ? 'erg-preset-unit-pct' : 'erg-preset-unit-w'),
+                        onPressed: () => setDialogState(() {
+                          if (percent == pct) return;
+                          percent = pct;
+                          controller.text = '${pct ? _ergTargetDefaultPct : _ergTargetDefaultW}';
+                        }),
+                        child: Text(pct ? l10n.zoneUnitFtpPercent : l10n.ergUnitWatts),
+                      ),
+                    ),
+                ],
+              ),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+                features: [InputFeature.trailing(Text(percent ? '%' : 'W'))],
+                onSubmitted: (value) => Navigator.of(c).pop(parse(value)),
+              ),
+              Text(
+                percent
+                    ? l10n.ergSetTargetDialogDescPercent(_ergTargetMinPct, _ergTargetMaxPct)
+                    : l10n.ergSetTargetDialogDesc(maxW),
+              ).small.muted,
+            ],
+          ),
+          actions: [
+            Button.outline(
+              onPressed: () => Navigator.of(c).pop(null),
+              child: Text(l10n.cancel),
+            ),
+            Button.primary(
+              onPressed: () => Navigator.of(c).pop(parse(controller.text)),
+              child: Text(l10n.save),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
+
   static const Set<InGameAction> _myWhooshPoorlySupportedObpActions = {
     InGameAction.gearSet,
     InGameAction.up,
@@ -1361,7 +1553,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     }
 
     widget.onUpdate();
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   Future<void> _showScreenshotDialog() async {
@@ -1427,7 +1619,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     }
 
     widget.onUpdate();
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   Future<void> _showCustomIntentDialog(BuildContext context) async {
@@ -1515,7 +1707,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     }
 
     widget.onUpdate();
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   Widget _buildProMenuItemLabel(String text, {bool isAllowedForOldPurchases = false}) {
@@ -1634,7 +1826,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                   children: [
                     Text(
                       keyPairAction.inGameActionValue != null
-                          ? keyPairAction.buttons.first.name
+                          ? keyPairAction.buttons.first.displayName
                           : keyPairAction.inGameAction?.title ?? '',
                     ),
                     Text(switch (supportedMode) {
@@ -1665,6 +1857,10 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     }
   }
 
+  /// The picker can be gone by the time the dialog or page closes (the
+  /// embedded one is rebuilt when a press picks another button, the drawer
+  /// can be closed): the edit is still applied and saved, only the rebuild
+  /// is skipped.
   Future<void> _editAction(SupportedMode supportedMode) async {
     if (supportedMode == SupportedMode.keyboard) {
       await showDialog<void>(
@@ -1680,7 +1876,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
       _keyPair.androidIntentAction = null;
       _keyPair.command = null;
       _keyPair.screenshotPath = null;
-      setState(() {});
+      if (mounted) setState(() {});
       widget.onUpdate();
     } else if (supportedMode == SupportedMode.touch) {
       if (_keyPair.touchPosition == Offset.zero) {
@@ -1693,7 +1889,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
       _keyPair.command = null;
       _keyPair.screenshotPath = null;
       await context.push(TouchAreaSetupPage(keyPair: _keyPair));
-      setState(() {});
+      if (mounted) setState(() {});
       widget.onUpdate();
     }
   }
@@ -1736,64 +1932,158 @@ class _EmbeddedPicker extends StatelessWidget {
 
   static bool _isTile(Widget w) => w is SelectableCard || w is Builder || w is _WideTile;
 
+  /// A destination with this many actions or fewer starts open.
+  static const int _openUpTo = 3;
+
+  /// Inside a destination panel: the panel's border and padding.
+  static const double _panelInset = 2 * 12 + 2;
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         const gap = 8.0;
-        final columns = constraints.maxWidth >= 520 ? 3 : 2;
-        final tileWidth = (constraints.maxWidth - gap * (columns - 1)) / columns;
-        final out = <Widget>[];
-        var run = <Widget>[];
-        void flush() {
-          if (run.isEmpty) return;
-          // A section is either a grid or a list: when one of its cards needs
-          // the full width, all of them get it, so none sits half-width alone.
-          final asList = run.any((tile) => tile is _WideTile);
-          out.add(
-            Wrap(
-              spacing: gap,
-              runSpacing: gap,
-              children: [
-                for (final tile in run) SizedBox(width: asList ? constraints.maxWidth : tileWidth, child: tile),
-              ],
-            ),
-          );
-          run = [];
-        }
 
-        for (final child in children) {
-          if (_isTile(child)) {
-            run.add(child);
-            continue;
+        // [items] laid out: cards in runs, heads between them. Outside a
+        // panel the cards form a grid; inside one they are chips that size to
+        // their names, so far more fit on a screen.
+        List<Widget> layout(List<Widget> items, double width, {required bool chips}) {
+          final columns = width >= 520 ? 3 : 2;
+          final tileWidth = (width - gap * (columns - 1)) / columns;
+          final out = <Widget>[];
+          var run = <Widget>[];
+          void flush() {
+            if (run.isEmpty) return;
+            // A section is either a grid or a list: when one of its cards
+            // needs the full width, all of them get it, so none sits
+            // half-width alone. Chips keep their own width beside a wide card.
+            final asList = run.any((tile) => tile is _WideTile);
+            out.add(
+              Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final tile in run)
+                    if (chips)
+                      tile is _WideTile ? SizedBox(width: width, child: tile) : tile
+                    else
+                      SizedBox(width: asList ? width : tileWidth, child: tile),
+                ],
+              ),
+            );
+            run = [];
+          }
+
+          for (final child in items) {
+            if (_isTile(child)) {
+              run.add(child);
+              continue;
+            }
+            flush();
+            if (child is SizedBox && child.child == null) continue;
+            out.add(
+              switch (child) {
+                // One head style for the whole picker: the intent groups'
+                // icon, in a neutral hue for the sections that aren't a group.
+                ColoredTitle(:final text, :final icon) => Padding(
+                  padding: const EdgeInsets.only(top: 10, bottom: 2),
+                  child: PickerSectionTitle(text: text, icon: icon ?? LucideIcons.layoutGrid),
+                ),
+                ActionGroupTitle() => Padding(
+                  padding: const EdgeInsets.only(top: 10, bottom: 2),
+                  child: child,
+                ),
+                DestructiveButton() => Align(alignment: AlignmentDirectional.centerStart, child: child),
+                _ => child,
+              },
+            );
           }
           flush();
-          if (child is SizedBox && child.child == null) continue;
-          out.add(
-            switch (child) {
-              // One head style for the whole picker: the intent groups' icon
-              // chip, in a neutral hue for the sections that aren't a group.
-              ColoredTitle(:final text, :final icon) => Padding(
-                padding: const EdgeInsets.only(top: 14, bottom: 2),
-                child: PickerSectionTitle(text: text, icon: icon ?? LucideIcons.layoutGrid),
-              ),
-              ActionGroupTitle() => Padding(
-                padding: const EdgeInsets.only(top: 14, bottom: 2),
-                child: child,
-              ),
-              DestructiveButton() => Align(alignment: AlignmentDirectional.centerStart, child: child),
-              _ => child,
-            },
-          );
+          return out;
         }
-        flush();
+
+        // What a closed panel says about what's inside: its groups' names and
+        // how many actions they hold.
+        String summary(List<Widget> items) {
+          final heads = [
+            for (final item in items)
+              if (item case ActionGroupTitle(:final group))
+                ActionGroupTitle.nameOf(context, group)
+              else if (item case ColoredTitle(:final text))
+                text,
+          ];
+          final count = items.where(_isTile).length;
+          return [...heads, context.i18n.actionDestinationActionCount(count)].join(' · ');
+        }
+
+        // The flat children, split at each destination's band; the list's
+        // tail (the unassign button) belongs to none.
+        final before = <Widget>[];
+        final panels = <(ActionDestinationBand, List<Widget>)>[];
+        final after = <Widget>[];
+        for (final child in children) {
+          if (child is ActionDestinationBand) {
+            panels.add((child, []));
+          } else if (child is DestructiveButton || after.isNotEmpty) {
+            after.add(child);
+          } else if (panels.isEmpty) {
+            before.add(child);
+          } else {
+            panels.last.$2.add(child);
+          }
+        }
+        // The trainer app always opens, as does the destination holding the
+        // current action and one so small (three actions or fewer) that a
+        // summary would hide no more than it says; with nothing assigned yet,
+        // so does the first one.
+        final anyHolds = panels.any((p) => p.$1.holdsCurrentAction);
+
         return SelectableCardMinLines(
           lines: 2,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: out),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              ...layout(before, constraints.maxWidth, chips: false),
+              for (final (i, (band, items)) in panels.indexed)
+                Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 8 : 4),
+                  child: ActionDestinationPanel(
+                    key: ValueKey(band.destination),
+                    band: band,
+                    summary: summary(items),
+                    initiallyExpanded:
+                        band.holdsCurrentAction ||
+                        band.destination == ActionDestination.trainerApp ||
+                        items.where(_isTile).length <= _openUpTo ||
+                        (!anyHolds && i == 0),
+                    child: PickerChips(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 8,
+                        children: layout(items, constraints.maxWidth - _panelInset, chips: true),
+                      ),
+                    ),
+                  ),
+                ),
+              if (after.isNotEmpty) const SizedBox(height: 8),
+              ...layout(after, constraints.maxWidth, chips: false),
+            ],
+          ),
         );
       },
     );
   }
+}
+
+/// Cards below are chips: as wide as their name, one icon, no tile.
+class PickerChips extends InheritedWidget {
+  const PickerChips({super.key, required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<PickerChips>() != null;
+
+  @override
+  bool updateShouldNotify(PickerChips oldWidget) => false;
 }
 
 /// Makes every [SelectableCard] below at least [lines] lines of title tall.
@@ -1819,6 +2109,9 @@ class SelectableCard extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool isProOnly;
   final AlignmentGeometry alignment;
+
+  /// The icon tile's edge on a card in the action picker.
+  static const double pickerIconTileSize = 28;
 
   const SelectableCard({
     super.key,
@@ -1863,12 +2156,37 @@ class SelectableCard extends StatelessWidget {
     // that once needed passthrough has its own tile widget now.
     final cs = Theme.of(context).colorScheme;
     const radius = BorderRadius.all(Radius.circular(12));
+    // In the action picker the cards are dense: many of them, scanned fast.
+    final inPicker = SelectableCardMinLines.of(context) != null;
+    // Inside a destination panel: a chip, as wide as its name.
+    final chip = PickerChips.of(context);
+    final iconWidget = icon == null
+        ? null
+        : icon == LucideIcons.trash2
+        ? Padding(
+            padding: const EdgeInsets.only(top: 3.0),
+            child: Icon(icon, color: cs.destructive),
+          )
+        : chip
+        ? Icon(icon, size: 16, color: bkAccentText(context))
+        // In the picker's grid the icon sits on the brand's icon tile, as in
+        // the grouped rows elsewhere, large enough to scan by.
+        : inPicker
+        ? BkIconTile(icon: icon, size: pickerIconTileSize)
+        : Padding(padding: const EdgeInsets.only(top: 3.0), child: Icon(icon));
+    // The dense picker card leaves no room above its name: keep the name
+    // clear of the PRO badge in the corner.
+    final titleWidget = Padding(
+      padding: EdgeInsetsDirectional.only(end: inPicker && isProOnly && !isPro ? 36 : 0),
+      child: chip ? title.small.medium : _withMinLines(context, title, hasSubtitle: (value != null && isActive) || subtitle != null),
+    );
     return Stack(
       children: [
         Button.outline(
           style:
               ButtonStyle(
                     variance: ButtonVariance.outline,
+                    density: inPicker ? ButtonDensity.dense : ButtonDensity.normal,
                   )
                   .withBorder(
                     // A tile, not an outlined box: the fill separates it; the
@@ -1891,23 +2209,15 @@ class SelectableCard extends StatelessWidget {
           },
           alignment: alignment,
           child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 2.0),
+            width: chip ? null : double.infinity,
+            padding: EdgeInsets.symmetric(vertical: inPicker && !chip ? 0 : 2.0, horizontal: inPicker ? 4 : 0),
             child: Basic(
               // Half a row in the picker's grid: a tighter icon gap leaves the
               // name room for its longest word.
-              contentSpacing: SelectableCardMinLines.of(context) != null ? 10 : null,
+              contentSpacing: chip ? 8 : (inPicker ? 10 : null),
               leadingAlignment: Alignment.centerLeft,
-              leading: icon != null
-                  ? Padding(
-                      padding: const EdgeInsets.only(top: 3.0),
-                      child: Icon(
-                        icon,
-                        color: icon == LucideIcons.trash2 ? Theme.of(context).colorScheme.destructive : null,
-                      ),
-                    )
-                  : null,
-              title: _withMinLines(context, title, hasSubtitle: (value != null && isActive) || subtitle != null),
+              leading: iconWidget,
+              title: titleWidget,
               subtitle: value != null && isActive ? Text(value!) : subtitle,
               trailing: trailing,
             ),

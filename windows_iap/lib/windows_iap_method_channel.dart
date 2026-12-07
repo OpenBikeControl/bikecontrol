@@ -150,4 +150,10 @@ class MethodChannelWindowsIap extends WindowsIapPlatform {
     final result = await methodChannel.invokeMethod<String>('getStoreId');
     return result;
   }
+
+  @override
+  Future<String> getAppBasePrice() async {
+    final result = await methodChannel.invokeMethod<String>('getAppBasePrice');
+    return result ?? '';
+  }
 }

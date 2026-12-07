@@ -168,7 +168,7 @@ class _UnlockPageState extends State<UnlockPage> with SingleTickerProviderStateM
         children: [
           if (_isInTrialPhase && !_showManualSteps)
             Text(
-              IAPManager.instance.isOutsideStoreWindowsBuild
+              IAPManager.instance.sellsBaseThroughStripe
                   ? AppLocalizations.of(context).trialExpired(IAPManager.dailyCommandLimit)
                   : AppLocalizations.of(context).unlock_yourTrialPhaseHasExpired,
             )
@@ -214,15 +214,16 @@ class _UnlockPageState extends State<UnlockPage> with SingleTickerProviderStateM
             Text(AppLocalizations.of(context).unlock_openZwift).li,
             Text(AppLocalizations.of(context).unlock_connectToBikecontrol(ftmsEmulator.advertisementName)).li,
             // The video walks through a Click V2.
-            if (!widget.device.isRideV2) GhostButton(
-              leading: Icon(LucideIcons.circlePlay),
-              onPressed: () {
-                launchUrlString(
-                  'https://www.reddit.com/r/BikeControl/comments/1qt9cg5/great_news_for_zwift_click_v2_owners_introducing/?utm_source=share&utm_medium=web3x&utm_name=web3xcss&utm_term=1&utm_content=share_button',
-                );
-              },
-              child: Text(AppLocalizations.of(context).instructionVideo),
-            ),
+            if (!widget.device.isRideV2)
+              GhostButton(
+                leading: Icon(LucideIcons.circlePlay),
+                onPressed: () {
+                  launchUrlString(
+                    'https://www.reddit.com/r/BikeControl/comments/1qt9cg5/great_news_for_zwift_click_v2_owners_introducing/?utm_source=share&utm_medium=web3x&utm_name=web3xcss&utm_term=1&utm_content=share_button',
+                  );
+                },
+                child: Text(AppLocalizations.of(context).instructionVideo),
+              ),
             SizedBox(height: 32),
             Text(AppLocalizations.of(context).unlock_bikecontrolAndZwiftNetwork).small,
           ] else if (widget.device.alreadyUnlocked.value) ...[
@@ -270,7 +271,9 @@ class _UnlockPageState extends State<UnlockPage> with SingleTickerProviderStateM
           ],
           // Ride V2 only — the Click V2 has its own ways around the lock.
           if (widget.device.isRideV2) ...[
-            Center(child: ZwiftRideV2SupportLine(device: widget.device, onBeforeOpen: () => closeDrawer(context))),
+            Center(
+              child: ZwiftRideV2SupportLine(device: widget.device, onBeforeOpen: () => closeDrawer(context)),
+            ),
             SizedBox(height: 12),
           ],
           SizedBox(height: 20),

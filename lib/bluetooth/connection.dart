@@ -1190,6 +1190,7 @@ class Connection {
       core.rouvyMdnsEmulator,
       core.obpMdnsEmulator,
       core.obpBluetoothEmulator,
+      core.obpBrowserEmulator,
       core.bc2BluetoothEmulator,
       core.whooshLink,
       core.remotePairing,
@@ -1201,10 +1202,10 @@ class Connection {
     // Steering devices' calibrated angle rides to OpenBikeControl apps as 0x1B.
     core.obcSteeringAngle
       ..watchDevices(connectionStream)
-      ..watchApps([core.obpMdnsEmulator, core.obpBluetoothEmulator]);
+      ..watchApps([core.obpMdnsEmulator, core.obpBluetoothEmulator, core.obpBrowserEmulator]);
     // The bridged trainer's virtual gear rides to them as 0x03 Gear Set.
     core.obcBridgeGear.watchDevices(connectionStream);
-    core.obcGear.watchApps([core.obpMdnsEmulator, core.obpBluetoothEmulator]);
+    core.obcGear.watchApps([core.obpMdnsEmulator, core.obpBluetoothEmulator, core.obpBrowserEmulator]);
     core.obcShiftMirror; // and as shift presses to apps that show their own gear.
     // It is also what tells the home screen an app that disconnected from one
     // that never connected — whichever tab the rider was on at the time.
@@ -1596,21 +1597,20 @@ class Connection {
 
     // does not work on web, may not work on Windows
     if (!kIsWeb && !Platform.isWindows) {
-      UniversalBle.getSystemDevices(
-        withServices: BluetoothDevice.servicesToScan,
-      ).then((devices) async {
-        // getSystemDevices reports OS-connected/bonded devices, not live
-        // advertisements — isEligibleSystemDevice keeps that query from
-        // grabbing another app's power meter as if it were a trainer (see
-        // its doc comment; fix-wave-C).
-        final baseDevices = devices
-            .mapNotNull(BluetoothDevice.fromScanResult)
-            .where(BluetoothDevice.isEligibleSystemDevice)
-            .toList();
-        if (baseDevices.isNotEmpty) {
-          addDevices(baseDevices);
-        }
-      });
+      _systemDevices()
+          .then((devices) {
+            // getSystemDevices reports OS-connected/bonded devices, not live
+            // advertisements — isEligibleSystemDevice keeps that query from
+            // grabbing another app's power meter as if it were a trainer (see
+            // its doc comment; fix-wave-C).
+            final baseDevices = devices.where(BluetoothDevice.isEligibleSystemDevice).toList();
+            if (baseDevices.isNotEmpty) {
+              addDevices(baseDevices);
+            }
+          })
+          .catchError((Object e, StackTrace s) {
+            recordError(e, s, context: 'Connection.getSystemDevices');
+          });
     }
 
     // Before the Bluetooth scan: a machine without a usable adapter makes it
@@ -1618,6 +1618,98 @@ class Connection {
     startNonBluetoothDiscovery();
 
     await _startBleScanIfAdapter();
+  }
+
+  /// The services that make a device a smart trainer ([ProxyDevice.isSmartTrainer]).
+  static final List<String> _trainerServices = [
+    FitnessBikeDefinition.FITNESS_MACHINE_SERVICE_UUID,
+    FitnessBikeDefinition.FEC_BLE_SERVICE_UUID,
+  ];
+
+  /// The devices the OS already holds a connection to, built into their
+  /// device classes.
+  ///
+  /// A device BikeControl was connected to stays connected at the OS level
+  /// after the app is closed (Android keeps the link until Bluetooth is
+  /// toggled), so it stops advertising and the scan never sees it again; this
+  /// query is the only way back to it. On Android, though, its results carry
+  /// only the id and the name, no services. A device recognised by name is
+  /// fine, but a trainer whose name matches no rule (a ThinkRider XX02) can
+  /// only be classified by its services, so it was dropped and never came
+  /// back until the phone was rebooted (support chat df3a4116). For those,
+  /// ask once per trainer service which of them have it.
+  ///
+  /// iOS reports neither services nor manufacturer data here, and its
+  /// CoreBluetooth state restoration hands BikeControl's own connections back
+  /// after iOS ended the app in the background. A Zwift controller is told
+  /// apart (Click V2 left or right, Play, Ride) only by its manufacturer data,
+  /// so a Click V2 held that way was dropped and the scan never saw it again
+  /// (support chat 02c2546e). A device BikeControl connected to before is
+  /// rebuilt from its remembered advertisement instead.
+  Future<List<BluetoothDevice>> _systemDevices() async {
+    final systemDevices = await UniversalBle.getSystemDevices(withServices: BluetoothDevice.servicesToScan);
+    final found = <BluetoothDevice>[];
+    final unclassified = <BleDevice>[];
+    for (final scanResult in systemDevices) {
+      final device = BluetoothDevice.fromScanResult(scanResult) ?? _fromRememberedAdvertisement(scanResult);
+      if (device != null) {
+        found.add(device);
+      } else if (scanResult.services.isEmpty) {
+        unclassified.add(scanResult);
+      }
+    }
+    if (unclassified.isEmpty) return found;
+
+    final servicesById = <String, List<String>>{};
+    for (final service in _trainerServices) {
+      for (final match in await UniversalBle.getSystemDevices(withServices: [service])) {
+        servicesById.putIfAbsent(match.deviceId, () => []).add(service);
+      }
+    }
+    for (final scanResult in unclassified) {
+      final services = servicesById[scanResult.deviceId];
+      if (services == null) continue;
+      final device = BluetoothDevice.fromScanResult(
+        BleDevice(
+          deviceId: scanResult.deviceId,
+          name: scanResult.rawName,
+          rssi: scanResult.rssi,
+          paired: scanResult.paired,
+          isSystemDevice: scanResult.isSystemDevice,
+          services: services,
+          timestamp: scanResult.timestamp,
+          timestampMicroseconds: scanResult.timestampMicroseconds,
+          connectable: scanResult.connectable,
+        ),
+      );
+      if (device != null) found.add(device);
+    }
+    return found;
+  }
+
+  /// [systemDevice] rebuilt from the advertisement remembered when BikeControl
+  /// last connected to it, or null when it never did.
+  BluetoothDevice? _fromRememberedAdvertisement(BleDevice systemDevice) {
+    final id = systemDevice.deviceId.toLowerCase();
+    final remembered = core.rememberedDevices.load().firstOrNullWhere(
+      (d) => d.deviceId.toLowerCase() == id && (d.services.isNotEmpty || d.manufacturerData.isNotEmpty),
+    );
+    if (remembered == null) return null;
+    final advert = remembered.toScanResult();
+    return BluetoothDevice.fromScanResult(
+      BleDevice(
+        deviceId: systemDevice.deviceId,
+        name: systemDevice.rawName ?? advert.rawName,
+        rssi: systemDevice.rssi,
+        paired: systemDevice.paired,
+        isSystemDevice: systemDevice.isSystemDevice,
+        services: advert.services,
+        manufacturerDataList: advert.manufacturerDataList,
+        timestamp: systemDevice.timestamp,
+        timestampMicroseconds: systemDevice.timestampMicroseconds,
+        connectable: systemDevice.connectable,
+      ),
+    );
   }
 
   /// The [_bleScanGeneration] a start of the BLE scan is under way in, if
@@ -1666,8 +1758,7 @@ class Connection {
       // stop() ran while the start was pending: don't leave a scan running
       // that nothing tracks, nor arm its periodic restart. A scan a newer
       // performScanning started (or is starting) owns the scanner — leave it.
-      if (_bleScanStartedInGeneration != _bleScanGeneration &&
-          _bleScanStartInFlightGeneration != _bleScanGeneration) {
+      if (_bleScanStartedInGeneration != _bleScanGeneration && _bleScanStartInFlightGeneration != _bleScanGeneration) {
         await UniversalBle.stopScan();
       }
       return;
@@ -1899,6 +1990,9 @@ class Connection {
     for (final device in newDevices) {
       if (!device.shouldAutoConnect && device.setupNeed != null) _connectionStreams.add(device);
     }
+    for (final device in newDevices.whereType<ProxyDevice>()) {
+      _schedulePathFallback(device);
+    }
 
     // A device kept in the list during an automatic reset cycle reappeared in
     // the scan: its fresh instance is filtered out above (same id), so queue
@@ -1912,6 +2006,74 @@ class Connection {
     _handleConnectionQueue();
 
     hasDevices.value = devices.isNotEmpty;
+  }
+
+  /// How long a trainer's remembered path gets to turn up — or, after a drop,
+  /// to come back — before its other entry may come up in its place (see
+  /// [_schedulePathFallback]). mDNS finds a WiFi trainer some seconds after
+  /// the Bluetooth scan does. Mutable as a test seam.
+  Duration rememberedPathTimeout = const Duration(seconds: 20);
+
+  /// How many waits in a row a remembered path that is listed but neither
+  /// connected nor connecting gets before [_schedulePathFallback] stops
+  /// waiting for it.
+  static const int _pathFallbackRounds = 3;
+
+  final _pathFallbackTimers = <String, Timer>{};
+
+  /// [device] is the entry the rider does not use ([ProxyDevice.upstreamRemembered]
+  /// is false), so it stays put on its own — but only for as long as the
+  /// remembered path holds the trainer or can still come up. A trainer whose
+  /// WiFi is off today, whose remembered path was picked once and never
+  /// worked, or whose remembered path drops for good mid-ride, would otherwise
+  /// stay disconnected until the rider connects it by hand.
+  ///
+  /// So this entry keeps watching its twin, one [rememberedPathTimeout] at a
+  /// time, for as long as it is listed and idle:
+  /// * the twin is connected: nothing to do, keep watching ([round] 0);
+  /// * the twin is connecting: wait for the outcome;
+  /// * the twin is not listed: this entry comes up — after one more wait if
+  ///   the twin was connected at the last look, so a short dropout can heal;
+  /// * the twin is listed but idle: this entry comes up once the twin gave up
+  ///   connecting, or after [_pathFallbackRounds] waits.
+  ///
+  /// Never both at once: [ProxyDevice.connect] re-reads the twin when the
+  /// queue reaches this entry, and declines while the twin holds the trainer.
+  /// The remembered path itself is left as it is: the next launch tries it
+  /// first again.
+  void _schedulePathFallback(ProxyDevice device, {int round = 1}) {
+    if (device.upstreamRemembered != false || !core.settings.getAutoConnect(device.trainerKey)) return;
+    final id = device.device.deviceId;
+    _pathFallbackTimers.remove(id)?.cancel();
+    _pathFallbackTimers[id] = Timer(rememberedPathTimeout, () {
+      _pathFallbackTimers.remove(id);
+      final stillWaiting =
+          devices.any((d) => identical(d, device)) &&
+          !device.isConnectedOrConnecting &&
+          device.upstreamRemembered == false &&
+          core.settings.getAutoConnect(device.trainerKey) &&
+          !_suppressedAutoReconnect.contains(id) &&
+          !_isDisconnectedForSession(id);
+      if (!stillWaiting) return;
+      // Already on its way through the queue: look again afterwards.
+      if (_connectionQueue.contains(device)) return _schedulePathFallback(device, round: round);
+      final twin = twinOf(device);
+      if (twin != null && twin.isConnectedOrConnecting) {
+        return _schedulePathFallback(device, round: twin.isStarting.value ? round : 0);
+      }
+      final waitLonger = twin == null ? round == 0 : !_isInBackoff(twin) && round < _pathFallbackRounds;
+      if (waitLonger) return _schedulePathFallback(device, round: round + 1);
+      device.rememberedPathUnavailable = true;
+      _actionStreams.add(
+        LogNotification(
+          '${device.trainerKey}: ${device.isWifiUpstream ? 'Bluetooth' : 'WiFi'} path '
+          '${twin == null ? 'not found' : 'not connecting'} — connecting over '
+          '${device.isWifiUpstream ? 'WiFi' : 'Bluetooth'} instead',
+        ),
+      );
+      _connectionQueue.add(device);
+      _handleConnectionQueue();
+    });
   }
 
   void toggleGyroscopeSteering(bool enable) {
@@ -1962,6 +2124,14 @@ class Connection {
       _connect(device)
           .then((_) {
             _handlingConnectionQueue = false;
+
+            // Consent from before the path was remembered: the path that came
+            // up is the rider's, so its twin stays put on the next launch.
+            if (device is ProxyDevice &&
+                device.isConnectedOrConnecting &&
+                core.settings.getTrainerUpstream(device.trainerKey) == null) {
+              unawaited(core.settings.setTrainerUpstream(device.trainerKey, wifi: device.isWifiUpstream));
+            }
 
             if (notify) {
               _actionStreams.add(LogNotification(AppLocalizations.current.connectionSucceeded(device.toString())));
@@ -2183,7 +2353,12 @@ class Connection {
     // — not left to the auto-connect gate inside ProxyDevice.connect(), which
     // would decline silently and leave the rider staring at a picker that
     // snapped back to "No connection".
-    if (device is ProxyDevice && !await _releaseTwin(device)) return;
+    if (device is ProxyDevice) {
+      if (!await _releaseTwin(device)) return;
+      // The rider's pick is the path this trainer comes up over from now on;
+      // written before the connect, which reads it through shouldAutoConnect.
+      await core.settings.setTrainerUpstream(device.trainerKey, wifi: device.isWifiUpstream);
+    }
     return _connect(device);
   }
 
@@ -2269,6 +2444,8 @@ class Connection {
         // a genuine drop; one arriving after a deliberate disconnect (which
         // already cleared the flag) is the platform's late echo of it.
         final wasConnected = device.isConnected;
+        // Read before [_noteConnected] records this connect.
+        final connectedBefore = wasConnectedThisSession(device.uniqueId);
         device.isConnected = state;
         if (state) _noteConnected(device);
         _connectionStreams.add(device);
@@ -2311,7 +2488,9 @@ class Connection {
             ),
           );
         }
-        if (!isSilentReset && !isSilentBackoff) {
+        if (!isSilentReset &&
+            !isSilentBackoff &&
+            notifiesConnectionChange(connected: state, connectedBeforeThisSession: connectedBefore)) {
           core.flutterLocalNotificationsPlugin.show(
             id: 1338,
             title:
@@ -2522,10 +2701,18 @@ class Connection {
       timer.cancel();
     }
     _connectRetryTimers.clear();
+    _cancelPathFallbacks();
     _connectRetryCounts.clear();
     _disconnectedDuringConnect.clear();
     hasDevices.value = false;
     _inactivityDisconnector?.onDeviceConnectionChanged();
+  }
+
+  void _cancelPathFallbacks() {
+    for (final timer in _pathFallbackTimers.values) {
+      timer.cancel();
+    }
+    _pathFallbackTimers.clear();
   }
 
   Future<void> stop() async {
@@ -2533,6 +2720,7 @@ class Connection {
     // see this scan as stopped when that start lands. Also keeps the periodic
     // restart, which performScanning re-arms, from stacking (see below).
     _cancelBleScanRestarts();
+    _cancelPathFallbacks();
     final isBtEnabled = (await UniversalBle.getBluetoothAvailabilityState()) == AvailabilityState.poweredOn;
     if (isBtEnabled) {
       UniversalBle.stopScan();
@@ -2641,3 +2829,11 @@ class _ClimbRelaySink implements InclineSink {
   @override
   Future<bool> writeInclineRaw(int g) => _fbd.writeClimbInclineUpstream(g);
 }
+
+/// Whether a connection change raises an OS notification. Every device
+/// connecting at app start ("KICKR connected", "Zwift Click connected", …)
+/// was just noise, so a device's first connect of the session stays quiet. A
+/// reconnect after a drop is still announced: it answers the earlier
+/// "disconnected — trying to connect again" notification.
+bool notifiesConnectionChange({required bool connected, required bool connectedBeforeThisSession}) =>
+    !connected || connectedBeforeThisSession;

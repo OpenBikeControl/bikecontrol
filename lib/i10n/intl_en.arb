@@ -79,6 +79,7 @@
   "actionTrainerSwitchMode": "Trainer: Switch ERG/SIM",
   "actionTrainerIntensityUp": "Trainer: Intensity Up",
   "actionTrainerIntensityDown": "Trainer: Intensity Down",
+  "actionErgSetTarget": "Trainer: Set ERG Target",
   "actionWorkoutPauseResume": "Recording: Pause/Resume",
   "actionScreenRecording": "Record Screen",
   "actionCalibratePhoneSteering": "Calibrate Steering",
@@ -223,6 +224,7 @@
   "chooseBikeControlInConnectionScreen": "Choose BikeControl in the connection screen.",
   "clear": "Clear",
   "clickAButtonOnYourController": "Click a button on your controller to edit its action or tap the edit icon.",
+  "pressButtonToAddIt": "No buttons yet. Press one on this device and it shows up here.",
   "clickV2EventInfo": "Your Click V2 may no longer send button events. Please check by tapping a few buttons and see if they are visible in BikeControl.",
   "clickV2Instructions": "To make your Zwift Click V2 work best, you should connect it in the Zwift app before each training session.\nIf you don't do that, the Click V2 will stop working after a minute.\n\n1. Open Zwift app (not the Companion!)\n2. Log in (subscription not required) and open the device connection screen\n3. Connect your Trainer, then connect the Zwift Click V2\n4. Close the Zwift app again and connect again in BikeControl",
   "clickV2Onboarding_cardTitle": "Let's get your Zwift Click V2 set up",
@@ -763,7 +765,7 @@
   "onboardingHelpVsTitle": "Do I need a smart trainer?",
   "onboardingHelpVsBody": "No — this step is optional. Connect one only if you want BikeControl to compute your gears and resistance. That's BikeControl's virtual shifting, part of Pro. Without Pro, your trainer app handles virtual shifting.",
   "onboardingHelpConnectionTitle": "It won't connect",
-  "onboardingHelpConnectionBody": "Check both devices are on the same Wi-Fi for Network, or enable Local as a fallback on macOS, Windows and Android.",
+  "onboardingHelpConnectionBody": "Check both devices are on the same Wi-Fi for Network, or enable Local as a fallback on macOS, Windows and Android. Phone hotspots and guest Wi-Fi often keep devices from finding each other: use your home Wi-Fi, or Bluetooth.",
   "onboardingHelpDoneTitle": "What are the trial limits?",
   "onboardingHelpDoneBody": "A daily command budget, plus a daily trial of BikeControl's virtual shifting (a Pro feature). Enough to verify your setup works.",
   "onboardingHelpDoneProTitle": "Where do I change things later?",
@@ -898,7 +900,7 @@
   },
   "onboardingConnectionMethods": "Connection methods",
   "onboardingMethodNetwork": "Network",
-  "onboardingMethodNetworkDesc": "{app} finds BikeControl over your Wi-Fi — on two devices, keep both on the same network.",
+  "onboardingMethodNetworkDesc": "{app} finds BikeControl over your Wi-Fi — on two devices, keep both on the same network. A phone hotspot or guest Wi-Fi often won't work.",
   "@onboardingMethodNetworkDesc": {
     "placeholders": {
       "app": {
@@ -1631,9 +1633,9 @@
   "supportAccountRoutedEmail": "That looks like your email address, so it went here instead of into the chat.",
   "supportAccountRoutedCode": "That looks like your code, so it went here instead of into the chat.",
   "supportAccountRoutedSendToChat": "Send it to support instead",
+  "supportSignInPendingHint": "Finish signing in in your browser before you send a message.",
   "retry": "Retry",
-  "supportChatIntro": "You'll be talking to Jonas from BikeControl",
-  "supportChatIntroFatherNote": "I've just become a father, so replies may take a little while :-)",
+  "supportChatIntro": "You'll be talking to Jonas, developer of BikeControl",
   "supportIntakeTitle": "Tell us about the problem",
   "supportIntakeSubtitle": "A couple of dropdowns help us answer faster — and may surface a tutorial that solves it on the spot.",
   "supportIntakeCategoryLabel": "What's going on?",
@@ -1722,6 +1724,8 @@
   },
   "trainerAlreadyHighestGear": "Already in highest gear",
   "trainerAlreadyLowestGear": "Already in lowest gear",
+  "trainerShiftsByItself": "Your trainer shifts by itself – shift with its own shifter",
+  "@trainerShiftsByItself": {"description": "Toast when a BikeControl shift is ignored because the trainer's own gears are in effect (it shifts on its own shifter)."},
   "trainerSwitchedToSim": "Switched to sim mode",
   "trainerSwitchedToErg": "Switched to erg mode @ {watts} W",
   "@trainerSwitchedToErg": {
@@ -2471,7 +2475,7 @@
   "@networkHintVpn": {"placeholders": {"app": {"type": "String"}}},
   "networkHintNoWifi": "This device isn't on Wi-Fi, so {app} can't reach BikeControl over mobile data. Join the same Wi-Fi as {app}.",
   "@networkHintNoWifi": {"placeholders": {"app": {"type": "String"}}},
-  "networkHintNoQuery": "{app} never searched for BikeControl. Make sure {app} is on the same Wi-Fi as this device and allowed to use the local network — on a Mac: System Settings › Privacy & Security › Local Network, turn on {app}; on iPhone or iPad: Settings › {app} › Local Network.",
+  "networkHintNoQuery": "{app} never searched for BikeControl. Make sure {app} is on the same Wi-Fi as this device and allowed to use the local network — on a Mac: System Settings › Privacy & Security › Local Network, turn on {app}; on iPhone or iPad: Settings › {app} › Local Network. Phone hotspots and guest Wi-Fi often block this search: use your home Wi-Fi, or Bluetooth if {app} offers it.",
   "@networkHintNoQuery": {"placeholders": {"app": {"type": "String"}}},
   "feedbackPromptTitle": "How is BikeControl working for you?",
   "feedbackPromptNotNow": "Not now",
@@ -2636,7 +2640,6 @@
   "paywall_baseStoreNote": "One-time purchase for the {store} version. It doesn't transfer to other stores or platforms — Pro does.",
   "paywall_baseFreeOnLinux": "Base is free on Linux — no purchase needed.",
   "@paywall_baseStoreNote": {"placeholders": {"store": {"type": "String"}}},
-  "paywall_storeDirectDownload": "direct download",
   "purchaseBaseDoneTitle": "You now have Base",
   "purchaseBaseDoneBody": "Unlimited button presses in your trainer app. BikeControl's own virtual shifting is part of Pro — you can keep trying it 30 min a day.",
   "purchaseBaseDoneTrainerHandedBack": "Your smart trainer is now disconnected from BikeControl, so your trainer app connects to it directly and shifts without a limit. You can turn it back on in the trainer's settings.",
@@ -3311,6 +3314,18 @@
   "@settingsSectionDuringRide": {"description": "Settings group header: overlay, shift feedback, saving rides."},
   "rideGear": "Gear",
   "@rideGear": {"description": "Label under the current gear number (e.g. 12 / 24)."},
+  "rideTrainerGear": "Trainer gear",
+  "@rideTrainerGear": {"description": "Label under the gear number when the trainer shifts by itself with its own shifter; the number is that gear around neutral 0 (e.g. +3)."},
+  "useTrainerGearsLabel": "Use the trainer's gears",
+  "@useTrainerGearsLabel": {"description": "Virtual shifting: riding the trainer's own gears (a trainer that shifts by itself with its own paired shifter)."},
+  "useTrainerGearsDesc": "Shift with the shifter paired to your trainer. The trainer shifts by itself; BikeControl shows its gear and sends the terrain unchanged.",
+  "@useTrainerGearsDesc": {"description": "Virtual shifting: riding the trainer's own gears (a trainer that shifts by itself with its own paired shifter)."},
+  "useTrainerGearsSetsGears": "Your trainer sets the gear while “Use the trainer's gears” is on, so these settings are paused.",
+  "@useTrainerGearsSetsGears": {"description": "Virtual shifting: riding the trainer's own gears (a trainer that shifts by itself with its own paired shifter)."},
+  "trainerShifterOnTrainer": "Your {shifter} is connected to the trainer itself, so BikeControl can't use it. Unpair it in the ThinkRider Tools app to shift with BikeControl.",
+  "@trainerShifterOnTrainer": {"description": "Notice when the rider's ThinkRider shifter is paired and connected to the trainer instead of BikeControl.", "placeholders": {"shifter": {"type": "String", "example": "THINK VS01"}}},
+  "trainerShifterOnTrainerUseGears": "Or turn on “Use the trainer's gears” in the virtual shifting settings.",
+  "@trainerShifterOnTrainerUseGears": {"description": "Virtual shifting: riding the trainer's own gears (a trainer that shifts by itself with its own paired shifter)."},
   "shellTrainerChipLabel": "{trainer}, sending to {app}",
   "@shellTrainerChipLabel": {
     "description": "Spoken label of the desktop header chip showing the bridged trainer and the trainer app it sends to",
@@ -3817,6 +3832,8 @@
   "bluetoothFallbackTitle": "Not connecting over the network?",
   "bluetoothFallbackBody": "{app} also takes BikeControl over Bluetooth, as a steering device. Shifting and turns at junctions work the same.",
   "@bluetoothFallbackBody": {"placeholders": {"app": {"type": "String"}}},
+  "bluetoothFallbackBodyGeneric": "{app} also finds BikeControl over Bluetooth, which doesn't depend on your Wi-Fi. Phone hotspots and guest Wi-Fi often keep the two devices from finding each other.",
+  "@bluetoothFallbackBodyGeneric": {"description": "Offer to switch to Bluetooth when a trainer app on another device does not connect over the network (any app except MyWhoosh, which has its own line).", "placeholders": {"app": {"type": "String"}}},
   "bluetoothFallbackAction": "Use Bluetooth instead",
   "noBluetoothAdapterFound": "No Bluetooth adapter found",
   "noBluetoothAdapterDescription": "Windows reports no Bluetooth on this PC. Desktop PCs often have none – a USB Bluetooth adapter (Bluetooth 5.0 or newer) fixes it. Wi-Fi trainers and gamepads work without Bluetooth.",
@@ -3892,24 +3909,10 @@
   "@ridesUploadError": {"placeholders": {"service": {"type": "String"}}},
   "ridesGarminTitle": "Garmin Connect",
   "ridesGarminSub": "Save the .fit, then import it on Garmin Connect's website",
-  "followAppGearsLabel": "Use {app}'s gears",
-  "followAppGearsDesc": "Your shift buttons shift in {app}, and BikeControl applies the gear {app} sends. BikeControl's gear table and front shifting are not used.",
-  "@followAppGearsLabel": {
-    "placeholders": {
-      "app": {"type": "String"}
-    }
-  },
-  "@followAppGearsDesc": {
-    "placeholders": {
-      "app": {"type": "String"}
-    }
-  },
   "tpvGearReadoutTitle": "Gear in TrainingPeaks Virtual",
   "tpvGearReadoutDesc": "TrainingPeaks Virtual's gear readout follows your BikeControl gear. Keep Compatibility Mode off in TrainingPeaks Virtual (Settings › Trainer Settings).",
   "tpvCompatibilityModeOnTitle": "TrainingPeaks Virtual's Compatibility Mode is on",
   "tpvCompatibilityModeOnDesc": "Its gear readout no longer follows BikeControl. Turn Compatibility Mode off in TrainingPeaks Virtual under Settings › Trainer Settings.",
-  "followAppGearsSetsGears": "{app} sets the gear while “Use {app}'s gears” is on, so these settings are paused.",
-  "@followAppGearsSetsGears": {"placeholders": {"app": {"type": "String"}}},
   "zoneModeTitle": "Zone mode",
   "zoneModeSegment": "ZONE",
   "trainerControlWithZone": "Resistance mode: SIM, Zone or ERG",
@@ -3966,5 +3969,145 @@
   "zoneNeedsPro": "Zone mode needs Pro",
   "zoneActionOn": "Zone mode on",
   "zoneActionOff": "Zone mode off",
-  "zoneHoldsTarget": "Zone mode is holding the power"
+  "zoneHoldsTarget": "Zone mode is holding the power",
+  "connectUsingBrowserExtension": "Connect using the browser extension",
+  "letsAppConnectViaBrowserExtension": "Lets {appName} in your browser on this computer connect to BikeControl through the BikeControl browser extension.",
+  "@letsAppConnectViaBrowserExtension": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseBikeControlInBrowser": "Open {appName} in your browser and choose BikeControl when it asks for a controller.",
+  "@chooseBikeControlInBrowser": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "getBrowserExtension": "Get the browser extension",
+  "turnOnSafariExtension": "Turn on the Safari extension",
+  "safariExtensionIsOn": "Safari extension is on",
+  "helpAssistantTitle": "Help assistant",
+  "helpAssistantEntryTitle": "Ask the assistant",
+  "helpAssistantEntrySubtitle": "Instant answers about setup and connections",
+  "helpAssistantIntro": "Hi! Ask me anything about setting up BikeControl, your controllers, your trainer and your trainer app. I can see your current setup, so I can tailor my answers.",
+  "helpAssistantExample1": "My controller isn't found",
+  "helpAssistantExample2": "How do I set up virtual shifting?",
+  "helpAssistantExample3": "Buttons work, but nothing happens in the trainer app",
+  "helpAssistantPlaceholder": "Ask a question…",
+  "helpAssistantError": "I couldn't answer right now. Check your connection and try again.",
+  "helpAssistantDisclaimer": "AI answers can be wrong. Your question, your setup and, if shared, your app log (without account IDs or emails) are sent to an AI provider (named in our privacy policy) to generate the answer. Questions and answers are kept for 30 days to improve the assistant.",
+  "helpAssistantShareLog": "Share my app log, so the assistant can see what's going on",
+  "helpAssistantRateUp": "Helpful",
+  "helpAssistantRateDown": "Not helpful",
+  "helpAssistantFeedbackThanks": "Thanks for the feedback",
+  "helpAssistantFeedbackReasonsTitle": "What was off? (optional)",
+  "helpAssistantReasonWrong": "Wrong",
+  "helpAssistantReasonUnclear": "Unclear",
+  "helpAssistantReasonNotSolved": "Didn't solve it",
+  "helpAssistantReasonTooLong": "Too long",
+  "helpAssistantSupportHint": "Still stuck? Support can take over, with your question already filled in.",
+  "helpAssistantContactSupport": "Message support",
+  "helpAssistantAskFirstTitle": "Ask the assistant first",
+  "helpAssistantAskFirstSubtitle": "It often knows the answer right away. I'm still here if it doesn't.",
+  "readyBannerAskAssistant": "Stuck? Ask the assistant",
+  "helpAssistantStuckAt": "I'm stuck here: {problem}",
+  "@helpAssistantStuckAt": {
+    "placeholders": {
+      "problem": {
+        "type": "String"
+      }
+    }
+  },
+  "helpAssistantAskJonas": "Ask Jonas instead",
+  "ergSetTargetDialogDesc": "Pressing this button sets ERG to this power right away. 10 to {maxWatts} W.",
+  "@ergSetTargetDialogDesc": {
+    "placeholders": {
+      "maxWatts": {
+        "type": "int"
+      }
+    }
+  },
+  "actionDestinationTrainer": "Smart trainer",
+  "actionDestinationApp": "Trainer app",
+  "actionDestinationDevice": "This device",
+  "helpAssistantUnavailable": "The assistant is switched off right now. Jonas is happy to help you directly.",
+  "helpAssistantSentTitle": "What the assistant gets",
+  "helpAssistantSentSetup": "Your setup",
+  "helpAssistantSentSetupHint": "Sent with every question, so answers fit your setup. No account IDs.",
+  "helpAssistantSentLog": "App log",
+  "helpAssistantSentLogOff": "Not shared. The log stays on your device.",
+  "helpAssistantSentLogShow": "Show the full log",
+  "helpAssistantSentLogHide": "Hide the log",
+  "helpAssistantSentFooter": "Your question, this setup and, if shared, this log go to an AI provider (named in our privacy policy) to generate the answer. Questions and answers are kept for 30 days.",
+  "helpAssistantWhatsSent": "See what's sent",
+  "helpAssistantSentLogPrivacy": "Sent with your next question, without account IDs or emails.",
+  "helpAssistantSentShowRaw": "Show the request exactly as sent",
+  "helpAssistantSentHideRaw": "Hide the raw request",
+  "helpAssistantSentChat": "This chat",
+  "helpAssistantSentChatHint": "Your question goes with the earlier messages of this chat, a random ID for the chat and where you opened the assistant. A shared log is added as shown below.",
+  "browserConnectionPortInUse": "The browser extension connection could not start: another program on this computer is using port {port}. Close it, then turn the connection on again.",
+  "@browserConnectionPortInUse": {"placeholders": {"port": {"type": "int"}}},
+  "browserConnectionStartFailed": "The browser extension connection could not start. Turn it off and on again.",
+  "actionDestinationActionCount": "{count, plural, =1{1 action} other{{count} actions}}",
+  "@actionDestinationActionCount": {"placeholders": {"count": {"type": "int"}}},
+  "storeBaseSignInTitle": "Save Base to your account",
+  "storeBaseSignInBody": "Sign in once so your Microsoft Store purchase stays with you on a new PC or after reinstalling BikeControl.",
+  "storeBaseSignInLater": "Later",
+  "trainerConnectedTwiceTitle": "Trainer connected twice",
+  "@trainerConnectedTwiceTitle": {"description": "Home banner and system notification title: the trainer app is connected to the real trainer instead of BikeControl's virtual one."},
+  "trainerConnectedTwiceBody": "{app} is connected to \"{trainer}\" directly, so BikeControl can't shift. In {app}, remove \"{trainer}\" and pair \"{bridge}\" instead.",
+  "@trainerConnectedTwiceBody": {"description": "Body of the trainer-connected-twice notice.", "placeholders": {"app": {"type": "String", "example": "MyWhoosh"}, "trainer": {"type": "String", "example": "KICKR CORE 1234"}, "bridge": {"type": "String", "example": "KICKR CORE 1234 - BikeControl"}}},
+  "trainerConnectedTwiceYourTrainer": "your trainer",
+  "@trainerConnectedTwiceYourTrainer": {"description": "Stands in for the trainer's name in the trainer-connected-twice notice when it has none."},
+  "rideControllerPressToConfirm": "Press a button to check it's unlocked",
+  "@rideControllerPressToConfirm": {"description": "Warning on a Zwift controller's card: it was unlocked within 24 hours, but no button press has come through since it connected, so the unlock is unconfirmed."},
+  "chainStepUnlockConfirmPending": "Press a button on it",
+  "@chainStepUnlockConfirmPending": {"description": "Home checklist step for a Zwift controller whose stored unlock has not been confirmed by a button press yet."},
+  "chainStepUnlockConfirmHint": "It was unlocked within the last 24 hours, but no button press has come through since it connected. If a press does nothing, unlock it with Zwift again.",
+  "ergUnitLabel": "ERG target in",
+  "ergUnitDesc": "Watts, or a share of your FTP",
+  "ergUnitWatts": "Watts",
+  "ergFtpNeeded": "Needed for % FTP",
+  "ergFtpShared": "The same FTP as for rides and Zone mode",
+  "ergStepDescPercent": "Percent of FTP per − / + press",
+  "ergSetTargetDialogDescPercent": "Pressing this button sets ERG to this share of your FTP right away. {minPercent} to {maxPercent} %.",
+  "@ergSetTargetDialogDescPercent": {
+    "placeholders": {
+      "minPercent": {
+        "type": "int"
+      },
+      "maxPercent": {
+        "type": "int"
+      }
+    }
+  },
+  "trainerErgTargetPercent": "ERG target: {percent} % ({watts} W)",
+  "@trainerErgTargetPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "watts": {
+        "type": "int"
+      }
+    }
+  },
+  "trainerSwitchedToErgPercent": "Switched to erg mode @ {percent} % ({watts} W)",
+  "@trainerSwitchedToErgPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "watts": {
+        "type": "int"
+      }
+    }
+  },
+  "ergPresetNeedsFtp": "Set your FTP first: this button sets a share of it",
+  "rideDataOpen": "Open ride data",
+  "companionResetLayoutChoiceBody": "Start over with big ride numbers, or with every button. Your changes for this orientation are lost."
 }

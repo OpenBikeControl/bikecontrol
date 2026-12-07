@@ -14,6 +14,7 @@
 // Overlay setting when a ProxyDevice is known), "keeps disconnecting" while
 // any controller is known (live or remembered), and "isn't found" plus a
 // "Run the setup guide" row whenever no controller is connected.
+import 'package:bike_control/pages/help_assistant/assistant_mark.dart';
 import 'dart:async';
 
 import 'package:bike_control/pages/settings/overlay_settings_page.dart' show overlaySettingsDestination;
@@ -24,6 +25,7 @@ import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_right_side.dart';
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/pages/click_v2_onboarding.dart';
+import 'package:bike_control/pages/help_assistant/help_assistant_page.dart';
 import 'package:bike_control/pages/help_center/help_checks.dart';
 import 'package:bike_control/pages/help_center/widgets/help_answer_sheet.dart';
 import 'package:bike_control/pages/network_troubleshooting_page.dart';
@@ -38,6 +40,7 @@ import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/support/intake_options.dart';
 import 'package:bike_control/widgets/menu.dart' show debugText;
 import 'package:dartx/dartx.dart';
+import 'package:bike_control/pages/help_center/widgets/help_center_section_card.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
@@ -63,6 +66,10 @@ class YourSetupSection extends StatelessWidget {
   /// chat with the intake answered for that controller not pairing.
   final void Function(String? controllerId)? onContactSupport;
 
+  /// Opens the help assistant with the question prefilled; tests override
+  /// it. Defaults to pushing [HelpAssistantPage].
+  final ValueChanged<String>? onAskAssistant;
+
   /// Test seam: whether this rider has a daily button-press limit (no Base,
   /// no Pro). Production asks [IAPManager].
   final bool? commandLimitedOverride;
@@ -78,6 +85,7 @@ class YourSetupSection extends StatelessWidget {
     this.connectionsOverride,
     this.onSearchAgain,
     this.onContactSupport,
+    this.onAskAssistant,
     this.commandLimitedOverride,
     this.excludedArticleUrls = const {},
   });
@@ -138,7 +146,8 @@ class YourSetupSection extends StatelessWidget {
           style: rowStyle,
           onPressed: () => launchUrlString(article.url),
           child: Basic(
-            leading: const Icon(LucideIcons.bookOpen, size: 18),
+            leading: HelpRowIcon(LucideIcons.bookOpen),
+            contentSpacing: helpRowContentSpacing,
             title: Text(article.label),
             trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
           ),
@@ -160,9 +169,7 @@ class YourSetupSection extends StatelessWidget {
             checks: appNotReactingChecksWithActions(
               l10n,
               onNetworkTest: () => context.push(const NetworkTroubleshootingPage()),
-              onOverlay: proxy == null
-                  ? null
-                  : () => context.push(overlaySettingsDestination(proxy)),
+              onOverlay: proxy == null ? null : () => context.push(overlaySettingsDestination(proxy)),
             ),
             actions: [
               HelpAnswerAction.link(
@@ -174,7 +181,8 @@ class YourSetupSection extends StatelessWidget {
             ],
           ),
           child: Basic(
-            leading: const Icon(LucideIcons.eye, size: 18),
+            leading: HelpRowIcon(LucideIcons.eye),
+            contentSpacing: helpRowContentSpacing,
             title: Text(l10n.helpCenterGearOverlayEntry),
             trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
           ),
@@ -185,7 +193,8 @@ class YourSetupSection extends StatelessWidget {
           style: rowStyle,
           onPressed: () => context.push(const NetworkTroubleshootingPage()),
           child: Basic(
-            leading: const Icon(LucideIcons.radioTower, size: 18),
+            leading: HelpRowIcon(LucideIcons.radioTower),
+            contentSpacing: helpRowContentSpacing,
             title: Text(l10n.helpCenterNetworkEntry),
             trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
           ),
@@ -209,7 +218,8 @@ class YourSetupSection extends StatelessWidget {
             ],
           ),
           child: Basic(
-            leading: const Icon(LucideIcons.bluetoothOff, size: 18),
+            leading: HelpRowIcon(LucideIcons.bluetoothOff),
+            contentSpacing: helpRowContentSpacing,
             title: Text(l10n.helpCenterControllerDisconnectingEntry),
             trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
           ),
@@ -241,7 +251,8 @@ class YourSetupSection extends StatelessWidget {
             );
           },
           child: Basic(
-            leading: const Icon(LucideIcons.mousePointerClick, size: 18),
+            leading: HelpRowIcon(LucideIcons.mousePointerClick),
+            contentSpacing: helpRowContentSpacing,
             title: Text(l10n.helpCenterButtonsStoppedEntry),
             trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
           ),
@@ -263,6 +274,16 @@ class YourSetupSection extends StatelessWidget {
                 label: l10n.onboardingScanAgain,
                 onPressed: onSearchAgain ?? () => _searchAgain(context),
               ),
+              if (core.helpAssistantAvailability.available.value)
+                HelpAnswerAction.navigate(
+                  id: 'ask-assistant',
+                  icon: AssistantMark.glyph,
+                  mark: const AssistantMark(),
+                  label: l10n.helpAssistantEntryTitle,
+                  onPressed: () => (onAskAssistant ?? (question) => _askAssistant(context, question))(
+                    l10n.helpCenterControllerNotFoundEntry,
+                  ),
+                ),
               HelpAnswerAction.navigate(
                 id: 'contact-support',
                 icon: LucideIcons.messageCircle,
@@ -272,7 +293,8 @@ class YourSetupSection extends StatelessWidget {
             ],
           ),
           child: Basic(
-            leading: const Icon(LucideIcons.bluetoothSearching, size: 18),
+            leading: HelpRowIcon(LucideIcons.bluetoothSearching),
+            contentSpacing: helpRowContentSpacing,
             title: Text(l10n.helpCenterControllerNotFoundEntry),
             trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
           ),
@@ -285,7 +307,8 @@ class YourSetupSection extends StatelessWidget {
             context,
           ).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const OnboardingPage())),
           child: Basic(
-            leading: const Icon(LucideIcons.lightbulb, size: 18),
+            leading: HelpRowIcon(LucideIcons.lightbulb),
+            contentSpacing: helpRowContentSpacing,
             title: Text(l10n.helpCenterRunSetupGuide),
             trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
           ),
@@ -296,7 +319,8 @@ class YourSetupSection extends StatelessWidget {
           style: rowStyle,
           onPressed: () => context.push(const ClickV2OnboardingPage()),
           child: Basic(
-            leading: const Icon(LucideIcons.slidersHorizontal, size: 18),
+            leading: HelpRowIcon(LucideIcons.slidersHorizontal),
+            contentSpacing: helpRowContentSpacing,
             title: Text(l10n.helpCenterClickV2Entry),
             trailing: const Icon(LucideIcons.chevronRight, size: 16).iconMutedForeground,
           ),
@@ -328,6 +352,16 @@ class YourSetupSection extends StatelessWidget {
       core.connection.performScanning().catchError((Object e, StackTrace s) {
         recordError(e, s, context: 'Help Center: scan again');
       }),
+    );
+  }
+
+  static void _askAssistant(BuildContext context, String question) {
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => HelpAssistantPage(entryPoint: 'controller_not_found', initialQuestion: question),
+        ),
+      ),
     );
   }
 
