@@ -2008,26 +2008,39 @@ class Connection {
     hasDevices.value = devices.isNotEmpty;
   }
 
-  /// How long a trainer's remembered path gets to turn up before its other
-  /// entry may come up in its place (see [_schedulePathFallback]). mDNS finds
-  /// a WiFi trainer some seconds after the Bluetooth scan does. Mutable as a
-  /// test seam.
+  /// How long a trainer's remembered path gets to turn up — or, after a drop,
+  /// to come back — before its other entry may come up in its place (see
+  /// [_schedulePathFallback]). mDNS finds a WiFi trainer some seconds after
+  /// the Bluetooth scan does. Mutable as a test seam.
   Duration rememberedPathTimeout = const Duration(seconds: 20);
 
-  /// How often [_schedulePathFallback] waits again for a remembered path that
-  /// is listed and still trying to connect.
+  /// How many waits in a row a remembered path that is listed but neither
+  /// connected nor connecting gets before [_schedulePathFallback] stops
+  /// waiting for it.
   static const int _pathFallbackRounds = 3;
 
   final _pathFallbackTimers = <String, Timer>{};
 
   /// [device] is the entry the rider does not use ([ProxyDevice.upstreamRemembered]
   /// is false), so it stays put on its own — but only for as long as the
-  /// remembered path can still come up. A trainer whose WiFi is off today, or
-  /// whose remembered path was picked once and never worked, would otherwise
-  /// stay disconnected until the rider connects it by hand. Once the
-  /// remembered entry has not turned up in [rememberedPathTimeout], or has
-  /// given up connecting, this entry comes up instead. The remembered path
-  /// itself is left as it is: the next launch tries it first again.
+  /// remembered path holds the trainer or can still come up. A trainer whose
+  /// WiFi is off today, whose remembered path was picked once and never
+  /// worked, or whose remembered path drops for good mid-ride, would otherwise
+  /// stay disconnected until the rider connects it by hand.
+  ///
+  /// So this entry keeps watching its twin, one [rememberedPathTimeout] at a
+  /// time, for as long as it is listed and idle:
+  /// * the twin is connected: nothing to do, keep watching ([round] 0);
+  /// * the twin is connecting: wait for the outcome;
+  /// * the twin is not listed: this entry comes up — after one more wait if
+  ///   the twin was connected at the last look, so a short dropout can heal;
+  /// * the twin is listed but idle: this entry comes up once the twin gave up
+  ///   connecting, or after [_pathFallbackRounds] waits.
+  ///
+  /// Never both at once: [ProxyDevice.connect] re-reads the twin when the
+  /// queue reaches this entry, and declines while the twin holds the trainer.
+  /// The remembered path itself is left as it is: the next launch tries it
+  /// first again.
   void _schedulePathFallback(ProxyDevice device, {int round = 1}) {
     if (device.upstreamRemembered != false || !core.settings.getAutoConnect(device.trainerKey)) return;
     final id = device.device.deviceId;
@@ -2038,17 +2051,18 @@ class Connection {
           devices.any((d) => identical(d, device)) &&
           !device.isConnectedOrConnecting &&
           device.upstreamRemembered == false &&
-          !_connectionQueue.contains(device) &&
+          core.settings.getAutoConnect(device.trainerKey) &&
           !_suppressedAutoReconnect.contains(id) &&
           !_isDisconnectedForSession(id);
       if (!stillWaiting) return;
+      // Already on its way through the queue: look again afterwards.
+      if (_connectionQueue.contains(device)) return _schedulePathFallback(device, round: round);
       final twin = twinOf(device);
-      if (twin != null && twin.isConnectedOrConnecting) return;
-      if (twin != null && !_isInBackoff(twin)) {
-        // Listed and not done trying: give it more time, a few times over.
-        if (round < _pathFallbackRounds) _schedulePathFallback(device, round: round + 1);
-        return;
+      if (twin != null && twin.isConnectedOrConnecting) {
+        return _schedulePathFallback(device, round: twin.isStarting.value ? round : 0);
       }
+      final waitLonger = twin == null ? round == 0 : !_isInBackoff(twin) && round < _pathFallbackRounds;
+      if (waitLonger) return _schedulePathFallback(device, round: round + 1);
       device.rememberedPathUnavailable = true;
       _actionStreams.add(
         LogNotification(

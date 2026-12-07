@@ -30,6 +30,14 @@ class _FakeService implements HelpAssistantService {
   Future<Map<String, dynamic>> setupContext() async => setup;
 
   @override
+  Future<Map<String, dynamic>> requestPreview(List<HelpAssistantTurn> conversation) async => {
+    'messages': [for (final t in conversation) t.toJson()],
+    'context': setup,
+    'conversation_id': 'conversation-1',
+    'entry_point': entryPoint,
+  };
+
+  @override
   Future<String?> diagnosticsPreview() async => log;
 
   @override
@@ -213,6 +221,39 @@ Future<void> main() async {
     await tester.tap(find.text(l.helpAssistantSentShowRaw));
     await tester.pumpAndSettle();
     expect(find.textContaining('"trainer_app": "MyWhoosh"'), findsOneWidget);
+  });
+
+  testWidgets('the raw view is the whole request: the chat so far, its ID and the entry point', (tester) async {
+    final service = _FakeService()..replies.add(() => const HelpAssistantReply(text: 'One', suggestSupport: false));
+    await pump(tester, HelpAssistantPage(service: service));
+    await ask(tester, 'My Click is not found');
+
+    await tester.tap(find.byKey(const ValueKey('help-assistant-whats-sent')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('help-assistant-whats-sent-show-raw')));
+    await tester.tap(find.byKey(const ValueKey('help-assistant-whats-sent-show-raw')));
+    await tester.pumpAndSettle();
+
+    for (final part in [
+      '"conversation_id": "conversation-1"',
+      '"entry_point": "help_center"',
+      '"content": "My Click is not found"',
+      '"content": "One"',
+      '"trainer_app": "MyWhoosh"',
+    ]) {
+      expect(find.textContaining(part), findsOneWidget, reason: part);
+    }
+  });
+
+  testWidgets('the summary says only whether Pro is active, as the setup does', (tester) async {
+    final service = _FakeService()..setup = const {'platform': 'android', 'is_pro': false};
+    await pump(tester, HelpAssistantPage(service: service));
+
+    await tester.tap(find.byKey(const ValueKey('help-assistant-whats-sent')));
+    await tester.pumpAndSettle();
+    expect(find.text(l.fullVersion), findsNothing, reason: 'the setup does not say which plan a rider without Pro has');
+    expect(find.text('Pro'), findsOneWidget);
+    expect(find.text(l.no), findsOneWidget);
   });
 
   testWidgets('the sheet follows the share switch and can turn it back on', (tester) async {

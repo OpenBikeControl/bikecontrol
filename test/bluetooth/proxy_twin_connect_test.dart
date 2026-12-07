@@ -5,6 +5,8 @@
 // ever up: auto-connect leaves the sibling alone while the other holds the
 // trainer, and a manual connect on the sibling switches paths (disconnect
 // first, then connect) instead of doubling up.
+import 'dart:async';
+
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
 import 'package:bike_control/bluetooth/emulation/emulated_ble_platform.dart';
 import 'package:bike_control/bluetooth/messages/notification.dart';
@@ -40,11 +42,22 @@ class _FakeLocalNotificationsPlatform extends FlutterLocalNotificationsPlatform 
 /// the rule under test is Connection's orchestration — who is started, who is
 /// torn down, in which order — not the transport underneath.
 class _FakeTrainer extends ProxyDevice {
-  _FakeTrainer(super.scanResult, {required this.events, required this.tag, this.unwindsAfterTeardown = true});
+  _FakeTrainer(super.scanResult, {required this.events, required this.tag, this.unwindsAfterTeardown = true})
+    : failsAfter = null;
 
-  _FakeTrainer.wifi(super.scanResult, {required this.events, required this.tag, required super.host, required super.port})
-    : unwindsAfterTeardown = true,
-      super.wifi();
+  _FakeTrainer.wifi(
+    super.scanResult, {
+    required this.events,
+    required this.tag,
+    required super.host,
+    required super.port,
+    this.failsAfter,
+  }) : unwindsAfterTeardown = true,
+       super.wifi();
+
+  /// When set, a connect stays in flight this long and then fails without the
+  /// transport ever reporting a disconnect (a timeout).
+  final Duration? failsAfter;
 
   final List<String> events;
   final String tag;
@@ -71,6 +84,13 @@ class _FakeTrainer extends ProxyDevice {
   @override
   Future<void> startProxy() async {
     events.add('$tag.start');
+    final failsAfter = this.failsAfter;
+    if (failsAfter != null) {
+      isStarting.value = true;
+      await Future<void>.delayed(failsAfter);
+      isStarting.value = false;
+      throw TimeoutException('connect timed out');
+    }
     isConnected = true;
   }
 
@@ -137,8 +157,14 @@ void main() {
   _FakeTrainer bleTrainer({String name = trainerName}) =>
       _FakeTrainer(scan('AA:BB:CC:DD:EE:FF', name: name), events: events, tag: 'ble');
 
-  _FakeTrainer wifiTrainer({String name = trainerName, String tag = 'wifi'}) =>
-      _FakeTrainer.wifi(scan('dircon://$name', name: name), events: events, tag: tag, host: '192.168.1.20', port: 36866);
+  _FakeTrainer wifiTrainer({String name = trainerName, String tag = 'wifi', Duration? failsAfter}) => _FakeTrainer.wifi(
+    scan('dircon://$name', name: name),
+    events: events,
+    tag: tag,
+    host: '192.168.1.20',
+    port: 36866,
+    failsAfter: failsAfter,
+  );
 
   /// Lets the fire-and-forget connect queue behind [Connection.addDevices] run.
   Future<void> drainQueue() => Future<void>.delayed(const Duration(milliseconds: 50));
@@ -454,6 +480,91 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 150));
 
       expect(wifiAgain.startCalls, 1);
+      expect(ble.startCalls, 0);
+    });
+
+    /// The rider bridged over WiFi on an earlier launch; this launch waits
+    /// [timeout] for that path.
+    Future<void> rememberWifi(Duration timeout) async {
+      core.connection.rememberedPathTimeout = timeout;
+      addTearDown(() => core.connection.rememberedPathTimeout = const Duration(seconds: 20));
+      final wifi = wifiTrainer();
+      core.connection.devices.add(wifi);
+      await core.connection.connectDevice(wifi);
+      relaunch();
+    }
+
+    test('the remembered WiFi path is still connecting when its time is up, then fails: Bluetooth comes up', () async {
+      await rememberWifi(const Duration(milliseconds: 100));
+      final ble = bleTrainer();
+      core.connection.addDevices([ble]);
+      await drainQueue();
+      // Found late, and its connect is still in flight when the wait ends.
+      final wifiAgain = wifiTrainer(failsAfter: const Duration(milliseconds: 150));
+      core.connection.addDevices([wifiAgain]);
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      expect(wifiAgain.isStarting.value, isTrue);
+      expect(ble.startCalls, 0, reason: 'never both at once');
+
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      expect(wifiAgain.isConnectedOrConnecting, isFalse);
+      expect(ble.startCalls, 1, reason: 'the failed WiFi path must not leave the trainer disconnected');
+    });
+
+    test('the remembered WiFi path is listed but never connects: Bluetooth comes up after the last wait', () async {
+      await rememberWifi(const Duration(milliseconds: 100));
+      final ble = bleTrainer();
+      core.connection.addDevices([ble]);
+      // Listed and idle, and not given up either: nothing is trying it.
+      final wifiAgain = wifiTrainer();
+      core.connection.devices.add(wifiAgain);
+
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(ble.startCalls, 0, reason: 'a listed path gets more than one wait');
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(ble.startCalls, 1);
+      expect(wifiAgain.startCalls, 0);
+    });
+
+    test('the remembered WiFi path connects, then drops for good mid-ride: Bluetooth comes up', () async {
+      await rememberWifi(const Duration(milliseconds: 100));
+      final ble = bleTrainer();
+      core.connection.addDevices([ble]);
+      await drainQueue();
+      final wifiAgain = wifiTrainer();
+      core.connection.addDevices([wifiAgain]);
+
+      // Well past the first wait: a connected remembered path keeps the trainer.
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      expect(wifiAgain.isConnected, isTrue);
+      expect(ble.startCalls, 0, reason: 'a connected twin wins');
+
+      // The WiFi link goes away and is not found again.
+      wifiAgain.isConnected = false;
+      await core.connection.disconnect(wifiAgain, forget: false, persistForget: false, dropped: true);
+      expect(core.connection.devices, isNot(contains(wifiAgain)));
+      expect(ble.startCalls, 0, reason: 'the dropped path gets its time to come back first');
+
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      expect(ble.startCalls, 1);
+    });
+
+    test('the remembered WiFi path drops mid-ride and comes back in time: Bluetooth stays put', () async {
+      await rememberWifi(const Duration(milliseconds: 100));
+      final ble = bleTrainer();
+      core.connection.addDevices([ble]);
+      await drainQueue();
+      final wifiAgain = wifiTrainer();
+      core.connection.addDevices([wifiAgain]);
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+
+      wifiAgain.isConnected = false;
+      await core.connection.disconnect(wifiAgain, forget: false, persistForget: false, dropped: true);
+      final wifiBack = wifiTrainer(tag: 'wifiBack');
+      core.connection.addDevices([wifiBack]);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+
+      expect(wifiBack.isConnected, isTrue);
       expect(ble.startCalls, 0);
     });
 

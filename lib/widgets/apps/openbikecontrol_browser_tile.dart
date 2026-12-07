@@ -1,3 +1,5 @@
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_browser_emulator.dart';
+import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
@@ -68,7 +70,10 @@ class OpenBikeControlBrowserTile extends StatelessWidget {
             } catch (e, s) {
               recordError(e, s, context: 'OBP browser emulator');
               await core.settings.setObpBrowserEnabled(false);
-              buildToast(level: LogLevel.LOGLEVEL_WARNING, title: '$e');
+              buildToast(
+                level: LogLevel.LOGLEVEL_WARNING,
+                title: OpenBikeControlBrowserEmulator.startErrorMessage(AppLocalizations.current, e),
+              );
             }
           },
         ),

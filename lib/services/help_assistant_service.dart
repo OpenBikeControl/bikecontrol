@@ -123,6 +123,29 @@ class HelpAssistantService {
   /// The setup a question sends, for showing the rider before they ask.
   Future<Map<String, dynamic>> setupContext() => _contextBuilder();
 
+  /// The request the next question sends after [conversation], for showing
+  /// the rider before they ask: the same body [ask] builds, without the log
+  /// (see [diagnosticsPreview]).
+  Future<Map<String, dynamic>> requestPreview(List<HelpAssistantTurn> conversation) async =>
+      _requestBody(conversation, await _contextBuilder());
+
+  Map<String, dynamic> _requestBody(
+    List<HelpAssistantTurn> conversation,
+    Map<String, dynamic> context, {
+    String? diagnostics,
+  }) {
+    var recent = conversation.length > maxTurns ? conversation.sublist(conversation.length - maxTurns) : conversation;
+    // The function wants the rider first; trimming can leave an answer there.
+    if (recent.isNotEmpty && !recent.first.fromRider) recent = recent.sublist(1);
+    return {
+      'messages': [for (final t in recent) t.toJson()],
+      'context': context,
+      'conversation_id': _conversationId,
+      'entry_point': entryPoint,
+      'diagnostics': ?diagnostics,
+    };
+  }
+
   /// The log exactly as a question sends it when the rider shares it (the
   /// same cached gather), or null when it couldn't be read.
   Future<String?> diagnosticsPreview() => _diagnostics ??= _gatherDiagnostics();
@@ -144,10 +167,6 @@ class HelpAssistantService {
       throw const HelpAssistantException('Could not start a session');
     }
 
-    var recent = conversation.length > maxTurns ? conversation.sublist(conversation.length - maxTurns) : conversation;
-    // The function wants the rider first; trimming can leave an answer there.
-    if (recent.isNotEmpty && !recent.first.fromRider) recent = recent.sublist(1);
-
     final Map<String, dynamic> context;
     try {
       context = await _contextBuilder();
@@ -163,13 +182,7 @@ class HelpAssistantService {
       response = await _supabase.functions.invoke(
         _function,
         method: HttpMethod.post,
-        body: {
-          'messages': [for (final t in recent) t.toJson()],
-          'context': context,
-          'conversation_id': _conversationId,
-          'entry_point': entryPoint,
-          'diagnostics': ?diagnostics,
-        },
+        body: _requestBody(conversation, context, diagnostics: diagnostics),
       );
     } on FunctionException catch (e, s) {
       // Switched off on purpose: not an error to report.
@@ -233,21 +246,29 @@ class HelpAssistantService {
   }
 }
 
+/// The connection methods in use: switched on and offered for the current
+/// trainer app and target. A switch left on from another app or target is
+/// hidden in the app and starts nothing, so it is not reported either.
+List<String> activeConnectionMethods() {
+  final logic = core.logic;
+  return [
+    if (core.settings.getLocalEnabled() && logic.showLocalControl) 'Local',
+    if (logic.isMyWhooshLinkEnabled) 'MyWhoosh Link',
+    if (logic.isZwiftMdnsEnabled) 'Network (Zwift protocol)',
+    if (logic.isZwiftBleEnabled) 'Bluetooth (Zwift protocol)',
+    if (logic.isObpMdnsEnabled) 'OpenBikeControl (network)',
+    if (logic.isObpBleEnabled) 'OpenBikeControl (Bluetooth)',
+    if (logic.isObpBrowserEnabled) 'Browser extension',
+    if (logic.isRemoteControlEnabled) 'Remote control (Bluetooth)',
+  ];
+}
+
 /// What the assistant gets to know about the rider's setup: platform,
-/// version, trainer app, enabled connection methods and connected devices.
+/// version, trainer app, the connection methods in use and connected devices.
 /// No identifiers, no logs.
 Future<Map<String, dynamic>> riderSetupContext() async {
   final settings = core.settings;
-  final methods = <String>[
-    if (settings.getLocalEnabled()) 'Local',
-    if (settings.getMyWhooshLinkEnabled()) 'MyWhoosh Link',
-    if (settings.getZwiftMdnsEmulatorEnabled()) 'Network (Zwift protocol)',
-    if (settings.getZwiftBleEmulatorEnabled()) 'Bluetooth (Zwift protocol)',
-    if (settings.getObpMdnsEnabled()) 'OpenBikeControl (network)',
-    if (settings.getObpBleEnabled()) 'OpenBikeControl (Bluetooth)',
-    if (settings.getObpBrowserEnabled()) 'Browser extension',
-    if (settings.getRemoteControlEnabled()) 'Remote control (Bluetooth)',
-  ];
+  final methods = activeConnectionMethods();
   final devices = <String>{
     for (final d in core.connection.controllerDevices) d.toString(),
     for (final d in core.connection.proxyDevices) 'Trainer: $d',
@@ -308,13 +329,37 @@ String _uuidV4() {
 }
 
 final _userIdPattern = RegExp(r' \(User ID: [^)]*\)');
+
+/// An ID behind its label, as the purchase log lines write it
+/// ("User ID: … at …", "Redeemed purchase ID: …").
+final _labelledIdPattern = RegExp(
+  r'\b((?:user|purchase|customer|account)[ _]?id\s*[:=]\s*)[^\s,;)\]]+',
+  caseSensitive: false,
+);
+
+/// The store's anonymous purchase ID, wherever it turns up.
+final _anonymousPurchaseIdPattern = RegExp(r'\$RCAnonymousID:\w+');
+
+/// An account UUID right after "user", "account" or "customer". Bluetooth
+/// service and device UUIDs stay: the assistant needs those.
+final _accountUuidPattern = RegExp(
+  r'\b((?:user|account|customer)\w*\W{1,3})[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b',
+  caseSensitive: false,
+);
 final _emailPattern = RegExp(r'[\w.+-]+@[\w-]+(\.[\w-]+)+');
 
-/// The log as the assistant gets it: without the purchase user ID and email
-/// addresses (the assistant doesn't need them), and with the middle cut out
-/// of an oversized log so its summary and its latest lines both survive.
+/// The log as the assistant gets it: without purchase and account IDs and
+/// email addresses (the assistant doesn't need them) — the rest of each line
+/// stays — and with the middle cut out of an oversized log so its summary and
+/// its latest lines both survive.
 String sanitizeDiagnostics(String raw) {
-  var text = raw.replaceAll(_userIdPattern, '').replaceAll(_emailPattern, '[email]').trim();
+  var text = raw
+      .replaceAll(_userIdPattern, '')
+      .replaceAllMapped(_labelledIdPattern, (m) => '${m[1]}[id]')
+      .replaceAll(_anonymousPurchaseIdPattern, '[id]')
+      .replaceAllMapped(_accountUuidPattern, (m) => '${m[1]}[id]')
+      .replaceAll(_emailPattern, '[email]')
+      .trim();
   if (text.length > HelpAssistantService.maxDiagnosticsChars) {
     const head = HelpAssistantService._diagnosticsHeadChars;
     const tail = HelpAssistantService.maxDiagnosticsChars - head - 40;

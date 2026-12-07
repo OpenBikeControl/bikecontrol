@@ -145,6 +145,12 @@ class OpenBikeControlBrowserEmulator extends TrainerConnection implements Steeri
 
   int? get boundPort => _server?.port;
 
+  /// What the rider is told when [startServer] failed with [error]. The
+  /// server binds one fixed loopback port, so a socket error there means
+  /// another program holds it.
+  static String startErrorMessage(AppLocalizations l10n, Object error, {int port = defaultPort}) =>
+      error is SocketException ? l10n.browserConnectionPortInUse(port) : l10n.browserConnectionStartFailed;
+
   Future<void> startServer() async {
     if (_server != null) return;
     isStarted.value = true;
@@ -206,14 +212,27 @@ class OpenBikeControlBrowserEmulator extends TrainerConnection implements Steeri
       recordError(e, s, context: 'OBC browser upgrade');
       return;
     }
+    await acceptSocket(socket, request.uri.queryParameters);
+  }
+
+  /// Takes an upgraded [socket] in: greets it, then serves it as a probe, a
+  /// bridge pipe or the controller's page, as [query] asks.
+  @visibleForTesting
+  Future<void> acceptSocket(WebSocket socket, Map<String, String> query) async {
+    // Stopped while the upgrade was still pending: the server is gone, so
+    // this late socket must not count as a connected page.
+    if (_server == null) {
+      await socket.close(WebSocketStatus.goingAway);
+      return;
+    }
     socket.add(jsonEncode(_hello()));
     // A probe only asks whether BikeControl is there (the extension's device
     // chooser): it must not take the app's place.
-    if (request.uri.queryParameters['probe'] == '1') {
+    if (query['probe'] == '1') {
       await socket.close(WebSocketStatus.normalClosure);
       return;
     }
-    final target = request.uri.queryParameters['target'] ?? controllerId;
+    final target = query['target'] ?? controllerId;
     if (target != controllerId) {
       await _pipeToBridge(socket, target);
       return;
@@ -221,6 +240,11 @@ class OpenBikeControlBrowserEmulator extends TrainerConnection implements Steeri
     // The newest page wins: a reloaded tab reconnects before the old socket
     // has noticed it is gone.
     await _dropClient();
+    // Stopped while the old page was being dropped.
+    if (_server == null) {
+      await socket.close(WebSocketStatus.goingAway);
+      return;
+    }
     _client = socket;
     isConnected.value = true;
     socket.listen(
@@ -245,13 +269,17 @@ class OpenBikeControlBrowserEmulator extends TrainerConnection implements Steeri
     final Socket tcp;
     try {
       tcp = await Socket.connect(InternetAddress.loopbackIPv4, bridge.port, timeout: const Duration(seconds: 3));
-    } catch (e) {
+    } catch (e, s) {
+      recordError(e, s, context: 'OBC browser bridge dial');
       await socket.close(WebSocketStatus.internalServerError, 'Bridge unreachable');
       return;
     }
     try {
       tcp.setOption(SocketOption.tcpNoDelay, true);
-    } catch (_) {}
+    } catch (e, s) {
+      // The pipe still works, only with the default send delay.
+      recordError(e, s, context: 'OBC browser bridge tcpNoDelay');
+    }
     var closed = false;
     void closeBoth() {
       if (closed) return;

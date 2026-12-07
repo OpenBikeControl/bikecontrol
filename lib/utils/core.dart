@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:bike_control/bluetooth/app_connection_latch.dart';
+import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/bluetooth/devices/cycplus/cycplus_bc2_ble_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_ble_emulator.dart';
@@ -888,7 +889,10 @@ class CoreLogic {
       core.obpBrowserEmulator.startServer().catchError((e, s) {
         recordError(e, s, context: 'OBP browser emulator');
         core.connection.signalNotification(
-          AlertNotification(LogLevel.LOGLEVEL_WARNING, 'Failed to start the OpenBikeControl browser connection: $e'),
+          AlertNotification(
+            LogLevel.LOGLEVEL_WARNING,
+            OpenBikeControlBrowserEmulator.startErrorMessage(AppLocalizations.current, e),
+          ),
         );
       });
     }

@@ -202,21 +202,56 @@ async function disableSite(origin) {
 const pendingSiteTabs = new Map();
 const activatingSites = new Map();
 
+// A prompt left unanswered or denied leaves its entry behind; past this age
+// it no longer says which tab a grant is for.
+const PENDING_SITE_MS = 2 * 60 * 1000;
+
+function takePendingTab(origin) {
+  const pending = pendingSiteTabs.get(origin);
+  pendingSiteTabs.delete(origin);
+  return pending && Date.now() - pending.at < PENDING_SITE_MS ? pending.tabId : undefined;
+}
+
+// A closed tab is nobody's to reload any more.
+api.tabs.onRemoved?.addListener((tabId) => {
+  for (const [origin, pending] of pendingSiteTabs) {
+    if (pending.tabId === tabId) pendingSiteTabs.delete(origin);
+  }
+});
+
+// Reloads the tab that asked, if it is still open on the site; every open
+// tab of the site otherwise (the worker was restarted while the prompt was
+// up, the tab went elsewhere, or the grant came from the browser's settings).
+async function reloadSite(origin, tabId) {
+  if (tabId != null) {
+    try {
+      const tab = await api.tabs.get(tabId);
+      // The address is only visible with access to it; none means unknown.
+      if (!tab.url || new URL(tab.url).origin === origin) {
+        await api.tabs.reload(tabId);
+        return;
+      }
+    } catch (_) {
+      // Closed since: fall through to the site's open tabs.
+    }
+  }
+  for (const tab of await api.tabs.query({ url: `${origin}/*` })) {
+    try {
+      await api.tabs.reload(tab.id);
+    } catch (_) {
+      // Closed between the query and the reload.
+    }
+  }
+}
+
 function activateSite(origin, tabId) {
   const running = activatingSites.get(origin);
   if (running) return running;
-  const tab = pendingSiteTabs.get(origin) ?? tabId;
-  pendingSiteTabs.delete(origin);
+  const tab = takePendingTab(origin) ?? tabId;
   const work = (async () => {
     if ((await registeredSites()).includes(origin)) return;
     await enableSite(origin);
-    if (tab != null) {
-      api.tabs.reload(tab);
-    } else {
-      // The worker was restarted while the prompt was up: the tab that asked
-      // is forgotten, so every open tab of the site starts over.
-      for (const t of await api.tabs.query({ url: `${origin}/*` })) api.tabs.reload(t.id);
-    }
+    await reloadSite(origin, tab);
   })().finally(() => activatingSites.delete(origin));
   activatingSites.set(origin, work);
   return work;
@@ -257,7 +292,14 @@ api.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     case 'sites':
       return answer(registeredSites, sendResponse, []);
     case 'expectSite':
-      if (isSiteOrigin(message.origin)) pendingSiteTabs.set(message.origin, message.tabId);
+      if (isSiteOrigin(message.origin)) {
+        pendingSiteTabs.set(message.origin, { tabId: message.tabId, at: Date.now() });
+      }
+      sendResponse({ ok: true });
+      return false;
+    case 'forgetSite':
+      // The rider said no to the permission prompt.
+      pendingSiteTabs.delete(message.origin);
       sendResponse({ ok: true });
       return false;
     case 'enableSite':

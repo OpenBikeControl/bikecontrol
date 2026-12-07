@@ -222,10 +222,10 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     );
   }
 
-  /// Shows the setup and the log exactly as the next question sends them.
+  /// Shows the request and the log exactly as the next question sends them.
   /// The log can be switched on or off from the sheet, too.
   void _showWhatsSent(BuildContext context) {
-    final setup = _service.setupContext().then<Map<String, dynamic>?>(
+    final request = _service.requestPreview(List.of(_turns)).then<Map<String, dynamic>?>(
       (v) => v,
       onError: (Object e, StackTrace s) async {
         await recordError(e, s, context: 'help assistant setup preview');
@@ -237,7 +237,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
         context: context,
         constraints: BoxConstraints(maxWidth: 560, maxHeight: MediaQuery.sizeOf(context).height * 0.85),
         builder: (c) => _WhatsSentSheet(
-          setup: setup,
+          request: request,
           loadLog: _service.diagnosticsPreview,
           shareLog: _shareLog,
           onShareLogChanged: (v) => setState(() => _shareLog = v),
@@ -535,18 +535,20 @@ class _DisclaimerBanner extends StatelessWidget {
   }
 }
 
-/// What a question sends, in plain words first: the setup always, the log
-/// only when shared. The exact payload is one tap away, so nothing that
-/// leaves the device is hidden behind the summary.
+/// What a question sends, in plain words first: the setup and the chat
+/// always, the log only when shared. The exact request is one tap away, so
+/// nothing that leaves the device is hidden behind the summary.
 class _WhatsSentSheet extends StatefulWidget {
-  final Future<Map<String, dynamic>?> setup;
+  /// The next question's request body without the log, or null when it
+  /// could not be built.
+  final Future<Map<String, dynamic>?> request;
   final Future<String?> Function() loadLog;
   final bool shareLog;
   final ValueChanged<bool> onShareLogChanged;
   final VoidCallback onClose;
 
   const _WhatsSentSheet({
-    required this.setup,
+    required this.request,
     required this.loadLog,
     required this.shareLog,
     required this.onShareLogChanged,
@@ -636,7 +638,8 @@ class _WhatsSentSheetState extends State<_WhatsSentSheet> {
       row(l.diagTrainerApp, setup['trainer_app'] as String? ?? l.supportDiagNone),
       BkGroupedRow(title: l.supportDiagConnections, subtitle: list(setup['connection_methods'])),
       BkGroupedRow(title: l.supportDiagDevices, subtitle: list(devices)),
-      row(l.helpAssistantSentPlan, setup['is_pro'] == true ? 'Pro' : l.fullVersion),
+      // Only what is sent: whether Pro is active, nothing about other plans.
+      row('Pro', setup['is_pro'] == true ? l.yes : l.no),
     ];
   }
 
@@ -678,10 +681,11 @@ class _WhatsSentSheetState extends State<_WhatsSentSheet> {
             Flexible(
               child: SingleChildScrollView(
                 child: FutureBuilder(
-                  future: widget.setup,
-                  builder: (context, setupSnap) {
-                    final setup = setupSnap.data;
-                    final loading = setupSnap.connectionState != ConnectionState.done;
+                  future: widget.request,
+                  builder: (context, requestSnap) {
+                    final request = requestSnap.data;
+                    final setup = request?['context'];
+                    final loading = requestSnap.connectionState != ConnectionState.done;
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -694,20 +698,29 @@ class _WhatsSentSheetState extends State<_WhatsSentSheet> {
                                 padding: EdgeInsets.all(16),
                                 child: Align(alignment: Alignment.centerLeft, child: SmallProgressIndicator()),
                               )
-                            else if (setup == null)
+                            else if (setup is! Map<String, dynamic>)
                               BkGroupedRow(title: l.unknown)
-                            else ...[
+                            else
                               ..._setupRows(context, setup),
+                          ],
+                        ),
+                        if (request != null) ...[
+                          const Gap(24),
+                          BkGroupedSection(
+                            header: l.helpAssistantSentChat,
+                            footer: l.helpAssistantSentChatHint,
+                            children: [
                               _disclosureRow(
                                 context,
+                                key: const ValueKey('help-assistant-whats-sent-show-raw'),
                                 open: _showRaw,
                                 label: _showRaw ? l.helpAssistantSentHideRaw : l.helpAssistantSentShowRaw,
                                 onTap: () => setState(() => _showRaw = !_showRaw),
                               ),
-                              if (_showRaw) _payload(context, const JsonEncoder.withIndent('  ').convert(setup)),
+                              if (_showRaw) _payload(context, const JsonEncoder.withIndent('  ').convert(request)),
                             ],
-                          ],
-                        ),
+                          ),
+                        ],
                         const Gap(24),
                         BkGroupedSection(
                           header: l.helpAssistantSentLog,

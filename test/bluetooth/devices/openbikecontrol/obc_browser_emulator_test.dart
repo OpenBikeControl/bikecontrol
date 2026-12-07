@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_browser_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.dart';
+import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart' show TrainerConnectionType;
@@ -125,6 +126,46 @@ Future<void> main() async {
     await newQueue.next; // hello
     expect(await oldQueue.hasNext, isFalse, reason: 'the old page was let go');
     expect(emulator.isConnected.value, isTrue);
+  });
+
+  test('stopped while a page was still being let in: the late page is closed, not connected', () async {
+    // The page's socket as the server holds it once its upgrade is through.
+    final upgrades = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => upgrades.close(force: true));
+    final pageSide = WebSocket.connect('ws://127.0.0.1:${upgrades.port}');
+    final serverSide = await WebSocketTransformer.upgrade(await upgrades.first);
+    final page = await pageSide;
+    sockets.add(page);
+    final queue = StreamQueue(page);
+
+    await emulator.stopServer();
+    await emulator.acceptSocket(serverSide, const {});
+
+    expect(emulator.isConnected.value, isFalse);
+    expect(await queue.hasNext, isFalse, reason: 'closed without a hello');
+    final result = await emulator.sendAction(_shiftUp(), isKeyDown: true, isKeyUp: true);
+    expect(result, isA<Error>());
+  });
+
+  test('a port another program holds: the rider gets a sentence, not the raw error', () async {
+    final second = OpenBikeControlBrowserEmulator(port: emulator.boundPort!);
+    Object? error;
+    try {
+      await second.startServer();
+    } catch (e) {
+      error = e;
+    }
+    expect(error, isA<SocketException>());
+    expect(second.isStarted.value, isFalse);
+
+    final l10n = AppLocalizations.current;
+    final message = OpenBikeControlBrowserEmulator.startErrorMessage(l10n, error!, port: second.port);
+    expect(message, contains('${second.port}'));
+    expect(message, isNot(contains('$error')));
+    expect(
+      OpenBikeControlBrowserEmulator.startErrorMessage(l10n, StateError('other')),
+      isNot(contains('${OpenBikeControlBrowserEmulator.defaultPort}')),
+    );
   });
 
   test('carries the Bridge, so Virtual Shifting has a transport with it alone', () {

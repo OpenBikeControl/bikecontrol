@@ -207,6 +207,15 @@ void main() {
     expect(diagnosticsCalls, 1, reason: 'the previewed log is the one sent, not a second gather');
   });
 
+  test('the request preview is the body the question sends, without the log', () async {
+    final preview = await service.requestPreview(conversation);
+    await service.ask(conversation);
+
+    final sent = jsonDecode(fakeHttp.assistantRequests.single.body) as Map<String, dynamic>;
+    expect(jsonDecode(jsonEncode(preview)), sent);
+    expect(preview.keys, containsAll(['messages', 'context', 'conversation_id', 'entry_point']));
+  });
+
   test('a failing log gather still sends the question', () async {
     final failing = HelpAssistantService(
       supabase: client,
@@ -307,6 +316,30 @@ void main() {
     expect(clipped, startsWith('HEAD'));
     expect(clipped, endsWith('TAIL'));
     expect(clipped.length, lessThanOrEqualTo(HelpAssistantService.maxDiagnosticsChars));
+  });
+
+  test('sanitizeDiagnostics removes purchase and account IDs in every form, and keeps the rest of the line', () {
+    const uuid = '5b0c2a1e-9d3f-4c6b-8a7e-1f2d3c4b5a69';
+    final cleaned = sanitizeDiagnostics(
+      [
+        'Status: Pro (User ID: \$RCAnonymousID:0123abcd)',
+        '2026-12-07 10:00:00 - User ID: \$RCAnonymousID:0123abcd at 2026-12-07 09:59:58.000Z',
+        '2026-12-07 10:00:01 - User ID: $uuid at 2026-12-07 09:59:59.000Z',
+        '2026-12-07 10:00:02 - Redeemed purchase ID: ABC-123',
+        'Purchase result: PurchaseResult(CustomerInfo(\$RCAnonymousID:ffee0011, 2026-12-07))',
+        'Signed in as user $uuid',
+        'Subscribing to notifications for 00001826-0000-1000-8000-00805f9b34fb',
+      ].join('\n'),
+    );
+    expect(cleaned.split('\n'), [
+      'Status: Pro',
+      '2026-12-07 10:00:00 - User ID: [id] at 2026-12-07 09:59:58.000Z',
+      '2026-12-07 10:00:01 - User ID: [id] at 2026-12-07 09:59:59.000Z',
+      '2026-12-07 10:00:02 - Redeemed purchase ID: [id]',
+      'Purchase result: PurchaseResult(CustomerInfo([id], 2026-12-07))',
+      'Signed in as user [id]',
+      'Subscribing to notifications for 00001826-0000-1000-8000-00805f9b34fb',
+    ]);
   });
 
   test('UI labels: the names that differ in the rider\'s language, none in English', () async {

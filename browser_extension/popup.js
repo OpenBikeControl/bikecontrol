@@ -126,6 +126,7 @@ api.tabs.query({ active: true, currentWindow: true }, async ([tab]) => {
       const granted = await api.permissions.request({ origins: [`${origin}/*`] });
       if (!granted) {
         siteToggle.checked = false;
+        Promise.resolve(api.runtime.sendMessage({ op: 'forgetSite', origin })).catch(() => {});
         return;
       }
       // Registers the site and reloads the tab, unless the granted permission
