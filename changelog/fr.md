@@ -1,5 +1,8 @@
 ### 8.1.0 (06-12-2026)
 **Features**:
+- (Pro) ERG en % de la FTP : dans Changement de vitesse virtuel › ERG, réglez et ajustez la cible ERG en part de votre FTP plutôt qu'en watts, 1, 2, 5 ou 10 % par appui. Les boutons « Home-trainer : définir la cible ERG » peuvent aussi enregistrer un pourcentage.
+- (Pro) Vue des données de sortie : touchez les valeurs dans l'onglet Rouler pour de grands chiffres : cible ERG ou braquet, puissance, fréquence cardiaque, cadence, durée, distance et vitesse, avec − et +. Disposez les tuiles vous-même ; la puissance moyenne peut aussi être ajoutée.
+- (Pro) L'ERG manuel va maintenant jusqu'à 2000 W. Avant, bloquer votre puissance ou appuyer sur + s'arrêtait à 500 W.
 - (Base) Windows, Mac et Linux : les apps d'entraînement dans le navigateur comme Grimpa, qui tournent sur le même ordinateur que BikeControl, trouvent maintenant BikeControl comme manette grâce à la nouvelle extension de navigateur BikeControl (Chrome, Edge, Brave et Opera, et Safari sur Mac). Avec Pro, elles trouvent aussi le home trainer virtuel de BikeControl pour le changement de vitesses virtuel.
 - (Pro) Nouvelle action de bouton « Home-trainer : définir la cible ERG » : une pression règle ERG directement sur les watts enregistrés avec ce bouton, par ex. pour un sprint. Chaque bouton garde ses propres watts.
 - (Base) Assistant d'aide : pose-lui ta question dans le Centre d'aide et obtiens tout de suite des réponses sur la configuration de BikeControl, de tes manettes, de ton home trainer et de ton app d'entraînement, selon ta configuration actuelle. S'il ne peut pas aider, le support prend le relais avec ta question déjà remplie.

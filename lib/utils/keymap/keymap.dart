@@ -575,7 +575,11 @@ class KeyPair {
         ? [
             actionTitle!,
             if (inGameActionValue != null)
-              inGameAction == InGameAction.ergSetTarget ? '$inGameActionValue W' : '$inGameActionValue',
+              switch (inGameAction) {
+                InGameAction.ergSetTarget => '$inGameActionValue W',
+                InGameAction.ergSetTargetPct => '$inGameActionValue %',
+                _ => '$inGameActionValue',
+              },
           ].joinToString(separator: ': ')
         : (androidAction != null && core.logic.showLocalControl && core.actionHandler is AndroidActions)
         ? androidAction!.title

@@ -1460,6 +1460,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             layout: layout,
             onOpenSettings: () => _openVsSettings(proxy),
             onOpenTrainer: () => _openTrainerPage(proxy),
+            onOpenRideData: () => context.push(const ButtonSimulator(startWithRideData: true)),
             footer: _vsFooter(proxy),
             zoneMode: core.zoneMode,
             onZoneSetup: _openZoneSettings,

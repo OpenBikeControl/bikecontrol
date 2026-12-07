@@ -3427,5 +3427,17 @@
   "trainerConnectedTwiceYourTrainer": "dein Trainer",
   "rideControllerPressToConfirm": "Drücke eine Taste, um die Entsperrung zu prüfen",
   "chainStepUnlockConfirmPending": "Drücke eine Taste daran",
-  "chainStepUnlockConfirmHint": "Er wurde in den letzten 24 Stunden entsperrt, aber seit dem Verbinden kam noch kein Tastendruck an. Wenn ein Druck nichts bewirkt, entsperre ihn erneut mit Zwift."
+  "chainStepUnlockConfirmHint": "Er wurde in den letzten 24 Stunden entsperrt, aber seit dem Verbinden kam noch kein Tastendruck an. Wenn ein Druck nichts bewirkt, entsperre ihn erneut mit Zwift.",
+  "ergUnitLabel": "ERG-Ziel in",
+  "ergUnitDesc": "Watt oder ein Anteil deiner FTP",
+  "ergUnitWatts": "Watt",
+  "ergFtpNeeded": "Nötig für % FTP",
+  "ergFtpShared": "Dieselbe FTP wie für Fahrten und den Zonenmodus",
+  "ergStepDescPercent": "Prozent der FTP pro − / + Druck",
+  "ergSetTargetDialogDescPercent": "Ein Druck auf diese Taste setzt ERG sofort auf diesen Anteil deiner FTP. {minPercent} bis {maxPercent} %.",
+  "trainerErgTargetPercent": "ERG-Ziel: {percent} % ({watts} W)",
+  "trainerSwitchedToErgPercent": "Zu ERG gewechselt @ {percent} % ({watts} W)",
+  "ergPresetNeedsFtp": "Trag zuerst deine FTP ein: Diese Taste setzt einen Anteil davon",
+  "rideDataOpen": "Fahrdaten öffnen",
+  "companionResetLayoutChoiceBody": "Neu anfangen mit großen Fahrdaten oder mit allen Tasten. Deine Änderungen für diese Ausrichtung gehen verloren."
 }

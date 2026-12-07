@@ -22,6 +22,7 @@ enum ActionGroup {
     InGameAction.trainerIntensityUp ||
     InGameAction.trainerIntensityDown ||
     InGameAction.ergSetTarget ||
+    InGameAction.ergSetTargetPct ||
     InGameAction.increaseResistance ||
     InGameAction.decreaseResistance ||
     InGameAction.changeMode => ActionGroup.trainer,

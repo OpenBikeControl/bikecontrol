@@ -3,6 +3,7 @@ import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:flutter/foundation.dart';
@@ -56,11 +57,48 @@ Future<void> main() async {
     expect(def.ergTargetPower.value, 150);
   });
 
-  test('a preset above the manual ceiling is capped at 500 W', () {
+  test('a preset above 500 W is kept; only the 2000 W ceiling caps it', () {
     def.setManualErgPower(150);
-    final result = press(900);
-    expect(result, isA<Success>());
-    expect(def.ergTargetPower.value, 500);
+    expect(press(900), isA<Success>());
+    expect(def.ergTargetPower.value, 900);
+    press(2400);
+    expect(def.ergTargetPower.value, ErgPowerStepping.maxManualW);
+  });
+
+  group('% FTP preset', () {
+    ActionResult pressPct(int? pct) => device.handleTrainerAction(button, InGameAction.ergSetTargetPct, value: pct);
+    tearDown(() => ErgPowerStepping.ftpWatts = () => null);
+
+    test('sets the share of the FTP in watts and says both', () {
+      ErgPowerStepping.ftpWatts = () => 250;
+      def.setTargetGear(5);
+      final result = pressPct(90);
+      expect(result, isA<Success>());
+      expect(def.trainerMode.value, TrainerMode.ergMode);
+      expect(def.ergTargetPower.value, 225);
+      expect(result.message, contains('90 %'));
+      expect(result.message, contains('225 W'));
+    });
+
+    test('without an FTP it changes nothing and says why', () {
+      def.setTargetGear(5);
+      final result = pressPct(90);
+      expect(result, isA<Ignored>());
+      expect(def.trainerMode.value, isNot(TrainerMode.ergMode));
+    });
+
+    test('shows as Set ERG target with its percent', () {
+      final pair = KeyPair(
+        buttons: [button],
+        physicalKey: null,
+        logicalKey: null,
+        inGameAction: InGameAction.ergSetTargetPct,
+        inGameActionValue: 90,
+      );
+      final restored = KeyPair.decode(pair.encode());
+      expect(restored?.inGameAction, InGameAction.ergSetTargetPct);
+      expect(restored?.inGameActionValue, 90);
+    });
   });
 
   test('a mapping without watts changes nothing', () {

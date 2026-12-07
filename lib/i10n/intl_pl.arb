@@ -3427,5 +3427,17 @@
   "trainerConnectedTwiceYourTrainer": "twój trenażer",
   "rideControllerPressToConfirm": "Naciśnij przycisk, aby sprawdzić, czy jest odblokowany",
   "chainStepUnlockConfirmPending": "Naciśnij na nim przycisk",
-  "chainStepUnlockConfirmHint": "Został odblokowany w ciągu ostatnich 24 godzin, ale od połączenia nie dotarło żadne naciśnięcie. Jeśli naciśnięcie nic nie daje, odblokuj go ponownie w Zwift."
+  "chainStepUnlockConfirmHint": "Został odblokowany w ciągu ostatnich 24 godzin, ale od połączenia nie dotarło żadne naciśnięcie. Jeśli naciśnięcie nic nie daje, odblokuj go ponownie w Zwift.",
+  "ergUnitLabel": "Cel ERG w",
+  "ergUnitDesc": "Waty lub procent Twojego FTP",
+  "ergUnitWatts": "Waty",
+  "ergFtpNeeded": "Potrzebne do % FTP",
+  "ergFtpShared": "To samo FTP co dla jazd i trybu strefy",
+  "ergStepDescPercent": "Procent FTP na naciśnięcie − / +",
+  "ergSetTargetDialogDescPercent": "Naciśnięcie tego przycisku od razu ustawia ERG na ten procent Twojego FTP. Od {minPercent} do {maxPercent} %.",
+  "trainerErgTargetPercent": "Cel ERG: {percent} % ({watts} W)",
+  "trainerSwitchedToErgPercent": "Przełączono na tryb ERG @ {percent} % ({watts} W)",
+  "ergPresetNeedsFtp": "Najpierw ustaw swoje FTP: ten przycisk ustawia jego procent",
+  "rideDataOpen": "Otwórz dane jazdy",
+  "companionResetLayoutChoiceBody": "Zacznij od nowa z dużymi danymi jazdy albo ze wszystkimi przyciskami. Zmiany dla tej orientacji zostaną utracone."
 }

@@ -321,6 +321,7 @@ class DesktopOverlayController implements TrainerOverlayController {
       powerW: def.powerW.value,
       cadenceRpm: def.cadenceRpm.value,
       ergTargetW: def.ergTargetPower.value,
+      ergTargetPct: def.ergTargetPercent,
       fields: _fields,
       frontShiftEnabled: def.frontShiftEnabled,
       frontRingLarge: def.frontRing.value == FrontRing.large,

@@ -1,7 +1,11 @@
+import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/companion/companion_layout.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
+import 'package:bike_control/services/rides/ride_format.dart';
+import 'package:bike_control/services/workout/workout_recorder.dart';
 import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/units.dart';
 import 'package:bike_control/utils/gear_readout.dart';
 import 'package:bike_control/widgets/overlay/trainer_overlay_view.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
@@ -20,6 +24,11 @@ String companionTileName(AppLocalizations l, CompanionTileKind kind) => switch (
   CompanionTileKind.ergTarget => l.overlayFieldErgTarget,
   CompanionTileKind.mode => l.companionTileMode,
   CompanionTileKind.rideCard => l.companionTileRideCard,
+  CompanionTileKind.heartRate => l.sensorQuantityHeartRate,
+  CompanionTileKind.speed => l.sensorQuantitySpeed,
+  CompanionTileKind.rideTime => l.miniWorkoutSummaryDuration,
+  CompanionTileKind.distance => l.miniWorkoutSummaryDistance,
+  CompanionTileKind.avgPower => l.miniWorkoutSummaryAvgPower,
 };
 
 IconData companionTileIcon(CompanionTileKind kind) => switch (kind) {
@@ -32,22 +41,41 @@ IconData companionTileIcon(CompanionTileKind kind) => switch (kind) {
   CompanionTileKind.mode => LucideIcons.toggleLeft,
   CompanionTileKind.rideCard => LucideIcons.panelTop,
   CompanionTileKind.music => LucideIcons.music,
+  CompanionTileKind.heartRate => LucideIcons.heart,
+  CompanionTileKind.speed => LucideIcons.gauge,
+  CompanionTileKind.rideTime => LucideIcons.timer,
+  CompanionTileKind.distance => LucideIcons.route,
+  CompanionTileKind.avgPower => LucideIcons.chartNoAxesColumn,
 };
+
+/// The tiles read from the ride being recorded rather than the trainer.
+const _fromRecording = {CompanionTileKind.rideTime, CompanionTileKind.distance, CompanionTileKind.avgPower};
 
 /// A ride-data tile: one reading of [definition], its label above and the
 /// value as big as the tile allows. Nothing on it can be tapped. With no
 /// virtual shifting session it shows "--".
 class CompanionInfoTile extends StatelessWidget {
-  const CompanionInfoTile({super.key, required this.kind, required this.definition});
+  const CompanionInfoTile({super.key, required this.kind, required this.definition, this.recorder});
 
   final CompanionTileKind kind;
   final FitnessBikeDefinition? definition;
+
+  /// Where time, distance and average power come from; the app's ride
+  /// recorder unless a test gives one.
+  final WorkoutRecorder? recorder;
 
   @override
   Widget build(BuildContext context) {
     final def = definition;
     if (kind == CompanionTileKind.rideCard) {
       return def == null ? _frame(context, companionTileName(context.l, kind), '--') : _RideCard(definition: def);
+    }
+    if (_fromRecording.contains(kind)) {
+      final rec = recorder ?? core.rides.recorder;
+      return AnimatedBuilder(
+        animation: Listenable.merge([rec.elapsed, rec.live]),
+        builder: (context, _) => _frame(context, companionTileName(context.l, kind), _recorded(context, rec)),
+      );
     }
     if (def == null) return _frame(context, _label(context, null), '--');
     return AnimatedBuilder(
@@ -59,9 +87,27 @@ class CompanionInfoTile extends StatelessWidget {
         def.cadenceRpm,
         def.gearRatio,
         def.frontRing,
+        def.heartRateBpm,
+        def.speedKph,
+        if (kind == CompanionTileKind.speed) (recorder ?? core.rides.recorder).live,
       ]),
-      builder: (context, _) => _frame(context, _label(context, def), _value(def)),
+      builder: (context, _) => _frame(context, _label(context, def), _value(context, def)),
     );
+  }
+
+  String _recorded(BuildContext context, WorkoutRecorder rec) {
+    final live = rec.live.value;
+    if (live == null) return '--';
+    final units = unitSystemOf(context);
+    return switch (kind) {
+      CompanionTileKind.rideTime => formatRideDuration(rec.elapsed.value),
+      CompanionTileKind.distance =>
+        live.distanceKm == null
+            ? '-- ${units.distanceSymbol}'
+            : '${units.fromKm(live.distanceKm!).toStringAsFixed(1)} ${units.distanceSymbol}',
+      CompanionTileKind.avgPower => live.avgPowerW == null ? '-- W' : '${live.avgPowerW} W',
+      _ => '--',
+    };
   }
 
   String _label(BuildContext context, FitnessBikeDefinition? def) {
@@ -70,18 +116,24 @@ class CompanionInfoTile extends StatelessWidget {
     return switch (kind) {
       // The mode rides along with the gear: "GEAR · SIM", or "ERG" while the
       // number is the target.
-      CompanionTileKind.gear => erg ? l.ergMode : '${l.rideGear} · ${l.simMode}',
+      // In % FTP the number is the percent; its watts ride along in the label.
+      CompanionTileKind.gear =>
+        erg
+            ? (def?.ergTargetPercent != null ? '${l.ergMode} · ${def!.ergTargetPower.value} W' : l.ergMode)
+            : '${l.rideGear} · ${l.simMode}',
+      CompanionTileKind.ergTarget when def?.ergTargetPercent != null =>
+        '${companionTileName(l, kind)} · ${def!.ergTargetPower.value} W',
       _ => companionTileName(l, kind),
     };
   }
 
-  String _value(FitnessBikeDefinition def) {
+  String _value(BuildContext context, FitnessBikeDefinition def) {
     final erg = def.trainerMode.value == TrainerMode.ergMode;
     final target = def.ergTargetPower.value;
     return switch (kind) {
       CompanionTileKind.gear =>
         erg
-            ? (target == null ? '--' : '$target W')
+            ? (target == null ? '--' : formatErgTarget(target, percent: def.ergTargetPercent))
             : formatGearReadout(
                 currentGear: def.currentGear.value,
                 maxGear: def.maxGear,
@@ -91,10 +143,20 @@ class CompanionInfoTile extends StatelessWidget {
       CompanionTileKind.power => def.powerW.value == null ? '-- W' : '${def.powerW.value} W',
       CompanionTileKind.cadence => def.cadenceRpm.value == null ? '-- rpm' : '${def.cadenceRpm.value} rpm',
       CompanionTileKind.ratio => erg ? '--' : formatGearRatio(def.gearRatio.value),
-      CompanionTileKind.ergTarget => target == null ? '--' : '$target W',
+      CompanionTileKind.ergTarget => target == null ? '--' : formatErgTarget(target, percent: def.ergTargetPercent),
       CompanionTileKind.mode => erg ? 'ERG' : 'SIM',
+      CompanionTileKind.heartRate => def.heartRateBpm.value == null ? '-- bpm' : '${def.heartRateBpm.value} bpm',
+      CompanionTileKind.speed => _speed(context, def),
       _ => '',
     };
+  }
+
+  /// The recorded ride's speed (worked out from power when the trainer
+  /// sends none), else the trainer's own.
+  String _speed(BuildContext context, FitnessBikeDefinition def) {
+    final units = unitSystemOf(context);
+    final kph = (recorder ?? core.rides.recorder).live.value?.speedKph ?? def.speedKph.value;
+    return kph == null ? '-- ${units.speedSymbol}' : '${units.fromKph(kph).toStringAsFixed(1)} ${units.speedSymbol}';
   }
 
   Widget _frame(BuildContext context, String label, String value) {
@@ -206,6 +268,7 @@ class _RideCardState extends State<_RideCard> {
     powerW: _def.powerW.value,
     cadenceRpm: _def.cadenceRpm.value,
     ergTargetW: _def.ergTargetPower.value,
+    ergTargetPct: _def.ergTargetPercent,
     fields: {...core.settings.getOverlayFields()}..remove(OverlayField.controls),
     frontShiftEnabled: _def.frontShiftEnabled,
     frontRingLarge: _def.frontRing.value == FrontRing.large,

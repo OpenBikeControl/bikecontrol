@@ -27,6 +27,8 @@ struct GearSnapshot {
     /// Localised on the Dart side: "ZONE", "Back to SIM".
     var zoneLabel: String = "ZONE"
     var zoneBackLabel: String = "Back to SIM"
+    /// The ERG target in % FTP while the rider sets ERG in percent; nil in watts.
+    var ergTargetPct: Int? = nil
 
     var isErg: Bool { mode == "erg" }
 
@@ -57,18 +59,21 @@ struct GearSnapshot {
 
     /// Big primary value: target watts in ERG, gear in SIM.
     var primaryText: String {
+        if isErg, let pct = ergTargetPct { return "\(pct) %" }
         if isErg { return ergTargetW.map { "\($0) W" } ?? "-- W" }
         if frontShiftEnabled { return positionGear }
         return "\(gear)/\(maxGear)"
     }
 
     var compactTrailing: String {
+        if isErg, let pct = ergTargetPct { return "\(pct)%" }
         if isErg { return ergTargetW.map { "\($0)W" } ?? "--W" }
         if frontShiftEnabled { return positionGear }
         return "\(gear)/\(maxGear)"
     }
 
     var minimalText: String {
+        if isErg, let pct = ergTargetPct { return "\(pct)%" }
         if isErg { return ergTargetW.map { "\($0)" } ?? "--" }
         if frontShiftEnabled { return positionGear }
         return "\(gear)"
@@ -78,7 +83,7 @@ struct GearSnapshot {
     var contentHash: Int {
         var h = Hasher()
         h.combine(gear); h.combine(maxGear); h.combine(mode)
-        h.combine(powerW); h.combine(cadenceRpm); h.combine(ergTargetW)
+        h.combine(powerW); h.combine(cadenceRpm); h.combine(ergTargetW); h.combine(ergTargetPct)
         h.combine(gearRatio); h.combine(showPower); h.combine(showCadence)
         h.combine(showErgTarget); h.combine(showGearRatio); h.combine(showControls)
         h.combine(frontShiftEnabled); h.combine(frontRingLarge)
@@ -114,6 +119,7 @@ extension GearSnapshot {
         snapshot.zoneRemainingS = m["zoneRemainingS"] as? Int ?? 0
         snapshot.zoneLabel = m["zoneLabel"] as? String ?? "ZONE"
         snapshot.zoneBackLabel = m["zoneBackLabel"] as? String ?? "Back to SIM"
+        snapshot.ergTargetPct = optInt("ergTargetPct").flatMap { $0 >= 0 ? $0 : nil }
         return snapshot
     }
 }

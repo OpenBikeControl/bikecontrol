@@ -1,3 +1,4 @@
+import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_tappable.dart';
@@ -337,7 +338,7 @@ class TrainerOverlayView extends StatelessWidget {
     // The rider shifts on the trainer itself: its gear is the one to show.
     final trainerGear = isErg ? null : s.trainerGear;
     final primary = isErg
-        ? '${s.ergTargetW ?? '--'} W'
+        ? formatErgTarget(s.ergTargetW, percent: s.ergTargetPct)
         : trainerGear ??
               formatGearReadout(
             currentGear: s.gear,

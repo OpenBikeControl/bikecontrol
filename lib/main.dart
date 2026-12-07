@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:app_links/app_links.dart';
+import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/utils/debug_hooks.dart';
 import 'package:bike_control/bluetooth/emulation/emulated_ble_platform.dart';
 import 'package:bike_control/bluetooth/emulation/real_ble_platform.dart';
@@ -939,6 +940,7 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
     );
     unawaited(core.shiftFeedback.prepare());
     core.zoneEngine.start();
+    ErgPowerStepping.ftpWatts = () => core.rides.prefs.ftpWatts;
     unawaited(core.rides.start());
     core.rides.addRideSavedListener((ride) => unawaited(core.activitySync.onRideSaved(ride)));
     unawaited(core.activitySync.refresh());

@@ -381,4 +381,44 @@ void main() {
       expect(rec.stop().screenshots, isEmpty, reason: 'the next ride starts without the last one\'s');
     });
   });
+
+  test('live stats: average power, latest speed and distance as the ride goes; cleared on stop', () async {
+    fakeAsync((async) {
+      final fake = _Fake();
+      final rec = WorkoutRecorder(
+        nowProvider: () =>
+            DateTime.utc(2026, 4, 24, 10, 0, 0).add(Duration(milliseconds: async.elapsed.inMilliseconds)),
+      );
+      expect(rec.live.value, isNull);
+      rec.start(fake.metrics);
+      fake.power.value = 200;
+      fake.speed.value = 36;
+      async.elapse(const Duration(seconds: 1));
+      fake.power.value = 300;
+      async.elapse(const Duration(seconds: 1));
+      final live = rec.live.value!;
+      expect(live.avgPowerW, 250);
+      expect(live.speedKph, 36);
+      // 36 km/h for 2 s = 20 m.
+      expect(live.distanceKm, closeTo(0.02, 1e-9));
+      rec.stop();
+      expect(rec.live.value, isNull);
+    });
+  });
+
+  test('live stats without speed have no distance', () async {
+    fakeAsync((async) {
+      final fake = _Fake();
+      final rec = WorkoutRecorder(
+        nowProvider: () =>
+            DateTime.utc(2026, 4, 24, 10, 0, 0).add(Duration(milliseconds: async.elapsed.inMilliseconds)),
+      );
+      rec.start(fake.metrics);
+      fake.power.value = 150;
+      async.elapse(const Duration(seconds: 2));
+      expect(rec.live.value!.distanceKm, isNull);
+      expect(rec.live.value!.avgPowerW, 150);
+      rec.stop();
+    });
+  });
 }

@@ -28,6 +28,10 @@ class TrainerOverlayState {
   final int? powerW;
   final int? cadenceRpm;
   final int? ergTargetW;
+
+  /// The ERG target in % FTP while the rider sets ERG in percent; null in
+  /// watts. Shown instead of the watts.
+  final int? ergTargetPct;
   final Set<OverlayField> fields;
   final bool frontShiftEnabled;
   final bool frontRingLarge;
@@ -49,6 +53,7 @@ class TrainerOverlayState {
     required this.powerW,
     required this.cadenceRpm,
     required this.ergTargetW,
+    this.ergTargetPct,
     required this.fields,
     this.frontShiftEnabled = false,
     this.frontRingLarge = false,
@@ -64,6 +69,7 @@ class TrainerOverlayState {
     'powerW': powerW,
     'cadenceRpm': cadenceRpm,
     'ergTargetW': ergTargetW,
+    if (ergTargetPct != null) 'ergTargetPct': ergTargetPct,
     'fields': fields.map((f) => f.name).toList(),
     'frontShiftEnabled': frontShiftEnabled,
     'frontRingLarge': frontRingLarge,
@@ -92,6 +98,7 @@ class TrainerOverlayState {
       powerW: (json['powerW'] as num?)?.toInt(),
       cadenceRpm: (json['cadenceRpm'] as num?)?.toInt(),
       ergTargetW: (json['ergTargetW'] as num?)?.toInt(),
+      ergTargetPct: (json['ergTargetPct'] as num?)?.toInt(),
       fields: fields,
       frontShiftEnabled: (json['frontShiftEnabled'] as bool?) ?? false,
       frontRingLarge: (json['frontRingLarge'] as bool?) ?? false,
@@ -111,6 +118,7 @@ class TrainerOverlayState {
         other.powerW == powerW &&
         other.cadenceRpm == cadenceRpm &&
         other.ergTargetW == ergTargetW &&
+        other.ergTargetPct == ergTargetPct &&
         other.frontShiftEnabled == frontShiftEnabled &&
         other.frontRingLarge == frontRingLarge &&
         other.zone == zone &&
@@ -127,6 +135,7 @@ class TrainerOverlayState {
     powerW,
     cadenceRpm,
     ergTargetW,
+    ergTargetPct,
     Object.hashAllUnordered(fields),
     frontShiftEnabled,
     frontRingLarge,
@@ -179,6 +188,8 @@ Map<String, dynamic> overlayStateToActivityMap(
   if (s.powerW != null) m['powerW'] = s.powerW;
   if (s.cadenceRpm != null) m['cadenceRpm'] = s.cadenceRpm;
   if (s.ergTargetW != null) m['ergTargetW'] = s.ergTargetW;
+  // Always written (-1 = watts): a Live Activity keeps a key it isn't given.
+  m['ergTargetPct'] = s.ergTargetPct ?? -1;
   // Always all of them: a Live Activity update only writes the keys it is
   // given, so a key left out would keep its last value after Zone mode ends.
   final zone = s.zone;

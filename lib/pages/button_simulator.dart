@@ -40,12 +40,17 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:bike_control/widgets/ui/bk_page_column.dart';
 
 class ButtonSimulator extends StatefulWidget {
-  const ButtonSimulator({super.key, this.startFullScreen = false});
+  const ButtonSimulator({super.key, this.startFullScreen = false, this.startWithRideData = false});
 
   /// Opens straight into the full-screen view — from Ride's virtual
   /// shifting card. Until the rider saves a layout of their own, that view
   /// starts from the ride mode one: big − and + with the readings between.
   final bool startFullScreen;
+
+  /// Opened for the ride data (the Ride card's readings): an orientation the
+  /// rider never laid out starts as [CompanionLayout.rideData] instead of
+  /// the buttons.
+  final bool startWithRideData;
 
   @override
   State<ButtonSimulator> createState() => _ButtonSimulatorState();
@@ -480,10 +485,19 @@ class _ButtonSimulatorState extends State<ButtonSimulator> {
   /// the other buttons below it.
   CompanionLayout _layoutFor({required bool landscape, required bool hasRideData}) {
     if (_saved[landscape] case final saved?) return saved;
+    if (_rideDataFirst && hasRideData) return _rideDataLayout(landscape, hasRideData);
     return CompanionLayout.initial(
       actions: _availableActions(hasRideData),
       landscape: landscape,
       hasRideData: hasRideData,
+    );
+  }
+
+  CompanionLayout _rideDataLayout(bool landscape, bool hasRideData) {
+    final actions = _availableActions(hasRideData);
+    return CompanionLayout.rideData(
+      landscape: landscape,
+      hasShift: actions.contains(InGameAction.shiftUp) && actions.contains(InGameAction.shiftDown),
     );
   }
 
@@ -496,8 +510,15 @@ class _ButtonSimulatorState extends State<ButtonSimulator> {
     );
   }
 
+  /// [ButtonSimulator.startWithRideData] until the rider resets to the
+  /// buttons.
+  late bool _rideDataFirst = widget.startWithRideData;
+
   void _resetLayout(bool landscape) {
-    setState(() => _saved[landscape] = null);
+    setState(() {
+      _saved[landscape] = null;
+      _rideDataFirst = false;
+    });
     unawaited(
       core.settings
           .setCompanionLayout(null, landscape: landscape)
@@ -701,22 +722,35 @@ class _ButtonSimulatorState extends State<ButtonSimulator> {
   Future<void> _confirmReset() async {
     final l = AppLocalizations.of(context);
     final landscape = _currentLandscape(context);
-    final ok = await showDialog<bool>(
+    final hasRideData = _vsProxy?.fitnessBike != null;
+    // null: cancelled; false: the buttons; true: the ride data.
+    final rideData = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(l.companionResetLayout),
-        content: Text(l.companionResetLayoutBody),
+        content: Text(hasRideData ? l.companionResetLayoutChoiceBody : l.companionResetLayoutBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(l.cancel)),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(l.cancel)),
+          if (hasRideData)
+            Button.destructive(
+              key: const ValueKey('companion-reset-ride-data'),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l.companionAddRideData),
+            ),
           Button.destructive(
             key: const ValueKey('companion-reset-confirm'),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(l.reset),
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(hasRideData ? l.companionAddButtons : l.reset),
           ),
         ],
       ),
     );
-    if (ok == true) _resetLayout(landscape);
+    if (rideData == null || !mounted) return;
+    if (rideData) {
+      _save(_rideDataLayout(landscape, hasRideData));
+    } else {
+      _resetLayout(landscape);
+    }
   }
 
   /// Whether the page lays out in landscape right now, as [_buildPage]

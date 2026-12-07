@@ -1,3 +1,4 @@
+import 'package:bike_control/widgets/rides/ride_zone_settings.dart' show RideFtpField;
 import 'package:bike_control/pages/settings/zone_mode_settings_page.dart' show ZoneModeLinkSection;
 import 'dart:async';
 
@@ -175,7 +176,12 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
     def.setCadenceFilterEnabled(cfg.cadenceFilterEnabled);
     def.setDifficultyPct(cfg.difficultyPct);
     def.setRealChainRatio(cfg.realChainRatio);
-    def.setErgPreferences(stepW: cfg.ergStepW, startSource: cfg.ergStartSource);
+    def.setErgPreferences(
+      stepW: cfg.ergStepW,
+      stepPct: cfg.ergStepPct,
+      unit: cfg.ergUnit,
+      startSource: cfg.ergStartSource,
+    );
     def.setPowerLockAutoRelease(cfg.powerLockAutoRelease);
     // Like [ProxyDevice._seedFitnessBikeDefinition]: only a saved config is the
     // rider's choice. Without one, the trainer stays on its capability default
@@ -708,6 +714,12 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
       ErgStartSource.currentPower => l10n.ergStartCurrentPower,
     };
     String stepLabel(int watts) => '$watts W';
+    String stepLabelPct(int pct) => '$pct %';
+    String unitLabel(ErgUnit unit) => switch (unit) {
+      ErgUnit.watts => l10n.ergUnitWatts,
+      ErgUnit.ftpPercent => l10n.zoneUnitFtpPercent,
+    };
+    final percent = config.ergUnit == ErgUnit.ftpPercent;
 
     return BkGroupedSection(
       key: const ValueKey('vs-erg'),
@@ -738,28 +750,87 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
           ),
         ),
         BkGroupedRow(
-          key: const ValueKey('vs-erg-step'),
-          icon: LucideIcons.chevronsUpDown,
-          title: l10n.ergStepLabel,
-          subtitle: l10n.ergStepDesc,
-          trailing: Select<int>(
-            value: config.ergStepW,
+          key: const ValueKey('vs-erg-unit'),
+          icon: LucideIcons.percent,
+          title: l10n.ergUnitLabel,
+          subtitle: l10n.ergUnitDesc,
+          trailing: Select<ErgUnit>(
+            value: config.ergUnit,
             popup: SelectPopup(
               items: SelectItemList(
                 children: [
-                  for (final watts in ErgPowerStepping.stepChoicesW)
-                    SelectItemButton<int>(value: watts, child: Text(stepLabel(watts))),
+                  for (final unit in ErgUnit.values)
+                    SelectItemButton<ErgUnit>(value: unit, child: Text(unitLabel(unit))),
                 ],
               ),
             ).call,
-            itemBuilder: (context, watts) => Text(stepLabel(watts)),
-            onChanged: (watts) async {
-              if (watts == null) return;
-              def.setErgPreferences(stepW: watts);
-              await _update((c) => c.copyWith(ergStepW: watts));
+            itemBuilder: (context, unit) => Text(unitLabel(unit)),
+            onChanged: (unit) async {
+              if (unit == null) return;
+              def.setErgPreferences(unit: unit);
+              await _update((c) => c.copyWith(ergUnit: unit));
             },
           ),
         ),
+        if (percent)
+          ListenableBuilder(
+            key: const ValueKey('vs-erg-ftp'),
+            listenable: core.rides.prefs,
+            builder: (context, _) => BkGroupedRow(
+              icon: LucideIcons.zap,
+              title: l10n.ridesFtpTitle,
+              subtitle: core.rides.prefs.ftpWatts == null ? l10n.ergFtpNeeded : l10n.ergFtpShared,
+              trailing: const SizedBox(width: 120, child: RideFtpField()),
+            ),
+          ),
+        if (percent)
+          BkGroupedRow(
+            key: const ValueKey('vs-erg-step-pct'),
+            icon: LucideIcons.chevronsUpDown,
+            title: l10n.ergStepLabel,
+            subtitle: l10n.ergStepDescPercent,
+            trailing: Select<int>(
+              value: config.ergStepPct,
+              popup: SelectPopup(
+                items: SelectItemList(
+                  children: [
+                    for (final pct in ErgPowerStepping.stepChoicesPct)
+                      SelectItemButton<int>(value: pct, child: Text(stepLabelPct(pct))),
+                  ],
+                ),
+              ).call,
+              itemBuilder: (context, pct) => Text(stepLabelPct(pct)),
+              onChanged: (pct) async {
+                if (pct == null) return;
+                def.setErgPreferences(stepPct: pct);
+                await _update((c) => c.copyWith(ergStepPct: pct));
+              },
+            ),
+          )
+        else
+          BkGroupedRow(
+            key: const ValueKey('vs-erg-step'),
+            icon: LucideIcons.chevronsUpDown,
+            title: l10n.ergStepLabel,
+            subtitle: l10n.ergStepDesc,
+            trailing: Select<int>(
+              value: config.ergStepW,
+              popup: SelectPopup(
+                items: SelectItemList(
+                  children: [
+                    for (final watts in ErgPowerStepping.stepChoicesW)
+                      SelectItemButton<int>(value: watts, child: Text(stepLabel(watts))),
+                  ],
+                ),
+              ).call,
+              itemBuilder: (context, watts) => Text(stepLabel(watts)),
+              onChanged: (watts) async {
+                if (watts == null) return;
+                def.setErgPreferences(stepW: watts);
+                await _update((c) => c.copyWith(ergStepW: watts));
+              },
+            ),
+          ),
         KeyedSubtree(
           key: const ValueKey('vs-erg-auto-release'),
           child: _switchRow(

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show recordError;
 // Importing the entry point ensures it is compiled into the app binary.
@@ -360,6 +361,7 @@ class AndroidOverlayController implements TrainerOverlayController {
     powerW: def.powerW.value,
     cadenceRpm: def.cadenceRpm.value,
     ergTargetW: def.ergTargetPower.value,
+    ergTargetPct: def.ergTargetPercent,
     fields: _fields,
     frontShiftEnabled: def.frontShiftEnabled,
     frontRingLarge: def.frontRing.value == FrontRing.large,

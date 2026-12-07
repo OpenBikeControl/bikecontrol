@@ -157,6 +157,43 @@ void main() {
     });
   });
 
+  group('ride data', () {
+    for (final landscape in [false, true]) {
+      test('${landscape ? 'landscape' : 'portrait'}: the big readings fill one screen, − and + included', () {
+        final layout = CompanionLayout.rideData(landscape: landscape, hasShift: true);
+        expect(
+          layout.tiles.map((t) => t.kind),
+          containsAll([
+            CompanionTileKind.gear,
+            CompanionTileKind.power,
+            CompanionTileKind.heartRate,
+            CompanionTileKind.cadence,
+            CompanionTileKind.rideTime,
+            CompanionTileKind.distance,
+            CompanionTileKind.speed,
+          ]),
+        );
+        expect(layout.tileFor(InGameAction.shiftUp), isNotNull);
+        expect(layout.tileFor(InGameAction.shiftDown), isNotNull);
+        expect(layout.usedRows, layout.rows, reason: 'no scrolling');
+        expect(layout.tiles.fold<int>(0, (sum, t) => sum + t.w * t.h), layout.columns * layout.rows);
+        expectNoOverlap(layout);
+      });
+
+      test('${landscape ? 'landscape' : 'portrait'}: without shifting, readings only', () {
+        final layout = CompanionLayout.rideData(landscape: landscape, hasShift: false);
+        expect(layout.tiles.where((t) => t.kind == CompanionTileKind.action), isEmpty);
+        expectNoOverlap(layout);
+      });
+    }
+
+    test('survives a save and load', () {
+      final layout = CompanionLayout.rideData(landscape: false, hasShift: true);
+      final back = CompanionLayout.tryParse(layout.toJsonString(), landscape: false)!;
+      expect(back.tiles, layout.tiles);
+    });
+  });
+
   group('editing', () {
     final base = CompanionLayout(
       landscape: false,

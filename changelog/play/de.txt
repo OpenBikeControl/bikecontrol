@@ -1,3 +1,4 @@
 8.1.0
 Neu: Hilfe-Assistent – sofort Antworten zu deinem Setup, direkt im Hilfe-Center
 Neu: Tastenaktion „Trainer: ERG-Ziel setzen“ – ein Druck, direkt auf deine Watt (Pro)
+Neu: ERG in % der FTP, manuelles ERG bis 2000 W und eine große Fahrdaten-Ansicht (Pro)

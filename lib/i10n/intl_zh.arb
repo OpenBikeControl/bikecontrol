@@ -4608,5 +4608,17 @@
   "trainerConnectedTwiceYourTrainer": "你的骑行台",
   "rideControllerPressToConfirm": "按一下按键，确认它已解锁",
   "chainStepUnlockConfirmPending": "按一下它的按键",
-  "chainStepUnlockConfirmHint": "它在过去 24 小时内解锁过，但连接后还没有收到按键。如果按键没有反应，请再用 Zwift 解锁一次。"
+  "chainStepUnlockConfirmHint": "它在过去 24 小时内解锁过，但连接后还没有收到按键。如果按键没有反应，请再用 Zwift 解锁一次。",
+  "ergUnitLabel": "ERG 目标单位",
+  "ergUnitDesc": "瓦数，或 FTP 的百分比",
+  "ergUnitWatts": "瓦",
+  "ergFtpNeeded": "使用 % FTP 时需要",
+  "ergFtpShared": "与骑行记录和区间模式使用同一 FTP",
+  "ergStepDescPercent": "每次点按 − / + 的 FTP 百分比",
+  "ergSetTargetDialogDescPercent": "按下此按钮会立即将 ERG 设为 FTP 的该百分比。范围 {minPercent} 至 {maxPercent} %。",
+  "trainerErgTargetPercent": "ERG 目标：{percent} %（{watts} W）",
+  "trainerSwitchedToErgPercent": "已切换到 ERG 模式 @ {percent} %（{watts} W）",
+  "ergPresetNeedsFtp": "请先设置 FTP：此按钮设定的是 FTP 的百分比",
+  "rideDataOpen": "打开骑行数据",
+  "companionResetLayoutChoiceBody": "以大号骑行数据或全部按钮重新开始。此方向上的更改将丢失。"
 }

@@ -54,27 +54,22 @@ Future<void> main() async {
       expect(result.button, isNotNull);
     });
 
-    test('trainerUp in erg mode is a no-op at the 500W manual ceiling', () {
-      def.setManualErgPower(500);
+    test('trainerUp in erg mode is a no-op at the 2000W manual ceiling', () {
+      def.setManualErgPower(2000);
       final result = device.handleTrainerAction(ZwiftButtons.shiftDownLeft, InGameAction.shiftUp);
       expect(result, isA<Ignored>());
-      expect(def.ergTargetPower.value, 500);
+      expect(def.ergTargetPower.value, 2000);
     });
 
-    test('trainerUp never yanks a >500W game-set target down to the manual ceiling', () {
-      // FTMS setTargetPower can legitimately set targets above the manual
-      // 500W cap (the definition accepts up to 2000W). A press must not
-      // slash it — up is a no-op there, down steps relative.
+    test('trainerUp keeps stepping above 500W (the old manual ceiling)', () {
       def.setManualErgPower(600);
-      expect(def.ergTargetPower.value, 600);
-
       final up = device.handleTrainerAction(ZwiftButtons.shiftDownLeft, InGameAction.shiftUp);
-      expect(up, isA<Ignored>());
-      expect(def.ergTargetPower.value, 600);
+      expect(up, isA<Success>());
+      expect(def.ergTargetPower.value, 605);
 
       final down = device.handleTrainerAction(ZwiftButtons.shiftDownLeft, InGameAction.shiftDown);
       expect(down, isA<Success>());
-      expect(def.ergTargetPower.value, 595);
+      expect(def.ergTargetPower.value, 600);
     });
 
     test('trainerDown in erg mode is a no-op at 0W', () {

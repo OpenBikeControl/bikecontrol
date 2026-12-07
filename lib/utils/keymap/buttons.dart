@@ -110,6 +110,10 @@ enum InGameAction {
   trainerIntensityUp('Trainer: Intensity Up', icon: LucideIcons.trendingUp, isOutsideTrainerApp: true),
   trainerIntensityDown('Trainer: Intensity Down', icon: LucideIcons.trendingDown, isOutsideTrainerApp: true),
   ergSetTarget('Trainer: Set ERG Target', icon: LucideIcons.target, isOutsideTrainerApp: true),
+
+  /// A "Set ERG target" preset saved in % FTP: the value is the percent. Not
+  /// a card of its own; the Set ERG Target dialog switches to it.
+  ergSetTargetPct('Trainer: Set ERG Target (% FTP)', icon: LucideIcons.target, isOutsideTrainerApp: true),
   workoutPauseResume('Workout: Pause/Resume', icon: LucideIcons.pause, isOutsideTrainerApp: true),
   frontShift('Front Shift (Chainring)', icon: LucideIcons.arrowLeftRight, isOutsideTrainerApp: true),
 
@@ -201,7 +205,7 @@ enum InGameAction {
       InGameAction.zoneMode => l.actionZoneMode,
       InGameAction.trainerIntensityUp => l.actionTrainerIntensityUp,
       InGameAction.trainerIntensityDown => l.actionTrainerIntensityDown,
-      InGameAction.ergSetTarget => l.actionErgSetTarget,
+      InGameAction.ergSetTarget || InGameAction.ergSetTargetPct => l.actionErgSetTarget,
       InGameAction.workoutPauseResume => l.actionWorkoutPauseResume,
       InGameAction.frontShift => l.actionFrontShift,
       InGameAction.calibratePhoneSteering => l.actionCalibratePhoneSteering,
@@ -221,6 +225,7 @@ const trainerActions = [
   InGameAction.trainerIntensityUp,
   InGameAction.trainerIntensityDown,
   InGameAction.ergSetTarget,
+  InGameAction.ergSetTargetPct,
   InGameAction.workoutPauseResume,
   InGameAction.frontShift,
 ];
@@ -231,6 +236,7 @@ const trainerOnlyActions = [
   InGameAction.trainerIntensityUp,
   InGameAction.trainerIntensityDown,
   InGameAction.ergSetTarget,
+  InGameAction.ergSetTargetPct,
   InGameAction.workoutPauseResume,
 ];
 

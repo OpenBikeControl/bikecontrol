@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/services/overlay/overlay_primary_control.dart';
 import 'package:bike_control/services/overlay/ios_pip_controller.dart';
@@ -248,6 +249,7 @@ class IosOverlayController implements TrainerOverlayController {
       powerW: def.powerW.value,
       cadenceRpm: def.cadenceRpm.value,
       ergTargetW: def.ergTargetPower.value,
+      ergTargetPct: def.ergTargetPercent,
       fields: _fields,
       frontShiftEnabled: def.frontShiftEnabled,
       frontRingLarge: def.frontRing.value == FrontRing.large,

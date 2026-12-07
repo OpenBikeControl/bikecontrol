@@ -3427,5 +3427,17 @@
   "trainerConnectedTwiceYourTrainer": "tu rodillo",
   "rideControllerPressToConfirm": "Pulsa un botón para comprobar que está desbloqueado",
   "chainStepUnlockConfirmPending": "Pulsa un botón en él",
-  "chainStepUnlockConfirmHint": "Se desbloqueó en las últimas 24 horas, pero desde que se conectó no ha llegado ninguna pulsación. Si pulsar no hace nada, desbloquéalo de nuevo con Zwift."
+  "chainStepUnlockConfirmHint": "Se desbloqueó en las últimas 24 horas, pero desde que se conectó no ha llegado ninguna pulsación. Si pulsar no hace nada, desbloquéalo de nuevo con Zwift.",
+  "ergUnitLabel": "Objetivo ERG en",
+  "ergUnitDesc": "Vatios o un porcentaje de tu FTP",
+  "ergUnitWatts": "Vatios",
+  "ergFtpNeeded": "Necesario para % FTP",
+  "ergFtpShared": "El mismo FTP que para las salidas y el modo Zona",
+  "ergStepDescPercent": "Porcentaje del FTP por pulsación de − / +",
+  "ergSetTargetDialogDescPercent": "Al pulsar este botón, ERG pasa al instante a este porcentaje de tu FTP. De {minPercent} a {maxPercent} %.",
+  "trainerErgTargetPercent": "Objetivo ERG: {percent} % ({watts} W)",
+  "trainerSwitchedToErgPercent": "Cambiado a modo ERG @ {percent} % ({watts} W)",
+  "ergPresetNeedsFtp": "Primero introduce tu FTP: este botón fija un porcentaje de él",
+  "rideDataOpen": "Abrir datos de la salida",
+  "companionResetLayoutChoiceBody": "Empieza de nuevo con los datos de la salida en grande o con todos los botones. Se perderán tus cambios para esta orientación."
 }

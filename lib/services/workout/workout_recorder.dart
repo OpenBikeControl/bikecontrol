@@ -43,6 +43,21 @@ class WorkoutResult {
   });
 }
 
+/// What a ride in progress has added up to so far, for the live tiles.
+/// Worked out the way the saved summary is: the mean of every sample.
+class LiveRideStats {
+  const LiveRideStats({required this.avgPowerW, required this.speedKph, required this.distanceKm});
+
+  /// Null until a sample has power.
+  final int? avgPowerW;
+
+  /// The latest sample's speed.
+  final double? speedKph;
+
+  /// Null while nothing has reported speed.
+  final double? distanceKm;
+}
+
 class WorkoutRecorder {
   /// The clock the ride is timed by. Settable so tests on a fake clock can
   /// point the app's own recorder there.
@@ -51,6 +66,13 @@ class WorkoutRecorder {
 
   final ValueNotifier<WorkoutState> state = ValueNotifier(WorkoutState.idle);
   final ValueNotifier<Duration> elapsed = ValueNotifier(Duration.zero);
+
+  /// The ride so far, updated every tick; null while idle.
+  final ValueNotifier<LiveRideStats?> live = ValueNotifier(null);
+  int _powerSum = 0;
+  int _powerCount = 0;
+  double _speedSum = 0;
+  int _speedCount = 0;
   final List<WorkoutSample> samples = [];
 
   /// Shifts (rear and front) since the ride started.
@@ -206,6 +228,11 @@ class WorkoutRecorder {
     _screenshots.clear();
     _accumulatedActive = Duration.zero;
     elapsed.value = Duration.zero;
+    live.value = null;
+    _powerSum = 0;
+    _powerCount = 0;
+    _speedSum = 0;
+    _speedCount = 0;
     samples.clear();
     _metrics = null;
     _unbindGears();
@@ -219,19 +246,31 @@ class WorkoutRecorder {
     if (m == null) return;
     final now = nowProvider();
     final grade = m.gradePct?.call();
-    samples.add(
-      WorkoutSample(
-        timestamp: now,
-        powerW: m.powerW.value,
-        cadenceRpm: m.cadenceRpm.value,
-        speedKph: _speedAt(now, m, grade),
-        heartRateBpm: m.heartRateBpm.value,
-        heartRateFromHealth: m.isHeartRateFromHealth?.call() ?? false,
-        gear: m.gear?.value,
-        gradePct: grade,
-      ),
+    final sample = WorkoutSample(
+      timestamp: now,
+      powerW: m.powerW.value,
+      cadenceRpm: m.cadenceRpm.value,
+      speedKph: _speedAt(now, m, grade),
+      heartRateBpm: m.heartRateBpm.value,
+      heartRateFromHealth: m.isHeartRateFromHealth?.call() ?? false,
+      gear: m.gear?.value,
+      gradePct: grade,
     );
+    samples.add(sample);
     elapsed.value = _accumulatedActive + now.difference(_lastResumedAt!);
+    if (sample.powerW case final p?) {
+      _powerSum += p;
+      _powerCount++;
+    }
+    if (sample.speedKph case final v?) {
+      _speedSum += v;
+      _speedCount++;
+    }
+    live.value = LiveRideStats(
+      avgPowerW: _powerCount == 0 ? null : (_powerSum / _powerCount).round(),
+      speedKph: sample.speedKph,
+      distanceKm: _speedCount == 0 ? null : _speedSum / _speedCount * elapsed.value.inMilliseconds / 3600000,
+    );
   }
 
   /// The ride's speed from power when the weight is known (flat without a

@@ -4067,5 +4067,47 @@
   "@rideControllerPressToConfirm": {"description": "Warning on a Zwift controller's card: it was unlocked within 24 hours, but no button press has come through since it connected, so the unlock is unconfirmed."},
   "chainStepUnlockConfirmPending": "Press a button on it",
   "@chainStepUnlockConfirmPending": {"description": "Home checklist step for a Zwift controller whose stored unlock has not been confirmed by a button press yet."},
-  "chainStepUnlockConfirmHint": "It was unlocked within the last 24 hours, but no button press has come through since it connected. If a press does nothing, unlock it with Zwift again."
+  "chainStepUnlockConfirmHint": "It was unlocked within the last 24 hours, but no button press has come through since it connected. If a press does nothing, unlock it with Zwift again.",
+  "ergUnitLabel": "ERG target in",
+  "ergUnitDesc": "Watts, or a share of your FTP",
+  "ergUnitWatts": "Watts",
+  "ergFtpNeeded": "Needed for % FTP",
+  "ergFtpShared": "The same FTP as for rides and Zone mode",
+  "ergStepDescPercent": "Percent of FTP per − / + press",
+  "ergSetTargetDialogDescPercent": "Pressing this button sets ERG to this share of your FTP right away. {minPercent} to {maxPercent} %.",
+  "@ergSetTargetDialogDescPercent": {
+    "placeholders": {
+      "minPercent": {
+        "type": "int"
+      },
+      "maxPercent": {
+        "type": "int"
+      }
+    }
+  },
+  "trainerErgTargetPercent": "ERG target: {percent} % ({watts} W)",
+  "@trainerErgTargetPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "watts": {
+        "type": "int"
+      }
+    }
+  },
+  "trainerSwitchedToErgPercent": "Switched to erg mode @ {percent} % ({watts} W)",
+  "@trainerSwitchedToErgPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "watts": {
+        "type": "int"
+      }
+    }
+  },
+  "ergPresetNeedsFtp": "Set your FTP first: this button sets a share of it",
+  "rideDataOpen": "Open ride data",
+  "companionResetLayoutChoiceBody": "Start over with big ride numbers, or with every button. Your changes for this orientation are lost."
 }

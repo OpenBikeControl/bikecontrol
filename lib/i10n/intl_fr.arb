@@ -3427,5 +3427,17 @@
   "trainerConnectedTwiceYourTrainer": "ton home trainer",
   "rideControllerPressToConfirm": "Appuie sur un bouton pour vérifier qu'il est déverrouillé",
   "chainStepUnlockConfirmPending": "Appuie sur un de ses boutons",
-  "chainStepUnlockConfirmHint": "Il a été déverrouillé au cours des dernières 24 heures, mais aucun appui n'est arrivé depuis sa connexion. Si un appui ne fait rien, déverrouille-le de nouveau avec Zwift."
+  "chainStepUnlockConfirmHint": "Il a été déverrouillé au cours des dernières 24 heures, mais aucun appui n'est arrivé depuis sa connexion. Si un appui ne fait rien, déverrouille-le de nouveau avec Zwift.",
+  "ergUnitLabel": "Cible ERG en",
+  "ergUnitDesc": "Watts, ou une part de votre FTP",
+  "ergUnitWatts": "Watts",
+  "ergFtpNeeded": "Nécessaire pour le % FTP",
+  "ergFtpShared": "La même FTP que pour les sorties et le mode Zone",
+  "ergStepDescPercent": "Pourcentage de la FTP par appui sur − / +",
+  "ergSetTargetDialogDescPercent": "Appuyer sur ce bouton règle aussitôt ERG sur cette part de votre FTP. De {minPercent} à {maxPercent} %.",
+  "trainerErgTargetPercent": "Cible ERG : {percent} % ({watts} W)",
+  "trainerSwitchedToErgPercent": "Passé en mode ERG @ {percent} % ({watts} W)",
+  "ergPresetNeedsFtp": "Saisissez d'abord votre FTP : ce bouton en règle une part",
+  "rideDataOpen": "Ouvrir les données de sortie",
+  "companionResetLayoutChoiceBody": "Recommencez avec les données de sortie en grand, ou avec tous les boutons. Vos modifications pour cette orientation seront perdues."
 }

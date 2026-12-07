@@ -1051,7 +1051,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
   List<Widget> _buildTrainerAndAppActions() {
     final trainerDirect =
         core.connection.proxyDevices.any((e) => e.isConnected) || core.settings.getTrainerApp() is BikeControl
-        ? trainerActions
+        ? trainerActions.where((a) => a != InGameAction.ergSetTargetPct).toList()
         : const <InGameAction>[];
     final whoosh = _myWhooshLinkListed && core.settings.getMyWhooshLinkEnabled()
         ? core.whooshLink.supportedActions
@@ -1208,9 +1208,11 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
           }),
           subtitle:
               (action == InGameAction.ergSetTarget &&
-                  action == _keyPair.inGameAction &&
+                  displayedControllerAction(_keyPair.inGameAction) == action &&
                   _keyPair.inGameActionValue != null)
-              ? Text('${_keyPair.inGameActionValue} W')
+              ? Text(
+                  '${_keyPair.inGameActionValue} ${_keyPair.inGameAction == InGameAction.ergSetTargetPct ? '%' : 'W'}',
+                )
               : (action.possibleValues != null && action == _keyPair.inGameAction)
               ? Text(_keyPair.inGameActionValue!.toString())
               : _zwiftHint(action) != null
@@ -1221,8 +1223,8 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
           isActive: displayedControllerAction(_keyPair.inGameAction) == action && supportedActions.contains(action),
           onPressed: () async {
             if (action == InGameAction.ergSetTarget) {
-              final watts = await _promptErgTarget(context);
-              if (watts == null || !mounted) return;
+              final preset = await _promptErgTarget(context);
+              if (preset == null || !mounted) return;
               _keyPair.touchPosition = Offset.zero;
               _keyPair.physicalKey = null;
               _keyPair.logicalKey = null;
@@ -1230,8 +1232,8 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
               _keyPair.androidIntentAction = null;
               _keyPair.command = null;
               _keyPair.screenshotPath = null;
-              _keyPair.inGameAction = action;
-              _keyPair.inGameActionValue = watts;
+              _keyPair.inGameAction = preset.percent ? InGameAction.ergSetTargetPct : action;
+              _keyPair.inGameActionValue = preset.value;
               widget.onUpdate();
               setState(() {});
             } else if (action.possibleValues?.isNotEmpty == true) {
@@ -1358,53 +1360,94 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
 
   static const int _ergTargetMinW = 10;
   static const int _ergTargetDefaultW = 300;
+  static const int _ergTargetMinPct = 10;
+  static const int _ergTargetMaxPct = 300;
+  static const int _ergTargetDefaultPct = 90;
 
-  /// Asks for the watts of a "Set ERG target" preset; null when cancelled.
-  Future<int?> _promptErgTarget(BuildContext context) async {
+  /// Whether a new preset starts in % FTP: a connected trainer is set to it.
+  bool get _trainerErgInPercent => core.connection.proxyDevices.any(
+    (d) => d.isConnected && d.activeShiftingConfig.ergUnit == ErgUnit.ftpPercent,
+  );
+
+  /// Asks for a "Set ERG target" preset, in watts or % FTP; null when
+  /// cancelled.
+  Future<({int value, bool percent})?> _promptErgTarget(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
     const maxW = ErgPowerStepping.maxManualW;
-    final current = _keyPair.inGameAction == InGameAction.ergSetTarget ? _keyPair.inGameActionValue : null;
-    final controller = TextEditingController(text: '${current ?? _ergTargetDefaultW}');
-    int? parse(String text) {
-      final watts = int.tryParse(text.trim());
-      if (watts == null) return null;
-      return watts.clamp(_ergTargetMinW, maxW);
+    final saved = _keyPair.inGameAction;
+    var percent = saved == InGameAction.ergSetTargetPct || (saved != InGameAction.ergSetTarget && _trainerErgInPercent);
+    final current = (saved == InGameAction.ergSetTarget || saved == InGameAction.ergSetTargetPct)
+        ? _keyPair.inGameActionValue
+        : null;
+    final controller = TextEditingController(
+      text: '${current ?? (percent ? _ergTargetDefaultPct : _ergTargetDefaultW)}',
+    );
+    ({int value, bool percent})? parse(String text) {
+      final value = int.tryParse(text.trim());
+      if (value == null) return null;
+      return (
+        value: percent ? value.clamp(_ergTargetMinPct, _ergTargetMaxPct) : value.clamp(_ergTargetMinW, maxW),
+        percent: percent,
+      );
     }
 
-    final watts = await showDialog<int>(
+    final result = await showDialog<({int value, bool percent})>(
       context: context,
-      builder: (c) => BkInputDialog(
-        title: Text(l10n.overlayFieldErgTarget),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 10,
-          children: [
-            TextField(
-              controller: controller,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
-              features: const [InputFeature.trailing(Text('W'))],
-              onSubmitted: (value) => Navigator.of(c).pop(parse(value)),
+      builder: (c) => StatefulBuilder(
+        builder: (c, setDialogState) => BkInputDialog(
+          title: Text(l10n.overlayFieldErgTarget),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 10,
+            children: [
+              Row(
+                spacing: 8,
+                children: [
+                  for (final pct in [false, true])
+                    Expanded(
+                      child: (pct == percent ? Button.primary : Button.outline)(
+                        key: ValueKey(pct ? 'erg-preset-unit-pct' : 'erg-preset-unit-w'),
+                        onPressed: () => setDialogState(() {
+                          if (percent == pct) return;
+                          percent = pct;
+                          controller.text = '${pct ? _ergTargetDefaultPct : _ergTargetDefaultW}';
+                        }),
+                        child: Text(pct ? l10n.zoneUnitFtpPercent : l10n.ergUnitWatts),
+                      ),
+                    ),
+                ],
+              ),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+                features: [InputFeature.trailing(Text(percent ? '%' : 'W'))],
+                onSubmitted: (value) => Navigator.of(c).pop(parse(value)),
+              ),
+              Text(
+                percent
+                    ? l10n.ergSetTargetDialogDescPercent(_ergTargetMinPct, _ergTargetMaxPct)
+                    : l10n.ergSetTargetDialogDesc(maxW),
+              ).small.muted,
+            ],
+          ),
+          actions: [
+            Button.outline(
+              onPressed: () => Navigator.of(c).pop(null),
+              child: Text(l10n.cancel),
             ),
-            Text(l10n.ergSetTargetDialogDesc(maxW)).small.muted,
+            Button.primary(
+              onPressed: () => Navigator.of(c).pop(parse(controller.text)),
+              child: Text(l10n.save),
+            ),
           ],
         ),
-        actions: [
-          Button.outline(
-            onPressed: () => Navigator.of(c).pop(null),
-            child: Text(l10n.cancel),
-          ),
-          Button.primary(
-            onPressed: () => Navigator.of(c).pop(parse(controller.text)),
-            child: Text(l10n.save),
-          ),
-        ],
       ),
     );
     controller.dispose();
-    return watts;
+    return result;
   }
 
   static const Set<InGameAction> _myWhooshPoorlySupportedObpActions = {

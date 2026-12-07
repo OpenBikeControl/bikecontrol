@@ -23,7 +23,16 @@ enum CompanionTileKind {
   rideCard,
 
   /// A music control: [CompanionTile.music] on whatever is playing.
-  music;
+  music,
+
+  heartRate,
+  speed,
+
+  /// The recorded ride's time, distance and average power; "--" while no
+  /// ride records.
+  rideTime,
+  distance,
+  avgPower;
 
   bool get isRideData => this != action && this != music;
 
@@ -367,6 +376,50 @@ class CompanionLayout {
       place(action, landscape ? 3 : 4, landscape ? 3 : 2);
     }
     return CompanionLayout(landscape: landscape, tiles: tiles);
+  }
+
+  /// Big numbers to read mid-effort: the gear (ERG target in ERG) on top,
+  /// power, heart rate, cadence, time, distance and speed under it, and −
+  /// and + at the bottom (either side in landscape) when [hasShift].
+  factory CompanionLayout.rideData({required bool landscape, required bool hasShift}) {
+    CompanionTile t(int i, CompanionTileKind kind, int col, int row, int w, int h, [InGameAction? action]) =>
+        CompanionTile(id: 't$i', kind: kind, action: action, col: col, row: row, w: w, h: h);
+    if (landscape) {
+      final x = hasShift ? 2 : 0;
+      final w = hasShift ? 4 : 6;
+      return CompanionLayout(
+        landscape: true,
+        tiles: [
+          t(0, CompanionTileKind.gear, x, 0, w, 6),
+          t(1, CompanionTileKind.power, x + w, 0, w, 3),
+          t(2, CompanionTileKind.heartRate, x + w, 3, w, 3),
+          t(3, CompanionTileKind.cadence, x, 6, w, 3),
+          t(4, CompanionTileKind.rideTime, x + w, 6, w, 3),
+          t(5, CompanionTileKind.distance, x, 9, w, 3),
+          t(6, CompanionTileKind.speed, x + w, 9, w, 3),
+          if (hasShift) ...[
+            t(7, CompanionTileKind.action, 0, 0, 2, gridRows, InGameAction.shiftDown),
+            t(8, CompanionTileKind.action, gridColumns - 2, 0, 2, gridRows, InGameAction.shiftUp),
+          ],
+        ],
+      );
+    }
+    return CompanionLayout(
+      landscape: false,
+      tiles: [
+        t(0, CompanionTileKind.gear, 0, 0, 12, 3),
+        t(1, CompanionTileKind.power, 0, 3, 6, 2),
+        t(2, CompanionTileKind.heartRate, 6, 3, 6, 2),
+        t(3, CompanionTileKind.cadence, 0, 5, 6, 2),
+        t(4, CompanionTileKind.rideTime, 6, 5, 6, 2),
+        t(5, CompanionTileKind.distance, 0, 7, 6, 2),
+        t(6, CompanionTileKind.speed, 6, 7, 6, 2),
+        if (hasShift) ...[
+          t(7, CompanionTileKind.action, 0, 9, 6, 3, InGameAction.shiftDown),
+          t(8, CompanionTileKind.action, 6, 9, 6, 3, InGameAction.shiftUp),
+        ],
+      ],
+    );
   }
 
   /// Big − and + taking most of the screen, the readings between them:

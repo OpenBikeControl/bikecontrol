@@ -1,3 +1,4 @@
 8.1.0
 Nowość: Asystent pomocy – natychmiastowe odpowiedzi o Twojej konfiguracji, w Centrum pomocy
 Nowość: akcja przycisku „Trenażer: ustaw cel ERG” – jedno naciśnięcie, od razu Twoje waty (Pro)
+Nowość: ERG w % FTP, ręczny ERG do 2000 W i duży widok danych jazdy (Pro)

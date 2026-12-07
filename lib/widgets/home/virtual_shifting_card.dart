@@ -53,6 +53,7 @@ class VirtualShiftingCard extends StatelessWidget {
     this.dimNotice,
     this.trialNotice,
     this.onOpenSettings,
+    this.onOpenRideData,
     this.onOpenTrainer,
     this.footer,
     this.layout = VsCardLayout.beside,
@@ -76,6 +77,7 @@ class VirtualShiftingCard extends StatelessWidget {
        dimNotice = null,
        trialNotice = null,
        onOpenSettings = null,
+       onOpenRideData = null,
        footer = null,
        onZoneSetup = null;
 
@@ -105,6 +107,10 @@ class VirtualShiftingCard extends StatelessWidget {
 
   /// Opens Settings → Virtual shifting.
   final VoidCallback? onOpenSettings;
+
+  /// Opens the big ride data view (companion mode); the readings row links
+  /// there when set.
+  final VoidCallback? onOpenRideData;
 
   /// Opens the trainer's page.
   final VoidCallback? onOpenTrainer;
@@ -415,7 +421,7 @@ class VirtualShiftingCard extends StatelessWidget {
                   ),
                 ),
               if (_frontShift) Align(child: FrontRingToggle(definition: definition!)),
-              if (statsBeside) ...[const Gap(8), _StatsRow(stats: stats)],
+              if (statsBeside) ...[const Gap(8), _StatsRow(stats: stats, onOpen: onOpenRideData)],
             ],
           ),
         ),
@@ -443,7 +449,7 @@ class VirtualShiftingCard extends StatelessWidget {
       children: [
         row,
         const Gap(12),
-        _StatsRow(stats: stats),
+        _StatsRow(stats: stats, onOpen: onOpenRideData),
       ],
     );
   }
@@ -459,7 +465,7 @@ class VirtualShiftingCard extends StatelessWidget {
     final caption = _measure(
       context,
       TextSpan(
-        text: erg ? 'W' : context.i18n.gearOfMax('$_maxGear'),
+        text: erg ? (definition?.ergInPercent == true ? '0000 W' : 'W') : context.i18n.gearOfMax('$_maxGear'),
         style: BkNumerals.display((context.typography.base.fontSize ?? 16) * 1.1, fontWeight: FontWeight.w600),
       ),
     );
@@ -490,7 +496,7 @@ class VirtualShiftingCard extends StatelessWidget {
         ),
       if (_frontShift) Align(child: FrontRingToggle(definition: definition!)),
       const Gap(12),
-      _StatsRow(stats: _statItems(context, erg)),
+      _StatsRow(stats: _statItems(context, erg), onOpen: onOpenRideData),
     ];
   }
 
@@ -557,10 +563,12 @@ class VirtualShiftingCard extends StatelessWidget {
     final definition = this.definition;
     // The rider rides the trainer's own gears: its gear is the one in effect.
     final trainerGear = erg ? null : definition?.shownTrainerOwnGear?.label;
+    // In % FTP the big number reads "85%" and the watts go under it.
+    final ergPct = erg ? definition?.ergTargetPercent : null;
     final value = definition == null
         ? '–'
         : erg
-        ? '${definition.ergTargetPower.value ?? 0}'
+        ? (ergPct != null ? '$ergPct%' : '${definition.ergTargetPower.value ?? 0}')
         : trainerGear ?? '${definition.currentGear.value}';
     // A trainer gear like "50×17" is shrunk into the usual box rather than
     // widening it and squeezing the readings beside it.
@@ -587,7 +595,8 @@ class VirtualShiftingCard extends StatelessWidget {
               BkShimmer(
                 child: BkBone(width: size * 0.62, height: size * 0.6, radius: 14),
               )
-            else if (trainerGear != null)
+            else if (trainerGear != null || value.length > widest.length)
+              // A 4-digit ERG target (up to 2000 W) shrinks the same way.
               Positioned.fill(
                 child: FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: style)),
               )
@@ -597,7 +606,7 @@ class VirtualShiftingCard extends StatelessWidget {
         ),
         Text(
           erg
-              ? 'W'
+              ? (ergPct != null ? '${definition?.ergTargetPower.value ?? 0} W' : 'W')
               : trainerGear != null
               ? context.i18n.rideTrainerGear
               : context.i18n.gearOfMax('$_maxGear'),
@@ -711,9 +720,13 @@ class _Stat {
 /// sized to their readings while the row as a whole fits; otherwise two rows
 /// of equal columns. A label never breaks mid-word.
 class _StatsRow extends StatelessWidget {
-  const _StatsRow({required this.stats});
+  const _StatsRow({required this.stats, this.onOpen});
 
   final List<_Stat> stats;
+
+  /// Opens the ride data view: the whole row is the link, and a ⤢ sits on
+  /// the hairline above its end, so the readings keep their full width.
+  final VoidCallback? onOpen;
 
   /// Room between two readings, so neighbouring labels never touch.
   static const double gap = 8;
@@ -727,50 +740,82 @@ class _StatsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final readings = _readings(context);
+    final onOpen = this.onOpen;
     return Container(
       padding: const EdgeInsets.only(top: 10),
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: cs.border, width: 1)),
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth;
-          final widths = [for (final s in stats) s.width(context)];
-          Widget cell(int i) => stats[i].stat ?? const SizedBox.shrink();
+      child: onOpen == null
+          ? readings
+          : BkTappable(
+              key: const ValueKey('ride-vs-open-ride-data'),
+              onPressed: onOpen,
+              label: context.i18n.rideDataOpen,
+              borderRadius: BorderRadius.circular(8),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  readings,
+                  // Centred on the hairline 10 px above, on the card's own
+                  // colour so the line stops either side of it.
+                  PositionedDirectional(
+                    top: -22,
+                    end: 0,
+                    child: ColoredBox(
+                      color: cs.card,
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(LucideIcons.maximize2, size: 16, color: bkAccentText(context)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
 
-          // Equal columns: the phone's English look.
-          final equal = width / stats.length;
-          if (widths.every((w) => w + gap <= equal)) {
-            return Row(children: [for (var i = 0; i < stats.length; i++) Expanded(child: cell(i))]);
-          }
-          // Each reading its own width, the room left shared out.
-          if (fitsOneLine(context, stats, width)) {
-            final spare = (width - widths.fold(0.0, (a, b) => a + b) - gap * (stats.length - 1)) / stats.length;
-            return Row(
-              spacing: gap,
-              children: [
-                for (var i = 0; i < stats.length; i++) SizedBox(width: widths[i] + spare, child: cell(i)),
-              ],
-            );
-          }
-          // Two rows of equal columns, lined up under each other.
-          final perRow = (stats.length / 2).ceil();
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            spacing: 10,
+  Widget _readings(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final widths = [for (final s in stats) s.width(context)];
+        Widget cell(int i) => stats[i].stat ?? const SizedBox.shrink();
+
+        // Equal columns: the phone's English look.
+        final equal = width / stats.length;
+        if (widths.every((w) => w + gap <= equal)) {
+          return Row(children: [for (var i = 0; i < stats.length; i++) Expanded(child: cell(i))]);
+        }
+        // Each reading its own width, the room left shared out.
+        if (fitsOneLine(context, stats, width)) {
+          final spare = (width - widths.fold(0.0, (a, b) => a + b) - gap * (stats.length - 1)) / stats.length;
+          return Row(
+            spacing: gap,
             children: [
-              for (var start = 0; start < stats.length; start += perRow)
-                Row(
-                  children: [
-                    for (var i = start; i < start + perRow; i++)
-                      Expanded(child: i < stats.length ? cell(i) : const SizedBox.shrink()),
-                  ],
-                ),
+              for (var i = 0; i < stats.length; i++) SizedBox(width: widths[i] + spare, child: cell(i)),
             ],
           );
-        },
-      ),
+        }
+        // Two rows of equal columns, lined up under each other.
+        final perRow = (stats.length / 2).ceil();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          spacing: 10,
+          children: [
+            for (var start = 0; start < stats.length; start += perRow)
+              Row(
+                children: [
+                  for (var i = start; i < start + perRow; i++)
+                    Expanded(child: i < stats.length ? cell(i) : const SizedBox.shrink()),
+                ],
+              ),
+          ],
+        );
+      },
     );
   }
 }

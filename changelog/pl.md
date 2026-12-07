@@ -1,5 +1,8 @@
 ### 8.1.0 (06-12-2026)
 **Features**:
+- (Pro) ERG w % FTP: w Wirtualna zmiana biegów › ERG ustawiasz i zmieniasz cel ERG jako procent swojego FTP zamiast w watach, 1, 2, 5 lub 10 % na naciśnięcie. Przyciski „Trenażer: ustaw cel ERG” też mogą zapisać procent.
+- (Pro) Widok danych jazdy: dotknij wartości na karcie Jazda, aby zobaczyć duże liczby: cel ERG lub bieg, moc, tętno, kadencję, czas, dystans i prędkość, z − i +. Kafelki układasz sam, możesz też dodać średnią moc.
+- (Pro) Ręczny ERG sięga teraz do 2000 W. Wcześniej blokowanie mocy lub naciśnięcie + zatrzymywało się na 500 W.
 - (Base) Windows, Mac i Linux: aplikacje treningowe w przeglądarce, takie jak Grimpa, działające na tym samym komputerze co BikeControl, znajdują teraz BikeControl jako kontroler dzięki nowemu rozszerzeniu przeglądarki BikeControl (Chrome, Edge, Brave i Opera, a na Macu także Safari). Z Pro znajdują też wirtualny trenażer BikeControl do wirtualnej zmiany biegów.
 - (Pro) Nowa akcja przycisku „Trenażer: ustaw cel ERG”: jedno naciśnięcie ustawia ERG od razu na waty zapisane dla tego przycisku, np. do sprintu. Każdy przycisk ma własne waty.
 - (Base) Asystent pomocy: zapytaj go w Centrum pomocy i od razu uzyskaj odpowiedzi na temat konfiguracji BikeControl, kontrolerów, trenażera i aplikacji treningowej, dopasowane do Twojej obecnej konfiguracji. Jeśli nie pomoże, przejmie to wsparcie z Twoim pytaniem już wpisanym.

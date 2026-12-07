@@ -143,7 +143,7 @@ class ProxyDevice extends BluetoothDevice {
     if (fitnessDef != null && proxyDef == null) {
       if (fitnessDef.trainerMode.value == TrainerMode.ergMode) {
         final watts = fitnessDef.ergTargetPower.value;
-        if (watts != null) parts.add('ERG $watts W');
+        if (watts != null) parts.add('ERG ${formatErgTarget(watts, percent: fitnessDef.ergPercentOf(watts))}');
       } else {
         parts.add(
           'Gear ${formatGearReadout(
@@ -816,7 +816,12 @@ class ProxyDevice extends BluetoothDevice {
     def.setCadenceFilterEnabled(cfg.cadenceFilterEnabled);
     def.setDifficultyPct(cfg.difficultyPct);
     def.setRealChainRatio(cfg.realChainRatio);
-    def.setErgPreferences(stepW: cfg.ergStepW, startSource: cfg.ergStartSource);
+    def.setErgPreferences(
+      stepW: cfg.ergStepW,
+      stepPct: cfg.ergStepPct,
+      unit: cfg.ergUnit,
+      startSource: cfg.ergStartSource,
+    );
     def.setPowerLockAutoRelease(cfg.powerLockAutoRelease);
     _wireGears(def);
     def.onPowerLockReleased = () {
@@ -1345,7 +1350,12 @@ class ProxyDevice extends BluetoothDevice {
               if (fitnessDef.trainerMode.value == TrainerMode.ergMode) {
                 final watts = fitnessDef.ergTargetPower.value;
                 if (watts != null) {
-                  _addTextMetric(parts, context, 'ERG $watts W', LucideIcons.target);
+                  _addTextMetric(
+                    parts,
+                    context,
+                    'ERG ${formatErgTarget(watts, percent: fitnessDef.ergPercentOf(watts))}',
+                    LucideIcons.target,
+                  );
                 }
               } else {
                 _addTextMetric(
@@ -1461,12 +1471,18 @@ class ProxyDevice extends BluetoothDevice {
     final next = def.stepManualErgPower(up: up);
     _reportShift(button, up: up, didChange: next != null);
     if (next != null) {
-      return Success(l10n.trainerErgTarget(next), button: button);
+      return Success(_ergTargetText(def, l10n, next), button: button);
     }
     final current = def.ergTargetPower.value;
     return current == null
         ? Ignored(l10n.trainerErgTargetGameControlled, button: button)
-        : Ignored(l10n.trainerErgTarget(current), button: button);
+        : Ignored(_ergTargetText(def, l10n, current), button: button);
+  }
+
+  /// "ERG target: 213 W", or "ERG target: 85 % (213 W)" in % FTP.
+  static String _ergTargetText(FitnessBikeDefinition def, AppLocalizations l10n, int watts) {
+    final pct = def.ergPercentOf(watts);
+    return pct == null ? l10n.trainerErgTarget(watts) : l10n.trainerErgTargetPercent(pct, watts);
   }
 
   /// Phone and controller feedback for a shifter press handled here. This is the only place
@@ -1551,7 +1567,11 @@ class ProxyDevice extends BluetoothDevice {
           return Success(l10n.trainerSwitchedToSim, button: button);
         } else {
           final target = def.enterManualErg();
-          return Success(l10n.trainerSwitchedToErg(target), button: button);
+          final pct = def.ergPercentOf(target);
+          return Success(
+            pct == null ? l10n.trainerSwitchedToErg(target) : l10n.trainerSwitchedToErgPercent(pct, target),
+            button: button,
+          );
         }
       case InGameAction.trainerIntensityUp || InGameAction.trainerIntensityDown
           when core.zoneMode.status.value.enforcing:
@@ -1573,7 +1593,23 @@ class ProxyDevice extends BluetoothDevice {
         if (previous != null && previous != target) {
           _reportShift(button, up: target > previous, didChange: true);
         }
-        return Success(l10n.trainerErgTarget(target), button: button);
+        return Success(_ergTargetText(def, l10n, target), button: button);
+      case InGameAction.ergSetTargetPct when core.zoneMode.status.value.enforcing:
+        return Ignored(l10n.zoneHoldsTarget, button: button);
+      case InGameAction.ergSetTargetPct:
+        if (value == null) {
+          return Ignored('ERG target preset without percent', button: button);
+        }
+        if (def.trainerMode.value == TrainerMode.ergMode && !def.isManualErg) {
+          return Ignored(l10n.trainerErgTargetGameControlled, button: button);
+        }
+        final previousW = def.ergTargetPower.value;
+        final targetW = def.setManualErgTargetPercent(value);
+        if (targetW == null) return Ignored(l10n.ergPresetNeedsFtp, button: button);
+        if (previousW != null && previousW != targetW) {
+          _reportShift(button, up: targetW > previousW, didChange: true);
+        }
+        return Success(l10n.trainerErgTargetPercent(value, targetW), button: button);
       case InGameAction.trainerIntensityUp:
         def.adjustIntensity(0.05);
         return Success(l10n.trainerIntensityIncreased, button: button);
