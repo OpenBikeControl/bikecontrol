@@ -1156,8 +1156,14 @@ class Connection {
         // Debug: the pedalling simulation rides a hilly route, so an incline
         // device can be tested without a trainer app. A connected trainer app's
         // grade always wins.
+        // The trainer simulation sends its route through the bridge like an
+        // app, so its grade arrives as appGrade below and wins over this one.
         final simulated = core.pedallingSimulation.grade.value;
-        if (simulated != null && core.logic.connectedNonLocalTrainerConnections.isEmpty) return simulated;
+        if (simulated != null &&
+            !core.trainerSimulation.isRunning.value &&
+            core.logic.connectedNonLocalTrainerConnections.isEmpty) {
+          return simulated;
+        }
         // The grade as the app sent it: the resistance smoothing in simGrade
         // stops short of it when the app goes quiet on a steady road.
         return ftmsEmulator.fitnessBike?.appGrade.value;

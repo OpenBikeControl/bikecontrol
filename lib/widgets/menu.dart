@@ -302,6 +302,14 @@ class SectionMenuButton extends StatelessWidget {
     );
   }
 
+  String _trainerSimulationLabel() {
+    final sim = core.trainerSimulation;
+    if (!sim.isRunning.value) return 'Start trainer simulation';
+    final grade = sim.grade.value;
+    final km = (sim.distanceM.value / 1000).toStringAsFixed(1);
+    return 'Stop trainer simulation (${grade == null ? 'no trainer' : '${(grade / 100).toStringAsFixed(1)}%'} · $km km)';
+  }
+
   List<MenuItem> _debugItems(BuildContext context) => [
     MenuButton(
       subMenu: [
@@ -321,6 +329,10 @@ class SectionMenuButton extends StatelessWidget {
         core.pedallingSimulation.isRunning.value ? 'Stop pedalling simulation' : 'Start pedalling simulation',
       ),
       onPressed: (c) => core.pedallingSimulation.toggle(),
+    ),
+    MenuButton(
+      child: Text(_trainerSimulationLabel()),
+      onPressed: (c) => core.trainerSimulation.toggle(),
     ),
     MenuButton(
       child: Text(context.i18n.reset),

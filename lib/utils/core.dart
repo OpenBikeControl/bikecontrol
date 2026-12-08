@@ -15,6 +15,7 @@ import 'package:bike_control/bluetooth/devices/trainer_connection.dart';
 import 'package:bike_control/bluetooth/devices/zwift/ftms_mdns_emulator.dart';
 import 'package:bike_control/bluetooth/devices/zwift/rouvy_mdns_emulator.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_emulator.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart' show ftmsEmulator;
 import 'package:bike_control/bluetooth/emulation/emulation_manager.dart';
 import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/bluetooth/remote_keyboard_pairing.dart';
@@ -41,6 +42,7 @@ import 'package:bike_control/services/shift_feedback/shift_feedback_service.dart
 import 'package:bike_control/services/shift_feedback/shift_haptics.dart';
 import 'package:bike_control/services/shift_feedback/sound_players/shift_sound_player_factory.dart';
 import 'package:bike_control/services/sensors/pedalling_simulation.dart';
+import 'package:bike_control/services/trainer_simulation/trainer_simulation.dart';
 import 'package:bike_control/services/sensors/sensor_hub.dart';
 import 'package:bike_control/services/shifting_configs_controller.dart';
 import 'package:bike_control/services/workout/trainer_metrics.dart';
@@ -68,6 +70,7 @@ import 'package:bike_control/utils/auth/fresh_access_token.dart';
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 import 'package:prop/prop.dart';
 import 'package:prop/services/bridge_usage_tracker.dart';
 import 'package:prop/utils/network_address.dart' show AdvertisedAddressPicker;
@@ -187,6 +190,20 @@ class Core {
 
   /// Debug-only fake power/cadence/heart rate, started from the debug menu.
   late final pedallingSimulation = PedallingSimulation(sensors);
+
+  /// Debug-only trainer app stand-in: rides a hilly route by sending FTMS
+  /// grades to the bridged trainer (and so to an incline device), started
+  /// from the debug menu.
+  late final trainerSimulation = TrainerSimulation(
+    write: (bytes) {
+      final fbd = ftmsEmulator.fitnessBike;
+      if (fbd == null) return false;
+      fbd.onWriteRequest(FitnessBikeDefinition.FITNESS_MACHINE_CONTROL_POINT_UUID, bytes);
+      return true;
+    },
+    speedKph: () => ftmsEmulator.fitnessBike?.speedKph.value,
+    trainerAppConnected: () => logic.connectedNonLocalTrainerConnections.isNotEmpty,
+  );
 
   late final mediaKeyHandler = MediaKeyHandler();
 

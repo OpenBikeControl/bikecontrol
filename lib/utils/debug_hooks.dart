@@ -70,6 +70,11 @@ void registerDebugHooks() {
     params['on'] == 'true' ? sim.start() : sim.stop();
     return {'pedalling': sim.isRunning.value};
   });
+  _register('trainerSim', (params) async {
+    final sim = core.trainerSimulation;
+    params['on'] == 'true' ? sim.start() : sim.stop();
+    return {'trainerSim': sim.isRunning.value};
+  });
 }
 
 Iterable<ProxyDevice> _bridged() => core.connection.proxyDevices.where((p) => p.isConnected);
@@ -81,6 +86,11 @@ Map<String, Object?> _state() => {
       if ((sink as GearStateSink).connectedApp.value case final app?) app.appId,
   ],
   'pedalling': core.pedallingSimulation.isRunning.value,
+  'trainerSim': {
+    'running': core.trainerSimulation.isRunning.value,
+    'grade': core.trainerSimulation.grade.value,
+    'distanceM': core.trainerSimulation.distanceM.value.round(),
+  },
   'trainers': [
     for (final proxy in core.connection.proxyDevices)
       {
