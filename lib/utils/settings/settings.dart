@@ -347,6 +347,20 @@ class Settings {
     await prefs.setString(_sensorSelectionKey(quantityName), sourceId);
   }
 
+  static const _comparePowerSourceKey = 'compare_power_source';
+
+  /// The second power meter recorded beside the main power for comparison,
+  /// or null for none.
+  String? getComparePowerSource() => canonicalBleDeviceIdOrNull(prefs.getString(_comparePowerSourceKey));
+
+  Future<void> setComparePowerSource(String? sourceId) async {
+    if (sourceId == null) {
+      await prefs.remove(_comparePowerSourceKey);
+      return;
+    }
+    await prefs.setString(_comparePowerSourceKey, sourceId);
+  }
+
   static const _sensorsTransportKey = 'sensors_transport';
   static const _sensorsOnlyModeKey = 'sensors_only_mode';
 

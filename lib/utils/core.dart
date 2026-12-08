@@ -298,8 +298,14 @@ class Core {
 
   /// What a ride records from: the first connected trainer BikeControl
   /// bridges, else an external power or cadence sensor. A heart-rate strap
-  /// alone is not a ride.
-  TrainerMetrics? rideSource() {
+  /// alone is not a ride. A second power meter picked for comparison rides
+  /// along beside the main power.
+  TrainerMetrics? rideSource() => _rideSource()?.withComparePower(
+    powerW: sensors.comparePowerW,
+    name: sensors.comparePowerName,
+  );
+
+  TrainerMetrics? _rideSource() {
     for (final device in connection.proxyDevices) {
       if (!device.isConnected) continue;
       final metrics =

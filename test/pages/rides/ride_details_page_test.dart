@@ -113,6 +113,39 @@ Future<void> main() async {
     expect(find.text(l10n.miniWorkoutOpenFolder), findsNothing, reason: 'no folder on a phone');
   });
 
+  testWidgets('a second power meter: both averages, the difference and its line in the chart', (tester) async {
+    final rig = await RideRig.install(store: null);
+    final ride = await saveSampleRide(rig.repository, comparePowerLowerBy: 0.04);
+    await pump(tester, ride);
+
+    final c = ride.summary!.powerComparison!;
+    final card = find.byKey(const ValueKey('ride-power-comparison'));
+    expect(card, findsOneWidget);
+    expect(find.text(l10n.ridesPowerComparison.toUpperCase()), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('KICKR CORE')), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('ASSIOMA DUO')), findsOneWidget);
+    expect(
+      find.descendant(of: card, matching: find.textContaining('${c.pairedMainAvgW}', findRichText: true)),
+      findsWidgets,
+    );
+    expect(
+      find.descendant(of: card, matching: find.textContaining('${c.pairedCompareAvgW}', findRichText: true)),
+      findsWidgets,
+    );
+    // The main power reads ~4 % above the meter.
+    expect(find.descendant(of: card, matching: find.textContaining('+4.', findRichText: true)), findsOneWidget);
+    expect(find.text(l10n.ridesChartComparePowerLegend('ASSIOMA DUO')), findsOneWidget);
+  });
+
+  testWidgets('no second power meter: no comparison', (tester) async {
+    final rig = await RideRig.install(store: null);
+    final ride = await saveSampleRide(rig.repository);
+    await pump(tester, ride);
+
+    expect(find.byKey(const ValueKey('ride-power-comparison')), findsNothing);
+    expect(find.text(l10n.ridesPowerComparison.toUpperCase()), findsNothing);
+  });
+
   testWidgets('no speed source: no distance, never an invented one', (tester) async {
     final rig = await RideRig.install(store: null);
     final ride = await saveSampleRide(rig.repository, speed: false);

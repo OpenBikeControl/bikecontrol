@@ -123,6 +123,7 @@ class _RideChartViewState extends State<RideChartView> {
     final cs = Theme.of(context).colorScheme;
     int? at(List<int?> values) => i < values.length ? values[i] : null;
     final p = at(chart.power);
+    final p2 = at(chart.comparePower);
     final h = at(chart.heartRate);
     final c = at(chart.cadence);
     final gear = at(chart.gear);
@@ -160,6 +161,16 @@ class _RideChartViewState extends State<RideChartView> {
                   children: [
                     key(cs.primary),
                     Text('$p', style: bold),
+                    Text(' W', style: muted),
+                  ],
+                ),
+              if (p2 != null)
+                Row(
+                  key: const ValueKey('ride-chart-tooltip-compare-power'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    key(cs.foreground.withValues(alpha: 0.75)),
+                    Text('$p2', style: bold),
                     Text(' W', style: muted),
                   ],
                 ),
@@ -332,7 +343,8 @@ class _Geometry {
     final altPad = math.max(0.0, 20 - (altHi - altLo)) / 2;
     final elevationMin = ((altLo - altPad) / 10).floor() * 10.0;
     final elevationMax = math.max(elevationMin + 20, ((altHi + altPad) / 10).ceil() * 10.0);
-    final peak = chart.power.whereType<int>().fold<int>(0, math.max);
+    // The second meter shares the power strip's scale.
+    final peak = [...chart.power, if (!compact) ...chart.comparePower].whereType<int>().fold<int>(0, math.max);
     final powerMax = compact ? math.max(peak * 1.05, 100.0) : (math.max(peak, 100) / 100).ceil() * 100.0;
     final hrs = chart.heartRate.whereType<int>().where((v) => v > 0);
     final hrLo = hrs.isEmpty ? 60 : hrs.reduce(math.min);
@@ -515,6 +527,18 @@ class _RideChartPainter extends CustomPainter {
         }
       }
       _series(canvas, chart.power, y, baseline: pTop + pH, color: style.accent, fill: true);
+      // A second power meter: a thin line in ink over the main power.
+      if (!compact && chart.hasComparePower) {
+        _series(
+          canvas,
+          chart.comparePower,
+          y,
+          baseline: pTop + pH,
+          color: style.ink.withValues(alpha: 0.75),
+          fill: false,
+          width: 1.1,
+        );
+      }
       if (!compact && avgPower > 0) {
         final ay = y(avgPower);
         final dash = Paint()
@@ -761,6 +785,7 @@ class _RideChartPainter extends CustomPainter {
     required double baseline,
     required Color color,
     required bool fill,
+    double width = 1.75,
   }) {
     final g = geometry;
     final line = Path();
@@ -806,7 +831,7 @@ class _RideChartPainter extends CustomPainter {
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.75
+        ..strokeWidth = width
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round,
     );

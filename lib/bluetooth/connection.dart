@@ -718,6 +718,10 @@ class Connection {
             core.sensors.select(quantity, null);
           }
         }
+        if (core.sensors.comparePowerSelection.value == source.id) {
+          core.sensors.selectComparePower(null);
+          await core.sensors.persistSelections(core.settings);
+        }
       }
       await source.stop();
     } catch (e, s) {

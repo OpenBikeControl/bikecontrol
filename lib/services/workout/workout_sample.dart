@@ -19,6 +19,10 @@ class WorkoutSample {
   /// none (ERG, or a trainer BikeControl doesn't simulate for).
   final double? gradePct;
 
+  /// A second power meter's reading, recorded beside [powerW] to compare
+  /// the two (trainer vs. pedals or crank); null without one.
+  final int? comparePowerW;
+
   const WorkoutSample({
     required this.timestamp,
     this.powerW,
@@ -28,5 +32,6 @@ class WorkoutSample {
     this.heartRateFromHealth = false,
     this.gear,
     this.gradePct,
+    this.comparePowerW,
   });
 }

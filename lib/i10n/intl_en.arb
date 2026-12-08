@@ -4109,5 +4109,18 @@
   },
   "ergPresetNeedsFtp": "Set your FTP first: this button sets a share of it",
   "rideDataOpen": "Open ride data",
-  "companionResetLayoutChoiceBody": "Start over with big ride numbers, or with every button. Your changes for this orientation are lost."
+  "companionResetLayoutChoiceBody": "Start over with big ride numbers, or with every button. Your changes for this orientation are lost.",
+  "sensorComparePower": "Power 2",
+  "sensorComparePowerOff": "Off",
+  "sensorComparePowerOffSubtitle": "Record only the main power.",
+  "sensorComparePowerRecordingSubtitle": "Recorded beside the main power, to compare after the ride.",
+  "ridesPowerComparison": "Power comparison",
+  "ridesPowerComparisonMain": "Main power",
+  "ridesPowerComparisonSecond": "Second power meter",
+  "ridesPowerComparisonDifference": "Difference",
+  "ridesPowerComparisonCaption": "Average over the {duration} both reported. A plus means {main} reads higher.",
+  "@ridesPowerComparisonCaption": {"placeholders": {"duration": {"type": "String"}, "main": {"type": "String"}}},
+  "ridesPowerComparisonNoOverlap": "The two never reported at the same time.",
+  "ridesChartComparePowerLegend": "Thin line in power: {name}.",
+  "@ridesChartComparePowerLegend": {"placeholders": {"name": {"type": "String"}}}
 }

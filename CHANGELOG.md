@@ -1,5 +1,6 @@
 ### 8.1.0 (06-12-2026)
 **Features**:
+- (Pro) Second power meter: under Sensors › Power 2, pick a power meter to record beside your main power without using it. After the ride, its Details compare both: averages, the difference in % and both lines in the power chart. The .fit file carries it as an extra "power2" field.
 - (Pro) ERG in % of FTP: under Virtual shifting › ERG, set and step the ERG target as a share of your FTP instead of watts, 1, 2, 5 or 10 % per press. "Trainer: Set ERG Target" buttons can save a percent too.
 - (Pro) Ride data view: tap the readings on the Ride tab for big numbers: ERG target or gear, power and heart rate on top, cadence, ride time, distance and speed smaller below, with − and +. With your FTP and max heart rate set, power and heart rate show their training zone in colour. Arrange the tiles yourself, average power can be added too.
 - (Pro) Manual ERG now goes up to 2000 W. Before, locking your power or pressing + stopped at 500 W.

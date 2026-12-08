@@ -1,5 +1,6 @@
 ### 8.1.0 (06-12-2026)
 **Features**:
+- (Pro) Zweiter Powermeter: Unter Sensoren › Leistung 2 wählst du einen Powermeter, der neben deiner Hauptleistung aufgezeichnet wird, ohne sie zu ersetzen. Nach der Fahrt vergleichen die Details beide: Durchschnitt, Abweichung in % und beide Linien im Leistungsdiagramm. Die .fit-Datei enthält ihn als zusätzliches Feld „power2“.
 - (Pro) ERG in % der FTP: Unter Virtuelles Schalten › ERG setzt und änderst du das ERG-Ziel als Anteil deiner FTP statt in Watt, 1, 2, 5 oder 10 % pro Druck. Tasten mit „Trainer: ERG-Ziel setzen“ können auch einen Prozentwert speichern.
 - (Pro) Fahrdaten-Ansicht: Tipp unter Fahren auf die Werte und du bekommst große Zahlen: ERG-Ziel oder Gang, Leistung und Herzfrequenz groß oben, Trittfrequenz, Fahrzeit, Distanz und Geschwindigkeit kleiner darunter, mit − und +. Hast du deine FTP und maximale Herzfrequenz eingetragen, zeigen Leistung und Herzfrequenz ihre Trainingszone in Farbe. Die Kacheln ordnest du selbst an, auch die Durchschnittsleistung lässt sich hinzufügen.
 - (Pro) Manuelles ERG geht jetzt bis 2000 W. Vorher blieb das Festhalten deiner Leistung oder + bei 500 W stehen.

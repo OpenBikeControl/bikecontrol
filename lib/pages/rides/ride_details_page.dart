@@ -149,6 +149,14 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                   child: BkGroupedHeader(l10n.ridesValues),
                 ),
                 RideStatGrid(summary: summary),
+                if (summary.powerComparison case final comparison?) ...[
+                  const Gap(24),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(BkGroupedSection.inset, 0, BkGroupedSection.inset, 6),
+                    child: BkGroupedHeader(l10n.ridesPowerComparison),
+                  ),
+                  RidePowerComparison(comparison: comparison, mainName: summary.trainerName),
+                ],
                 if (summary.chart case final chart?
                     when chart.hasPower ||
                         chart.hasHeartRate ||
@@ -177,6 +185,16 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                       style: context.typography.caption.copyWith(color: cs.mutedForeground),
                     ),
                   ),
+                  if (chart.hasComparePower)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(BkGroupedSection.inset, 2, BkGroupedSection.inset, 0),
+                      child: Text(
+                        l10n.ridesChartComparePowerLegend(
+                          summary.powerComparison?.name ?? l10n.ridesPowerComparisonSecond,
+                        ),
+                        style: context.typography.caption.copyWith(color: cs.mutedForeground),
+                      ),
+                    ),
                   if (chart.hasGear) ...[const Gap(24), RideGearTime(chart: chart)],
                   _zones(context, l10n, chart),
                 ],

@@ -17,8 +17,18 @@ import 'workout_summary.dart';
 /// the first record in the new gear. With a grade from the trainer app,
 /// every record carries it and the altitude climbed on it so far
 /// ([ElevationTrack]), and the session its total ascent and descent.
+///
+/// A second power meter recorded for comparison goes into every record as
+/// the developer field [comparePowerFieldName] (uint16, watts), declared
+/// once after the FileId; the record's own power stays the main power.
 class FitFileWriter {
   static const int _manufacturerDevelopment = 255; // development manufacturer id
+
+  /// The developer field holding the second power meter.
+  static const comparePowerFieldName = 'power2';
+  static const comparePowerDeveloperIndex = 0;
+  static const comparePowerFieldNumber = 0;
+  static const int _fitBaseTypeUint16 = 0x84;
 
   /// [endedAt] defaults to start + moving time (rides from before pauses
   /// were tracked); [pauses] become timer stop/start events so platforms
@@ -43,6 +53,24 @@ class FitFileWriter {
         ..timeCreated = startMs
         ..serialNumber = 0,
     );
+
+    final comparePower = samples.any((s) => s.comparePowerW != null);
+    if (comparePower) {
+      builder
+        ..add(
+          DeveloperDataIdMessage()
+            ..developerDataIndex = comparePowerDeveloperIndex
+            ..applicationVersion = 1,
+        )
+        ..add(
+          FieldDescriptionMessage()
+            ..developerDataIndex = comparePowerDeveloperIndex
+            ..fieldDefinitionNumber = comparePowerFieldNumber
+            ..fitBaseTypeId = _fitBaseTypeUint16
+            ..fieldName = comparePowerFieldName
+            ..units = 'watts',
+        );
+    }
 
     builder.add(
       EventMessage()
@@ -91,7 +119,8 @@ class FitFileWriter {
             ..rearGearNum = g,
         );
       }
-      final msg = RecordMessage()..timestamp = at;
+      final msg = RecordMessage(developerFields: comparePower ? [_comparePowerField(s.comparePowerW)] : null)
+        ..timestamp = at;
       if (s.powerW != null) msg.power = s.powerW;
       if (s.cadenceRpm != null) msg.cadence = s.cadenceRpm;
       if (s.speedKph != null) msg.speed = s.speedKph! / 3.6; // FIT stores m/s
@@ -164,5 +193,25 @@ class FitFileWriter {
 
     final fit = builder.build();
     return Uint8List.fromList(fit.toBytes());
+  }
+
+  /// On every record of a ride with a second meter, so all records share one
+  /// definition; a second without a reading holds FIT's invalid value.
+  static DeveloperField _comparePowerField(int? watts) {
+    final field = DeveloperField(
+      developerDataIndex: comparePowerDeveloperIndex,
+      id: comparePowerFieldNumber,
+      name: comparePowerFieldName,
+      type: BaseType.UINT16,
+      units: 'watts',
+      size: 2,
+      growable: false,
+    );
+    if (watts == null) {
+      field.setEncodedValue(0, BaseType.UINT16.invalidRawValue);
+    } else {
+      field.setValue(0, watts.clamp(0, 0xFFFE), null);
+    }
+    return field;
   }
 }

@@ -40,6 +40,10 @@ class RideChart {
   /// Metres climbed; null without a course.
   final double? ascentM;
 
+  /// A second power meter's power per bucket, drawn over [power] to compare
+  /// the two; empty without one.
+  final List<int?> comparePower;
+
   final Map<int, int>? _powerSeconds;
   final Map<int, int>? _heartRateSeconds;
 
@@ -54,6 +58,7 @@ class RideChart {
     this.elevation = const [],
     this.grade = const [],
     this.ascentM,
+    this.comparePower = const [],
     Map<int, int>? powerSeconds,
     Map<int, int>? heartRateSeconds,
   }) : _powerSeconds = powerSeconds,
@@ -71,6 +76,7 @@ class RideChart {
   bool get hasCadence => cadence.any((v) => v != null && v > 0);
   bool get hasGear => gear.any((v) => v != null);
   bool get hasElevation => elevation.any((v) => v != null);
+  bool get hasComparePower => comparePower.any((v) => v != null && v > 0);
 
   /// Seconds ridden per watt (a ride spans a few hundred distinct values).
   /// A chart saved without it falls back to its buckets.
@@ -101,6 +107,7 @@ class RideChart {
     final pSum = List<int>.filled(count, 0), pN = List<int>.filled(count, 0);
     final hSum = List<int>.filled(count, 0), hN = List<int>.filled(count, 0);
     final cSum = List<int>.filled(count, 0), cN = List<int>.filled(count, 0);
+    final p2Sum = List<int>.filled(count, 0), p2N = List<int>.filled(count, 0);
     final gears = List<Map<int, int>>.generate(count, (_) => {});
     final altitudes = ElevationTrack.altitudes(samples);
     final elevation = List<double?>.filled(count, null);
@@ -130,6 +137,10 @@ class RideChart {
         cSum[i] += c;
         cN[i]++;
       }
+      if (s.comparePowerW case final p?) {
+        p2Sum[i] += p;
+        p2N[i]++;
+      }
       if (s.gear case final g?) {
         add(gears[i], g);
         add(gearSeconds, g);
@@ -148,6 +159,7 @@ class RideChart {
     double tenth(double v) => (v * 10).round() / 10;
     final anyCadence = cN.any((n) => n > 0);
     final anyGear = gearSeconds.isNotEmpty;
+    final anyComparePower = p2N.any((n) => n > 0);
     return RideChart(
       stepSeconds: step,
       power: [for (var i = 0; i < count; i++) pN[i] == 0 ? null : (pSum[i] / pN[i]).round()],
@@ -159,6 +171,9 @@ class RideChart {
           ? const []
           : [for (var i = 0; i < count; i++) gN[i] == 0 ? null : tenth(gSum[i] / gN[i])],
       ascentM: altitudes == null ? null : tenth(ElevationTrack.climb(altitudes).ascent),
+      comparePower: anyComparePower
+          ? [for (var i = 0; i < count; i++) p2N[i] == 0 ? null : (p2Sum[i] / p2N[i]).round()]
+          : const [],
       pauses: [
         for (final p in pauses) (p.start.difference(startedAt).inSeconds, p.end.difference(startedAt).inSeconds),
       ],
@@ -183,6 +198,7 @@ class RideChart {
       if (elevation.isNotEmpty) 'elevation': elevation,
       if (grade.isNotEmpty) 'grade': grade,
       'ascent': ?ascentM,
+      if (comparePower.isNotEmpty) 'comparePower': comparePower,
       if (_powerSeconds case final p?) 'powerSeconds': counts(p),
       if (_heartRateSeconds case final h?) 'heartRateSeconds': counts(h),
     };
@@ -213,6 +229,7 @@ class RideChart {
       elevation: doubles(raw['elevation']),
       grade: doubles(raw['grade']),
       ascentM: (raw['ascent'] as num?)?.toDouble(),
+      comparePower: ints(raw['comparePower']),
       powerSeconds: counts(raw['powerSeconds']),
       heartRateSeconds: counts(raw['heartRateSeconds']),
     );
@@ -275,6 +292,10 @@ class WorkoutSummary {
   /// Screenshots BikeControl captured during the ride, oldest first.
   final List<RideScreenshot> screenshots;
 
+  /// The main power against a second power meter recorded beside it; null
+  /// without one.
+  final PowerComparison? powerComparison;
+
   WorkoutSummary({
     required this.startedAt,
     required this.activeDuration,
@@ -300,6 +321,7 @@ class WorkoutSummary {
     this.fitExported = false,
     this.uploads = const {},
     this.screenshots = const [],
+    this.powerComparison,
   }) : hasSpeed = hasSpeed ?? avgSpeedKph > 0,
        workKj = workKj ?? avgPowerW * activeDuration.inSeconds / 1000;
 
@@ -348,6 +370,7 @@ class WorkoutSummary {
     fitExported: fitExported ?? this.fitExported,
     uploads: uploads ?? this.uploads,
     screenshots: screenshots,
+    powerComparison: powerComparison,
   );
 
   Map<String, Object?> toJson() => {
@@ -377,6 +400,7 @@ class WorkoutSummary {
     'fitExported': fitExported,
     if (uploads.isNotEmpty) 'uploads': {for (final e in uploads.entries) e.key: e.value.toJson()},
     if (screenshots.isNotEmpty) 'screenshots': [for (final s in screenshots) s.toJson()],
+    if (powerComparison case final c?) 'powerComparison': c.toJson(),
   };
 
   factory WorkoutSummary.fromJson(Map<String, Object?> j) => WorkoutSummary(
@@ -404,6 +428,7 @@ class WorkoutSummary {
     fitExported: j['fitExported'] as bool? ?? false,
     uploads: RideUploadRecord.mapFromJson(j['uploads']),
     screenshots: RideScreenshot.listFromJson(j['screenshots']),
+    powerComparison: PowerComparison.fromJson(j['powerComparison']),
   );
 
   factory WorkoutSummary.fromSamples(
@@ -417,6 +442,7 @@ class WorkoutSummary {
     String? appName,
     bool autoStarted = false,
     List<RideScreenshot> screenshots = const [],
+    String? comparePowerName,
   }) {
     int aggregate(int? Function(WorkoutSample) pick, {bool max = false}) {
       int n = 0;
@@ -471,7 +497,93 @@ class WorkoutSummary {
       appName: appName,
       autoStarted: autoStarted,
       screenshots: screenshots,
+      powerComparison: PowerComparison.fromSamples(samples, name: comparePowerName),
       chart: RideChart.build(samples, startedAt: startedAt, elapsed: end.difference(startedAt), pauses: pauses),
+    );
+  }
+}
+
+/// The main power (usually the trainer's) against a second power meter
+/// (pedals or crank) recorded beside it. The difference is worked out only
+/// over the seconds both reported, so a meter that joined late or dropped
+/// out does not skew it.
+class PowerComparison {
+  const PowerComparison({
+    required this.name,
+    required this.avgW,
+    required this.maxW,
+    required this.pairedSeconds,
+    required this.pairedMainAvgW,
+    required this.pairedCompareAvgW,
+  });
+
+  /// The second meter's name; null when it was not known.
+  final String? name;
+
+  /// The second meter's average and peak over every second it reported.
+  final int avgW;
+  final int maxW;
+
+  /// Seconds both the main power and the second meter reported.
+  final int pairedSeconds;
+
+  /// Both averages over those seconds only.
+  final int pairedMainAvgW;
+  final int pairedCompareAvgW;
+
+  /// How far the main power reads above (+) or below (−) the second meter,
+  /// in %; null without a paired second or with the meter at 0 W.
+  double? get differencePct {
+    if (pairedSeconds == 0 || pairedCompareAvgW == 0) return null;
+    return (pairedMainAvgW - pairedCompareAvgW) / pairedCompareAvgW * 100;
+  }
+
+  /// Null when no sample has a second meter's reading.
+  static PowerComparison? fromSamples(List<WorkoutSample> samples, {String? name}) {
+    var n = 0, sum = 0, peak = 0;
+    var paired = 0, mainSum = 0, compareSum = 0;
+    for (final s in samples) {
+      final p2 = s.comparePowerW;
+      if (p2 == null) continue;
+      n++;
+      sum += p2;
+      if (p2 > peak) peak = p2;
+      if (s.powerW case final p?) {
+        paired++;
+        mainSum += p;
+        compareSum += p2;
+      }
+    }
+    if (n == 0) return null;
+    return PowerComparison(
+      name: name,
+      avgW: (sum / n).round(),
+      maxW: peak,
+      pairedSeconds: paired,
+      pairedMainAvgW: paired == 0 ? 0 : (mainSum / paired).round(),
+      pairedCompareAvgW: paired == 0 ? 0 : (compareSum / paired).round(),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'name': ?name,
+    'avgW': avgW,
+    'maxW': maxW,
+    'pairedSeconds': pairedSeconds,
+    'pairedMainAvgW': pairedMainAvgW,
+    'pairedCompareAvgW': pairedCompareAvgW,
+  };
+
+  static PowerComparison? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    int i(String key) => (raw[key] as num?)?.toInt() ?? 0;
+    return PowerComparison(
+      name: raw['name'] as String?,
+      avgW: i('avgW'),
+      maxW: i('maxW'),
+      pairedSeconds: i('pairedSeconds'),
+      pairedMainAvgW: i('pairedMainAvgW'),
+      pairedCompareAvgW: i('pairedCompareAvgW'),
     );
   }
 }

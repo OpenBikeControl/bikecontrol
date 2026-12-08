@@ -234,6 +234,7 @@ class RideService {
       appName: appName(),
       autoStarted: result.summary.autoStarted || detector.lastRideWasAutomatic,
       screenshots: result.screenshots,
+      comparePowerName: result.comparePowerName,
     );
     final bytes = FitFileWriter.encode(
       samples: result.samples,

@@ -34,6 +34,12 @@ class TrainerMetrics {
   /// What the rider sees as the source (the trainer's or sensor's name).
   final String? sourceName;
 
+  /// A second power meter recorded beside [powerW] for comparison, and its
+  /// name; null without one. Read once per sample, so a meter that connects
+  /// mid-ride is picked up without rebinding.
+  final int? Function()? comparePowerW;
+  final String? Function()? comparePowerName;
+
   const TrainerMetrics({
     required this.powerW,
     required this.cadenceRpm,
@@ -45,9 +51,21 @@ class TrainerMetrics {
     this.gradePct,
     this.massKg,
     this.sourceName,
+    this.comparePowerW,
+    this.comparePowerName,
   });
 
-  TrainerMetrics named(String? name) => TrainerMetrics(
+  TrainerMetrics named(String? name) => _copy(sourceName: name);
+
+  /// These metrics with a second power meter to compare with.
+  TrainerMetrics withComparePower({required int? Function() powerW, required String? Function() name}) =>
+      _copy(comparePowerW: powerW, comparePowerName: name);
+
+  TrainerMetrics _copy({
+    String? sourceName,
+    int? Function()? comparePowerW,
+    String? Function()? comparePowerName,
+  }) => TrainerMetrics(
     powerW: powerW,
     cadenceRpm: cadenceRpm,
     speedKph: speedKph,
@@ -57,7 +75,9 @@ class TrainerMetrics {
     frontRing: frontRing,
     gradePct: gradePct,
     massKg: massKg,
-    sourceName: name,
+    sourceName: sourceName ?? this.sourceName,
+    comparePowerW: comparePowerW ?? this.comparePowerW,
+    comparePowerName: comparePowerName ?? this.comparePowerName,
   );
 
   /// Returns null when [definition] is not a supported bike definition.

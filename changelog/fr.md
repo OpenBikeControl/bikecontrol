@@ -1,5 +1,6 @@
 ### 8.1.0 (06-12-2026)
 **Features**:
+- (Pro) Second capteur de puissance : dans Capteurs › Puissance 2, choisis un capteur de puissance enregistré à côté de ta puissance principale, sans la remplacer. Après la sortie, les Détails comparent les deux : moyennes, l'écart en % et les deux courbes dans le graphique de puissance. Le fichier .fit le contient dans un champ supplémentaire « power2 ».
 - (Pro) ERG en % de la FTP : dans Changement de vitesse virtuel › ERG, réglez et ajustez la cible ERG en part de votre FTP plutôt qu'en watts, 1, 2, 5 ou 10 % par appui. Les boutons « Home-trainer : définir la cible ERG » peuvent aussi enregistrer un pourcentage.
 - (Pro) Vue des données de sortie : touchez les valeurs dans l'onglet Rouler pour de grands chiffres : cible ERG ou braquet, puissance et fréquence cardiaque en haut, cadence, durée, distance et vitesse plus petites en dessous, avec − et +. Avec votre FTP et votre fréquence cardiaque maximale renseignées, la puissance et la fréquence cardiaque affichent leur zone d'entraînement en couleur. Disposez les tuiles vous-même ; la puissance moyenne peut aussi être ajoutée.
 - (Pro) L'ERG manuel va maintenant jusqu'à 2000 W. Avant, bloquer votre puissance ou appuyer sur + s'arrêtait à 500 W.

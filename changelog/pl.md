@@ -1,5 +1,6 @@
 ### 8.1.0 (06-12-2026)
 **Features**:
+- (Pro) Drugi miernik mocy: w Czujniki › Moc 2 wybierz miernik mocy zapisywany obok głównej mocy, bez jej zastępowania. Po jeździe Szczegóły porównują oba: średnie, różnicę w % i obie linie na wykresie mocy. Plik .fit zawiera go jako dodatkowe pole „power2”.
 - (Pro) ERG w % FTP: w Wirtualna zmiana biegów › ERG ustawiasz i zmieniasz cel ERG jako procent swojego FTP zamiast w watach, 1, 2, 5 lub 10 % na naciśnięcie. Przyciski „Trenażer: ustaw cel ERG” też mogą zapisać procent.
 - (Pro) Widok danych jazdy: dotknij wartości na karcie Jazda, aby zobaczyć duże liczby: cel ERG lub bieg, moc i tętno na górze, kadencję, czas, dystans i prędkość mniejsze pod spodem, z − i +. Gdy ustawisz FTP i maksymalne tętno, moc i tętno pokazują swoją strefę treningową w kolorze. Kafelki układasz sam, możesz też dodać średnią moc.
 - (Pro) Ręczny ERG sięga teraz do 2000 W. Wcześniej blokowanie mocy lub naciśnięcie + zatrzymywało się na 500 W.

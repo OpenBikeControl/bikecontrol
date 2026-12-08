@@ -69,6 +69,40 @@ class SensorHub {
   final Map<SensorQuantity, ValueNotifier<bool>> _droppedOut = {};
   final Map<SensorQuantity, VoidCallback> _listeners = {};
 
+  /// A second power meter, recorded beside the main power for comparison
+  /// (trainer vs. pedals or crank). Never resolved or served: the bridge and
+  /// the main power stay exactly as picked above. Kept apart from
+  /// [_selection] for that reason — every consumer of a quantity's selection
+  /// (the bridge restart, Broadcast, the sink) must not see it.
+  ValueListenable<String?> get comparePowerSelection => _comparePower;
+  final _comparePower = ValueNotifier<String?>(null);
+
+  void selectComparePower(String? sourceId) => _comparePower.value = sourceId;
+
+  /// The meter to compare with, when it is a real second source: picked,
+  /// connected, not the main power source already, and allowed (Pro, like
+  /// every sensor).
+  SensorSource? get _compareSource {
+    final id = _comparePower.value;
+    if (id == null || id == _selection[SensorQuantity.power]) return null;
+    final source = _sources[id];
+    if (source == null || !source.provides.contains(SensorQuantity.power)) return null;
+    if (source.requiresPro && !(isProEnabled?.call() ?? true)) return null;
+    return source;
+  }
+
+  /// The second meter's power now, or null when there is none or its last
+  /// reading is older than its TTL.
+  int? comparePowerW() {
+    final source = _compareSource;
+    final reading = source?.readingFor(SensorQuantity.power).value;
+    if (source == null || reading == null || now().difference(reading.timestamp) > source.ttl) return null;
+    return reading.value;
+  }
+
+  /// The second meter's name while it is connected.
+  String? comparePowerName() => _compareSource?.displayName;
+
   List<SensorSource> get sources => List.unmodifiable(_sources.values);
 
   /// A fresh instance replacing an already-registered id — `fromScanResult`
@@ -241,11 +275,13 @@ class SensorHub {
     for (final quantity in SensorQuantity.values) {
       select(quantity, settings.getSensorSelection(quantity.name));
     }
+    selectComparePower(settings.getComparePowerSource());
   }
 
   Future<void> persistSelections(Settings settings) async {
     for (final quantity in SensorQuantity.values) {
       await settings.setSensorSelection(quantity.name, _selection[quantity]);
     }
+    await settings.setComparePowerSource(_comparePower.value);
   }
 }

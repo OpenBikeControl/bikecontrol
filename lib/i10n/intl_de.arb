@@ -3439,5 +3439,18 @@
   "trainerSwitchedToErgPercent": "Zu ERG gewechselt @ {percent} % ({watts} W)",
   "ergPresetNeedsFtp": "Trag zuerst deine FTP ein: Diese Taste setzt einen Anteil davon",
   "rideDataOpen": "Fahrdaten öffnen",
-  "companionResetLayoutChoiceBody": "Neu anfangen mit großen Fahrdaten oder mit allen Tasten. Deine Änderungen für diese Ausrichtung gehen verloren."
+  "companionResetLayoutChoiceBody": "Neu anfangen mit großen Fahrdaten oder mit allen Tasten. Deine Änderungen für diese Ausrichtung gehen verloren.",
+  "sensorComparePower": "Leistung 2",
+  "sensorComparePowerOff": "Aus",
+  "sensorComparePowerOffSubtitle": "Nur die Hauptleistung aufzeichnen.",
+  "sensorComparePowerRecordingSubtitle": "Wird neben der Hauptleistung aufgezeichnet – zum Vergleichen nach der Fahrt.",
+  "ridesPowerComparison": "Leistungsvergleich",
+  "ridesPowerComparisonMain": "Hauptleistung",
+  "ridesPowerComparisonSecond": "Zweiter Powermeter",
+  "ridesPowerComparisonDifference": "Abweichung",
+  "ridesPowerComparisonCaption": "Ø über die {duration}, in denen beide gemessen haben. Ein Plus heißt: {main} misst mehr.",
+  "@ridesPowerComparisonCaption": {"placeholders": {"duration": {"type": "String"}, "main": {"type": "String"}}},
+  "ridesPowerComparisonNoOverlap": "Die beiden haben nie gleichzeitig gemessen.",
+  "ridesChartComparePowerLegend": "Dünne Linie bei Leistung: {name}.",
+  "@ridesChartComparePowerLegend": {"placeholders": {"name": {"type": "String"}}}
 }

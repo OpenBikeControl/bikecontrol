@@ -4620,5 +4620,18 @@
   "trainerSwitchedToErgPercent": "已切换到 ERG 模式 @ {percent} %（{watts} W）",
   "ergPresetNeedsFtp": "请先设置 FTP：此按钮设定的是 FTP 的百分比",
   "rideDataOpen": "打开骑行数据",
-  "companionResetLayoutChoiceBody": "以大号骑行数据或全部按钮重新开始。此方向上的更改将丢失。"
+  "companionResetLayoutChoiceBody": "以大号骑行数据或全部按钮重新开始。此方向上的更改将丢失。",
+  "sensorComparePower": "功率 2",
+  "sensorComparePowerOff": "关闭",
+  "sensorComparePowerOffSubtitle": "只记录主功率。",
+  "sensorComparePowerRecordingSubtitle": "与主功率一起记录，骑行后可对比。",
+  "ridesPowerComparison": "功率对比",
+  "ridesPowerComparisonMain": "主功率",
+  "ridesPowerComparisonSecond": "第二功率计",
+  "ridesPowerComparisonDifference": "差异",
+  "ridesPowerComparisonCaption": "取两者同时测量的 {duration} 的平均值。正值表示 {main} 读数更高。",
+  "@ridesPowerComparisonCaption": {"placeholders": {"duration": {"type": "String"}, "main": {"type": "String"}}},
+  "ridesPowerComparisonNoOverlap": "两者从未同时测量。",
+  "ridesChartComparePowerLegend": "功率中的细线：{name}。",
+  "@ridesChartComparePowerLegend": {"placeholders": {"name": {"type": "String"}}}
 }

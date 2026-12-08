@@ -147,6 +147,7 @@ class _LiveMetricsSectionState extends State<LiveMetricsSection> {
         unit: 'W',
         trainerValue: metrics?.power,
       ),
+      ?_comparePowerRow(context, l10n),
       _quantityRow(
         context: context,
         l10n: l10n,
@@ -245,6 +246,110 @@ class _LiveMetricsSectionState extends State<LiveMetricsSection> {
         );
       },
     );
+  }
+
+  /// POWER 2: a second power meter recorded beside the main power, so a ride
+  /// can compare trainer and pedals or crank afterwards. Never served — the
+  /// bridge keeps the main power. Only there while a power meter other than
+  /// the main power's own is in reach (or one is picked).
+  Widget? _comparePowerRow(BuildContext context, AppLocalizations l10n) {
+    final selectedId = core.sensors.comparePowerSelection.value;
+    final mainId = core.sensors.selectionFor(SensorQuantity.power);
+    final candidates = _candidatesFor(SensorQuantity.power).where((c) => c.source.id != mainId).toList();
+    if (candidates.isEmpty && (selectedId == null || selectedId == mainId)) return null;
+    final selected = candidates.where((c) => c.source.id == selectedId).firstOrNull;
+    final reading = selected?.isConnected == true ? selected!.source.readingFor(SensorQuantity.power) : null;
+
+    return ListenableBuilder(
+      listenable: Listenable.merge([core.sensors.comparePowerSelection, ?reading]),
+      builder: (context, _) {
+        final value = core.sensors.comparePowerW();
+        final options = <MetricSourceOption>[
+          MetricSourceOption(
+            id: 'off',
+            label: l10n.sensorComparePowerOff,
+            subtitle: l10n.sensorComparePowerOffSubtitle,
+            state: MetricSourceState.trainer,
+            selected: selectedId == null,
+            onSelect: () => _selectComparePower(null, previous: selected),
+          ),
+          for (final candidate in candidates)
+            () {
+              final isSelected = candidate.source.id == selectedId;
+              final state = !candidate.isConnected
+                  ? (isSelected ? MetricSourceState.connecting : MetricSourceState.notConnected)
+                  : !isSelected || value != null
+                  ? MetricSourceState.connected
+                  : candidate.source.readingFor(SensorQuantity.power).value != null
+                  ? MetricSourceState.lost
+                  : MetricSourceState.waitingForFirstReading;
+              return MetricSourceOption(
+                id: candidate.source.id,
+                label: candidate.source.displayName,
+                subtitle: isSelected && state == MetricSourceState.connected
+                    ? l10n.sensorComparePowerRecordingSubtitle
+                    : _candidateSubtitle(l10n, state, isSelected: isSelected),
+                state: state,
+                selected: isSelected,
+                onSelect: () => _selectComparePower(candidate, previous: selected),
+                onDisconnect: isSelected && candidate.isConnected ? () => candidate.disconnect(forget: true) : null,
+              );
+            }(),
+          if (selectedId != null && selected == null && selectedId != mainId)
+            MetricSourceOption(
+              id: selectedId,
+              label: l10n.sensorConnecting,
+              subtitle: l10n.sensorSourceConnectingGhostSubtitle,
+              state: MetricSourceState.connecting,
+              selected: true,
+              onSelect: () async {},
+            ),
+        ];
+        final picked = options.where((o) => o.selected).first;
+        return SignalRow(
+          key: const Key('metric-card-comparePower'),
+          icon: LucideIcons.gitCompareArrows,
+          label: l10n.sensorComparePower,
+          value: value?.toString(),
+          unit: 'W',
+          sourceLabel: picked.label,
+          sourceDotColor: picked.id == 'off'
+              ? Theme.of(context).colorScheme.mutedForeground
+              : value != null
+              ? BkStatusColors.of(context).success
+              : picked.state.dotColor(context),
+          sources: options,
+        );
+      },
+    );
+  }
+
+  /// Picks (or, with null, clears) the comparison meter. Pro, like every
+  /// sensor pick. A meter not yet connected connects right away: recording
+  /// it is what it is for, with or without a bridge. Clearing disconnects
+  /// the old meter unless it still serves a quantity.
+  Future<void> _selectComparePower(_SourceCandidate? candidate, {_SourceCandidate? previous}) async {
+    try {
+      final l10n = AppLocalizations.of(context);
+      if (candidate != null && !IAPManager.instance.isProEnabledForCurrentDevice) {
+        final granted = await IAPManager.instance.ensureProForFeature(context, featureName: l10n.sensorComparePower);
+        if (!granted) {
+          if (mounted) setState(() {});
+          return;
+        }
+      }
+      core.sensors.selectComparePower(candidate?.source.id);
+      await core.sensors.persistSelections(core.settings);
+      if (candidate != null && !candidate.isConnected) await candidate.connect?.call();
+      if (previous != null && previous.source.id != candidate?.source.id) {
+        final stillInUse = SensorQuantity.values.any((q) => core.sensors.selectionFor(q) == previous.source.id);
+        if (!stillInUse) await previous.disconnect(forget: false);
+      }
+      if (mounted) setState(() {});
+    } catch (e, s) {
+      await recordError(e, s, context: 'LiveMetricsSection._selectComparePower');
+      rethrow;
+    }
   }
 
   /// SPEED never gets a source list: no sensor in this codebase provides it
@@ -601,7 +706,9 @@ class _LiveMetricsSectionState extends State<LiveMetricsSection> {
       // cleared THIS quantity's own pointer — otherwise it would always find
       // its own stale selection and conclude "still in use".
       if (previousSourceId != null) {
-        final stillInUse = SensorQuantity.values.any((q) => core.sensors.selectionFor(q) == previousSourceId);
+        final stillInUse =
+            SensorQuantity.values.any((q) => core.sensors.selectionFor(q) == previousSourceId) ||
+            core.sensors.comparePowerSelection.value == previousSourceId;
         if (!stillInUse) {
           // Reuses the exact same disconnect path the list's explicit
           // disconnect action uses, so the two cannot drift. For a BLE

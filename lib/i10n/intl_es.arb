@@ -3439,5 +3439,18 @@
   "trainerSwitchedToErgPercent": "Cambiado a modo ERG @ {percent} % ({watts} W)",
   "ergPresetNeedsFtp": "Primero introduce tu FTP: este botón fija un porcentaje de él",
   "rideDataOpen": "Abrir datos de la salida",
-  "companionResetLayoutChoiceBody": "Empieza de nuevo con los datos de la salida en grande o con todos los botones. Se perderán tus cambios para esta orientación."
+  "companionResetLayoutChoiceBody": "Empieza de nuevo con los datos de la salida en grande o con todos los botones. Se perderán tus cambios para esta orientación.",
+  "sensorComparePower": "Potencia 2",
+  "sensorComparePowerOff": "Desactivado",
+  "sensorComparePowerOffSubtitle": "Grabar solo la potencia principal.",
+  "sensorComparePowerRecordingSubtitle": "Se graba junto a la potencia principal para comparar tras la salida.",
+  "ridesPowerComparison": "Comparación de potencia",
+  "ridesPowerComparisonMain": "Potencia principal",
+  "ridesPowerComparisonSecond": "Segundo potenciómetro",
+  "ridesPowerComparisonDifference": "Diferencia",
+  "ridesPowerComparisonCaption": "Media de los {duration} en que ambos midieron. Un más significa que {main} mide más.",
+  "@ridesPowerComparisonCaption": {"placeholders": {"duration": {"type": "String"}, "main": {"type": "String"}}},
+  "ridesPowerComparisonNoOverlap": "Nunca midieron a la vez.",
+  "ridesChartComparePowerLegend": "Línea fina en potencia: {name}.",
+  "@ridesChartComparePowerLegend": {"placeholders": {"name": {"type": "String"}}}
 }

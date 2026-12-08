@@ -3439,5 +3439,18 @@
   "trainerSwitchedToErgPercent": "Przełączono na tryb ERG @ {percent} % ({watts} W)",
   "ergPresetNeedsFtp": "Najpierw ustaw swoje FTP: ten przycisk ustawia jego procent",
   "rideDataOpen": "Otwórz dane jazdy",
-  "companionResetLayoutChoiceBody": "Zacznij od nowa z dużymi danymi jazdy albo ze wszystkimi przyciskami. Zmiany dla tej orientacji zostaną utracone."
+  "companionResetLayoutChoiceBody": "Zacznij od nowa z dużymi danymi jazdy albo ze wszystkimi przyciskami. Zmiany dla tej orientacji zostaną utracone.",
+  "sensorComparePower": "Moc 2",
+  "sensorComparePowerOff": "Wyłączone",
+  "sensorComparePowerOffSubtitle": "Zapisuj tylko główną moc.",
+  "sensorComparePowerRecordingSubtitle": "Zapisywana obok głównej mocy, do porównania po jeździe.",
+  "ridesPowerComparison": "Porównanie mocy",
+  "ridesPowerComparisonMain": "Główna moc",
+  "ridesPowerComparisonSecond": "Drugi miernik mocy",
+  "ridesPowerComparisonDifference": "Różnica",
+  "ridesPowerComparisonCaption": "Średnia z {duration}, gdy oba mierzyły. Plus oznacza, że {main} pokazuje więcej.",
+  "@ridesPowerComparisonCaption": {"placeholders": {"duration": {"type": "String"}, "main": {"type": "String"}}},
+  "ridesPowerComparisonNoOverlap": "Oba nigdy nie mierzyły jednocześnie.",
+  "ridesChartComparePowerLegend": "Cienka linia w mocy: {name}.",
+  "@ridesChartComparePowerLegend": {"placeholders": {"name": {"type": "String"}}}
 }

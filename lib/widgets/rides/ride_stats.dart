@@ -111,7 +111,7 @@ class RideStatGrid extends StatelessWidget {
         _Cell(key: 'gears', label: l10n.ridesGearChangesLabel, value: rideNumber(context, '$g', scale: 1.15)),
     ];
 
-    final rows = <Widget>[_cell(context, duration, muted)];
+    final rows = <Widget>[_statCell(context, duration, muted)];
     for (var i = 0; i < cells.length; i += 2) {
       rows.add(_divider(context));
       rows.add(
@@ -119,9 +119,9 @@ class RideStatGrid extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: _cell(context, cells[i], muted)),
+              Expanded(child: _statCell(context, cells[i], muted)),
               VerticalDivider(width: 1, thickness: 1, indent: 12, endIndent: 12, color: cs.border),
-              Expanded(child: i + 1 < cells.length ? _cell(context, cells[i + 1], muted) : const SizedBox.shrink()),
+              Expanded(child: i + 1 < cells.length ? _statCell(context, cells[i + 1], muted) : const SizedBox.shrink()),
             ],
           ),
         ),
@@ -143,27 +143,28 @@ class RideStatGrid extends StatelessWidget {
     child: SizedBox(height: 1, child: ColoredBox(color: Theme.of(context).colorScheme.border)),
   );
 
-  Widget _cell(BuildContext context, _Cell c, TextStyle muted) {
-    return Semantics(
-      key: ValueKey('ride-stat-${c.key}'),
-      container: true,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(c.label, style: muted),
-            const Gap(6),
-            Text.rich(c.value, maxLines: 2),
-            if (c.extra case final extra?) ...[
-              const Gap(4),
-              Text(extra, style: muted.copyWith(fontFeatures: BkNumerals.tabular)),
-            ],
+}
+
+Widget _statCell(BuildContext context, _Cell c, TextStyle muted) {
+  return Semantics(
+    key: ValueKey('ride-stat-${c.key}'),
+    container: true,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(c.label, style: muted),
+          const Gap(6),
+          Text.rich(c.value, maxLines: 2),
+          if (c.extra case final extra?) ...[
+            const Gap(4),
+            Text(extra, style: muted.copyWith(fontFeatures: BkNumerals.tabular)),
           ],
-        ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _Cell {
@@ -173,4 +174,83 @@ class _Cell {
   final String label;
   final InlineSpan value;
   final String? extra;
+}
+
+/// The main power against a second power meter recorded beside it: both
+/// averages over the seconds both reported, side by side, and how far the
+/// main power reads above or below the meter.
+class RidePowerComparison extends StatelessWidget {
+  const RidePowerComparison({super.key, required this.comparison, this.mainName});
+
+  final PowerComparison comparison;
+
+  /// The main power's source (the trainer's name), when known.
+  final String? mainName;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final locale = Intl.getCurrentLocale();
+    final muted = context.typography.small.copyWith(color: cs.mutedForeground);
+    final c = comparison;
+    final main = mainName ?? l10n.ridesPowerComparisonMain;
+    final second = c.name ?? l10n.ridesPowerComparisonSecond;
+    final paired = c.pairedSeconds > 0;
+    Widget cell(String key, String label, InlineSpan value, {String? extra}) =>
+        _statCell(context, _Cell(key: key, label: label, value: value, extra: extra), muted);
+
+    final diff = c.differencePct;
+    final rows = <Widget>[
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: cell(
+                'compare-main',
+                main,
+                rideNumber(context, paired ? '${c.pairedMainAvgW}' : '–', unit: 'W', prefix: 'Ø', scale: 1.15),
+              ),
+            ),
+            VerticalDivider(width: 1, thickness: 1, indent: 12, endIndent: 12, color: cs.border),
+            Expanded(
+              child: cell(
+                'compare-second',
+                second,
+                rideNumber(context, paired ? '${c.pairedCompareAvgW}' : '–', unit: 'W', prefix: 'Ø', scale: 1.15),
+                extra: '${l10n.miniWorkoutSummaryMaxPower} ${c.maxW} W',
+              ),
+            ),
+          ],
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(left: 16),
+        child: SizedBox(height: 1, child: ColoredBox(color: cs.border)),
+      ),
+      cell(
+        'compare-difference',
+        l10n.ridesPowerComparisonDifference,
+        rideNumber(
+          context,
+          diff == null ? '–' : '${diff >= 0 ? '+' : '−'}${NumberFormat('0.0', locale).format(diff.abs())}',
+          unit: diff == null ? null : '%',
+          scale: 1.15,
+        ),
+        extra: paired
+            ? l10n.ridesPowerComparisonCaption(formatRideDuration(Duration(seconds: c.pairedSeconds)), main)
+            : l10n.ridesPowerComparisonNoOverlap,
+      ),
+    ];
+    return DecoratedBox(
+      key: const ValueKey('ride-power-comparison'),
+      decoration: BoxDecoration(
+        color: cs.card,
+        borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
+        boxShadow: bkCardShadow(context),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
+    );
+  }
 }

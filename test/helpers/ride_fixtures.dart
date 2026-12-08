@@ -26,6 +26,9 @@ Future<PastWorkout> saveSampleRide(
   int avgWatts = 212,
   bool grade = false,
   List<RideScreenshot> screenshots = const [],
+  /// A second power meter reading this much lower than the main power, as
+  /// a share (0.04 = 4 %); null without one.
+  double? comparePowerLowerBy,
 }) async {
   final t0 = start ?? DateTime.now().subtract(const Duration(minutes: 50));
   final rnd = math.Random(seed);
@@ -52,6 +55,7 @@ Future<PastWorkout> saveSampleRide(
         heartRateBpm: heartRate ? math.min(176, hr.round()) : null,
         gear: gearChanges == null ? null : 9 + (m ~/ 3) % 5,
         gradePct: grade ? 6 * math.sin(m / 4) : null,
+        comparePowerW: comparePowerLowerBy == null ? null : (w * (1 - comparePowerLowerBy)).round(),
       ),
     );
   }
@@ -68,6 +72,7 @@ Future<PastWorkout> saveSampleRide(
     appName: 'MyWhoosh',
     autoStarted: true,
     screenshots: screenshots,
+    comparePowerName: comparePowerLowerBy == null ? null : 'ASSIOMA DUO',
   );
   final bytes = FitFileWriter.encode(samples: samples, summary: summary, pauses: pauses, endedAt: end);
   final file = await repo.save(startedAt: t0, fitBytes: bytes, summary: summary);

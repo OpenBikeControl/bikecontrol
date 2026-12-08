@@ -31,6 +31,9 @@ class WorkoutResult {
 
   /// Screenshots BikeControl captured during the ride, oldest first.
   final List<RideScreenshot> screenshots;
+
+  /// The second power meter recorded for comparison; null without one.
+  final String? comparePowerName;
   WorkoutResult({
     required this.samples,
     required this.startedAt,
@@ -40,6 +43,7 @@ class WorkoutResult {
     required this.summary,
     this.gearChanges,
     this.screenshots = const [],
+    this.comparePowerName,
   });
 }
 
@@ -83,6 +87,10 @@ class WorkoutRecorder {
 
   final List<RideScreenshot> _screenshots = [];
 
+  /// The second power meter's name, from the last second it reported: it
+  /// stays with the ride after the meter drops.
+  String? _comparePowerName;
+
   DateTime? _startedAt;
   DateTime? _lastResumedAt;
   DateTime? _pausedAt;
@@ -107,6 +115,7 @@ class WorkoutRecorder {
     samples.clear();
     _pauses.clear();
     _screenshots.clear();
+    _comparePowerName = null;
     gearChanges.value = 0;
     _hasGearSource = false;
     _bindGears(metrics);
@@ -205,7 +214,9 @@ class WorkoutRecorder {
       pauses: pauses,
       gearChanges: shifts,
       screenshots: screenshots,
+      comparePowerName: _comparePowerName,
     );
+    final comparePowerName = _comparePowerName;
     _reset();
     return WorkoutResult(
       samples: captured,
@@ -216,6 +227,7 @@ class WorkoutRecorder {
       summary: summary,
       gearChanges: shifts,
       screenshots: screenshots,
+      comparePowerName: comparePowerName,
     );
   }
 
@@ -226,6 +238,7 @@ class WorkoutRecorder {
     _pausedAt = null;
     _pauses.clear();
     _screenshots.clear();
+    _comparePowerName = null;
     _accumulatedActive = Duration.zero;
     elapsed.value = Duration.zero;
     live.value = null;
@@ -246,6 +259,8 @@ class WorkoutRecorder {
     if (m == null) return;
     final now = nowProvider();
     final grade = m.gradePct?.call();
+    final comparePower = m.comparePowerW?.call();
+    if (comparePower != null) _comparePowerName = m.comparePowerName?.call() ?? _comparePowerName;
     final sample = WorkoutSample(
       timestamp: now,
       powerW: m.powerW.value,
@@ -255,6 +270,7 @@ class WorkoutRecorder {
       heartRateFromHealth: m.isHeartRateFromHealth?.call() ?? false,
       gear: m.gear?.value,
       gradePct: grade,
+      comparePowerW: comparePower,
     );
     samples.add(sample);
     elapsed.value = _accumulatedActive + now.difference(_lastResumedAt!);

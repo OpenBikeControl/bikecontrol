@@ -1,5 +1,6 @@
 ### 8.1.0 (06-12-2026)
 **Features**:
+- (Pro) Segundo potenciómetro: en Sensores › Potencia 2, elige un potenciómetro que se grabe junto a tu potencia principal sin sustituirla. Tras la salida, los Detalles comparan ambos: medias, la diferencia en % y las dos líneas en el gráfico de potencia. El archivo .fit lo incluye como campo extra «power2».
 - (Pro) ERG en % del FTP: en Cambio virtual › ERG, fija y ajusta el objetivo ERG como porcentaje de tu FTP en lugar de vatios, 1, 2, 5 o 10 % por pulsación. Los botones "Rodillo: fijar objetivo ERG" también pueden guardar un porcentaje.
 - (Pro) Vista de datos de la salida: toca los valores en la pestaña Rodar para ver números grandes: objetivo ERG o marcha, potencia y frecuencia cardiaca arriba, cadencia, tiempo, distancia y velocidad más pequeños debajo, con − y +. Con tu FTP y tu frecuencia cardiaca máxima configurados, potencia y frecuencia cardiaca muestran su zona de entrenamiento en color. Ordena tú mismo los mosaicos; también puedes añadir la potencia media.
 - (Pro) El ERG manual llega ahora hasta 2000 W. Antes, fijar tu potencia o pulsar + se quedaba en 500 W.
