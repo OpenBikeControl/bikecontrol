@@ -300,9 +300,10 @@ class Core {
   /// bridges, else an external power or cadence sensor. A heart-rate strap
   /// alone is not a ride. A second power meter picked for comparison rides
   /// along beside the main power.
-  TrainerMetrics? rideSource() => _rideSource()?.withComparePower(
-    powerW: sensors.comparePowerW,
-    name: sensors.comparePowerName,
+  TrainerMetrics? rideSource() => _rideSource()?.withCompare(
+    value: sensors.compareValue,
+    name: sensors.compareName,
+    mainName: sensors.mainName,
   );
 
   TrainerMetrics? _rideSource() {

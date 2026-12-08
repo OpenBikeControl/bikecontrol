@@ -2,4 +2,4 @@
 Nouveau : Assistant d'aide – des réponses immédiates sur ta configuration, dans le Centre d'aide
 Nouveau : action de bouton « Home-trainer : définir la cible ERG » – une pression, directement à tes watts (Pro)
 Nouveau : ERG en % de la FTP, ERG manuel jusqu'à 2000 W et une grande vue des données de sortie (Pro)
-Nouveau : enregistre un second capteur de puissance à côté du home trainer et compare-les après la sortie (Pro)
+Nouveau : enregistre un second capteur de puissance, cardio ou cadence et compare-les en détail après la sortie (Pro)

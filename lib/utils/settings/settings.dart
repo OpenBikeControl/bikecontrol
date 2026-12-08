@@ -1,3 +1,4 @@
+import 'package:bike_control/services/sensors/sensor_quantity.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -347,18 +348,20 @@ class Settings {
     await prefs.setString(_sensorSelectionKey(quantityName), sourceId);
   }
 
-  static const _comparePowerSourceKey = 'compare_power_source';
+  /// e.g. `compare_power_source`.
+  static String _compareSourceKey(SensorQuantity quantity) => 'compare_${quantity.name}_source';
 
-  /// The second power meter recorded beside the main power for comparison,
-  /// or null for none.
-  String? getComparePowerSource() => canonicalBleDeviceIdOrNull(prefs.getString(_comparePowerSourceKey));
+  /// The second sensor recorded beside [quantity]'s main one for
+  /// comparison, or null for none.
+  String? getCompareSource(SensorQuantity quantity) =>
+      canonicalBleDeviceIdOrNull(prefs.getString(_compareSourceKey(quantity)));
 
-  Future<void> setComparePowerSource(String? sourceId) async {
+  Future<void> setCompareSource(SensorQuantity quantity, String? sourceId) async {
     if (sourceId == null) {
-      await prefs.remove(_comparePowerSourceKey);
+      await prefs.remove(_compareSourceKey(quantity));
       return;
     }
-    await prefs.setString(_comparePowerSourceKey, sourceId);
+    await prefs.setString(_compareSourceKey(quantity), sourceId);
   }
 
   static const _sensorsTransportKey = 'sensors_transport';

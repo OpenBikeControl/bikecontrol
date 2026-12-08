@@ -199,7 +199,7 @@ class _SignalRowState extends State<SignalRow> {
                         Flexible(
                           child: Text(
                             widget.label,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: context.typography.small.copyWith(fontWeight: FontWeight.w600),
                           ),

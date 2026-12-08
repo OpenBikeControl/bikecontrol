@@ -2,4 +2,4 @@
 Neu: Hilfe-Assistent – sofort Antworten zu deinem Setup, direkt im Hilfe-Center
 Neu: Tastenaktion „Trainer: ERG-Ziel setzen“ – ein Druck, direkt auf deine Watt (Pro)
 Neu: ERG in % der FTP, manuelles ERG bis 2000 W und eine große Fahrdaten-Ansicht (Pro)
-Neu: Zweiten Powermeter neben dem Trainer aufzeichnen und nach der Fahrt vergleichen (Pro)
+Neu: Zweiten Leistungs-, Herzfrequenz- oder Trittfrequenzsensor neben dem Hauptsensor aufzeichnen und nach der Fahrt im Detail vergleichen (Pro)

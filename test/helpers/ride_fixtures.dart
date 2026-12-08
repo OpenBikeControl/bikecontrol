@@ -1,3 +1,4 @@
+import 'package:bike_control/services/sensors/sensor_quantity.dart';
 import 'dart:math' as math;
 
 import 'package:bike_control/services/workout/ride_screenshot.dart';
@@ -29,6 +30,10 @@ Future<PastWorkout> saveSampleRide(
   /// A second power meter reading this much lower than the main power, as
   /// a share (0.04 = 4 %); null without one.
   double? comparePowerLowerBy,
+
+  /// A second heart rate sensor (a watch) reading this many bpm lower than
+  /// the main strap; null without one.
+  int? compareHeartRateLowerBy,
 }) async {
   final t0 = start ?? DateTime.now().subtract(const Duration(minutes: 50));
   final rnd = math.Random(seed);
@@ -56,6 +61,9 @@ Future<PastWorkout> saveSampleRide(
         gear: gearChanges == null ? null : 9 + (m ~/ 3) % 5,
         gradePct: grade ? 6 * math.sin(m / 4) : null,
         comparePowerW: comparePowerLowerBy == null ? null : (w * (1 - comparePowerLowerBy)).round(),
+        compareHeartRateBpm: compareHeartRateLowerBy == null || !heartRate
+            ? null
+            : math.min(176, hr.round()) - compareHeartRateLowerBy,
       ),
     );
   }
@@ -72,7 +80,11 @@ Future<PastWorkout> saveSampleRide(
     appName: 'MyWhoosh',
     autoStarted: true,
     screenshots: screenshots,
-    comparePowerName: comparePowerLowerBy == null ? null : 'ASSIOMA DUO',
+    compareNames: {
+      if (comparePowerLowerBy != null) SensorQuantity.power: 'ASSIOMA DUO',
+      if (compareHeartRateLowerBy != null) SensorQuantity.heartRate: 'Apple Watch',
+    },
+    compareMainNames: {if (compareHeartRateLowerBy != null) SensorQuantity.heartRate: 'HRM-Pro'},
   );
   final bytes = FitFileWriter.encode(samples: samples, summary: summary, pauses: pauses, endedAt: end);
   final file = await repo.save(startedAt: t0, fitBytes: bytes, summary: summary);

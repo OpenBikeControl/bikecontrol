@@ -1,8 +1,10 @@
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/services/rides/ride_format.dart';
+import 'package:bike_control/services/sensors/sensor_quantity.dart';
 import 'package:bike_control/services/workout/workout_summary.dart';
 import 'package:bike_control/utils/units.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart' show BkComponentThemes;
+import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
 import 'package:bike_control/widgets/ui/colors.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:intl/intl.dart';
@@ -176,16 +178,51 @@ class _Cell {
   final String? extra;
 }
 
-/// The main power against a second power meter recorded beside it: both
-/// averages over the seconds both reported, side by side, and how far the
-/// main power reads above or below the meter.
-class RidePowerComparison extends StatelessWidget {
-  const RidePowerComparison({super.key, required this.comparison, this.mainName});
+/// Unit, title and "Max …" label of a comparable quantity.
+String comparisonUnit(SensorQuantity q) => switch (q) {
+  SensorQuantity.power => 'W',
+  SensorQuantity.heartRate => 'bpm',
+  SensorQuantity.cadence || SensorQuantity.speed => 'rpm',
+};
 
-  final PowerComparison comparison;
+String comparisonTitle(SensorQuantity q, AppLocalizations l10n) => switch (q) {
+  SensorQuantity.power => l10n.ridesPowerComparison,
+  SensorQuantity.heartRate => l10n.ridesHeartRateComparison,
+  SensorQuantity.cadence || SensorQuantity.speed => l10n.ridesCadenceComparison,
+};
 
-  /// The main power's source (the trainer's name), when known.
-  final String? mainName;
+String comparisonQuantityName(SensorQuantity q, AppLocalizations l10n) => switch (q) {
+  SensorQuantity.power => l10n.sensorQuantityPower,
+  SensorQuantity.heartRate => l10n.sensorQuantityHeartRate,
+  SensorQuantity.cadence || SensorQuantity.speed => l10n.sensorQuantityCadence,
+};
+
+String _comparisonMaxLabel(SensorQuantity q, AppLocalizations l10n) => switch (q) {
+  SensorQuantity.power => l10n.miniWorkoutSummaryMaxPower,
+  SensorQuantity.heartRate => l10n.miniWorkoutSummaryMaxHeartRate,
+  SensorQuantity.cadence || SensorQuantity.speed => l10n.ridesMaxCadence,
+};
+
+/// The main sensor's name for [c]: the sensor it was compared with, else
+/// (for power, which then came from the trainer) the trainer, else a
+/// generic "Main sensor".
+String comparisonMainName(SensorComparison c, WorkoutSummary summary, AppLocalizations l10n) =>
+    c.mainName ?? (c.quantity == SensorQuantity.power ? summary.trainerName : null) ?? l10n.ridesComparisonMain;
+
+/// "+4.2" / "−1.0" for a difference in %, or "–" without one.
+String formatComparisonPct(double? diff, String locale) =>
+    diff == null ? '–' : '${diff >= 0 ? '+' : '−'}${NumberFormat('0.0', locale).format(diff.abs())}';
+
+/// A main reading against a second sensor recorded beside it: both averages
+/// over the seconds both reported, side by side, and how far the main one
+/// reads above or below. With [onOpen], a last row opens the comparison's
+/// own page.
+class RideSensorComparison extends StatelessWidget {
+  const RideSensorComparison({super.key, required this.comparison, required this.mainName, this.onOpen});
+
+  final SensorComparison comparison;
+  final String mainName;
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -194,11 +231,15 @@ class RidePowerComparison extends StatelessWidget {
     final locale = Intl.getCurrentLocale();
     final muted = context.typography.small.copyWith(color: cs.mutedForeground);
     final c = comparison;
-    final main = mainName ?? l10n.ridesPowerComparisonMain;
-    final second = c.name ?? l10n.ridesPowerComparisonSecond;
+    final unit = comparisonUnit(c.quantity);
+    final second = c.name ?? l10n.ridesComparisonSecond;
     final paired = c.pairedSeconds > 0;
     Widget cell(String key, String label, InlineSpan value, {String? extra}) =>
         _statCell(context, _Cell(key: key, label: label, value: value, extra: extra), muted);
+    Widget hairline() => Padding(
+      padding: const EdgeInsets.only(left: 16),
+      child: SizedBox(height: 1, child: ColoredBox(color: cs.border)),
+    );
 
     final diff = c.differencePct;
     final rows = <Widget>[
@@ -209,8 +250,8 @@ class RidePowerComparison extends StatelessWidget {
             Expanded(
               child: cell(
                 'compare-main',
-                main,
-                rideNumber(context, paired ? '${c.pairedMainAvgW}' : '–', unit: 'W', prefix: 'Ø', scale: 1.15),
+                mainName,
+                rideNumber(context, paired ? '${c.pairedMainAvg}' : '–', unit: unit, prefix: 'Ø', scale: 1.15),
               ),
             ),
             VerticalDivider(width: 1, thickness: 1, indent: 12, endIndent: 12, color: cs.border),
@@ -218,39 +259,43 @@ class RidePowerComparison extends StatelessWidget {
               child: cell(
                 'compare-second',
                 second,
-                rideNumber(context, paired ? '${c.pairedCompareAvgW}' : '–', unit: 'W', prefix: 'Ø', scale: 1.15),
-                extra: '${l10n.miniWorkoutSummaryMaxPower} ${c.maxW} W',
+                rideNumber(context, paired ? '${c.pairedCompareAvg}' : '–', unit: unit, prefix: 'Ø', scale: 1.15),
+                extra: '${_comparisonMaxLabel(c.quantity, l10n)} ${c.max} $unit',
               ),
             ),
           ],
         ),
       ),
-      Padding(
-        padding: const EdgeInsets.only(left: 16),
-        child: SizedBox(height: 1, child: ColoredBox(color: cs.border)),
-      ),
+      hairline(),
       cell(
         'compare-difference',
-        l10n.ridesPowerComparisonDifference,
-        rideNumber(
-          context,
-          diff == null ? '–' : '${diff >= 0 ? '+' : '−'}${NumberFormat('0.0', locale).format(diff.abs())}',
-          unit: diff == null ? null : '%',
-          scale: 1.15,
-        ),
+        l10n.ridesComparisonDifference,
+        rideNumber(context, formatComparisonPct(diff, locale), unit: diff == null ? null : '%', scale: 1.15),
         extra: paired
-            ? l10n.ridesPowerComparisonCaption(formatRideDuration(Duration(seconds: c.pairedSeconds)), main)
-            : l10n.ridesPowerComparisonNoOverlap,
+            ? l10n.ridesComparisonCaption(formatRideDuration(Duration(seconds: c.pairedSeconds)), mainName)
+            : l10n.ridesComparisonNoOverlap,
       ),
+      if (onOpen case final open?) ...[
+        hairline(),
+        BkGroupedRow(
+          key: ValueKey('ride-comparison-open-${c.quantity.name}'),
+          title: l10n.ridesComparisonDetails,
+          chevron: true,
+          onPressed: open,
+        ),
+      ],
     ];
     return DecoratedBox(
-      key: const ValueKey('ride-power-comparison'),
+      key: ValueKey('ride-comparison-${c.quantity.name}'),
       decoration: BoxDecoration(
         color: cs.card,
         borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
         boxShadow: bkCardShadow(context),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
+      ),
     );
   }
 }

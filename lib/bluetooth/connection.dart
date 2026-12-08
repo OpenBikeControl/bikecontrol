@@ -28,6 +28,7 @@ import 'package:bike_control/services/sensors/broadcast_controller.dart';
 import 'package:bike_control/services/sensors/health_kit_channel.dart';
 import 'package:bike_control/services/sensors/health_kit_sensor_source.dart';
 import 'package:bike_control/services/sensors/sensor_bridge_binding.dart';
+import 'package:bike_control/services/sensors/sensor_hub.dart';
 import 'package:bike_control/services/sensors/sensor_quantity.dart';
 import 'package:bike_control/services/sensors/sensor_sink_controller.dart';
 import 'package:bike_control/services/sensors/sensor_sink_sync.dart';
@@ -718,8 +719,10 @@ class Connection {
             core.sensors.select(quantity, null);
           }
         }
-        if (core.sensors.comparePowerSelection.value == source.id) {
-          core.sensors.selectComparePower(null);
+        if (core.sensors.isCompareSource(source.id)) {
+          for (final quantity in SensorHub.comparable) {
+            if (core.sensors.compareSelection(quantity).value == source.id) core.sensors.selectCompare(quantity, null);
+          }
           await core.sensors.persistSelections(core.settings);
         }
       }

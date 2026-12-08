@@ -2,4 +2,4 @@
 Nuevo: Asistente de ayuda – respuestas al instante sobre tu configuración, en el Centro de ayuda
 Nuevo: acción de botón «Rodillo: fijar objetivo ERG» – una pulsación, directo a tus vatios (Pro)
 Nuevo: ERG en % del FTP, ERG manual hasta 2000 W y una vista grande de datos de la salida (Pro)
-Nuevo: graba un segundo potenciómetro junto al rodillo y compáralos tras la salida (Pro)
+Nuevo: graba un segundo sensor de potencia, pulso o cadencia junto al principal y compáralos en detalle tras la salida (Pro)

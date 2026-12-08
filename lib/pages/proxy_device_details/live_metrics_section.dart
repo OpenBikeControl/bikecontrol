@@ -147,7 +147,14 @@ class _LiveMetricsSectionState extends State<LiveMetricsSection> {
         unit: 'W',
         trainerValue: metrics?.power,
       ),
-      ?_comparePowerRow(context, l10n),
+      _compareRow(
+        context: context,
+        l10n: l10n,
+        quantity: SensorQuantity.power,
+        label: l10n.sensorComparePower,
+        unit: 'W',
+        trainerValue: metrics?.power,
+      ),
       _quantityRow(
         context: context,
         l10n: l10n,
@@ -157,12 +164,28 @@ class _LiveMetricsSectionState extends State<LiveMetricsSection> {
         unit: 'bpm',
         trainerValue: metrics?.heartRate,
       ),
+      _compareRow(
+        context: context,
+        l10n: l10n,
+        quantity: SensorQuantity.heartRate,
+        label: l10n.sensorCompareHeartRate,
+        unit: 'bpm',
+        trainerValue: metrics?.heartRate,
+      ),
       _quantityRow(
         context: context,
         l10n: l10n,
         quantity: SensorQuantity.cadence,
         icon: LucideIcons.rotateCw,
         label: l10n.sensorQuantityCadence,
+        unit: 'rpm',
+        trainerValue: metrics?.cadence,
+      ),
+      _compareRow(
+        context: context,
+        l10n: l10n,
+        quantity: SensorQuantity.cadence,
+        label: l10n.sensorCompareCadence,
         unit: 'rpm',
         trainerValue: metrics?.cadence,
       ),
@@ -184,7 +207,7 @@ class _LiveMetricsSectionState extends State<LiveMetricsSection> {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final (i, row) in rows.indexed) ...[
-            if (i > 0) Divider(height: 1, color: cs.border),
+            if (i > 0 && row is! _OwnDivider) Divider(height: 1, color: cs.border),
             row,
           ],
         ],
@@ -248,30 +271,72 @@ class _LiveMetricsSectionState extends State<LiveMetricsSection> {
     );
   }
 
-  /// POWER 2: a second power meter recorded beside the main power, so a ride
-  /// can compare trainer and pedals or crank afterwards. Never served — the
-  /// bridge keeps the main power. Only there while a power meter other than
-  /// the main power's own is in reach (or one is picked).
-  Widget? _comparePowerRow(BuildContext context, AppLocalizations l10n) {
-    final selectedId = core.sensors.comparePowerSelection.value;
-    final mainId = core.sensors.selectionFor(SensorQuantity.power);
-    final candidates = _candidatesFor(SensorQuantity.power).where((c) => c.source.id != mainId).toList();
-    if (candidates.isEmpty && (selectedId == null || selectedId == mainId)) return null;
-    final selected = candidates.where((c) => c.source.id == selectedId).firstOrNull;
-    final reading = selected?.isConnected == true ? selected!.source.readingFor(SensorQuantity.power) : null;
-
-    return ListenableBuilder(
-      listenable: Listenable.merge([core.sensors.comparePowerSelection, ?reading]),
+  /// "Power sensor for comparison" (and heart rate, cadence): a second
+  /// sensor recorded beside the main one, so a ride can compare trainer and
+  /// pedals, or strap and watch, afterwards. Never served — the bridge keeps
+  /// the main reading. Only there once the main one has a source (picked, or
+  /// the trainer reporting it) and another sensor for it is in reach — or
+  /// while one is picked, so it can be turned off again.
+  Widget _compareRow({
+    required BuildContext context,
+    required AppLocalizations l10n,
+    required SensorQuantity quantity,
+    required String label,
+    required String unit,
+    required ValueListenable<int?>? trainerValue,
+  }) {
+    Widget slot(int? trainerReading) => ListenableBuilder(
+      listenable: core.sensors.compareSelection(quantity),
       builder: (context, _) {
-        final value = core.sensors.comparePowerW();
+        final selectedId = core.sensors.compareSelection(quantity).value;
+        final mainId = core.sensors.selectionFor(quantity);
+        final candidates = _candidatesFor(quantity).where((c) => c.source.id != mainId).toList();
+        final mainChosen = mainId != null || (widget.device != null && trainerReading != null);
+        final picked = selectedId != null && selectedId != mainId;
+        if (!picked && !(mainChosen && candidates.isNotEmpty)) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Divider(height: 1, color: Theme.of(context).colorScheme.border),
+            _compareSignalRow(context, l10n, quantity, label, unit, selectedId, mainId, candidates),
+          ],
+        );
+      },
+    );
+    if (trainerValue == null) return _OwnDivider(child: slot(null));
+    return _OwnDivider(
+      child: ValueListenableBuilder<int?>(
+        valueListenable: trainerValue,
+        builder: (context, reading, _) => slot(reading),
+      ),
+    );
+  }
+
+  Widget _compareSignalRow(
+    BuildContext context,
+    AppLocalizations l10n,
+    SensorQuantity quantity,
+    String label,
+    String unit,
+    String? selectedId,
+    String? mainId,
+    List<_SourceCandidate> candidates,
+  ) {
+    final selected = candidates.where((c) => c.source.id == selectedId).firstOrNull;
+    final reading = selected?.isConnected == true ? selected!.source.readingFor(quantity) : null;
+    return ListenableBuilder(
+      listenable: Listenable.merge([?reading]),
+      builder: (context, _) {
+        final value = core.sensors.compareValue(quantity);
         final options = <MetricSourceOption>[
           MetricSourceOption(
             id: 'off',
-            label: l10n.sensorComparePowerOff,
-            subtitle: l10n.sensorComparePowerOffSubtitle,
+            label: l10n.sensorCompareOff,
+            subtitle: l10n.sensorCompareOffSubtitle,
             state: MetricSourceState.trainer,
-            selected: selectedId == null,
-            onSelect: () => _selectComparePower(null, previous: selected),
+            selected: selectedId == null || selectedId == mainId,
+            onSelect: () => _selectCompare(quantity, label, null, previous: selected),
           ),
           for (final candidate in candidates)
             () {
@@ -280,18 +345,18 @@ class _LiveMetricsSectionState extends State<LiveMetricsSection> {
                   ? (isSelected ? MetricSourceState.connecting : MetricSourceState.notConnected)
                   : !isSelected || value != null
                   ? MetricSourceState.connected
-                  : candidate.source.readingFor(SensorQuantity.power).value != null
+                  : candidate.source.readingFor(quantity).value != null
                   ? MetricSourceState.lost
                   : MetricSourceState.waitingForFirstReading;
               return MetricSourceOption(
                 id: candidate.source.id,
                 label: candidate.source.displayName,
                 subtitle: isSelected && state == MetricSourceState.connected
-                    ? l10n.sensorComparePowerRecordingSubtitle
+                    ? l10n.sensorCompareRecordingSubtitle
                     : _candidateSubtitle(l10n, state, isSelected: isSelected),
                 state: state,
                 selected: isSelected,
-                onSelect: () => _selectComparePower(candidate, previous: selected),
+                onSelect: () => _selectCompare(quantity, label, candidate, previous: selected),
                 onDisconnect: isSelected && candidate.isConnected ? () => candidate.disconnect(forget: true) : null,
               );
             }(),
@@ -307,11 +372,11 @@ class _LiveMetricsSectionState extends State<LiveMetricsSection> {
         ];
         final picked = options.where((o) => o.selected).first;
         return SignalRow(
-          key: const Key('metric-card-comparePower'),
+          key: Key('metric-card-compare-${quantity.name}'),
           icon: LucideIcons.gitCompareArrows,
-          label: l10n.sensorComparePower,
+          label: label,
           value: value?.toString(),
-          unit: 'W',
+          unit: unit,
           sourceLabel: picked.label,
           sourceDotColor: picked.id == 'off'
               ? Theme.of(context).colorScheme.mutedForeground
@@ -324,30 +389,46 @@ class _LiveMetricsSectionState extends State<LiveMetricsSection> {
     );
   }
 
-  /// Picks (or, with null, clears) the comparison meter. Pro, like every
-  /// sensor pick. A meter not yet connected connects right away: recording
-  /// it is what it is for, with or without a bridge. Clearing disconnects
-  /// the old meter unless it still serves a quantity.
-  Future<void> _selectComparePower(_SourceCandidate? candidate, {_SourceCandidate? previous}) async {
+  /// Picks (or, with null, clears) [quantity]'s comparison sensor. Pro, like
+  /// every sensor pick. A sensor not yet connected connects right away:
+  /// recording it is what it is for, with or without a bridge. Clearing
+  /// disconnects the old sensor unless it still serves something.
+  Future<void> _selectCompare(
+    SensorQuantity quantity,
+    String label,
+    _SourceCandidate? candidate, {
+    _SourceCandidate? previous,
+  }) async {
     try {
-      final l10n = AppLocalizations.of(context);
       if (candidate != null && !IAPManager.instance.isProEnabledForCurrentDevice) {
-        final granted = await IAPManager.instance.ensureProForFeature(context, featureName: l10n.sensorComparePower);
+        final granted = await IAPManager.instance.ensureProForFeature(context, featureName: label);
         if (!granted) {
           if (mounted) setState(() {});
           return;
         }
       }
-      core.sensors.selectComparePower(candidate?.source.id);
+      if (candidate?.authorize case final authorize?) {
+        try {
+          await authorize();
+        } on HealthKitDeniedException {
+          if (!mounted) return;
+          buildToast(level: LogLevel.LOGLEVEL_WARNING, title: AppLocalizations.of(context).sensorHealthKitDenied);
+          setState(() {});
+          return;
+        }
+      }
+      core.sensors.selectCompare(quantity, candidate?.source.id);
       await core.sensors.persistSelections(core.settings);
       if (candidate != null && !candidate.isConnected) await candidate.connect?.call();
       if (previous != null && previous.source.id != candidate?.source.id) {
-        final stillInUse = SensorQuantity.values.any((q) => core.sensors.selectionFor(q) == previous.source.id);
+        final id = previous.source.id;
+        final stillInUse =
+            SensorQuantity.values.any((q) => core.sensors.selectionFor(q) == id) || core.sensors.isCompareSource(id);
         if (!stillInUse) await previous.disconnect(forget: false);
       }
       if (mounted) setState(() {});
     } catch (e, s) {
-      await recordError(e, s, context: 'LiveMetricsSection._selectComparePower');
+      await recordError(e, s, context: 'LiveMetricsSection._selectCompare');
       rethrow;
     }
   }
@@ -708,7 +789,7 @@ class _LiveMetricsSectionState extends State<LiveMetricsSection> {
       if (previousSourceId != null) {
         final stillInUse =
             SensorQuantity.values.any((q) => core.sensors.selectionFor(q) == previousSourceId) ||
-            core.sensors.comparePowerSelection.value == previousSourceId;
+            core.sensors.isCompareSource(previousSourceId);
         if (!stillInUse) {
           // Reuses the exact same disconnect path the list's explicit
           // disconnect action uses, so the two cannot drift. For a BLE
@@ -842,4 +923,15 @@ class _LiveMetrics {
     required this.cadence,
     required this.speed,
   });
+}
+
+/// A row that draws its own divider above it, or nothing at all when it is
+/// hidden.
+class _OwnDivider extends StatelessWidget {
+  const _OwnDivider({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
 }

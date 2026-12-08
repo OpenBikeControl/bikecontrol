@@ -2,4 +2,4 @@
 Novità: Assistente di aiuto – risposte immediate sulla tua configurazione, nel Centro assistenza
 Novità: azione dei tasti "Rullo: imposta obiettivo ERG" – una pressione, subito ai tuoi watt (Pro)
 Novità: ERG in % della FTP, ERG manuale fino a 2000 W e una grande vista dei dati di uscita (Pro)
-Novità: registra un secondo misuratore di potenza accanto al rullo e confrontali dopo l'uscita (Pro)
+Novità: registra un secondo sensore di potenza, cardio o cadenza accanto al principale e confrontali nel dettaglio (Pro)

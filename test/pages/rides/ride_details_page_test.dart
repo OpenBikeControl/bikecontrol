@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show OtherLocalizationsDelegate;
+import 'package:bike_control/pages/rides/ride_comparison_page.dart';
 import 'package:bike_control/pages/rides/ride_details_page.dart';
+import 'package:bike_control/services/sensors/sensor_quantity.dart';
 import 'package:bike_control/services/health/health_workout_channel.dart';
 import 'package:bike_control/services/rides/ride_files.dart';
 import 'package:bike_control/services/rides/ride_format.dart';
@@ -118,31 +120,73 @@ Future<void> main() async {
     final ride = await saveSampleRide(rig.repository, comparePowerLowerBy: 0.04);
     await pump(tester, ride);
 
-    final c = ride.summary!.powerComparison!;
-    final card = find.byKey(const ValueKey('ride-power-comparison'));
+    final c = ride.summary!.comparisons[SensorQuantity.power]!;
+    final card = find.byKey(const ValueKey('ride-comparison-power'));
     expect(card, findsOneWidget);
     expect(find.text(l10n.ridesPowerComparison.toUpperCase()), findsOneWidget);
     expect(find.descendant(of: card, matching: find.text('KICKR CORE')), findsOneWidget);
     expect(find.descendant(of: card, matching: find.text('ASSIOMA DUO')), findsOneWidget);
     expect(
-      find.descendant(of: card, matching: find.textContaining('${c.pairedMainAvgW}', findRichText: true)),
+      find.descendant(of: card, matching: find.textContaining('${c.pairedMainAvg}', findRichText: true)),
       findsWidgets,
     );
     expect(
-      find.descendant(of: card, matching: find.textContaining('${c.pairedCompareAvgW}', findRichText: true)),
+      find.descendant(of: card, matching: find.textContaining('${c.pairedCompareAvg}', findRichText: true)),
       findsWidgets,
     );
     // The main power reads ~4 % above the meter.
     expect(find.descendant(of: card, matching: find.textContaining('+4.', findRichText: true)), findsOneWidget);
-    expect(find.text(l10n.ridesChartComparePowerLegend('ASSIOMA DUO')), findsOneWidget);
+    expect(find.text(l10n.ridesChartCompareLegend(l10n.sensorQuantityPower, 'ASSIOMA DUO')), findsOneWidget);
   });
 
-  testWidgets('no second power meter: no comparison', (tester) async {
+  testWidgets('a second heart rate sensor gets its own card, named after both sensors', (tester) async {
+    final rig = await RideRig.install(store: null);
+    final ride = await saveSampleRide(rig.repository, compareHeartRateLowerBy: 2);
+    await pump(tester, ride);
+
+    final card = find.byKey(const ValueKey('ride-comparison-heartRate'));
+    expect(card, findsOneWidget);
+    expect(find.byKey(const ValueKey('ride-comparison-power')), findsNothing);
+    expect(find.text(l10n.ridesHeartRateComparison.toUpperCase()), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('HRM-Pro')), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('Apple Watch')), findsOneWidget);
+    expect(find.text(l10n.ridesChartCompareLegend(l10n.sensorQuantityHeartRate, 'Apple Watch')), findsOneWidget);
+  });
+
+  testWidgets('"Compare in detail" opens the comparison: over time, by power and best efforts', (tester) async {
+    final rig = await RideRig.install(store: null);
+    final ride = await saveSampleRide(rig.repository, comparePowerLowerBy: 0.04);
+    await pump(tester, ride);
+
+    final open = find.byKey(const ValueKey('ride-comparison-open-power'));
+    await tester.ensureVisible(open);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.byType(RideComparisonPage), findsOneWidget);
+    // The .fit is read off the UI isolate.
+    for (var i = 0; i < 100 && find.byKey(const ValueKey('ride-comparison-detail')).evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+    }
+    expect(find.byKey(const ValueKey('ride-comparison-detail')), findsOneWidget);
+    expect(find.text(l10n.ridesComparisonByValue(l10n.sensorQuantityPower).toUpperCase()), findsOneWidget);
+    expect(find.byKey(const ValueKey('ride-comparison-band-200')), findsOneWidget);
+    expect(find.text(l10n.ridesComparisonPeaks.toUpperCase()), findsOneWidget);
+    for (final d in [5, 60, 300, 1200]) {
+      expect(find.byKey(ValueKey('ride-comparison-peak-$d')), findsOneWidget);
+    }
+    // Every band reads the meter ~4 % low.
+    expect(find.textContaining('+4.', findRichText: true), findsWidgets);
+  });
+
+  testWidgets('no second sensor: no comparison', (tester) async {
     final rig = await RideRig.install(store: null);
     final ride = await saveSampleRide(rig.repository);
     await pump(tester, ride);
 
-    expect(find.byKey(const ValueKey('ride-power-comparison')), findsNothing);
+    for (final q in comparableQuantities) {
+      expect(find.byKey(ValueKey('ride-comparison-${q.name}')), findsNothing);
+    }
     expect(find.text(l10n.ridesPowerComparison.toUpperCase()), findsNothing);
   });
 

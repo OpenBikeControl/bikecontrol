@@ -3,6 +3,8 @@ import 'package:prop/emulators/definitions/composite_ble_definition.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 import 'package:prop/emulators/definitions/proxy_bike_definition.dart';
 
+import '../sensors/sensor_quantity.dart';
+
 /// Bundles the four `ValueListenable`s that drive workout recording, regardless
 /// of whether the source is an FTMS passthrough (`FitnessBikeDefinition`) or a
 /// Zwift-protocol-only trainer (`ProxyBikeDefinition`).
@@ -34,11 +36,15 @@ class TrainerMetrics {
   /// What the rider sees as the source (the trainer's or sensor's name).
   final String? sourceName;
 
-  /// A second power meter recorded beside [powerW] for comparison, and its
-  /// name; null without one. Read once per sample, so a meter that connects
-  /// mid-ride is picked up without rebinding.
-  final int? Function()? comparePowerW;
-  final String? Function()? comparePowerName;
+  /// A second sensor's reading per quantity, recorded beside the main one
+  /// for comparison, and its name; null without one. Read once per sample,
+  /// so a sensor that connects mid-ride is picked up without rebinding.
+  final int? Function(SensorQuantity quantity)? compareValue;
+  final String? Function(SensorQuantity quantity)? compareName;
+
+  /// The main source's name per quantity when a sensor rather than the
+  /// trainer gives it; null on the trainer's own reading.
+  final String? Function(SensorQuantity quantity)? mainName;
 
   const TrainerMetrics({
     required this.powerW,
@@ -51,20 +57,25 @@ class TrainerMetrics {
     this.gradePct,
     this.massKg,
     this.sourceName,
-    this.comparePowerW,
-    this.comparePowerName,
+    this.compareValue,
+    this.compareName,
+    this.mainName,
   });
 
   TrainerMetrics named(String? name) => _copy(sourceName: name);
 
-  /// These metrics with a second power meter to compare with.
-  TrainerMetrics withComparePower({required int? Function() powerW, required String? Function() name}) =>
-      _copy(comparePowerW: powerW, comparePowerName: name);
+  /// These metrics with second sensors to compare with.
+  TrainerMetrics withCompare({
+    required int? Function(SensorQuantity quantity) value,
+    required String? Function(SensorQuantity quantity) name,
+    String? Function(SensorQuantity quantity)? mainName,
+  }) => _copy(compareValue: value, compareName: name, mainName: mainName);
 
   TrainerMetrics _copy({
     String? sourceName,
-    int? Function()? comparePowerW,
-    String? Function()? comparePowerName,
+    int? Function(SensorQuantity quantity)? compareValue,
+    String? Function(SensorQuantity quantity)? compareName,
+    String? Function(SensorQuantity quantity)? mainName,
   }) => TrainerMetrics(
     powerW: powerW,
     cadenceRpm: cadenceRpm,
@@ -76,8 +87,9 @@ class TrainerMetrics {
     gradePct: gradePct,
     massKg: massKg,
     sourceName: sourceName ?? this.sourceName,
-    comparePowerW: comparePowerW ?? this.comparePowerW,
-    comparePowerName: comparePowerName ?? this.comparePowerName,
+    compareValue: compareValue ?? this.compareValue,
+    compareName: compareName ?? this.compareName,
+    mainName: mainName ?? this.mainName,
   );
 
   /// Returns null when [definition] is not a supported bike definition.
