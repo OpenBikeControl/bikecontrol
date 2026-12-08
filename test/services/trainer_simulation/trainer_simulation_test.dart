@@ -10,20 +10,17 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   late List<List<int>> writes;
-  late double? speed;
   late bool appConnected;
   late TrainerSimulation sim;
 
   setUp(() {
     writes = [];
-    speed = 30;
     appConnected = false;
     sim = TrainerSimulation(
       write: (bytes) {
         writes.add(bytes);
         return true;
       },
-      speedKph: () => speed,
       trainerAppConnected: () => appConnected,
     );
   });
@@ -44,43 +41,32 @@ void main() {
     });
   });
 
-  test('rides the route by distance: proper climbs and descents within the Rizer range', () {
+  test('rides a 3-minute up-and-down route within the Rizer range, then stops level', () {
     fakeAsync((async) {
       sim.start();
       final grades = <int>[];
-      // 30 km/h for an hour covers the loop at least once.
-      for (var i = 0; i < 3600; i++) {
+      while (sim.isRunning.value) {
+        grades.add(sim.grade.value!);
         async.elapse(const Duration(seconds: 1));
-        grades.add(_decode(writes.last).grade);
       }
+      expect(grades.length, 180, reason: 'three minutes');
       final maxGrade = grades.reduce((a, b) => a > b ? a : b);
       final minGrade = grades.reduce((a, b) => a < b ? a : b);
-      expect(maxGrade, greaterThanOrEqualTo(1200), reason: 'a steep wall');
-      expect(maxGrade, lessThanOrEqualTo(2000));
-      expect(minGrade, lessThanOrEqualTo(-700), reason: 'a real descent');
-      expect(minGrade, greaterThanOrEqualTo(-1000));
+      expect(maxGrade, inInclusiveRange(1200, 2000), reason: 'a steep wall');
+      expect(minGrade, inInclusiveRange(-1000, -700), reason: 'a real descent');
+      var climbs = 0;
       for (var i = 1; i < grades.length; i++) {
         expect(
           (grades[i] - grades[i - 1]).abs(),
-          lessThanOrEqualTo(150),
-          reason: 'grade changes gradually, like a real road (second $i)',
+          lessThanOrEqualTo(110),
+          reason: 'at most ~1%/s, so the incline device keeps up (second $i)',
         );
+        if (grades[i - 1] < 1000 && grades[i] >= 1000) climbs++;
       }
-      expect(sim.distanceM.value, greaterThan(TrainerSimulation.routeLengthM), reason: 'loops');
-      sim.stop();
-    });
-  });
-
-  test('stands still while the rider does not pedal', () {
-    fakeAsync((async) {
-      speed = null;
-      sim.start();
-      async.elapse(const Duration(seconds: 10));
-      expect(sim.distanceM.value, 0);
-      speed = 36; // 10 m/s
-      async.elapse(const Duration(seconds: 10));
-      expect(sim.distanceM.value, closeTo(100, 0.01));
-      sim.stop();
+      expect(climbs, 2, reason: 'two climbs past 10%');
+      expect(_decode(writes.last).grade, 0, reason: 'levels the Rizer at the end');
+      expect(sim.grade.value, isNull);
+      expect(async.pendingTimers, isEmpty);
     });
   });
 
@@ -90,7 +76,7 @@ void main() {
       sim.start();
       async.elapse(const Duration(seconds: 5));
       expect(writes, isEmpty);
-      expect(sim.distanceM.value, 0);
+      expect(sim.elapsedSeconds.value, 0);
       appConnected = false;
       async.elapse(const Duration(seconds: 1));
       expect(writes, isNotEmpty);
@@ -98,25 +84,18 @@ void main() {
     });
   });
 
-  test('levels the trainer on stop and leaves no timer behind', () {
+  test('stopping early levels the trainer and leaves no timer behind', () {
     fakeAsync((async) {
       sim.start();
-      async.elapse(const Duration(minutes: 3));
-      expect(sim.isRunning.value, isTrue);
-      expect(sim.grade.value, isNotNull);
+      async.elapse(const Duration(seconds: 45));
+      expect(sim.grade.value, greaterThan(0));
 
       sim.stop();
       expect(sim.isRunning.value, isFalse);
       expect(sim.grade.value, isNull);
-      expect(_decode(writes.last).grade, 0, reason: 'flat again, so the Rizer comes back level');
+      expect(_decode(writes.last).grade, 0);
       async.elapse(const Duration(seconds: 5));
       expect(async.pendingTimers, isEmpty);
     });
-  });
-
-  test('grade on the route is continuous around the loop seam', () {
-    final end = TrainerSimulation.gradeAt(TrainerSimulation.routeLengthM - 0.01);
-    final start = TrainerSimulation.gradeAt(0);
-    expect((end - start).abs(), lessThanOrEqualTo(1));
   });
 }

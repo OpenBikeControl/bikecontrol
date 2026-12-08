@@ -12,6 +12,7 @@ import 'package:bike_control/pages/paywall.dart';
 import 'package:bike_control/services/network_self_test/network_self_test_store.dart';
 import 'package:bike_control/services/telemetry_snapshot.dart';
 import 'package:bike_control/services/trainer_self_test/self_test_result.dart';
+import 'package:bike_control/services/trainer_simulation/trainer_simulation.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/gear_readout.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
@@ -306,8 +307,9 @@ class SectionMenuButton extends StatelessWidget {
     final sim = core.trainerSimulation;
     if (!sim.isRunning.value) return 'Start trainer simulation';
     final grade = sim.grade.value;
-    final km = (sim.distanceM.value / 1000).toStringAsFixed(1);
-    return 'Stop trainer simulation (${grade == null ? 'no trainer' : '${(grade / 100).toStringAsFixed(1)}%'} · $km km)';
+    final left = TrainerSimulation.duration.inSeconds - sim.elapsedSeconds.value;
+    final remaining = '${left ~/ 60}:${(left % 60).toString().padLeft(2, '0')} left';
+    return 'Stop trainer simulation (${grade == null ? 'no trainer' : '${(grade / 100).toStringAsFixed(1)}%'} · $remaining)';
   }
 
   List<MenuItem> _debugItems(BuildContext context) => [

@@ -201,7 +201,6 @@ class Core {
       fbd.onWriteRequest(FitnessBikeDefinition.FITNESS_MACHINE_CONTROL_POINT_UUID, bytes);
       return true;
     },
-    speedKph: () => ftmsEmulator.fitnessBike?.speedKph.value,
     trainerAppConnected: () => logic.connectedNonLocalTrainerConnections.isNotEmpty,
   );
 

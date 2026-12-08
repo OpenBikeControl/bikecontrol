@@ -89,7 +89,7 @@ Map<String, Object?> _state() => {
   'trainerSim': {
     'running': core.trainerSimulation.isRunning.value,
     'grade': core.trainerSimulation.grade.value,
-    'distanceM': core.trainerSimulation.distanceM.value.round(),
+    'elapsedSeconds': core.trainerSimulation.elapsedSeconds.value,
   },
   'trainers': [
     for (final proxy in core.connection.proxyDevices)
