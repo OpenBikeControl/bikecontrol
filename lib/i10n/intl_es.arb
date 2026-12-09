@@ -1051,20 +1051,8 @@
   "trainerFrontShiftUnavailable": "Cambio delantero no disponible",
   "successRatingMessage": "¡Gracias por usar BikeControl! Considera valorar BikeControl en el {store} — nos ayuda mucho.",
   "rateBikeControl": "Valorar BikeControl",
-  "bridgeMinutesRemainingToday": "Quedan {minutes} min de prueba hoy",
-  "@bridgeMinutesRemainingToday": {
-    "placeholders": {
-      "minutes": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "bridgeTrialTimeOverTitle": "Se acabó la prueba de hoy del cambio virtual",
   "bridgeTrialTimeOverBody": "Tu sesión sigue por ahora: nada cambia hasta que tu app de entrenamiento se desconecte. Después, el rodillo de BikeControl no volverá a aparecer en la app hoy: empareja el rodillo directamente en la app y BikeControl seguirá enviando tus botones de cambio. Pro elimina el límite diario.",
   "bridgeTrialAlreadyOverBody": "El rodillo de BikeControl no volverá a aparecer en tu app de entrenamiento hasta mañana. Mientras tanto, empareja el rodillo directamente en la app y BikeControl seguirá enviando tus botones de cambio. Pro elimina el límite diario.",
-  "bridgeTrialEndingSoonTitle": "{minutes, plural, =1{Queda 1 minuto} other{Quedan {minutes} minutos}} de la prueba de hoy del cambio virtual",
-  "@bridgeTrialEndingSoonTitle": {"placeholders": {"minutes": {"type": "int"}}},
   "bridgeTrialEndingSoonBody": "Cuando se acabe, esta sesión seguirá hasta que tu app de entrenamiento se desconecte. Pro elimina el límite diario.",
   "connect": "Conectar",
   "smartTrainerAndAccessories": "Smart trainer y accesorios",

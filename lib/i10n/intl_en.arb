@@ -185,20 +185,8 @@
   "battery": "Battery",
   "beforeDate": "Before {date}",
   "bluetoothAdvertiseAccess": "Bluetooth Advertise access",
-  "bridgeMinutesRemainingToday": "{minutes} min of trial left today",
-  "@bridgeMinutesRemainingToday": {
-    "placeholders": {
-      "minutes": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "bridgeTrialTimeOverTitle": "Today's virtual shifting trial is over",
   "bridgeTrialTimeOverBody": "Your ride keeps going for now — nothing changes until your trainer app disconnects. After that, BikeControl's trainer won't show up in the app again today: pair the trainer directly in the app and BikeControl keeps sending your shift buttons. Pro removes the daily limit.",
   "bridgeTrialAlreadyOverBody": "BikeControl's trainer won't show up in your trainer app again until tomorrow. Until then, pair the trainer directly in the app and BikeControl keeps sending your shift buttons. Pro removes the daily limit.",
-  "bridgeTrialEndingSoonTitle": "{minutes, plural, =1{1 minute} other{{minutes} minutes}} left of today's virtual shifting trial",
-  "@bridgeTrialEndingSoonTitle": {"placeholders": {"minutes": {"type": "int"}}},
   "bridgeTrialEndingSoonBody": "When it runs out, this ride keeps going until your trainer app disconnects. Pro removes the daily limit.",
   "bluetoothKeyboardExplanation": "This will allow you to use your phone as a Bluetooth keyboard to control compatible apps. Once paired, you can use the buttons on your bike controller to send keyboard inputs to the app.",
   "bluetoothTurnedOn": "Bluetooth turned on",

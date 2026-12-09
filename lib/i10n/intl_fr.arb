@@ -1051,20 +1051,8 @@
   "trainerFrontShiftUnavailable": "Changement avant indisponible",
   "successRatingMessage": "Merci d'utiliser BikeControl ! Pense à noter BikeControl sur le {store} — ça aide beaucoup !",
   "rateBikeControl": "Noter BikeControl",
-  "bridgeMinutesRemainingToday": "Encore {minutes} min d'essai aujourd'hui",
-  "@bridgeMinutesRemainingToday": {
-    "placeholders": {
-      "minutes": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "bridgeTrialTimeOverTitle": "L'essai du jour des vitesses virtuelles est terminé",
   "bridgeTrialTimeOverBody": "Ta séance continue pour l'instant : rien ne change tant que ton appli d'entraînement reste connectée. Ensuite, le home trainer de BikeControl n'apparaîtra plus dans l'appli aujourd'hui : associe le home trainer directement dans l'appli et BikeControl continue d'envoyer tes boutons de vitesse. Pro supprime la limite quotidienne.",
   "bridgeTrialAlreadyOverBody": "Le home trainer de BikeControl n'apparaîtra plus dans ton appli d'entraînement avant demain. D'ici là, associe le home trainer directement dans l'appli et BikeControl continue d'envoyer tes boutons de vitesse. Pro supprime la limite quotidienne.",
-  "bridgeTrialEndingSoonTitle": "{minutes, plural, =1{Plus qu'1 minute} other{Plus que {minutes} minutes}} d'essai des vitesses virtuelles aujourd'hui",
-  "@bridgeTrialEndingSoonTitle": {"placeholders": {"minutes": {"type": "int"}}},
   "bridgeTrialEndingSoonBody": "Quand il se termine, ta séance continue jusqu'à ce que ton appli d'entraînement se déconnecte. Pro supprime la limite quotidienne.",
   "connect": "Connecter",
   "smartTrainerAndAccessories": "Home trainer & accessoires",

@@ -179,26 +179,8 @@
   "battery": "电池",
   "beforeDate": "{date} 之前",
   "bluetoothAdvertiseAccess": "蓝牙广播访问",
-  "bridgeMinutesRemainingToday": "今天还剩 {minutes} 分钟试用",
-  "@bridgeMinutesRemainingToday": {
-    "placeholders": {
-      "minutes": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "bridgeTrialTimeOverTitle": "今天的虚拟换挡试用已结束",
   "bridgeTrialTimeOverBody": "你的骑行暂时会继续——骑行软件断开之前不会有任何变化。之后，BikeControl 的骑行台今天不会再出现在该应用中：在应用中直接配对骑行台，BikeControl 会继续发送你的换挡按键。Pro 可解除每日限制。",
   "bridgeTrialAlreadyOverBody": "到明天之前，BikeControl 的骑行台不会再出现在你的骑行软件中。在此之前，请在应用中直接配对骑行台，BikeControl 会继续发送你的换挡按键。Pro 可解除每日限制。",
-  "bridgeTrialEndingSoonTitle": "今天的虚拟换挡试用还剩 {minutes, plural, =1{1 分钟} other{{minutes} 分钟}}",
-  "@bridgeTrialEndingSoonTitle": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
   "bridgeTrialEndingSoonBody": "用完之后，本次骑行会继续，直到你的骑行软件断开。Pro 可解除每日限制。",
   "bluetoothKeyboardExplanation": "这样你就可以把手机当作蓝牙键盘来控制兼容的应用。配对后，你可以用自行车控制器上的按键向应用发送键盘输入。",
   "bluetoothTurnedOn": "蓝牙已开启",

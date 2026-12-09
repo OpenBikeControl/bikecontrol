@@ -1051,20 +1051,8 @@
   "trainerFrontShiftUnavailable": "Zmiana z przodu niedostępna",
   "successRatingMessage": "Dzięki, że korzystasz z BikeControl! Rozważ ocenę aplikacji w {store} — bardzo nam to pomaga!",
   "rateBikeControl": "Oceń BikeControl",
-  "bridgeMinutesRemainingToday": "Pozostało {minutes} min próby dzisiaj",
-  "@bridgeMinutesRemainingToday": {
-    "placeholders": {
-      "minutes": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "bridgeTrialTimeOverTitle": "Dzisiejszy okres próbny wirtualnej zmiany biegów się skończył",
   "bridgeTrialTimeOverBody": "Twoja jazda na razie trwa dalej — nic się nie zmieni, dopóki aplikacja treningowa się nie rozłączy. Potem trenażer BikeControl nie pojawi się już dziś w aplikacji: sparuj trenażer bezpośrednio w aplikacji, a BikeControl nadal będzie wysyłać Twoje przyciski zmiany biegów. Pro znosi dzienny limit.",
   "bridgeTrialAlreadyOverBody": "Trenażer BikeControl nie pojawi się w aplikacji treningowej aż do jutra. Do tego czasu sparuj trenażer bezpośrednio w aplikacji, a BikeControl nadal będzie wysyłać Twoje przyciski zmiany biegów. Pro znosi dzienny limit.",
-  "bridgeTrialEndingSoonTitle": "{minutes, plural, =1{Została 1 minuta} few{Zostały {minutes} minuty} other{Zostało {minutes} minut}} dzisiejszego okresu próbnego wirtualnej zmiany biegów",
-  "@bridgeTrialEndingSoonTitle": {"placeholders": {"minutes": {"type": "int"}}},
   "bridgeTrialEndingSoonBody": "Gdy się skończy, ta jazda potrwa dalej, dopóki aplikacja treningowa się nie rozłączy. Pro znosi dzienny limit.",
   "connect": "Połącz",
   "smartTrainerAndAccessories": "Smart trainer i akcesoria",

@@ -488,12 +488,14 @@ class ProxyDevice extends BluetoothDevice {
   /// connected with the budget already gone, and the app won't find it.
   void _announceBridgeTrialOver({required bool midRide}) {
     final copy = VsTrialCopy.current(AppLocalizations.current);
-    final title = copy.overTitle;
-    final body = midRide ? copy.overMidRideBody : copy.alreadyOverBody;
     core.connection.signalNotification(
-      AlertNotification(LogLevel.LOGLEVEL_WARNING, '$title — $body'),
+      vsTrialOverAlert(copy, midRide: midRide, appName: core.settings.getTrainerApp()?.name),
     );
-    _showTrialNotification(id: 1340, title: title, body: body);
+    _showTrialNotification(
+      id: 1340,
+      title: copy.overTitle,
+      body: midRide ? copy.overMidRideBody : copy.alreadyOverBody,
+    );
   }
 
   void _showTrialNotification({required int id, required String title, required String body}) {
