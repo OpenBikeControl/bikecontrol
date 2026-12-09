@@ -454,6 +454,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         // on its first press; the picture and the list only show it on a rebuild.
         final shownCount = _buttonCounts[device.uniqueId];
         if (shownCount != null && shownCount != device.availableButtons.length && mounted) setState(() {});
+      } else if (notification is BluetoothAvailabilityNotification) {
+        if (mounted && notification.isAvailable != _bluetoothReady) {
+          setState(() => _bluetoothReady = notification.isAvailable);
+        }
       } else if (notification is GestureNotification) {
         // The press resolved (single / double / long): name its action.
         final presses = _pressesFor(notification.device.uniqueId);
@@ -656,7 +660,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_refreshAdvertisedAddress(lookForAdvertisement: true));
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshAdvertisedAddress(lookForAdvertisement: true));
+      // On iOS the Bluetooth prompt sends the app to the background; until it
+      // is answered universal_ble reports "unknown", which reads as off.
+      unawaited(_refreshBluetoothState());
+    }
   }
 
   void _onPurchaseChanged() {
