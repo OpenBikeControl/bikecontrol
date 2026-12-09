@@ -589,6 +589,94 @@ void main() {
     });
   });
 
+  // Once manual linking was switched on, the browser link reached Google, but
+  // that Google account already was its own BikeControl account. Supabase
+  // then redirects back with the error instead of a code, supabase_flutter
+  // turns it into an error on the auth-state stream, and the card used to
+  // only record it: the rider came back to the app and nothing happened.
+  group('browser link refused after the redirect', () {
+    /// The callback Supabase Auth sends when its /callback fails
+    /// (`redirectErrors`: the error in the query and again in the fragment).
+    Uri errorCallback({required String error, String? code, required String description}) {
+      final params = {'error': error, 'error_code': ?code, 'error_description': description};
+      final query = Uri(queryParameters: params).query;
+      return Uri.parse('bikecontrol://login/?$query#$query&sb=');
+    }
+
+    /// Replays supabase_flutter's `_handleDeeplink` for [uri]: exchange it,
+    /// and push an AuthException onto the auth-state stream.
+    Future<void> deliverCallback(Uri uri) async {
+      try {
+        await client.auth.getSessionFromUrl(uri);
+      } on AuthException catch (e, s) {
+        // ignore: invalid_use_of_internal_member
+        client.auth.notifyException(e, s);
+      }
+    }
+
+    testWidgets('an identity that already is its own account shows the already-linked hint', (tester) async {
+      await withPlatform(TargetPlatform.macOS, () async {
+        await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
+
+        await pumpCard(tester);
+        await tester.pump();
+
+        await tester.tap(signInButtonFor(Buttons.google));
+        await tester.pumpAndSettle();
+        expect(fakeLauncher.launchedUrls, hasLength(1));
+
+        await deliverCallback(
+          errorCallback(
+            error: 'invalid_request',
+            code: 'identity_already_exists',
+            description: 'Identity is already linked to another user',
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text(l10n.supportAccountAlreadyLinked), findsOneWidget);
+        expect(find.byKey(const ValueKey('support-account-linked')), findsNothing);
+        expect(recordedErrors, isNotEmpty, reason: 'still recorded, not swallowed');
+      });
+    });
+
+    testWidgets('any other refusal shows the generic failure message', (tester) async {
+      await withPlatform(TargetPlatform.windows, () async {
+        await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
+
+        await pumpCard(tester);
+        await tester.pump();
+
+        await tester.tap(signInButtonFor(Buttons.gitHub));
+        await tester.pumpAndSettle();
+
+        await deliverCallback(errorCallback(error: 'server_error', description: 'Unable to exchange external code'));
+        await tester.pumpAndSettle();
+
+        expect(find.text(l10n.supportAccountLinkFailed), findsOneWidget);
+        expect(find.text(l10n.supportAccountAlreadyLinked), findsNothing);
+      });
+    });
+
+    testWidgets('an auth error with no browser link under way shows nothing', (tester) async {
+      await withPlatform(TargetPlatform.macOS, () async {
+        await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
+
+        await pumpCard(tester);
+        await tester.pump();
+
+        await deliverCallback(
+          errorCallback(error: 'invalid_request', code: 'identity_already_exists', description: 'Already linked'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text(l10n.supportAccountAlreadyLinked), findsNothing);
+        expect(find.text(l10n.supportAccountLinkFailed), findsNothing);
+      });
+    });
+  });
+
   // Chat 54a00d6b: a macOS rider with a chat tapped Google three times and
   // got "Couldn't link" each time, because GoTrue refuses every identity link
   // with `manual_linking_disabled` while manual linking is off for the

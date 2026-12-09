@@ -62,7 +62,16 @@ const _manualLinkingDisabledCode = 'manual_linking_disabled';
 /// GoTrue's error code for linking an identity that another user owns.
 const _identityAlreadyExistsCode = 'identity_already_exists';
 
-bool _isIdentityAlreadyLinked(Object error) => error is AuthException && error.code == _identityAlreadyExistsCode;
+/// Whether [error] says the identity already belongs to another user. The
+/// id-token grant puts `identity_already_exists` in [AuthException.code]; the
+/// browser link's error redirect (`?error=invalid_request&error_code=…`)
+/// lands in [AuthException.statusCode] instead, since gotrue-dart's
+/// `getSessionFromUrl` maps `error_code` there and `error` to the code.
+bool isIdentityAlreadyLinkedError(Object error) =>
+    error is AuthException &&
+    (error.code == _identityAlreadyExistsCode || error.statusCode == _identityAlreadyExistsCode);
+
+bool _isIdentityAlreadyLinked(Object error) => isIdentityAlreadyLinkedError(error);
 
 bool _isManualLinkingDisabled(Object error) => error is AuthException && error.code == _manualLinkingDisabledCode;
 

@@ -11,7 +11,7 @@ import 'package:bike_control/widgets/ui/small_progress_indicator.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:sign_in_button/sign_in_button.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, OAuthProvider;
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException, AuthState, OAuthProvider;
 
 /// Inline "Get the reply" card offering to link an account to the rider's
 /// anonymous support-chat session — email (→ 6-digit code, the same
@@ -140,6 +140,11 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
   /// anonymous one — the chat page holds messages back while this is set.
   bool _signInPending = false;
 
+  /// Set while a browser link or sign-in has opened and its redirect has not
+  /// come back yet, so an error on the auth-state stream can be told apart
+  /// from unrelated ones. See [_onAuthStateError].
+  bool _redirectPending = false;
+
   /// See [_signInPending].
   bool get signInPending => _signInPending && !_linked;
 
@@ -162,8 +167,25 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
     super.initState();
     _authStateSub = widget.accountService.authStateChanges.listen(
       _onAuthStateChange,
-      onError: (Object e, StackTrace s) => recordError(e, s, context: 'Support account link: auth state'),
+      onError: _onAuthStateError,
     );
+  }
+
+  /// A browser link or sign-in that Supabase refused comes back as an error
+  /// redirect, which supabase_flutter turns into an error on this stream
+  /// rather than a session. Without this the rider returns from the browser
+  /// to a card that never changes. Errors with no browser flow under way
+  /// (e.g. a failed token refresh) are only recorded.
+  Future<void> _onAuthStateError(Object e, StackTrace s) async {
+    await recordError(e, s, context: 'Support account link: auth state');
+    if (!mounted || _linked || !_redirectPending || e is! AuthException) return;
+    setState(() {
+      _redirectPending = false;
+      _signInPending = false;
+      _busy = false;
+      _failed = true;
+      _alreadyLinked = isIdentityAlreadyLinkedError(e);
+    });
   }
 
   @override
@@ -185,6 +207,7 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
         _linked = true;
         _busy = false;
         _signInPending = false;
+        _redirectPending = false;
       });
       widget.onLinked?.call();
     }
@@ -435,6 +458,7 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
     setState(() {
       _busy = false;
       _signInPending = signIn;
+      _redirectPending = true;
     });
   }
 
