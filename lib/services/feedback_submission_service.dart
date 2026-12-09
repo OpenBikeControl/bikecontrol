@@ -42,6 +42,20 @@ class EmailAlreadyInUseException extends FeedbackSubmissionException {
   final String email;
 }
 
+/// Call right before any sign-in that replaces the session (Plan & Konto's
+/// provider buttons, the email code): keeps an anonymous session's token so
+/// the app-wide auth listener can claim its support chat for the account
+/// once signed in ([FeedbackSubmissionService.claimChatIfPending]). Does
+/// nothing without an anonymous session, and never throws — a sign-in must
+/// not fail over this.
+Future<void> prepareSupportChatClaimBeforeSignIn(SupabaseClient client) async {
+  try {
+    await FeedbackSubmissionService(client: client).prepareChatClaim();
+  } catch (e, s) {
+    await recordError(e, s, context: 'prepareSupportChatClaimBeforeSignIn');
+  }
+}
+
 /// Submits rider feedback to the `submit-feedback` edge function, creating an
 /// anonymous Supabase session on demand, and offers a follow-up flow that
 /// links an email address to that session.
