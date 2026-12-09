@@ -44,6 +44,7 @@ import 'package:bike_control/services/shift_feedback/sound_players/shift_sound_p
 import 'package:bike_control/services/sensors/pedalling_simulation.dart';
 import 'package:bike_control/services/trainer_simulation/trainer_simulation.dart';
 import 'package:bike_control/services/sensors/sensor_hub.dart';
+import 'package:bike_control/services/sensors/sensor_quantity.dart';
 import 'package:bike_control/services/shifting_configs_controller.dart';
 import 'package:bike_control/services/workout/trainer_metrics.dart';
 import 'package:bike_control/services/workout/workout_recorder.dart';
@@ -179,9 +180,7 @@ class Core {
     layout: obcBridgeGear.layout,
     mirrorsTo: (app) =>
         app.appId == 'trainingpeaks-virtual' &&
-        !connection.proxyDevices
-            .where((p) => p.isConnected)
-            .any((p) => p.fitnessBike?.appSendsNoWind.value ?? false),
+        !connection.proxyDevices.where((p) => p.isConnected).any((p) => p.fitnessBike?.appSendsNoWind.value ?? false),
   );
   late final remotePairing = RemotePairing();
   late final remoteKeyboardPairing = RemoteKeyboardPairing();
@@ -306,6 +305,24 @@ class Core {
     mainName: sensors.mainName,
   );
 
+  /// The first connected trainer BikeControl bridges, as [_rideSource] picks
+  /// it: its name and its own reading per quantity, before a picked sensor
+  /// replaces it. What the hub compares a main sensor with.
+  ({String name, int? Function(SensorQuantity quantity) reading})? bridgedTrainer() {
+    for (final device in connection.proxyDevices) {
+      if (!device.isConnected) continue;
+      final active = device.emulator.activeDefinition;
+      final definition = TrainerMetrics.fromDefinition(active) != null
+          ? active
+          : TrainerMetrics.fromDefinition(device.fitnessBike) != null
+          ? device.fitnessBike
+          : null;
+      if (definition == null) continue;
+      return (name: device.toString(), reading: (q) => TrainerMetrics.ownReading(definition, q));
+    }
+    return null;
+  }
+
   TrainerMetrics? _rideSource() {
     for (final device in connection.proxyDevices) {
       if (!device.isConnected) continue;
@@ -379,10 +396,9 @@ class Permissions {
   /// still find their controller — every scan gate reads this, not the full
   /// list. Informational rows (a PC without a Bluetooth adapter) don't block
   /// either: Wi-Fi trainers and gamepads are found without Bluetooth.
-  static List<PlatformRequirement> blockingScan(List<PlatformRequirement> missing) =>
-      missing
-          .where((r) => r is! NotificationRequirement && r is! BluetoothAdvertiseRequirement && !r.isInformational)
-          .toList();
+  static List<PlatformRequirement> blockingScan(List<PlatformRequirement> missing) => missing
+      .where((r) => r is! NotificationRequirement && r is! BluetoothAdvertiseRequirement && !r.isInformational)
+      .toList();
 
   /// Permissions to ask for before *scanning for Bluetooth devices*.
   ///

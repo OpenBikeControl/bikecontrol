@@ -104,4 +104,92 @@ void main() {
     expect(third.compareSelection(power).value, isNull);
     expect(third.compareSelection(heartRate).value, 'watch');
   });
+  group('the trainer as the sensor for comparison', () {
+    SensorHub withTrainer({int? power = 205}) => hub()
+      ..trainerReading = ((q) => q == SensorQuantity.power ? power : null)
+      ..trainerName = () => 'KICKR CORE';
+
+    test('records the trainer beside pedals that are the main source', () {
+      final h = withTrainer();
+      h.register(meter('pedals')..emit(power, 231, at: now));
+      h.select(power, 'pedals');
+      h.selectCompare(power, SensorHub.trainerSource);
+
+      expect(h.resolved(power).value, 231, reason: 'the pedals stay the served power');
+      expect(h.compareValue(power), 205);
+      expect(h.compareName(power), 'KICKR CORE');
+      expect(h.mainName(power), 'Meter pedals');
+    });
+
+    test('compares nothing while the trainer is the main source itself', () {
+      final h = withTrainer()..selectCompare(power, SensorHub.trainerSource);
+      expect(h.compareValue(power), isNull);
+      expect(h.compareName(power), isNull);
+    });
+
+    test('compares nothing while the main sensor drops out and the trainer stands in', () {
+      final h = withTrainer();
+      h.register(meter('pedals')..emit(power, 231, at: now.subtract(const Duration(seconds: 30))));
+      h.select(power, 'pedals');
+      h.selectCompare(power, SensorHub.trainerSource);
+      expect(h.compareValue(power), isNull);
+    });
+
+    test('nothing without a trainer reading', () {
+      final h = withTrainer(power: null);
+      h.register(meter('pedals')..emit(power, 231, at: now));
+      h.select(power, 'pedals');
+      h.selectCompare(power, SensorHub.trainerSource);
+      expect(h.compareValue(power), isNull);
+    });
+  });
+
+  group('picking the sensor for comparison as the main one swaps the two', () {
+    test('pedals compared with the trainer become main, the trainer the comparison', () {
+      final h = hub();
+      h.register(meter('pedals')..emit(power, 231, at: now));
+      h.selectCompare(power, 'pedals');
+
+      h.selectMain(power, 'pedals');
+
+      expect(h.selectionFor(power), 'pedals');
+      expect(h.compareSelection(power).value, SensorHub.trainerSource);
+    });
+
+    test('and back: the trainer as main makes the pedals the comparison again', () {
+      final h = hub();
+      h.register(meter('pedals')..emit(power, 231, at: now));
+      h.selectMain(power, 'pedals');
+      h.selectCompare(power, SensorHub.trainerSource);
+
+      h.selectMain(power, null);
+
+      expect(h.selectionFor(power), isNull);
+      expect(h.compareSelection(power).value, 'pedals');
+    });
+
+    test('two sensors swap too', () {
+      final h = hub();
+      h.register(strap('chest')..emit(heartRate, 150, at: now));
+      h.register(strap('watch')..emit(heartRate, 147, at: now));
+      h.selectMain(heartRate, 'chest');
+      h.selectCompare(heartRate, 'watch');
+
+      h.selectMain(heartRate, 'watch');
+
+      expect(h.selectionFor(heartRate), 'watch');
+      expect(h.compareSelection(heartRate).value, 'chest');
+    });
+
+    test('picking any other main sensor leaves the comparison alone', () {
+      final h = hub();
+      h.register(meter('a')..emit(power, 200, at: now));
+      h.register(meter('b')..emit(power, 210, at: now));
+      h.selectCompare(power, 'b');
+
+      h.selectMain(power, 'a');
+
+      expect(h.compareSelection(power).value, 'b');
+    });
+  });
 }

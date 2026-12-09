@@ -15,6 +15,7 @@ import 'package:flutter_local_notifications_platform_interface/flutter_local_not
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:universal_ble/universal_ble.dart';
 
 /// No-op local-notifications backend — `Connection._connect` posts a
 /// "connected" notification on success, and the plugin's static platform
@@ -230,5 +231,63 @@ void main() {
     await tester.pump();
 
     expect(core.sensors.compareSelection(SensorQuantity.power).value, isNull);
+  });
+  group('the trainer as the sensor for comparison', () {
+    ProxyDevice kickr() => ProxyDevice(BleDevice(deviceId: 'kickr', name: 'Wahoo KICKR'));
+
+    void trainerReports(int? watts) {
+      core.sensors.trainerReading = (q) => q == SensorQuantity.power ? watts : null;
+      core.sensors.trainerName = () => 'Wahoo KICKR';
+      addTearDown(() {
+        core.sensors.trainerReading = null;
+        core.sensors.trainerName = null;
+      });
+    }
+
+    testWidgets('pedals as the main power offer the trainer for comparison', (tester) async {
+      registered(meter('pedals', 'ASSIOMA DUO')..emit(SensorQuantity.power, 231));
+      trainerReports(205);
+      IAPManager.instance.setProForTesting(enabled: true);
+      core.sensors.select(SensorQuantity.power, 'pedals');
+
+      await pump(tester, device: kickr());
+      expect(find.byKey(powerRow), findsOneWidget);
+      expect(segmentIn('compare-power', 'trainer'), findsOneWidget);
+
+      await tester.ensureVisible(segmentIn('compare-power', 'trainer'));
+      await tester.tap(segmentIn('compare-power', 'trainer'));
+      await tester.pumpAndSettle();
+
+      expect(core.sensors.compareSelection(SensorQuantity.power).value, 'trainer');
+      expect(core.settings.getCompareSource(SensorQuantity.power), 'trainer');
+      expect(core.sensors.compareValue(SensorQuantity.power), 205);
+      expect(core.sensors.selectionFor(SensorQuantity.power), 'pedals');
+    });
+
+    testWidgets('a trainer that sends no heart rate is not offered for heart rate', (tester) async {
+      registered(strap('chest', 'HRM-Pro')..emit(SensorQuantity.heartRate, 150));
+      trainerReports(205);
+      core.sensors.select(SensorQuantity.heartRate, 'chest');
+
+      await pump(tester, device: kickr());
+      expect(segmentIn('compare-heartRate', 'trainer'), findsNothing);
+    });
+
+    testWidgets('picking the compared pedals as main power swaps them with the trainer', (tester) async {
+      registered(meter('pedals', 'ASSIOMA DUO')..emit(SensorQuantity.power, 231));
+      trainerReports(205);
+      IAPManager.instance.setProForTesting(enabled: true);
+      core.sensors.selectCompare(SensorQuantity.power, 'pedals');
+
+      await pump(tester, device: kickr());
+      await tester.ensureVisible(segmentIn('power', 'pedals'));
+      await tester.tap(segmentIn('power', 'pedals'));
+      await tester.pumpAndSettle();
+
+      expect(core.sensors.selectionFor(SensorQuantity.power), 'pedals');
+      expect(core.sensors.compareSelection(SensorQuantity.power).value, 'trainer');
+      expect(core.settings.getCompareSource(SensorQuantity.power), 'trainer');
+      expect(core.sensors.compareValue(SensorQuantity.power), 205);
+    });
   });
 }
