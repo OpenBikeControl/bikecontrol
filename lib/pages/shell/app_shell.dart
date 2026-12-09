@@ -493,7 +493,7 @@ class ShellTopBar extends StatelessWidget {
         if (!compact) const AppUpdateButton(),
         if (showPlanAndHelp) const PlanBadge(),
         if (showPlanAndHelp || showHelp) const HelpButton(),
-        // The bar's ⋮: in debug builds, the developer tools. Activity's own
+        // The bar's ⋮: in debug builds (or for the developer account), the developer tools. Activity's own
         // actions sit on its sections' titles (Clear, the rides' ⋮).
         const DebugMenuButton(),
       ],

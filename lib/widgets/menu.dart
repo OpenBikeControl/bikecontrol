@@ -265,8 +265,37 @@ String describeControllers(Iterable<BaseDevice> devices) => devices
     })
     .join(', ');
 
-/// Developer tools, in debug builds only. The rider-facing entries that
-/// used to share this menu live in Settings.
+/// Supabase user ids of the accounts that get the developer tools in release builds too, so they can
+/// be reached on a store build without a debug install.
+const _debugMenuAccounts = {'313d60a1-a2f2-4021-a722-458b091a52ee'};
+
+/// Whether the developer tools show: always in debug builds, and in release
+/// builds only for an account in [_debugMenuAccounts].
+@visibleForTesting
+bool debugMenuEnabled({required bool debugBuild, required String? userId}) =>
+    debugBuild || (userId != null && _debugMenuAccounts.contains(userId));
+
+/// The signed-in account's Supabase user id, or null when signed out or Supabase never
+/// initialised (tests, a build without it).
+String? _signedInUserId() {
+  try {
+    return core.supabase.auth.currentUser?.id;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Sign-in changes, so the ⋮ appears and goes with the developer account.
+Stream<Object?> _authChanges() {
+  try {
+    return core.supabase.auth.onAuthStateChange;
+  } catch (_) {
+    return const Stream.empty();
+  }
+}
+
+/// Developer tools, in debug builds and for the developer account. The
+/// rider-facing entries that used to share this menu live in Settings.
 class DebugMenuButton extends StatelessWidget {
   const DebugMenuButton({super.key});
 
@@ -274,8 +303,8 @@ class DebugMenuButton extends StatelessWidget {
   Widget build(BuildContext context) => const SectionMenuButton();
 }
 
-/// A top bar's one ⋮: the section's own [items] first, then, in debug builds,
-/// the developer tools under a divider. Renders nothing when both are empty,
+/// A top bar's one ⋮: the section's own [items] first, then, in debug builds
+/// (or for the developer account), the developer tools under a divider. Renders nothing when both are empty,
 /// so a top bar never shows two ⋮ side by side.
 class SectionMenuButton extends StatelessWidget {
   const SectionMenuButton({super.key, this.items});
@@ -285,7 +314,16 @@ class SectionMenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (items == null && !kDebugMode) return const SizedBox.shrink();
+    if (kDebugMode) return _button(context, showDebug: true);
+    return StreamBuilder<Object?>(
+      stream: _authChanges(),
+      builder: (context, _) =>
+          _button(context, showDebug: debugMenuEnabled(debugBuild: false, userId: _signedInUserId())),
+    );
+  }
+
+  Widget _button(BuildContext context, {required bool showDebug}) {
+    if (items == null && !showDebug) return const SizedBox.shrink();
     return BkIconButton.menu(
       label: context.i18n.a11yMoreOptions,
       tooltip: false,
@@ -295,8 +333,8 @@ class SectionMenuButton extends StatelessWidget {
         builder: (c) => DropdownMenu(
           children: [
             ...?items?.call(context),
-            if (items != null && kDebugMode) const MenuDivider(),
-            if (kDebugMode) ..._debugItems(context),
+            if (items != null && showDebug) const MenuDivider(),
+            if (showDebug) ..._debugItems(context),
           ],
         ),
       ),
