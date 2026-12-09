@@ -147,6 +147,7 @@ Future<void> applyAppUpdate(AppUpdate update) async {
       if (Platform.isIOS) {
         Restart.restartApp(delayBeforeRestart: 1000);
       } else {
+        await _relaunchDesktopAfterExit();
         exit(0);
       }
     case UpdateType.playStore:
@@ -165,6 +166,67 @@ Future<void> applyAppUpdate(AppUpdate update) async {
       );
     case UpdateType.linuxDownload:
       await launchUrlString(linuxDownloadPage, mode: LaunchMode.externalApplication);
+  }
+}
+
+/// Starts a detached helper that reopens the app once this process is gone,
+/// so "Restart to update" restarts instead of only closing the app. The
+/// Microsoft Store build is left out: its packaged exe can't be started by path.
+Future<void> _relaunchDesktopAfterExit() async {
+  if (Platform.isWindows && !IAPManager.instance.isOutsideStoreWindowsBuild) return;
+  final cmd = relaunchCommand(
+    platform: defaultTargetPlatform,
+    resolvedExecutable: Platform.resolvedExecutable,
+    pid: pid,
+    environment: Platform.environment,
+  );
+  if (cmd == null) return;
+  try {
+    await Process.start(cmd.executable, cmd.arguments, mode: ProcessStartMode.detached);
+  } on Exception catch (e, s) {
+    recordError(e, s, context: 'Relaunch after patch');
+  }
+}
+
+/// The command that waits for process [pid] to exit and then starts the app
+/// again, or null where the app can't relaunch itself this way.
+@visibleForTesting
+({String executable, List<String> arguments})? relaunchCommand({
+  required TargetPlatform platform,
+  required String resolvedExecutable,
+  required int pid,
+  required Map<String, String> environment,
+}) {
+  final waitForExit = 'while kill -0 $pid 2>/dev/null; do sleep 0.2; done;';
+  switch (platform) {
+    case TargetPlatform.macOS:
+      // .../BikeControl.app/Contents/MacOS/BikeControl → .../BikeControl.app
+      const suffix = '/Contents/MacOS/';
+      final i = resolvedExecutable.lastIndexOf(suffix);
+      if (i < 0 || !resolvedExecutable.substring(0, i).endsWith('.app')) return null;
+      return (
+        executable: '/bin/sh',
+        arguments: ['-c', '$waitForExit open "\$1"', 'sh', resolvedExecutable.substring(0, i)],
+      );
+    case TargetPlatform.linux:
+      // An AppImage's inner binary sits in a mount that goes away with us.
+      final target = environment['APPIMAGE'] ?? resolvedExecutable;
+      return (executable: '/bin/sh', arguments: ['-c', '$waitForExit exec "\$1"', 'sh', target]);
+    case TargetPlatform.windows:
+      final quoted = "'${resolvedExecutable.replaceAll("'", "''")}'";
+      return (
+        executable: 'powershell.exe',
+        arguments: [
+          '-NoProfile',
+          '-NonInteractive',
+          '-WindowStyle',
+          'Hidden',
+          '-Command',
+          'Wait-Process -Id $pid -ErrorAction SilentlyContinue; Start-Process -FilePath $quoted',
+        ],
+      );
+    case TargetPlatform.android || TargetPlatform.iOS || TargetPlatform.fuchsia:
+      return null;
   }
 }
 
