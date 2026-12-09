@@ -254,6 +254,8 @@ class ProxyDevice extends BluetoothDevice {
   void _initEmulator() {
     _proxyEmulator.shouldAdvertise = () => !_isBridgeTrialOver;
     _proxyEmulator.deviceName = () => scanResult.name;
+    _proxyEmulator.advertisementNameOverride = _proxyAdvertisementName;
+    _proxyEmulator.forceIPv4 = rouvyNeedsIPv4;
     _rebindEmulatorState();
     // The wrappers outlive emulator swaps and reconnects, so these listeners
     // are added once, for the device's lifetime.
@@ -660,6 +662,14 @@ class ProxyDevice extends BluetoothDevice {
     _ when zwiftUnlockInProgress.value => zwiftAdvertisementNameFor(scanResult.name),
     _ => null,
   };
+
+  /// The name the Proxy-mode emulator advertises under: Rouvy's, so a rider
+  /// switching the trainer between Virtual Shifting and Proxy keeps the
+  /// trainer Rouvy paired (and Rouvy doesn't take it for a BikeControl
+  /// device). The Zwift name stays with the bridge: a proxied trainer keeps
+  /// its device serial ([_bridgeSerialNumber]), so it keeps its usual name.
+  String? _proxyAdvertisementName() =>
+      core.settings.getTrainerApp() is Rouvy ? rouvyAdvertisementNameFor(scanResult.name) : null;
 
   /// Whether the bridge currently advertises the Zwift identity: Zwift is the
   /// trainer app, or a controller is being unlocked through Zwift (not for
