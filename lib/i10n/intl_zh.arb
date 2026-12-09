@@ -1641,7 +1641,6 @@
   "supportAccountLinkAddButton": "添加",
   "supportAccountLinkedNote": "已登录——此聊天现在会跟随你的账户。",
   "supportAccountLinkFailed": "出了点问题。请重试。",
-  "supportAccountAlreadyLinked": "此账户已属于另一个 BikeControl 账户。请先退出登录，再用它登录。",
   "supportAccountLinkEmailTaken": "{email} 已有 BikeControl 账户，因此无法添加到此聊天。要使用该账户，请在「设置」→「方案与账户」中登录。此对话不会转移过去，请从那里重新发送你的消息。或者输入另一个邮箱。",
   "@supportAccountLinkEmailTaken": {
   "supportAccountCodeSentBody": "验证码已发送至 {email}。请在下方输入框中输入，不要作为聊天消息发送。",

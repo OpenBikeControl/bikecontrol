@@ -1,29 +1,21 @@
-// Usage-fix round 3 (Jonas): the chat's account-link card offered only
-// email + OTP; then Google/Apple, native-id-token only, gated to the
-// platforms with a native SDK. This round (review round 4): no more
-// gating — all four of LoginPage's providers (Google, Apple, GitHub,
-// Facebook) render on every platform, each one picking the native id-token
-// path where it exists here and the browser-redirect link everywhere else.
-// `SupportAccountLinkCard` talks to a real `SupabaseClient` through
-// `FeedbackSubmissionService` — same "swap the transport, keep the real
-// types" approach test/services/feedback_submission_service_test.dart
-// already uses — so these tests exercise the actual request shapes, not a
-// mock: the id-token grant for the native path, and the real
-// `getLinkIdentityUrl` + `launchUrl` round trip (launchUrl intercepted via
-// `UrlLauncherPlatform`, never a real platform channel) for the redirect
-// path.
+// The chat's account card offers email + OTP and all four of LoginPage's
+// providers (Google, Apple, GitHub, Facebook) on every platform, each one
+// using the native id-token sheet where it exists here and the browser
+// everywhere else. `SupportAccountLinkCard` talks to a real `SupabaseClient`
+// through `FeedbackSubmissionService` — same "swap the transport, keep the
+// real types" approach test/services/feedback_submission_service_test.dart
+// uses — so these tests exercise the actual request shapes: the id-token
+// grant, the sign-in `launchUrl` (intercepted via `UrlLauncherPlatform`) and
+// the `claim-support-chat` call.
 //
-// The critical thing every "linking" test pins, on every path: linking (not
-// signing in) keeps the session's user id unchanged, so a chat already
-// written under the anonymous session doesn't get orphaned by adding an
-// identity to it. See support_account_link_card.dart's file header for the
-// full investigation.
+// The thing the "with a chat" tests pin: a provider signs in (switching to
+// the account's user id) and then claims the anonymous chat, so the chat a
+// rider already wrote is not left behind. See support_account_link_card.dart.
 //
-// Platform gating for which *mechanism* a provider uses (native vs.
-// browser-redirect) is driven by `defaultTargetPlatform` rather than
-// `dart:io`'s `Platform`, specifically so `debugDefaultTargetPlatformOverride`
-// can force it here regardless of which OS actually runs the test — see
-// social_sign_in.dart. It no longer gates which *buttons* render at all.
+// Which mechanism a provider uses (native vs. browser) is driven by
+// `defaultTargetPlatform` rather than `dart:io`'s `Platform`, so
+// `debugDefaultTargetPlatformOverride` can force it here — see
+// social_sign_in.dart.
 import 'dart:convert';
 
 import 'package:bike_control/gen/l10n.dart';
@@ -36,26 +28,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:prop/utils/shared.dart' show Logger;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sign_in_button/sign_in_button.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
+import 'package:yet_another_json_isolate/yet_another_json_isolate.dart';
 
-/// Fake transport for the subset of Supabase's Auth API
-/// [FeedbackSubmissionService] can reach: the id-token grant
-/// `linkIdentityWithIdToken`/`signInWithIdToken` both use
-/// (`/auth/v1/token?grant_type=id_token`), the identity-*linking* authorize
-/// endpoint `linkIdentity` uses (`/auth/v1/user/identities/authorize`), and
-/// `/auth/v1/user`, used here only to simulate a browser-redirect link's
-/// deep-link callback landing later (see `_simulateRedirectCompletion`).
+/// Fake transport for the subset of Supabase's Auth and Functions APIs
+/// [FeedbackSubmissionService] can reach: the id-token sign-in grant
+/// (`/auth/v1/token?grant_type=id_token`), `/auth/v1/user` (the email link),
+/// the `claim-support-chat` edge function, and the identity-*linking*
+/// authorize endpoint, recorded only so tests can assert nothing links.
 class _FakeAuthHttp extends http.BaseClient {
   final List<http.Request> signupRequests = [];
   final List<http.Request> idTokenRequests = [];
   final List<http.Request> authorizeRequests = [];
   final List<http.Request> userUpdateRequests = [];
-
-  bool authorizeError = false;
-  bool idTokenAlreadyLinked = false;
+  final List<http.Request> claimRequests = [];
+  int claimStatus = 200;
 
   /// When true, `updateUser(email:)` fails the way GoTrue does for an address
   /// that already belongs to another account.
@@ -66,45 +57,32 @@ class _FakeAuthHttp extends http.BaseClient {
     final req = request as http.Request;
     final path = request.url.path;
 
+    if (path.endsWith('/functions/v1/claim-support-chat')) {
+      claimRequests.add(req);
+      return _json(
+        claimStatus == 200 ? {'claimed': true, 'chat_id': 'chat-1'} : {'error': 'Failed to move your support chat'},
+        status: claimStatus,
+      );
+    }
     if (path.endsWith('/auth/v1/signup')) {
       signupRequests.add(req);
       return _json(_sessionJson(anonymous: true));
     }
     if (path.endsWith('/auth/v1/token') && request.url.queryParameters['grant_type'] == 'id_token') {
       idTokenRequests.add(req);
-      if (idTokenAlreadyLinked) {
-        return _json({
-          'code': 422,
-          'error_code': 'identity_already_exists',
-          'msg': 'Identity is already linked to another user',
-        }, status: 422);
-      }
-      // Same user id as every other fixture here — linking must not swap it
-      // out for a different one (that would be the orphaning bug).
-      return _json(_sessionJson(anonymous: false, email: 'rider@gmail.com'));
+      // The account's own user id: a sign-in switches users.
+      return _json(_sessionJson(anonymous: false, email: 'rider@gmail.com', id: 'account-id'));
     }
     // Must come before the plain '/auth/v1/user' branch below — the
     // identity-linking authorize endpoint, a different path from it.
     if (path.contains('/user/identities/authorize')) {
       authorizeRequests.add(req);
-      if (authorizeError) {
-        return _json({'msg': 'Unable to start the OAuth flow'}, status: 400);
-      }
       return _json({'url': 'https://example.test/oauth-redirect'});
     }
     if (path.endsWith('/auth/v1/user')) {
       userUpdateRequests.add(req);
-      // beginEmailLink's real updateUser(email:) call also lands here, and
-      // in reality that alone doesn't flip is_anonymous (only confirming
-      // the OTP code does) — so only the deep-link-completion simulation's
-      // own marker (see simulateRedirectCompletion) flips it here too.
-      // Same user id as every other fixture either way — this stands in
-      // for the real exchangeCodeForSession the app's deep-link handler
-      // would run once the browser-redirect flow's OAuth tab actually
-      // completes; what matters for these tests is only that it flips
-      // is_anonymous while keeping the id, and fires a real
-      // onAuthStateChange event, both of which a real updateUser call does
-      // too.
+      // beginEmailLink's updateUser(email:) lands here; that alone doesn't
+      // flip is_anonymous (only confirming the OTP code does).
       final body = jsonDecode(req.body) as Map<String, dynamic>;
       if (emailTaken && body['email'] != null) {
         return http.StreamedResponse(
@@ -117,14 +95,7 @@ class _FakeAuthHttp extends http.BaseClient {
           headers: const {'content-type': 'application/json', 'x-supabase-api-version': '2024-01-01'},
         );
       }
-      final isRedirectCompletion = (body['data'] as Map<String, dynamic>?)?['linked_via'] == 'oauth-redirect';
-      return _json(
-        _sessionJson(
-              anonymous: !isRedirectCompletion,
-              email: isRedirectCompletion ? 'rider@github.example' : null,
-            )['user']
-            as Map<String, dynamic>,
-      );
+      return _json(_sessionJson(anonymous: true)['user'] as Map<String, dynamic>);
     }
     return _json(<String, dynamic>{}, status: 404);
   }
@@ -138,14 +109,14 @@ class _FakeAuthHttp extends http.BaseClient {
   }
 }
 
-Map<String, dynamic> _sessionJson({required bool anonymous, String? email}) {
+Map<String, dynamic> _sessionJson({required bool anonymous, String? email, String id = 'user-id'}) {
   return {
     'access_token': 'test-access-token',
     'token_type': 'bearer',
     'expires_in': 3600,
     'refresh_token': 'test-refresh-token',
     'user': {
-      'id': 'user-id',
+      'id': id,
       'aud': 'authenticated',
       'created_at': '2026-08-24T00:00:00Z',
       'app_metadata': <String, dynamic>{},
@@ -199,6 +170,21 @@ class _FakeUrlLauncher extends UrlLauncherPlatform {
   }
 }
 
+/// JSON on the calling isolate, same as support_chat_page_test.dart's.
+class _SynchronousJsonIsolate extends YAJsonIsolate {
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<String> encode(Object? json) async => jsonEncode(json);
+
+  @override
+  Future<dynamic> decode(String json) async => jsonDecode(json);
+
+  @override
+  Future<void> dispose() async {}
+}
+
 /// Runs [body] with `debugDefaultTargetPlatformOverride` set to [platform],
 /// resetting it synchronously before returning — even on failure — so
 /// Flutter's post-test invariant check (`debugAssertAllFoundationVarsUnset`,
@@ -229,7 +215,9 @@ void main() {
     l10n = await AppLocalizations.load(const Locale('en'));
   });
 
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
     fakeHttp = _FakeAuthHttp();
     client = SupabaseClient(
       'https://example.test',
@@ -239,8 +227,11 @@ void main() {
       // PKCE code-verifier path, but it's inert for the id-token/email
       // tests, so it's simplest to supply it once here rather than per test.
       authOptions: AuthClientOptions(autoRefreshToken: false, pkceAsyncStorage: _InMemoryAsyncStorage()),
+      // The functions client (the chat claim) encodes JSON on an isolate,
+      // which never advances under the widget test's fake clock.
+      isolate: _SynchronousJsonIsolate(),
     );
-    accountService = FeedbackSubmissionService(client: client);
+    accountService = FeedbackSubmissionService(client: client, prefs: prefs);
 
     fakeLauncher = _FakeUrlLauncher();
     final previousLauncher = UrlLauncherPlatform.instance;
@@ -288,15 +279,14 @@ void main() {
     return find.byWidgetPredicate((w) => w is SignInButton && w.button == button);
   }
 
-  /// Simulates a browser-redirect link's deep-link callback landing well
-  /// after `linkOAuthIdentity`'s own `Future` already resolved (browser
-  /// opened) — driven through a real `updateUser` call so a real
-  /// `AuthChangeEvent` fires on the real `onAuthStateChange` stream, the
-  /// same stream [SupportAccountLinkCard] listens on. Keeps the session's
-  /// user id, only flips `is_anonymous`, exactly like the real
-  /// `exchangeCodeForSession` the app's deep-link handler would run.
-  Future<void> simulateRedirectCompletion() {
-    return client.auth.updateUser(UserAttributes(data: {'linked_via': 'oauth-redirect'}));
+  /// Simulates a browser sign-in landing: supabase_flutter exchanges the
+  /// callback and the client switches to the signed-in account's session.
+  Future<void> simulateSignInLanding() {
+    // A different user id than the anonymous fixture: a sign-in switches
+    // users, and recoverSession only emits an auth event when the id changes.
+    return client.auth.recoverSession(
+      jsonEncode(_sessionJson(anonymous: false, email: 'rider@gmail.com', id: 'account-id')),
+    );
   }
 
   group('provider set — no platform gating', () {
@@ -329,126 +319,137 @@ void main() {
     });
   });
 
-  group('native id-token linking (Google on Android/iOS, Apple on iOS/macOS)', () {
-    testWidgets('Google on Android: links onto the existing anonymous session instead of switching users', (
-      tester,
-    ) async {
-      await withPlatform(TargetPlatform.android, () async {
-        // A message was already sent under this anonymous session before the
-        // card ever appears — the scenario the orphaning risk is about.
-        await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
-        final userIdBeforeLink = client.auth.currentSession!.user.id;
+  // Chat 54a00d6b: linking a Google account onto the anonymous chat session
+  // failed first because manual linking was off, then because that Google
+  // account already was its own BikeControl account. The card now signs in
+  // like LoginPage either way and claims the anonymous chat for the account
+  // it lands on (claim-support-chat), so the chat comes along.
+  group('with a chat: signs in, then claims the chat', () {
+    Future<void> pumpCardWithChat(WidgetTester tester, {VoidCallback? onLinked}) {
+      return tester.pumpWidget(
+        ShadcnApp(
+          debugShowCheckedModeBanner: false,
+          localizationsDelegates: const [AppLocalizations.delegate],
+          supportedLocales: AppLocalizations.delegate.supportedLocales,
+          home: Scaffold(
+            child: SupportAccountLinkCard(
+              accountService: accountService,
+              hasChat: () => true,
+              onLinked: onLinked,
+              googleIdTokenFetcher: () async =>
+                  const GoogleIdTokenResult(idToken: 'google-id', accessToken: 'g-access'),
+              appleIdTokenFetcher: () async => const AppleIdTokenResult(idToken: 'apple-id', rawNonce: 'raw-nonce'),
+            ),
+          ),
+        ),
+      );
+    }
 
-        await pumpCard(
-          tester,
-          googleIdTokenFetcher: () async => const GoogleIdTokenResult(idToken: 'fake-google-id-token'),
-        );
+    Map<String, dynamic> claimBody() => jsonDecode(fakeHttp.claimRequests.single.body) as Map<String, dynamic>;
+
+    for (final (platform, button) in [(TargetPlatform.android, Buttons.google), (TargetPlatform.iOS, Buttons.apple)]) {
+      testWidgets('$button on $platform signs in with the id token, then claims the chat', (tester) async {
+        await withPlatform(platform, () async {
+          await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
+          var onLinkedCalls = 0;
+
+          await pumpCardWithChat(tester, onLinked: () => onLinkedCalls++);
+          await tester.pump();
+
+          await tester.tap(signInButtonFor(button));
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          final grant = jsonDecode(fakeHttp.idTokenRequests.single.body) as Map<String, dynamic>;
+          expect(grant['link_identity'], isNull, reason: 'a sign-in, not a link');
+          expect(fakeHttp.authorizeRequests, isEmpty);
+          expect(claimBody(), {'anonymous_access_token': 'test-access-token'});
+          expect(find.byKey(const ValueKey('support-account-linked')), findsOneWidget);
+          expect(onLinkedCalls, 1);
+        });
+      });
+    }
+
+    for (final (platform, button, provider) in [
+      (TargetPlatform.macOS, Buttons.google, 'google'),
+      (TargetPlatform.windows, Buttons.gitHub, 'github'),
+      (TargetPlatform.android, Buttons.facebook, 'facebook'),
+    ]) {
+      testWidgets('$button on $platform opens the normal sign-in page, then claims once it lands', (tester) async {
+        await withPlatform(platform, () async {
+          await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
+          var onLinkedCalls = 0;
+
+          await pumpCardWithChat(tester, onLinked: () => onLinkedCalls++);
+          await tester.pump();
+          final card = tester.state<SupportAccountLinkCardState>(find.byType(SupportAccountLinkCard));
+
+          await tester.tap(signInButtonFor(button));
+          await tester.pumpAndSettle();
+
+          expect(fakeHttp.authorizeRequests, isEmpty, reason: 'no identity linking');
+          final launched = Uri.parse(fakeLauncher.launchedUrls.single);
+          expect(launched.path, '/auth/v1/authorize');
+          expect(launched.queryParameters['provider'], provider);
+          expect(card.signInPending, isTrue, reason: 'a message sent now would land in the chat being moved');
+          expect(fakeHttp.claimRequests, isEmpty);
+
+          await simulateSignInLanding();
+          await tester.pumpAndSettle();
+
+          expect(claimBody(), {'anonymous_access_token': 'test-access-token'});
+          expect(find.byKey(const ValueKey('support-account-linked')), findsOneWidget);
+          expect(card.signInPending, isFalse);
+          expect(onLinkedCalls, 1);
+        });
+      });
+    }
+
+    testWidgets('a failed claim shows the generic failure and keeps the claim for a retry', (tester) async {
+      await withPlatform(TargetPlatform.android, () async {
+        await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
+        fakeHttp.claimStatus = 500;
+
+        await pumpCardWithChat(tester);
         await tester.pump();
 
         await tester.tap(signInButtonFor(Buttons.google));
         await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(find.byKey(const ValueKey('support-account-linked')), findsOneWidget);
-        expect(fakeHttp.idTokenRequests, hasLength(1));
-        expect(fakeHttp.authorizeRequests, isEmpty, reason: 'native path — never the browser-redirect one');
-        expect(fakeHttp.signupRequests, isEmpty, reason: 'a session already existed — no new anonymous sign-in');
-        expect(
-          client.auth.currentSession!.user.id,
-          userIdBeforeLink,
-          reason: 'linking must not swap in a different user id — that would orphan the chat already written',
-        );
-        expect(client.auth.currentSession!.user.isAnonymous, isFalse);
-      });
-    });
-
-    testWidgets('Apple on iOS: links onto the existing anonymous session', (tester) async {
-      await withPlatform(TargetPlatform.iOS, () async {
-        await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
-        final userIdBeforeLink = client.auth.currentSession!.user.id;
-
-        await pumpCard(
-          tester,
-          appleIdTokenFetcher: () async => const AppleIdTokenResult(idToken: 'fake-apple-id-token', rawNonce: 'nonce'),
-        );
-        await tester.pump();
-
-        await tester.tap(signInButtonFor(Buttons.apple));
-        await tester.pumpAndSettle();
-
-        expect(tester.takeException(), isNull);
-        expect(find.byKey(const ValueKey('support-account-linked')), findsOneWidget);
-        expect(fakeHttp.authorizeRequests, isEmpty, reason: 'native path — never the browser-redirect one');
-        expect(client.auth.currentSession!.user.id, userIdBeforeLink);
-      });
-    });
-
-    testWidgets('Google with no prior session: creates one first (header Sign In tapped before any message)', (
-      tester,
-    ) async {
-      await withPlatform(TargetPlatform.android, () async {
-        expect(client.auth.currentSession, isNull);
-
-        await pumpCard(
-          tester,
-          googleIdTokenFetcher: () async => const GoogleIdTokenResult(idToken: 'fake-google-id-token'),
-        );
-        await tester.pump();
-
-        await tester.tap(signInButtonFor(Buttons.google));
-        await tester.pumpAndSettle();
-
-        expect(tester.takeException(), isNull);
-        expect(find.byKey(const ValueKey('support-account-linked')), findsOneWidget);
-        expect(fakeHttp.signupRequests, hasLength(1), reason: 'ensureSession creates the anonymous session first');
-        expect(fakeHttp.idTokenRequests, hasLength(1));
-      });
-    });
-
-    testWidgets('an Apple ID owned by another account shows the sign-in-instead hint', (tester) async {
-      await withPlatform(TargetPlatform.iOS, () async {
-        await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
-        fakeHttp.idTokenAlreadyLinked = true;
-
-        await pumpCard(
-          tester,
-          appleIdTokenFetcher: () async => const AppleIdTokenResult(idToken: 'fake-apple-id-token', rawNonce: 'nonce'),
-        );
-        await tester.pump();
-
-        await tester.tap(signInButtonFor(Buttons.apple));
-        await tester.pumpAndSettle();
-
-        expect(tester.takeException(), isNull);
-        expect(find.byKey(const ValueKey('support-account-linked')), findsNothing);
-        expect(find.text(l10n.supportAccountAlreadyLinked), findsOneWidget);
-        expect(find.text(l10n.supportAccountLinkFailed), findsNothing);
-      });
-    });
-
-    testWidgets('a failed Google token fetch records the error and shows the generic failure message', (
-      tester,
-    ) async {
-      await withPlatform(TargetPlatform.android, () async {
-        await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
-
-        await pumpCard(tester, googleIdTokenFetcher: () async => throw Exception('user cancelled'));
-        await tester.pump();
-
-        await tester.tap(signInButtonFor(Buttons.google));
-        await tester.pumpAndSettle();
-
-        expect(tester.takeException(), isNull, reason: 'never swallowed — recordError catches it, not a rethrow');
-        expect(find.byKey(const ValueKey('support-account-linked')), findsNothing);
         expect(find.text(l10n.supportAccountLinkFailed), findsOneWidget);
-        expect(fakeHttp.idTokenRequests, isEmpty, reason: 'the token fetch itself failed — never reaches Supabase');
+        expect(find.byKey(const ValueKey('support-account-linked')), findsNothing);
+        expect(accountService.hasPendingChatClaim, isTrue);
+        expect(recordedErrors, isNotEmpty);
       });
     });
   });
 
-  group('browser-redirect linking (GitHub/Facebook always; Google/Apple with no native path)', () {
-    testWidgets('GitHub always uses the redirect link, never the native id-token grant', (tester) async {
-      await withPlatform(TargetPlatform.android, () async {
+  // A browser sign-in Supabase refuses comes back as an error redirect, which
+  // supabase_flutter turns into an error on the auth-state stream. The card
+  // used to only record it: the rider came back to the app and nothing
+  // happened.
+  group('browser sign-in refused after the redirect', () {
+    /// The callback Supabase Auth sends when its /callback fails
+    /// (`redirectErrors`: the error in the query and again in the fragment).
+    Uri errorCallback({required String error, String? code, required String description}) {
+      final params = {'error': error, 'error_code': ?code, 'error_description': description};
+      final query = Uri(queryParameters: params).query;
+      return Uri.parse('bikecontrol://login/?$query#$query&sb=');
+    }
+
+    /// Replays supabase_flutter's `_handleDeeplink` for [uri]: exchange it,
+    /// and push an AuthException onto the auth-state stream.
+    Future<void> deliverCallback(Uri uri) async {
+      try {
+        await client.auth.getSessionFromUrl(uri);
+      } on AuthException catch (e, s) {
+        // ignore: invalid_use_of_internal_member
+        client.auth.notifyException(e, s);
+      }
+    }
+
+    testWidgets('any other refusal shows the generic failure message', (tester) async {
+      await withPlatform(TargetPlatform.windows, () async {
         await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
 
         await pumpCard(tester);
@@ -457,122 +458,26 @@ void main() {
         await tester.tap(signInButtonFor(Buttons.gitHub));
         await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(fakeHttp.idTokenRequests, isEmpty);
-        expect(fakeHttp.authorizeRequests, hasLength(1));
-        expect(fakeHttp.authorizeRequests.single.url.queryParameters['provider'], 'github');
-        expect(fakeLauncher.launchedUrls, ['https://example.test/oauth-redirect']);
-        // Only the browser tab opened so far — completion is still pending,
-        // so the card must not have jumped to "linked" on its own.
-        expect(find.byKey(const ValueKey('support-account-linked')), findsNothing);
-      });
-    });
-
-    testWidgets('Facebook always uses the redirect link too', (tester) async {
-      await withPlatform(TargetPlatform.iOS, () async {
-        await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
-
-        await pumpCard(tester);
-        await tester.pump();
-
-        await tester.tap(signInButtonFor(Buttons.facebook));
+        await deliverCallback(errorCallback(error: 'server_error', description: 'Unable to exchange external code'));
         await tester.pumpAndSettle();
 
-        expect(fakeHttp.idTokenRequests, isEmpty);
-        expect(fakeHttp.authorizeRequests.single.url.queryParameters['provider'], 'facebook');
+        expect(find.text(l10n.supportAccountLinkFailed), findsOneWidget);
       });
     });
 
-    testWidgets('Google on macOS (no native path there) falls back to the redirect link', (tester) async {
+    testWidgets('an auth error with no browser sign-in under way shows nothing', (tester) async {
       await withPlatform(TargetPlatform.macOS, () async {
         await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
 
         await pumpCard(tester);
         await tester.pump();
 
-        await tester.tap(signInButtonFor(Buttons.google));
+        await deliverCallback(
+          errorCallback(error: 'invalid_request', code: 'identity_already_exists', description: 'Already linked'),
+        );
         await tester.pumpAndSettle();
 
-        expect(fakeHttp.idTokenRequests, isEmpty, reason: 'macOS has no native Google Sign-In path');
-        expect(fakeHttp.authorizeRequests.single.url.queryParameters['provider'], 'google');
-      });
-    });
-
-    testWidgets('Apple on Android (no native path there) falls back to the redirect link', (tester) async {
-      await withPlatform(TargetPlatform.android, () async {
-        await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
-
-        await pumpCard(tester);
-        await tester.pump();
-
-        await tester.tap(signInButtonFor(Buttons.apple));
-        await tester.pumpAndSettle();
-
-        expect(fakeHttp.idTokenRequests, isEmpty, reason: 'Android has no native Sign in with Apple path');
-        expect(fakeHttp.authorizeRequests.single.url.queryParameters['provider'], 'apple');
-      });
-    });
-
-    testWidgets(
-      'the redirect flow completing later (deep link back) is detected once the session stops being anonymous',
-      (tester) async {
-        await withPlatform(TargetPlatform.android, () async {
-          await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
-          final userIdBeforeLink = client.auth.currentSession!.user.id;
-          var onLinkedCalls = 0;
-
-          await tester.pumpWidget(
-            ShadcnApp(
-              debugShowCheckedModeBanner: false,
-              localizationsDelegates: const [AppLocalizations.delegate],
-              supportedLocales: AppLocalizations.delegate.supportedLocales,
-              home: Scaffold(
-                child: SupportAccountLinkCard(accountService: accountService, onLinked: () => onLinkedCalls++),
-              ),
-            ),
-          );
-          await tester.pump();
-
-          await tester.tap(signInButtonFor(Buttons.gitHub));
-          await tester.pumpAndSettle();
-
-          // Still pending — the browser tab is open but nothing has come
-          // back yet.
-          expect(find.byKey(const ValueKey('support-account-linked')), findsNothing);
-          expect(onLinkedCalls, 0);
-
-          // The deep link now brings the app back with a session that's no
-          // longer anonymous, same user id.
-          await simulateRedirectCompletion();
-          await tester.pumpAndSettle();
-
-          expect(find.byKey(const ValueKey('support-account-linked')), findsOneWidget);
-          expect(onLinkedCalls, 1);
-          expect(
-            client.auth.currentSession!.user.id,
-            userIdBeforeLink,
-            reason: 'the chat already written under the anonymous session must not be orphaned',
-          );
-        });
-      },
-    );
-
-    testWidgets('a rejected authorize request shows the generic failure message, never reaching the browser', (
-      tester,
-    ) async {
-      await withPlatform(TargetPlatform.android, () async {
-        await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
-        fakeHttp.authorizeError = true;
-
-        await pumpCard(tester);
-        await tester.pump();
-
-        await tester.tap(signInButtonFor(Buttons.facebook));
-        await tester.pumpAndSettle();
-
-        expect(tester.takeException(), isNull, reason: 'never swallowed — recordError catches it, not a rethrow');
-        expect(find.text(l10n.supportAccountLinkFailed), findsOneWidget);
-        expect(fakeLauncher.launchedUrls, isEmpty);
+        expect(find.text(l10n.supportAccountLinkFailed), findsNothing);
       });
     });
   });
@@ -585,7 +490,7 @@ void main() {
   // that Apple ID already was its own account. With no chat written yet there
   // is nothing to orphan, so the card signs in with the provider instead,
   // exactly like LoginPage.
-  group('no chat yet: signs in instead of linking', () {
+  group('no chat yet: signs in, nothing to claim', () {
     Future<void> pumpCardBeforeFirstMessage(
       WidgetTester tester, {
       Future<AppleIdTokenResult> Function()? appleIdTokenFetcher,
@@ -649,28 +554,6 @@ void main() {
       });
     });
 
-    testWidgets('linking onto an existing chat never holds messages back', (tester) async {
-      await withPlatform(TargetPlatform.windows, () async {
-        await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
-        await tester.pumpWidget(
-          ShadcnApp(
-            debugShowCheckedModeBanner: false,
-            localizationsDelegates: const [AppLocalizations.delegate],
-            supportedLocales: AppLocalizations.delegate.supportedLocales,
-            home: Scaffold(
-              child: SupportAccountLinkCard(accountService: accountService, hasChat: () => true),
-            ),
-          ),
-        );
-        await tester.pump();
-
-        await tester.tap(signInButtonFor(Buttons.apple));
-        await tester.pumpAndSettle();
-
-        expect(tester.state<SupportAccountLinkCardState>(find.byType(SupportAccountLinkCard)).signInPending, isFalse);
-      });
-    });
-
     testWidgets('Apple on iOS signs in with the id token instead of linking it', (tester) async {
       await withPlatform(TargetPlatform.iOS, () async {
         await pumpCardBeforeFirstMessage(
@@ -688,29 +571,6 @@ void main() {
         final body = jsonDecode(fakeHttp.idTokenRequests.single.body) as Map<String, dynamic>;
         expect(body['link_identity'], isNull, reason: 'a sign-in, not a link');
         expect(find.byKey(const ValueKey('support-account-linked')), findsOneWidget);
-      });
-    });
-
-    testWidgets('once a chat exists it still links, so the chat is not orphaned', (tester) async {
-      await withPlatform(TargetPlatform.windows, () async {
-        await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
-
-        await tester.pumpWidget(
-          ShadcnApp(
-            debugShowCheckedModeBanner: false,
-            localizationsDelegates: const [AppLocalizations.delegate],
-            supportedLocales: AppLocalizations.delegate.supportedLocales,
-            home: Scaffold(
-              child: SupportAccountLinkCard(accountService: accountService, hasChat: () => true),
-            ),
-          ),
-        );
-        await tester.pump();
-
-        await tester.tap(signInButtonFor(Buttons.apple));
-        await tester.pumpAndSettle();
-
-        expect(fakeHttp.authorizeRequests.single.url.queryParameters['provider'], 'apple');
       });
     });
   });

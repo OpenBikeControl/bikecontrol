@@ -11,49 +11,33 @@ import 'package:bike_control/widgets/ui/small_progress_indicator.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:sign_in_button/sign_in_button.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, OAuthProvider;
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException, AuthState, OAuthProvider;
 
-/// Inline "Get the reply" card offering to link an account to the rider's
+/// Inline "Get the reply" card offering to attach an account to the rider's
 /// anonymous support-chat session — email (→ 6-digit code, the same
 /// two-phase flow as `FeedbackThanksStep`) or Google/Apple/GitHub/Facebook,
 /// the same four providers `LoginPage` offers with no platform gating at
-/// all — reusing [FeedbackSubmissionService] for the actual Supabase calls
-/// since the account-linking logic isn't feedback-specific.
+/// all — reusing [FeedbackSubmissionService] for the actual Supabase calls.
 ///
-/// Every provider deliberately *links* the identity onto the current
-/// session rather than signing in the way `LoginPage` does with the same
-/// provider. The chat's session is anonymous and already owns rows (the
-/// messages this rider just sent) — a plain sign-in would find-or-create a
-/// *different* user for that identity and switch the client to it,
-/// orphaning the anonymous chat. Linking keeps the session's user id (and
-/// therefore the chat) exactly as it was, just with a permanent identity
-/// attached — confirmed by support_account_link_card_test.dart, which
-/// asserts the session's user id is unchanged after a simulated link on
-/// every path below.
+/// The providers *sign in* exactly like `LoginPage` (native id-token sheet
+/// where one exists — Google on Android/iOS, Apple on iOS/macOS — and the
+/// browser everywhere else, see `social_sign_in.dart`). That switches the
+/// client to the account for that identity, whether it is new or already
+/// existed, so a rider who already wrote in the chat would leave the chat
+/// behind under the anonymous session. When there is a chat
+/// ([SupportAccountLinkCard.hasChat]), the card therefore keeps the anonymous
+/// session's token first ([FeedbackSubmissionService.prepareChatClaim]) and
+/// claims the chat for the account once signed in
+/// ([FeedbackSubmissionService.claimChatIfPending], the `claim-support-chat`
+/// edge function). An id-token sign-in finishes inside the tap; a browser
+/// sign-in lands later through the app's deep-link handling, which this card
+/// sees on [FeedbackSubmissionService.authStateChanges]
+/// ([_onAuthStateChange]). The app-wide auth listener in `main.dart` also
+/// claims, for a browser sign-in that lands after this card is gone.
 ///
-/// Two different link mechanisms back that, matching `LoginPage`'s own
-/// native-vs-browser-redirect split (see `social_sign_in.dart`) provider by
-/// provider and platform by platform:
-///  - Where a native id-token SDK exists — Google on Android/iOS, Apple on
-///    iOS/macOS — [FeedbackSubmissionService.linkGoogleIdentity]/
-///    [FeedbackSubmissionService.linkAppleIdentity] call GoTrue's
-///    `linkIdentityWithIdToken` directly, so linking completes
-///    synchronously within the same call ([_linkWithGoogleNative]/
-///    [_linkWithAppleNative]).
-///  - Everywhere else — GitHub and Facebook always (no native SDK for
-///    either on any platform here), plus Google/Apple wherever the native
-///    path above doesn't apply — [FeedbackSubmissionService.linkOAuthIdentity]
-///    drives GoTrue's browser-redirect `linkIdentity` instead: the same
-///    mechanism `LoginPage.signInWithOAuth` uses for these providers,
-///    except tied to the current session rather than signing in fresh. That
-///    call only resolves once the browser tab opens — actual completion
-///    arrives later through the app's existing deep-link handling, so
-///    [_linkViaOAuthRedirect] doesn't flip `_linked` itself; this widget
-///    instead listens on [FeedbackSubmissionService.authStateChanges] for
-///    the moment the session stops being anonymous (see
-///    [_onAuthStateChange]), exactly how `LoginPage` leaves its own
-///    `signInWithOAuth` calls for these providers to the app's normal
-///    reactive auth-state handling instead of awaiting completion inline.
+/// Identity *linking* (keeping the anonymous user id) is not used: it needs
+/// manual linking on the project, and it cannot attach an identity that
+/// already is its own account (chat 54a00d6b).
 ///
 /// [SupportChatPage] has two entry points that reveal this widget — the
 /// post-send prompt and the header's "Sign In" button — and both converge on
@@ -62,9 +46,9 @@ import 'package:supabase_flutter/supabase_flutter.dart' show AuthState, OAuthPro
 class SupportAccountLinkCard extends StatefulWidget {
   final FeedbackSubmissionService accountService;
 
-  /// Called once, right after a link/verify succeeds, so the parent can
-  /// refresh anything that reads [FeedbackSubmissionService.isAnonymous]
-  /// itself (the chat header).
+  /// Called once, right after a sign-in (and its chat claim) or email verify
+  /// succeeds, so the parent can reload the chat — after a claim it may be
+  /// a different chat row — and refresh the header.
   final VoidCallback? onLinked;
 
   /// Puts the card away. Without it the card could not be closed at all, and
@@ -78,11 +62,8 @@ class SupportAccountLinkCard extends StatefulWidget {
   final Future<bool> Function(String text)? onSendToChat;
 
   /// Whether this session already has a support chat (read at tap time).
-  /// Without one there is nothing to orphan, so every provider signs in the
-  /// way `LoginPage` does instead of linking onto the session: that needs no
-  /// manual identity linking on the project, and an identity that is already
-  /// its own account (the one holding a purchase, say) lands the rider on
-  /// that account instead of failing. Null counts as having a chat.
+  /// With one, a provider sign-in claims that chat for the account it lands
+  /// on; without one there is nothing to move. Null counts as having a chat.
   final bool Function()? hasChat;
 
   /// Test seam: replaces the real Google-SDK token fetch — see
@@ -118,21 +99,22 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
   bool _busy = false;
   bool _failed = false;
 
-  /// Set alongside [_failed] when the identity already belongs to another
-  /// account, so the card can tell the rider to sign in with it instead.
-  bool _alreadyLinked = false;
-
   /// Set when [_sendLink] was refused because the address already belongs to
   /// another account. Deliberately no in-card sign-in for it: support chats
   /// are owned one-per-user, so switching to that account would leave the
   /// chat this rider is writing in behind under the anonymous session.
   String? _emailTaken;
 
-  /// Set once a browser sign-in (not a link) has been opened and until it
-  /// lands or the rider cancels it. That sign-in replaces the session when it
-  /// completes, so a chat started in between would be left behind under the
-  /// anonymous one — the chat page holds messages back while this is set.
+  /// Set once a browser sign-in has been opened and until it lands (and its
+  /// chat is claimed) or the rider cancels it. That sign-in replaces the
+  /// session when it completes, so a message sent in between could miss the
+  /// chat being moved — the chat page holds messages back while this is set.
+  /// Also tells an error on the auth-state stream apart from unrelated ones
+  /// ([_onAuthStateError]).
   bool _signInPending = false;
+
+  /// Guards [_onAuthStateChange] against finishing the same sign-in twice.
+  bool _finishing = false;
 
   /// See [_signInPending].
   bool get signInPending => _signInPending && !_linked;
@@ -147,8 +129,8 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
   String? _routedText;
   bool _sendingRoutedToChat = false;
 
-  /// Watches for a browser-redirect link (see [_linkViaOAuthRedirect])
-  /// completing asynchronously once the deep link brings the app back.
+  /// Watches for a browser sign-in (see [_signInViaBrowser]) completing
+  /// asynchronously once the deep link brings the app back.
   StreamSubscription<AuthState>? _authStateSub;
 
   @override
@@ -156,8 +138,23 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
     super.initState();
     _authStateSub = widget.accountService.authStateChanges.listen(
       _onAuthStateChange,
-      onError: (Object e, StackTrace s) => recordError(e, s, context: 'Support account link: auth state'),
+      onError: _onAuthStateError,
     );
+  }
+
+  /// A browser sign-in that Supabase refused comes back as an error
+  /// redirect, which supabase_flutter turns into an error on this stream
+  /// rather than a session. Without this the rider returns from the browser
+  /// to a card that never changes. Errors with no browser sign-in under way
+  /// (e.g. a failed token refresh) are only recorded.
+  Future<void> _onAuthStateError(Object e, StackTrace s) async {
+    await recordError(e, s, context: 'Support account link: auth state');
+    if (!mounted || _linked || !_signInPending || e is! AuthException) return;
+    setState(() {
+      _signInPending = false;
+      _busy = false;
+      _failed = true;
+    });
   }
 
   @override
@@ -168,19 +165,32 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
     super.dispose();
   }
 
-  /// Fires on every auth-state change, including the id-token links below
-  /// (which already flip `_linked` synchronously themselves) — guarded so
-  /// this only ever *adds* the redirect-completion case rather than acting
-  /// twice for the same link.
-  void _onAuthStateChange(AuthState state) {
-    if (_linked || !mounted) return;
-    if (!widget.accountService.isAnonymous) {
+  /// Fires on every auth-state change. Only finishes a browser sign-in that
+  /// is pending here — the id-token sign-ins and the email verify finish
+  /// inside their own calls — by claiming the chat, then flipping `_linked`.
+  Future<void> _onAuthStateChange(AuthState state) async {
+    if (_linked || _finishing || !mounted || !_signInPending) return;
+    if (widget.accountService.isAnonymous) return;
+    _finishing = true;
+    try {
+      await widget.accountService.claimChatIfPending();
+      if (!mounted) return;
       setState(() {
         _linked = true;
         _busy = false;
         _signInPending = false;
       });
       widget.onLinked?.call();
+    } catch (e, s) {
+      await recordError(e, s, context: 'SupportAccountLinkCard.claimAfterBrowserSignIn');
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _signInPending = false;
+        _failed = true;
+      });
+    } finally {
+      _finishing = false;
     }
   }
 
@@ -255,7 +265,6 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
     setState(() {
       _busy = true;
       _failed = false;
-      _alreadyLinked = false;
       _emailTaken = null;
     });
     try {
@@ -289,7 +298,6 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
     setState(() {
       _busy = true;
       _failed = false;
-      _alreadyLinked = false;
     });
     try {
       await widget.accountService.confirmEmailLink(email: email, token: code);
@@ -310,40 +318,50 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
   }
 
   /// See [SupportAccountLinkCard.hasChat].
-  bool get _signInInstead => !(widget.hasChat?.call() ?? true);
+  bool get _hasChat => widget.hasChat?.call() ?? true;
 
-  // Dispatchers: Google/Apple each pick the native id-token path where it
-  // exists on this platform, falling back to the browser-redirect link
-  // exactly like LoginPage's own `_nativeGoogleSignIn`/`_signInWithApple`
-  // do with the same `supportsNative*SignIn` checks.
-  Future<void> _linkWithGoogle() =>
-      supportsNativeGoogleSignIn ? _linkWithGoogleNative() : _linkViaOAuthRedirect(OAuthProvider.google);
+  // Google/Apple each use the native id-token sheet where it exists on this
+  // platform and the browser otherwise, exactly like LoginPage's own
+  // `_nativeGoogleSignIn`/`_signInWithApple` with the same
+  // `supportsNative*SignIn` checks. GitHub and Facebook have no native SDK
+  // here, so always the browser.
+  Future<void> _signInWithGoogle() => supportsNativeGoogleSignIn
+      ? _signInNative(OAuthProvider.google, () async {
+          final fetch = widget.googleIdTokenFetcher ?? fetchGoogleIdToken;
+          return (googleToken: await fetch(), appleToken: null);
+        })
+      : _signInViaBrowser(OAuthProvider.google);
 
-  Future<void> _linkWithApple() =>
-      supportsNativeAppleSignIn ? _linkWithAppleNative() : _linkViaOAuthRedirect(OAuthProvider.apple);
+  Future<void> _signInWithApple() => supportsNativeAppleSignIn
+      ? _signInNative(OAuthProvider.apple, () async {
+          final fetch = widget.appleIdTokenFetcher ?? fetchAppleIdToken;
+          return (googleToken: null, appleToken: await fetch());
+        })
+      : _signInViaBrowser(OAuthProvider.apple);
 
-  // Neither has a native SDK integration on any platform here — matching
-  // LoginPage's own `_signInWithGithub`/`_signInWithFacebook`, always the
-  // browser-redirect link.
-  Future<void> _linkWithGithub() => _linkViaOAuthRedirect(OAuthProvider.github);
+  Future<void> _signInWithGithub() => _signInViaBrowser(OAuthProvider.github);
 
-  Future<void> _linkWithFacebook() => _linkViaOAuthRedirect(OAuthProvider.facebook);
+  Future<void> _signInWithFacebook() => _signInViaBrowser(OAuthProvider.facebook);
 
-  Future<void> _linkWithGoogleNative() async {
+  /// Native sheet → id-token sign-in → claim, all inside this call.
+  Future<void> _signInNative(
+    OAuthProvider provider,
+    Future<({GoogleIdTokenResult? googleToken, AppleIdTokenResult? appleToken})> Function() fetchToken,
+  ) async {
     if (_busy) return;
     setState(() {
       _busy = true;
       _failed = false;
-      _alreadyLinked = false;
     });
     try {
-      final fetch = widget.googleIdTokenFetcher ?? fetchGoogleIdToken;
-      final token = await fetch();
-      if (_signInInstead) {
-        await widget.accountService.signInWithProvider(OAuthProvider.google, googleToken: token);
-      } else {
-        await widget.accountService.linkGoogleIdentity(idToken: token.idToken, accessToken: token.accessToken);
-      }
+      final tokens = await fetchToken();
+      final claim = _hasChat && await widget.accountService.prepareChatClaim();
+      await widget.accountService.signInWithProvider(
+        provider,
+        googleToken: tokens.googleToken,
+        appleToken: tokens.appleToken,
+      );
+      if (claim) await widget.accountService.claimChatIfPending();
       if (!mounted) return;
       setState(() {
         _linked = true;
@@ -351,70 +369,29 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
       });
       widget.onLinked?.call();
     } catch (e, s) {
-      await recordError(e, s, context: 'SupportAccountLinkCard.linkGoogleIdentity');
+      await recordError(e, s, context: 'SupportAccountLinkCard.signIn.${provider.name}');
       if (!mounted) return;
       setState(() {
         _busy = false;
         _failed = true;
-        _alreadyLinked = e is IdentityAlreadyLinkedException;
       });
     }
   }
 
-  Future<void> _linkWithAppleNative() async {
+  /// Opens the provider's sign-in page in the browser. Only resolves once
+  /// the tab has opened; [_onAuthStateChange] finishes (claims) once the
+  /// sign-in lands back in the app.
+  Future<void> _signInViaBrowser(OAuthProvider provider) async {
     if (_busy) return;
     setState(() {
       _busy = true;
       _failed = false;
-      _alreadyLinked = false;
     });
     try {
-      final fetch = widget.appleIdTokenFetcher ?? fetchAppleIdToken;
-      final token = await fetch();
-      if (_signInInstead) {
-        await widget.accountService.signInWithProvider(OAuthProvider.apple, appleToken: token);
-      } else {
-        await widget.accountService.linkAppleIdentity(idToken: token.idToken, nonce: token.rawNonce);
-      }
-      if (!mounted) return;
-      setState(() {
-        _linked = true;
-        _busy = false;
-      });
-      widget.onLinked?.call();
+      if (_hasChat) await widget.accountService.prepareChatClaim();
+      await widget.accountService.signInWithProvider(provider);
     } catch (e, s) {
-      await recordError(e, s, context: 'SupportAccountLinkCard.linkAppleIdentity');
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _failed = true;
-        _alreadyLinked = e is IdentityAlreadyLinkedException;
-      });
-    }
-  }
-
-  /// The browser-redirect path for every provider without a native
-  /// id-token SDK on this platform — see this file's header. Only resolves
-  /// once the OAuth tab has opened, not once the rider has actually
-  /// approved it there, so — unlike the two native methods above —
-  /// `_linked` isn't set here; [_onAuthStateChange] flips it once the
-  /// session stops being anonymous.
-  Future<void> _linkViaOAuthRedirect(OAuthProvider provider) async {
-    if (_busy) return;
-    setState(() {
-      _busy = true;
-      _failed = false;
-      _alreadyLinked = false;
-    });
-    final signIn = _signInInstead;
-    try {
-      if (signIn) {
-        await widget.accountService.signInWithProvider(provider);
-      } else {
-        await widget.accountService.linkOAuthIdentity(provider);
-      }
-    } catch (e, s) {
-      await recordError(e, s, context: 'SupportAccountLinkCard.linkViaOAuthRedirect.${provider.name}');
+      await recordError(e, s, context: 'SupportAccountLinkCard.signInViaBrowser.${provider.name}');
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -425,7 +402,7 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _signInPending = signIn;
+      _signInPending = true;
     });
   }
 
@@ -466,8 +443,8 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
     // code in flight, let that finish rather than also surfacing the social
     // buttons. Unlike before, this no longer depends on native SDK support:
     // all four render everywhere, matching LoginPage exactly — each button
-    // just picks the id-token or the browser-redirect link internally (see
-    // _linkWithGoogle/_linkWithApple above).
+    // just picks the id-token sheet or the browser internally (see
+    // _signInWithGoogle/_signInWithApple above).
     final showSocialButtons = _codeSentTo == null;
 
     return _capped(
@@ -507,13 +484,13 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
               Text(l10n.supportAccountLinkBody, style: context.typography.xSmall.copyWith(color: cs.mutedForeground)),
             const Gap(11),
             if (showSocialButtons) ...[
-              SignInButton(Buttons.google, onPressed: _linkWithGoogle),
+              SignInButton(Buttons.google, onPressed: _signInWithGoogle),
               const Gap(8),
-              SignInButton(Buttons.apple, onPressed: _linkWithApple),
+              SignInButton(Buttons.apple, onPressed: _signInWithApple),
               const Gap(8),
-              SignInButton(Buttons.gitHub, onPressed: _linkWithGithub),
+              SignInButton(Buttons.gitHub, onPressed: _signInWithGithub),
               const Gap(8),
-              SignInButton(Buttons.facebook, onPressed: _linkWithFacebook),
+              SignInButton(Buttons.facebook, onPressed: _signInWithFacebook),
               const Gap(11),
               Divider(child: Text(l10n.orSeparator).small.muted),
               const Gap(11),
@@ -607,7 +584,7 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
             if (_failed) ...[
               const Gap(8),
               Text(
-                _alreadyLinked ? l10n.supportAccountAlreadyLinked : l10n.supportAccountLinkFailed,
+                l10n.supportAccountLinkFailed,
                 style: context.typography.xSmall.copyWith(color: cs.destructive),
               ),
             ],
