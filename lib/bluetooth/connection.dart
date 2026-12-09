@@ -1306,6 +1306,8 @@ class Connection {
       // mid-ride stops resolving on the next tick without the rider ever
       // reselecting anything.
       core.sensors.isProEnabled = () => IAPManager.instance.isProEnabledForCurrentDevice;
+      core.sensors.trainerReading = (quantity) => core.bridgedTrainer()?.reading(quantity);
+      core.sensors.trainerName = () => core.bridgedTrainer()?.name;
       core.sensors.loadSelections(core.settings);
       if (!kIsWeb && Platform.isIOS) {
         unawaited(_probeHealthKit());
