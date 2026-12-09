@@ -327,7 +327,11 @@ ChainLink _appLink(ChainInputs inputs) {
   // A self-hosted app (BikeControl running the workout itself) has no wire to
   // check: both connection steps are satisfied by definition.
   final hasMethod = app.selfHosted || app.hasEnabledConnection;
-  final connected = app.selfHosted || app.isConnected;
+  // An app that takes no button input (the Wahoo app, FulGaz, Kinomap) has no
+  // method to turn on: it only reads the trainer through the bridge, so
+  // picking that up is its whole connection.
+  final inputLess = !app.selfHosted && !app.takesButtonInput;
+  final connected = app.selfHosted || app.isConnected || (inputLess && app.trainerBridgedByApp);
   // This very app connected earlier in this session, over a real method —
   // the session latches that per app, see [AppInput.wasConnectedThisSession].
   final connectedEarlier = selected && app.wasConnectedThisSession;
@@ -335,7 +339,7 @@ ChainLink _appLink(ChainInputs inputs) {
 
   final steps = <SetupStep>[
     SetupStep(id: SetupStepId.appSelected, done: selected),
-    SetupStep(id: SetupStepId.appConnectionMethod, done: selected && hasMethod),
+    if (!inputLess) SetupStep(id: SetupStepId.appConnectionMethod, done: selected && hasMethod),
     // Between the method and the wire, because that is where it bites: the
     // bridge is switched on and looks fine, but without the permission nothing
     // it advertises ever leaves the device. Required, not optional — a rider
@@ -391,7 +395,8 @@ ChainLink _appLink(ChainInputs inputs) {
         // trainer half of its pairing screen is done and only the controller
         // tile is missing — say that, not "waiting for the app". Only with an
         // app to name: the sentence is about a specific app's pairing screen.
-        variant: selected && app.trainerBridgedByApp
+        // Not for an app without button input: it has no controller tile.
+        variant: selected && app.trainerBridgedByApp && !inputLess
             ? SetupStepVariant.controllerLinkMissing
             : SetupStepVariant.standard,
       ),
