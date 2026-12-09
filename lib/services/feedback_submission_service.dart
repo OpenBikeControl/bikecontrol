@@ -11,6 +11,7 @@ import 'package:bike_control/utils/core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 enum FeedbackSentiment { up, down }
@@ -41,45 +42,76 @@ class EmailAlreadyInUseException extends FeedbackSubmissionException {
   final String email;
 }
 
-/// The Google/Apple identity being linked already belongs to a different
-/// BikeControl account (GoTrue `identity_already_exists`). The rider has to
-/// sign in with that identity instead of linking it, so the UI shows a
-/// specific hint rather than the generic "try again".
-class IdentityAlreadyLinkedException extends FeedbackSubmissionException {
-  const IdentityAlreadyLinkedException(super.message);
-}
-
-/// The project has "Enable manual linking" switched off in Supabase Auth
-/// (GoTrue `manual_linking_disabled`), so no Google/Apple/GitHub/Facebook
-/// identity can be linked onto a session at all, whatever the rider does.
-/// The email link still works: it is an email change, not an identity link.
-class SocialLinkingUnavailableException extends FeedbackSubmissionException {
-  const SocialLinkingUnavailableException(super.message) : super(code: _manualLinkingDisabledCode);
-}
-
-const _manualLinkingDisabledCode = 'manual_linking_disabled';
-
-/// GoTrue's error code for linking an identity that another user owns.
-const _identityAlreadyExistsCode = 'identity_already_exists';
-
-/// Whether [error] says the identity already belongs to another user. The
-/// id-token grant puts `identity_already_exists` in [AuthException.code]; the
-/// browser link's error redirect (`?error=invalid_request&error_code=…`)
-/// lands in [AuthException.statusCode] instead, since gotrue-dart's
-/// `getSessionFromUrl` maps `error_code` there and `error` to the code.
-bool isIdentityAlreadyLinkedError(Object error) =>
-    error is AuthException &&
-    (error.code == _identityAlreadyExistsCode || error.statusCode == _identityAlreadyExistsCode);
-
-bool _isIdentityAlreadyLinked(Object error) => isIdentityAlreadyLinkedError(error);
-
-bool _isManualLinkingDisabled(Object error) => error is AuthException && error.code == _manualLinkingDisabledCode;
-
 /// Submits rider feedback to the `submit-feedback` edge function, creating an
 /// anonymous Supabase session on demand, and offers a follow-up flow that
 /// links an email address to that session.
 class FeedbackSubmissionService {
-  FeedbackSubmissionService({SupabaseClient? client}) : _client = client ?? core.supabase;
+  FeedbackSubmissionService({SupabaseClient? client, SharedPreferences? prefs})
+    : _client = client ?? core.supabase,
+      _prefsOverride = prefs;
+
+  final SharedPreferences? _prefsOverride;
+
+  SharedPreferences get _prefs => _prefsOverride ?? core.settings.prefs;
+
+  static const _claimFunction = 'claim-support-chat';
+
+  /// The anonymous session's access token, kept from just before a sign-in
+  /// until its chat has been claimed. In prefs, not memory: a browser
+  /// sign-in can land after the chat page closed, or on a cold start.
+  static const pendingChatClaimKey = 'support_pending_chat_claim';
+
+  /// Shared by every instance, so the chat page and the app-wide auth
+  /// listener reacting to the same sign-in send one claim, not two.
+  static Future<bool>? _claimInFlight;
+
+  /// Keeps the current anonymous session's access token so that, after a
+  /// sign-in replaces the session, [claimChatIfPending] can move this
+  /// rider's support chat to the account. Refreshes the token first when it
+  /// would expire within half an hour (a browser sign-in can take a while).
+  /// False, with nothing kept, when the session is not anonymous.
+  Future<bool> prepareChatClaim() async {
+    var session = _client.auth.currentSession;
+    if (session == null || !session.user.isAnonymous) return false;
+    final expiresAt = session.expiresAt;
+    final soon = DateTime.now().add(const Duration(minutes: 30)).millisecondsSinceEpoch ~/ 1000;
+    if (expiresAt != null && expiresAt < soon) {
+      try {
+        session = (await _client.auth.refreshSession()).session ?? session;
+      } catch (e, s) {
+        await recordError(e, s, context: 'FeedbackSubmissionService.prepareChatClaim.refresh');
+      }
+    }
+    await _prefs.setString(pendingChatClaimKey, session!.accessToken);
+    return true;
+  }
+
+  bool get hasPendingChatClaim => _prefs.getString(pendingChatClaimKey) != null;
+
+  /// Moves the anonymous chat kept by [prepareChatClaim] to the account the
+  /// client is now signed in to (the `claim-support-chat` edge function
+  /// checks the kept token is still a live anonymous session). Does nothing
+  /// and returns false while no claim is pending or the session is still
+  /// anonymous. True once the server moved a chat. A refused claim (expired
+  /// or no longer anonymous token) is dropped; any other failure keeps it for
+  /// the next sign-in event or app start. Throws [FeedbackSubmissionException]
+  /// on failure.
+  Future<bool> claimChatIfPending() => _claimInFlight ??= _claimChat().whenComplete(() => _claimInFlight = null);
+
+  Future<bool> _claimChat() async {
+    final token = _prefs.getString(pendingChatClaimKey);
+    if (token == null || !hasAccount(_client.auth.currentUser)) return false;
+    try {
+      final response = await _client.functions.invoke(_claimFunction, body: {'anonymous_access_token': token});
+      await _prefs.remove(pendingChatClaimKey);
+      final data = response.data;
+      return data is Map && data['claimed'] == true;
+    } catch (e, s) {
+      await recordError(e, s, context: 'FeedbackSubmissionService.claimChatIfPending');
+      if (e is FunctionException && e.status == 403) await _prefs.remove(pendingChatClaimKey);
+      throw const FeedbackSubmissionException('Failed to move your support chat');
+    }
+  }
 
   static const _submitFunction = 'submit-feedback';
 
@@ -150,98 +182,12 @@ class FeedbackSubmissionService {
     }
   }
 
-  /// Links a Google identity — its [idToken]/[accessToken] obtained via
-  /// [fetchGoogleIdToken] — onto the CURRENT session via GoTrue's id-token
-  /// identity linking (`linkIdentityWithIdToken`), rather than signing in as
-  /// a — possibly different — user the way [LoginPage] does with the same
-  /// token. Linking preserves the session's user id, so anything already
-  /// written under it (e.g. this rider's support chat, still anonymous at
-  /// this point) stays intact instead of being orphaned under a swapped-out
-  /// user. See `SupportAccountLinkCard`'s file header for the full story.
-  Future<void> linkGoogleIdentity({required String idToken, String? accessToken}) async {
-    // See beginEmailLink for why this runs outside the try/catch below.
-    await ensureSession();
-    try {
-      await _client.auth.linkIdentityWithIdToken(
-        provider: OAuthProvider.google,
-        idToken: idToken,
-        accessToken: accessToken,
-      );
-    } catch (e, s) {
-      await recordError(e, s, context: 'FeedbackSubmissionService.linkGoogleIdentity');
-      if (_isIdentityAlreadyLinked(e)) {
-        throw const IdentityAlreadyLinkedException('This Google account is already linked to another user');
-      }
-      if (_isManualLinkingDisabled(e)) {
-        throw const SocialLinkingUnavailableException('Linking a Google account is switched off for this project');
-      }
-      throw const FeedbackSubmissionException('Failed to link your Google account');
-    }
-  }
-
-  /// Links an Apple identity — its [idToken]/[nonce] obtained via
-  /// [fetchAppleIdToken] — onto the CURRENT session. See
-  /// [linkGoogleIdentity] for why this links rather than signs in.
-  Future<void> linkAppleIdentity({required String idToken, required String nonce}) async {
-    // See beginEmailLink for why this runs outside the try/catch below.
-    await ensureSession();
-    try {
-      await _client.auth.linkIdentityWithIdToken(
-        provider: OAuthProvider.apple,
-        idToken: idToken,
-        nonce: nonce,
-      );
-    } catch (e, s) {
-      await recordError(e, s, context: 'FeedbackSubmissionService.linkAppleIdentity');
-      if (_isIdentityAlreadyLinked(e)) {
-        throw const IdentityAlreadyLinkedException('This Apple account is already linked to another user');
-      }
-      if (_isManualLinkingDisabled(e)) {
-        throw const SocialLinkingUnavailableException('Linking an Apple account is switched off for this project');
-      }
-      throw const FeedbackSubmissionException('Failed to link your Apple account');
-    }
-  }
-
-  /// Links [provider] onto the CURRENT session via Supabase's browser-
-  /// redirect OAuth identity linking (`GoTrueClient.linkIdentity`, which
-  /// hits `/user/identities/authorize` with the session's own JWT attached)
-  /// — the path for every provider with no native id-token SDK on this
-  /// platform: GitHub and Facebook always, and Google/Apple wherever
-  /// `supportsNative*SignIn` is false. Like [linkGoogleIdentity]/
-  /// [linkAppleIdentity], this attaches the identity to whatever session is
-  /// already there — anonymous or not — instead of signing in as a
-  /// different user the way `LoginPage.signInWithOAuth` does with the same
-  /// provider. Unlike those two methods, though, the returned `Future`
-  /// only resolves once the OAuth browser tab has been launched; actual
-  /// completion arrives later through the app's existing deep-link
-  /// handling and shows up on [authStateChanges] — exactly like
-  /// `LoginPage`'s own `signInWithOAuth` calls for these same providers,
-  /// which don't await completion inline either.
-  Future<void> linkOAuthIdentity(OAuthProvider provider) async {
-    // See beginEmailLink for why this runs outside the try/catch below.
-    await ensureSession();
-    try {
-      await _client.auth.linkIdentity(
-        provider,
-        redirectTo: kIsWeb ? null : 'bikecontrol://login/',
-        authScreenLaunchMode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
-      );
-    } catch (e, s) {
-      await recordError(e, s, context: 'FeedbackSubmissionService.linkOAuthIdentity.${provider.name}');
-      if (_isManualLinkingDisabled(e)) {
-        throw SocialLinkingUnavailableException('Linking a ${provider.name} account is switched off for this project');
-      }
-      throw FeedbackSubmissionException('Failed to link your ${provider.name} account');
-    }
-  }
-
   /// Signs in with [provider] the way `LoginPage` does, replacing whatever
-  /// session is there. Only for a rider with no support chat yet, where there
-  /// is nothing to orphan: unlike the link methods above it needs no manual
-  /// identity linking on the project, and an identity that already is its own
-  /// account (one holding a purchase, say) signs in to that account rather
-  /// than failing. Pass [googleToken]/[appleToken] on the platforms with a
+  /// session is there. Needs no manual identity linking on the project, and
+  /// an identity that already is its own account (one holding a purchase,
+  /// say) signs in to that account rather than failing. A rider who already
+  /// has a support chat calls [prepareChatClaim] first and
+  /// [claimChatIfPending] once signed in, so the chat moves along. Pass [googleToken]/[appleToken] on the platforms with a
   /// native sheet; without one the provider's page opens in the browser and
   /// the result arrives later on [authStateChanges].
   Future<void> signInWithProvider(
@@ -276,10 +222,9 @@ class FeedbackSubmissionService {
   }
 
   /// The session's own auth-state stream. [SupportAccountLinkCard] listens
-  /// on this for the moment a [linkOAuthIdentity] redirect that's still
-  /// pending in the browser actually completes and the session stops being
-  /// anonymous — the id-token methods above don't need it since they
-  /// already know synchronously.
+  /// on this for the moment a browser sign-in actually completes and the
+  /// session stops being anonymous — the id-token sign-ins don't need it
+  /// since they already know synchronously.
   Stream<AuthState> get authStateChanges => _client.auth.onAuthStateChange;
 
   /// Ensures the client has a session, signing in anonymously if it has

@@ -993,8 +993,6 @@
   "supportAccountLinkAddButton": "Hinzufügen",
   "supportAccountLinkedNote": "Angemeldet — dieser Chat ist jetzt mit deinem Konto verknüpft.",
   "supportAccountLinkFailed": "Etwas ist schiefgelaufen. Versuch es erneut.",
-  "supportAccountAlreadyLinked": "Dieses Konto gehört bereits zu einem anderen BikeControl-Konto. Melde dich ab und stattdessen damit an.",
-  "supportAccountSocialLinkUnavailable": "Die Anmeldung mit Google, Apple, GitHub oder Facebook geht hier noch nicht. Gib stattdessen deine E-Mail-Adresse an, um die Antwort zu bekommen.",
   "supportAccountLinkEmailTaken": "Für {email} gibt es schon ein BikeControl-Konto, deshalb kann die Adresse nicht zu diesem Chat hinzugefügt werden. Um dieses Konto zu nutzen, melde dich unter Einstellungen → Plan & Konto an. Diese Unterhaltung wird dabei nicht übernommen, schick deine Nachricht also von dort noch einmal. Oder gib eine andere E-Mail-Adresse ein.",
   "@supportAccountLinkEmailTaken": {"placeholders": {"email": {"type": "String"}}},
   "supportAccountCodeSentBody": "Code an {email} gesendet. Gib ihn im Feld unten ein – nicht als Chat-Nachricht.",

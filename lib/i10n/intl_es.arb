@@ -984,8 +984,6 @@
   "supportAccountLinkAddButton": "Añadir",
   "supportAccountLinkedNote": "Sesión iniciada — este chat ahora está vinculado a tu cuenta.",
   "supportAccountLinkFailed": "Algo salió mal. Inténtalo de nuevo.",
-  "supportAccountAlreadyLinked": "Esta cuenta ya pertenece a otra cuenta de BikeControl. Cierra sesión e inicia sesión con ella.",
-  "supportAccountSocialLinkUnavailable": "Aquí todavía no se puede iniciar sesión con Google, Apple, GitHub o Facebook. Añade tu correo electrónico para recibir la respuesta.",
   "retry": "Reintentar",
   "supportChatIntro": "Vas a hablar con Jonas, el desarrollador de BikeControl",
   "supportIntakeTitle": "Cuéntanos qué pasa",

@@ -10,9 +10,8 @@ import 'package:bike_control/services/feedback_submission_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher_platform_interface/link.dart';
-import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 /// Fake transport standing in for Supabase's Auth + Functions REST APIs.
 /// Records every request it sees and replays canned responses, keyed by URL
@@ -22,24 +21,10 @@ class _FakeSupabaseHttp extends http.BaseClient {
   final List<http.Request> functionRequests = [];
   final List<http.Request> userRequests = [];
   final List<http.Request> verifyRequests = [];
-  final List<http.Request> idTokenRequests = [];
-  final List<http.Request> authorizeRequests = [];
 
   Object? signInAnonymouslyError;
   int functionStatus = 200;
   Map<String, dynamic> functionResponseBody = {'id': 'feedback-1'};
-  bool idTokenLinkError = false;
-  bool authorizeError = false;
-
-  /// When true, both identity-linking endpoints answer the way GoTrue does
-  /// with "Enable manual linking" off on the project.
-  bool manualLinkingDisabled = false;
-
-  http.StreamedResponse _manualLinkingDisabled() => _json({
-    'code': 404,
-    'error_code': 'manual_linking_disabled',
-    'msg': 'Manual linking is disabled',
-  }, status: 404);
 
   /// When set, `PUT /auth/v1/user` fails with this status and GoTrue error
   /// code, in the current (2024-01-01) API error format.
@@ -61,18 +46,6 @@ class _FakeSupabaseHttp extends http.BaseClient {
       }
       return _json(_sessionJson(anonymous: true));
     }
-    // Must come before the plain '/auth/v1/user' check below — this is the
-    // identity-*linking* authorize endpoint (GoTrue's `getLinkIdentityUrl`),
-    // a different path from both '/auth/v1/user' and the plain sign-in
-    // '/auth/v1/authorize'.
-    if (path.contains('/user/identities/authorize')) {
-      authorizeRequests.add(req);
-      if (manualLinkingDisabled) return _manualLinkingDisabled();
-      if (authorizeError) {
-        return _json({'msg': 'Unable to start the OAuth flow'}, status: 400);
-      }
-      return _json({'url': 'https://example.test/oauth-redirect'});
-    }
     if (path.endsWith('/auth/v1/user')) {
       userRequests.add(req);
       final error = userUpdateError;
@@ -88,20 +61,6 @@ class _FakeSupabaseHttp extends http.BaseClient {
     if (path.endsWith('/auth/v1/verify')) {
       verifyRequests.add(req);
       return _json(_sessionJson(anonymous: false, email: 'rider@example.com'));
-    }
-    if (path.endsWith('/auth/v1/token') && request.url.queryParameters['grant_type'] == 'id_token') {
-      idTokenRequests.add(req);
-      if (manualLinkingDisabled) return _manualLinkingDisabled();
-      if (idTokenLinkError) {
-        return _json({
-          'code': 422,
-          'error_code': 'identity_already_exists',
-          'msg': 'Identity is already linked to another user',
-        }, status: 422);
-      }
-      // Same user id as every other fixture here — a real link response
-      // keeps the id unchanged; only `is_anonymous`/`email` flip.
-      return _json(_sessionJson(anonymous: false, email: 'rider@gmail.com'));
     }
     return _json(<String, dynamic>{}, status: 404);
   }
@@ -138,27 +97,6 @@ class _InMemoryAsyncStorage extends GotrueAsyncStorage {
   @override
   Future<void> removeItem({required String key}) async {
     _store.remove(key);
-  }
-}
-
-/// Records every URL passed to `launchUrl` instead of hitting a real
-/// platform channel, so `linkOAuthIdentity`'s browser hand-off is
-/// assertable — same fake as help_center_sections_test.dart's
-/// `_FakeUrlLauncher`, redefined locally since that one is private to its
-/// own file.
-class _FakeUrlLauncher extends UrlLauncherPlatform {
-  final List<String> launchedUrls = [];
-
-  @override
-  LinkDelegate? get linkDelegate => null;
-
-  @override
-  Future<bool> canLaunch(String url) async => true;
-
-  @override
-  Future<bool> launchUrl(String url, LaunchOptions options) async {
-    launchedUrls.add(url);
-    return true;
   }
 }
 
@@ -370,184 +308,83 @@ void main() {
     });
   });
 
-  group('social identity linking', () {
+  // A rider who already wrote in the support chat signs in to get the reply.
+  // The sign-in switches the client to that account, so the anonymous session
+  // is captured first and its chat claimed for the account afterwards (the
+  // claim-support-chat edge function checks the token is still anonymous).
+  group('support chat claim', () {
+    late SharedPreferences prefs;
+
     setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      prefs = await SharedPreferences.getInstance();
+      service = FeedbackSubmissionService(client: client, prefs: prefs);
+      fakeHttp.functionResponseBody = {'claimed': true, 'chat_id': 'chat-1'};
+    });
+
+    test('prepareChatClaim keeps the anonymous session token, claimChatIfPending sends it after sign-in', () async {
       await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
+
+      expect(await service.prepareChatClaim(), isTrue);
+      expect(service.hasPendingChatClaim, isTrue);
+      expect(fakeHttp.functionRequests, isEmpty, reason: 'nothing to claim onto before the sign-in');
+
+      await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: false, email: 'rider@gmail.com')));
+      expect(await service.claimChatIfPending(), isTrue);
+
+      final request = fakeHttp.functionRequests.single;
+      expect(request.url.path, endsWith('/functions/v1/claim-support-chat'));
+      expect(jsonDecode(request.body), {'anonymous_access_token': 'test-access-token'});
+      expect(service.hasPendingChatClaim, isFalse);
     });
 
-    test('linkGoogleIdentity calls the id-token grant with link_identity — same user id preserved', () async {
-      final userIdBeforeLink = client.auth.currentSession!.user.id;
-
-      await service.linkGoogleIdentity(idToken: 'fake-google-id-token', accessToken: 'fake-access-token');
-
-      expect(fakeHttp.idTokenRequests, hasLength(1));
-      final request = fakeHttp.idTokenRequests.single;
-      expect(request.url.queryParameters['grant_type'], 'id_token');
-      final payload = jsonDecode(request.body) as Map<String, dynamic>;
-      expect(payload['provider'], 'google');
-      expect(payload['id_token'], 'fake-google-id-token');
-      expect(payload['access_token'], 'fake-access-token');
-      expect(payload['link_identity'], isTrue, reason: 'must link onto the current user, not sign in as a new one');
-      expect(
-        client.auth.currentSession!.user.id,
-        userIdBeforeLink,
-        reason: 'linking preserves the session/user id so anything already written under it stays attached',
-      );
-      expect(client.auth.currentSession!.user.isAnonymous, isFalse);
-    });
-
-    test('linkAppleIdentity calls the id-token grant with the Apple provider and nonce', () async {
-      final userIdBeforeLink = client.auth.currentSession!.user.id;
-
-      await service.linkAppleIdentity(idToken: 'fake-apple-id-token', nonce: 'raw-nonce');
-
-      expect(fakeHttp.idTokenRequests, hasLength(1));
-      final payload = jsonDecode(fakeHttp.idTokenRequests.single.body) as Map<String, dynamic>;
-      expect(payload['provider'], 'apple');
-      expect(payload['id_token'], 'fake-apple-id-token');
-      expect(payload['nonce'], 'raw-nonce');
-      expect(payload['link_identity'], isTrue);
-      expect(client.auth.currentSession!.user.id, userIdBeforeLink);
-    });
-
-    test('linkGoogleIdentity with no prior session creates an anonymous one first', () async {
-      final noSessionClient = SupabaseClient(
-        'https://example.test',
-        'test-anon-key',
-        httpClient: fakeHttp,
-        authOptions: const AuthClientOptions(autoRefreshToken: false),
-      );
-      final noSessionService = FeedbackSubmissionService(client: noSessionClient);
-      expect(noSessionClient.auth.currentSession, isNull);
-
-      await noSessionService.linkGoogleIdentity(idToken: 'fake-google-id-token');
-
-      expect(fakeHttp.signupRequests, hasLength(1));
-      expect(fakeHttp.idTokenRequests, hasLength(1));
-
-      await noSessionClient.dispose();
-    });
-
-    test('a rejected link is wrapped in FeedbackSubmissionException, not swallowed', () async {
-      fakeHttp.idTokenLinkError = true;
-
-      await expectLater(
-        service.linkGoogleIdentity(idToken: 'fake-google-id-token'),
-        throwsA(isA<FeedbackSubmissionException>()),
-      );
-    });
-
-    test('an identity owned by another user surfaces as IdentityAlreadyLinkedException', () async {
-      fakeHttp.idTokenLinkError = true;
-
-      await expectLater(
-        service.linkAppleIdentity(idToken: 'fake-apple-id-token', nonce: 'raw-nonce'),
-        throwsA(isA<IdentityAlreadyLinkedException>()),
-      );
-      await expectLater(
-        service.linkGoogleIdentity(idToken: 'fake-google-id-token'),
-        throwsA(isA<IdentityAlreadyLinkedException>()),
-      );
-    });
-
-    test('a project with manual linking off surfaces as SocialLinkingUnavailableException', () async {
-      fakeHttp.manualLinkingDisabled = true;
-
-      await expectLater(
-        service.linkGoogleIdentity(idToken: 'fake-google-id-token'),
-        throwsA(isA<SocialLinkingUnavailableException>()),
-      );
-      await expectLater(
-        service.linkAppleIdentity(idToken: 'fake-apple-id-token', nonce: 'raw-nonce'),
-        throwsA(isA<SocialLinkingUnavailableException>()),
-      );
-    });
-  });
-
-  group('linkOAuthIdentity (browser-redirect linking — GitHub/Facebook, and Google/Apple with no native path)', () {
-    late _FakeUrlLauncher fakeLauncher;
-
-    setUp(() {
-      fakeLauncher = _FakeUrlLauncher();
-      final previous = UrlLauncherPlatform.instance;
-      UrlLauncherPlatform.instance = fakeLauncher;
-      addTearDown(() => UrlLauncherPlatform.instance = previous);
-    });
-
-    test(
-      'hits the identity-linking authorize endpoint — not the plain sign-in one — carrying the session JWT, '
-      'then opens the browser',
-      () async {
-        await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
-        final userIdBeforeLink = client.auth.currentSession!.user.id;
-
-        await service.linkOAuthIdentity(OAuthProvider.github);
-
-        expect(fakeHttp.authorizeRequests, hasLength(1));
-        final request = fakeHttp.authorizeRequests.single;
-        expect(
-          request.url.path,
-          endsWith('/user/identities/authorize'),
-          reason: 'the identity-linking endpoint, not /authorize — that one would sign in as a new user instead',
-        );
-        expect(request.url.queryParameters['provider'], 'github');
-        expect(
-          request.headers['Authorization'],
-          'Bearer test-access-token',
-          reason: 'the request is authenticated as the current session, not anonymous/unauthenticated',
-        );
-        expect(fakeHttp.idTokenRequests, isEmpty, reason: 'GitHub has no native id-token path');
-        expect(fakeLauncher.launchedUrls, ['https://example.test/oauth-redirect']);
-        expect(
-          client.auth.currentSession!.user.id,
-          userIdBeforeLink,
-          reason: 'linkIdentity never swaps the session — the id only ever changes if a *different* flow signs in',
-        );
-      },
-    );
-
-    test('with no prior session, creates an anonymous one first', () async {
-      final noSessionClient = SupabaseClient(
-        'https://example.test',
-        'test-anon-key',
-        httpClient: fakeHttp,
-        authOptions: AuthClientOptions(autoRefreshToken: false, pkceAsyncStorage: _InMemoryAsyncStorage()),
-      );
-      final noSessionService = FeedbackSubmissionService(client: noSessionClient);
-      expect(noSessionClient.auth.currentSession, isNull);
-
-      await noSessionService.linkOAuthIdentity(OAuthProvider.facebook);
-
-      expect(fakeHttp.signupRequests, hasLength(1));
-      expect(fakeHttp.authorizeRequests, hasLength(1));
-      expect(noSessionClient.auth.currentSession, isNotNull);
-
-      await noSessionClient.dispose();
-    });
-
-    test(
-      'a rejected authorize request is wrapped in FeedbackSubmissionException, never reaching the browser',
-      () async {
-        await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
-        fakeHttp.authorizeError = true;
-
-        await expectLater(
-          service.linkOAuthIdentity(OAuthProvider.github),
-          throwsA(isA<FeedbackSubmissionException>()),
-        );
-        expect(fakeLauncher.launchedUrls, isEmpty);
-      },
-    );
-
-    test('a project with manual linking off surfaces as SocialLinkingUnavailableException', () async {
+    test('the pending claim survives a new service instance (browser sign-in landing on a cold start)', () async {
       await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
-      fakeHttp.manualLinkingDisabled = true;
+      await service.prepareChatClaim();
 
-      await expectLater(
-        service.linkOAuthIdentity(OAuthProvider.google),
-        throwsA(isA<SocialLinkingUnavailableException>()),
-      );
-      expect(fakeLauncher.launchedUrls, isEmpty);
+      await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: false, email: 'rider@gmail.com')));
+      final later = FeedbackSubmissionService(client: client, prefs: prefs);
+      expect(await later.claimChatIfPending(), isTrue);
+      expect(fakeHttp.functionRequests, hasLength(1));
+    });
+
+    test('nothing is claimed while the session is still anonymous', () async {
+      await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
+      await service.prepareChatClaim();
+
+      expect(await service.claimChatIfPending(), isFalse);
+      expect(fakeHttp.functionRequests, isEmpty);
+      expect(service.hasPendingChatClaim, isTrue);
+    });
+
+    test('a real account has nothing to prepare', () async {
+      await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: false, email: 'rider@gmail.com')));
+
+      expect(await service.prepareChatClaim(), isFalse);
+      expect(service.hasPendingChatClaim, isFalse);
+      expect(await service.claimChatIfPending(), isFalse);
+      expect(fakeHttp.functionRequests, isEmpty);
+    });
+
+    test('a refused claim (token no longer anonymous or expired) is dropped and reported', () async {
+      await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
+      await service.prepareChatClaim();
+      await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: false, email: 'rider@gmail.com')));
+      fakeHttp.functionStatus = 403;
+      fakeHttp.functionResponseBody = {'error': 'Not an anonymous session'};
+
+      await expectLater(service.claimChatIfPending(), throwsA(isA<FeedbackSubmissionException>()));
+      expect(service.hasPendingChatClaim, isFalse, reason: 'retrying could never succeed');
+    });
+
+    test('a server error keeps the claim for the next sign-in event or app start', () async {
+      await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
+      await service.prepareChatClaim();
+      await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: false, email: 'rider@gmail.com')));
+      fakeHttp.functionStatus = 500;
+
+      await expectLater(service.claimChatIfPending(), throwsA(isA<FeedbackSubmissionException>()));
+      expect(service.hasPendingChatClaim, isTrue);
     });
   });
 }

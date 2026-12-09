@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:app_links/app_links.dart';
+import 'package:bike_control/services/feedback_submission_service.dart';
 import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/utils/debug_hooks.dart';
 import 'package:bike_control/bluetooth/emulation/emulated_ble_platform.dart';
@@ -945,7 +946,20 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
     core.rides.addRideSavedListener((ride) => unawaited(core.activitySync.onRideSaved(ride)));
     unawaited(core.activitySync.refresh());
     _authSubscription = core.supabase.auth.onAuthStateChange.listen(
-      (_) => unawaited(core.activitySync.refresh()),
+      (_) {
+        unawaited(core.activitySync.refresh());
+        // A support-chat sign-in that lands after the chat page closed, or on
+        // a cold start, still moves the anonymous chat to the account. A
+        // no-op unless the support chat's account card left a claim pending.
+        unawaited(
+          FeedbackSubmissionService().claimChatIfPending().then<void>(
+            (_) {},
+            onError: (Object _) {
+              // Already recorded by claimChatIfPending; retried on the next event.
+            },
+          ),
+        );
+      },
       onError: (Object e, StackTrace s) => recordError(e, s, context: 'ActivitySync.auth'),
     );
     WindowsProtocolHandler().registerForOutsideStoreBuild('bikecontrol');
