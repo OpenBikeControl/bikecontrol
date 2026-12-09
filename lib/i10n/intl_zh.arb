@@ -3608,7 +3608,7 @@
   "@rideNoControllerTitle": {
     "description": "Ride tab: title of the card shown under 'Your buttons' while no controller is connected."
   },
-  "rideNoControllerBody": "唤醒你的控制器，或配对一个新的—它的按键会显示在这里。",
+  "rideNoControllerBody": "唤醒你的控制器，或配对一个新的。它的按键会显示在这里，你可以选择每个按键的功能。",
   "@rideNoControllerBody": {
     "description": "Ride tab: body of the card shown while no controller is connected."
   },

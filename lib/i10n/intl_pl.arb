@@ -2768,7 +2768,7 @@
   "rideClickButtonHint": "Kliknij przycisk, aby zmienić jego działanie.",
   "rideChange": "Zmień",
   "rideNoControllerTitle": "Brak połączonego kontrolera",
-  "rideNoControllerBody": "Wybudź kontroler lub sparuj nowy — jego przyciski pojawią się tutaj.",
+  "rideNoControllerBody": "Wybudź kontroler lub sparuj nowy. Jego przyciski pojawią się tutaj, a Ty wybierasz, co robi każdy z nich.",
   "rideControllerAsleepTitle": "Twój kontroler jest uśpiony",
   "@rideControllerAsleepTitle": {"description": "Ride tab: title of the card under 'Your buttons' while a remembered controller has not reconnected yet."},
   "rideControllerAsleepBody": "Naciśnij dowolny przycisk, aby go wybudzić — połączy się sam, a jego przyciski pojawią się tutaj.",

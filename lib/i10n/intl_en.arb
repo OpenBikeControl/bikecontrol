@@ -3254,7 +3254,7 @@
   "@rideChange": {"description": "Ride tab: action on the last-press strip that opens the pressed button's assignment."},
   "rideNoControllerTitle": "No controller connected",
   "@rideNoControllerTitle": {"description": "Ride tab: title of the card shown under 'Your buttons' while no controller is connected."},
-  "rideNoControllerBody": "Wake your controller or pair a new one — its buttons show up here.",
+  "rideNoControllerBody": "Wake your controller or pair a new one. Its buttons show up here, and you choose what each one does.",
   "@rideNoControllerBody": {"description": "Ride tab: body of the card shown while no controller is connected."},
   "rideControllerAsleepTitle": "Your controller is asleep",
   "@rideControllerAsleepTitle": {"description": "Ride tab: title of the card under 'Your buttons' while a remembered controller has not reconnected yet."},

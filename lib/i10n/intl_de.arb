@@ -2768,7 +2768,7 @@
   "rideClickButtonHint": "Klicke auf eine Taste, um ihre Aktion zu ändern.",
   "rideChange": "Ändern",
   "rideNoControllerTitle": "Kein Controller verbunden",
-  "rideNoControllerBody": "Wecke deinen Controller auf oder kopple einen neuen – seine Tasten erscheinen dann hier.",
+  "rideNoControllerBody": "Wecke deinen Controller auf oder kopple einen neuen. Seine Tasten erscheinen dann hier, und du legst fest, was jede tut.",
   "rideControllerAsleepTitle": "Dein Controller schläft",
   "@rideControllerAsleepTitle": {"description": "Ride tab: title of the card under 'Your buttons' while a remembered controller has not reconnected yet."},
   "rideControllerAsleepBody": "Drück eine beliebige Taste daran, um ihn aufzuwecken – er verbindet sich von selbst und seine Tasten erscheinen dann hier.",

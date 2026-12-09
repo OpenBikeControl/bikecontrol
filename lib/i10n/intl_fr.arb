@@ -2768,7 +2768,7 @@
   "rideClickButtonHint": "Clique sur un bouton pour changer son action.",
   "rideChange": "Modifier",
   "rideNoControllerTitle": "Aucune manette connectée",
-  "rideNoControllerBody": "Réveille ta manette ou associe-en une nouvelle : ses boutons s'afficheront ici.",
+  "rideNoControllerBody": "Réveille ta manette ou associe-en une nouvelle. Ses boutons s'afficheront ici, et tu choisis ce que fait chacun.",
   "rideControllerAsleepTitle": "Ta manette est en veille",
   "@rideControllerAsleepTitle": {"description": "Ride tab: title of the card under 'Your buttons' while a remembered controller has not reconnected yet."},
   "rideControllerAsleepBody": "Appuie sur n'importe quel bouton pour la réveiller : elle se reconnecte toute seule et ses boutons s'afficheront ici.",

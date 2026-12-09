@@ -2768,7 +2768,7 @@
   "rideClickButtonHint": "Haz clic en un botón para cambiar lo que hace.",
   "rideChange": "Cambiar",
   "rideNoControllerTitle": "Ningún mando conectado",
-  "rideNoControllerBody": "Despierta tu mando o empareja uno nuevo: sus botones aparecerán aquí.",
+  "rideNoControllerBody": "Despierta tu mando o empareja uno nuevo. Sus botones aparecerán aquí y tú eliges qué hace cada uno.",
   "rideControllerAsleepTitle": "Tu mando está dormido",
   "@rideControllerAsleepTitle": {"description": "Ride tab: title of the card under 'Your buttons' while a remembered controller has not reconnected yet."},
   "rideControllerAsleepBody": "Pulsa cualquier botón para despertarlo: se vuelve a conectar solo y sus botones aparecerán aquí.",

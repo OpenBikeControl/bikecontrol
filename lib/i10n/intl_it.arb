@@ -2768,7 +2768,7 @@
   "rideClickButtonHint": "Fai clic su un pulsante per cambiare cosa fa.",
   "rideChange": "Cambia",
   "rideNoControllerTitle": "Nessun controller collegato",
-  "rideNoControllerBody": "Risveglia il tuo controller o abbinane uno nuovo: i suoi pulsanti compariranno qui.",
+  "rideNoControllerBody": "Risveglia il tuo controller o abbinane uno nuovo. I suoi pulsanti compariranno qui e scegli tu cosa fa ognuno.",
   "rideControllerAsleepTitle": "Il tuo controller è in standby",
   "@rideControllerAsleepTitle": {"description": "Ride tab: title of the card under 'Your buttons' while a remembered controller has not reconnected yet."},
   "rideControllerAsleepBody": "Premi un pulsante qualsiasi per svegliarlo: si ricollega da solo e i suoi pulsanti compariranno qui.",
