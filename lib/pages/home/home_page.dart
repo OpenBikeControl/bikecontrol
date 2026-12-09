@@ -878,6 +878,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         // shownTrainerAppName), and every label on the chain reads it here.
         name: trainerApp == null ? null : shownTrainerAppName(trainerApp.name),
         selfHosted: trainerApp is BikeControl,
+        takesButtonInput: trainerApp?.receivesButtonEvents ?? true,
         hasEnabledConnection: core.logic.enabledTrainerConnections.isNotEmpty,
         isConnected: core.logic.appFacingConnections.isNotEmpty,
         // Kept for the session, not the page — see [AppConnectionLatch].

@@ -1786,6 +1786,43 @@ void main() {
         expect(step.variant, SetupStepVariant.standard);
       });
     });
+
+    // The Wahoo app, FulGaz and Kinomap take no button input: they only read
+    // the trainer through BikeControl's bridge. There is no connection method
+    // to turn on, so a step asking for one could never be ticked and held the
+    // card on "One step missing" for good. The app
+    // picking up the bridge is the whole connection.
+    group('an app that takes no button input', () {
+      ChainLink appLink({bool trainerBridgedByApp = false, List<ControllerInput>? controllers}) => buildChain(
+        ChainInputs(
+          controllers: controllers ?? [controller()],
+          trainer: trainer(appHoldsBridge: trainerBridgedByApp),
+          app: AppInput(name: 'Wahoo App', takesButtonInput: false, trainerBridgedByApp: trainerBridgedByApp),
+        ),
+      ).byKey(ChainLinkKey.app);
+
+      test('has no connection-method step', () {
+        expect(_hasStep(appLink(), SetupStepId.appConnectionMethod), isFalse);
+      });
+
+      test('is ready once it reads the trainer through the bridge', () {
+        final link = appLink(trainerBridgedByApp: true);
+        expect(link.status, LinkStatus.ready);
+        expect(link.remainingSteps, 0);
+      });
+
+      test('is ready with the bridge held even without a controller', () {
+        final link = appLink(trainerBridgedByApp: true, controllers: const []);
+        expect(link.status, LinkStatus.ready);
+      });
+
+      test('waits for the app while the bridge is not picked up yet', () {
+        final link = appLink();
+        expect(link.status, LinkStatus.attention);
+        expect(link.activeStep!.id, SetupStepId.appConnected);
+        expect(link.activeStep!.variant, SetupStepVariant.standard);
+      });
+    });
   });
 
   // Local control is not a way to reach the trainer app, it is a way to do more
