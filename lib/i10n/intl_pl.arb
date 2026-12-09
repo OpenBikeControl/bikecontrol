@@ -985,6 +985,7 @@
   "supportAccountLinkedNote": "Zalogowano — ten czat jest teraz powiązany z Twoim kontem.",
   "supportAccountLinkFailed": "Coś poszło nie tak. Spróbuj ponownie.",
   "supportAccountAlreadyLinked": "To konto jest już powiązane z innym kontem BikeControl. Wyloguj się i zaloguj się nim.",
+  "supportAccountSocialLinkUnavailable": "Logowanie przez Google, Apple, GitHub lub Facebook nie jest tu jeszcze dostępne. Podaj zamiast tego swój adres e-mail, aby otrzymać odpowiedź.",
   "retry": "Spróbuj ponownie",
   "supportChatIntro": "Będziesz rozmawiać z Jonasem, twórcą BikeControl",
   "supportIntakeTitle": "Opisz problem",

@@ -122,6 +122,12 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
   /// account, so the card can tell the rider to sign in with it instead.
   bool _alreadyLinked = false;
 
+  /// Set once a link was refused because the project has manual identity
+  /// linking switched off. No provider can link then, and signing in instead
+  /// would orphan the chat, so the card drops the provider buttons and points
+  /// to the email link, which still works.
+  bool _socialUnavailable = false;
+
   /// Set when [_sendLink] was refused because the address already belongs to
   /// another account. Deliberately no in-card sign-in for it: support chats
   /// are owned one-per-user, so switching to that account would leave the
@@ -355,7 +361,8 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _failed = true;
+        _socialUnavailable = e is SocialLinkingUnavailableException;
+        _failed = !_socialUnavailable;
         _alreadyLinked = e is IdentityAlreadyLinkedException;
       });
     }
@@ -387,7 +394,8 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _failed = true;
+        _socialUnavailable = e is SocialLinkingUnavailableException;
+        _failed = !_socialUnavailable;
         _alreadyLinked = e is IdentityAlreadyLinkedException;
       });
     }
@@ -418,7 +426,8 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _failed = true;
+        _socialUnavailable = e is SocialLinkingUnavailableException;
+        _failed = !_socialUnavailable;
       });
       return;
     }
@@ -468,7 +477,7 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
     // all four render everywhere, matching LoginPage exactly — each button
     // just picks the id-token or the browser-redirect link internally (see
     // _linkWithGoogle/_linkWithApple above).
-    final showSocialButtons = _codeSentTo == null;
+    final showSocialButtons = _codeSentTo == null && !_socialUnavailable;
 
     return _capped(
       Container(
@@ -602,6 +611,14 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
                 l10n.supportAccountLinkEmailTaken(taken),
                 key: const ValueKey('support-account-email-taken'),
                 style: context.typography.xSmall.copyWith(color: cs.destructive),
+              ),
+            ],
+            if (_socialUnavailable && _codeSentTo == null) ...[
+              const Gap(8),
+              Text(
+                l10n.supportAccountSocialLinkUnavailable,
+                key: const ValueKey('support-account-social-unavailable'),
+                style: context.typography.xSmall.copyWith(color: cs.foreground),
               ),
             ],
             if (_failed) ...[

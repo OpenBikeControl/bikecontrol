@@ -31,6 +31,16 @@ class _FakeSupabaseHttp extends http.BaseClient {
   bool idTokenLinkError = false;
   bool authorizeError = false;
 
+  /// When true, both identity-linking endpoints answer the way GoTrue does
+  /// with "Enable manual linking" off on the project.
+  bool manualLinkingDisabled = false;
+
+  http.StreamedResponse _manualLinkingDisabled() => _json({
+    'code': 404,
+    'error_code': 'manual_linking_disabled',
+    'msg': 'Manual linking is disabled',
+  }, status: 404);
+
   /// When set, `PUT /auth/v1/user` fails with this status and GoTrue error
   /// code, in the current (2024-01-01) API error format.
   ({int status, String? code})? userUpdateError;
@@ -57,6 +67,7 @@ class _FakeSupabaseHttp extends http.BaseClient {
     // '/auth/v1/authorize'.
     if (path.contains('/user/identities/authorize')) {
       authorizeRequests.add(req);
+      if (manualLinkingDisabled) return _manualLinkingDisabled();
       if (authorizeError) {
         return _json({'msg': 'Unable to start the OAuth flow'}, status: 400);
       }
@@ -80,6 +91,7 @@ class _FakeSupabaseHttp extends http.BaseClient {
     }
     if (path.endsWith('/auth/v1/token') && request.url.queryParameters['grant_type'] == 'id_token') {
       idTokenRequests.add(req);
+      if (manualLinkingDisabled) return _manualLinkingDisabled();
       if (idTokenLinkError) {
         return _json({
           'code': 422,
@@ -437,6 +449,19 @@ void main() {
         throwsA(isA<IdentityAlreadyLinkedException>()),
       );
     });
+
+    test('a project with manual linking off surfaces as SocialLinkingUnavailableException', () async {
+      fakeHttp.manualLinkingDisabled = true;
+
+      await expectLater(
+        service.linkGoogleIdentity(idToken: 'fake-google-id-token'),
+        throwsA(isA<SocialLinkingUnavailableException>()),
+      );
+      await expectLater(
+        service.linkAppleIdentity(idToken: 'fake-apple-id-token', nonce: 'raw-nonce'),
+        throwsA(isA<SocialLinkingUnavailableException>()),
+      );
+    });
   });
 
   group('linkOAuthIdentity (browser-redirect linking — GitHub/Facebook, and Google/Apple with no native path)', () {
@@ -513,6 +538,17 @@ void main() {
         expect(fakeLauncher.launchedUrls, isEmpty);
       },
     );
+
+    test('a project with manual linking off surfaces as SocialLinkingUnavailableException', () async {
+      await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
+      fakeHttp.manualLinkingDisabled = true;
+
+      await expectLater(
+        service.linkOAuthIdentity(OAuthProvider.google),
+        throwsA(isA<SocialLinkingUnavailableException>()),
+      );
+      expect(fakeLauncher.launchedUrls, isEmpty);
+    });
   });
 }
 

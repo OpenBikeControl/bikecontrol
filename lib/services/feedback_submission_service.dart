@@ -49,10 +49,22 @@ class IdentityAlreadyLinkedException extends FeedbackSubmissionException {
   const IdentityAlreadyLinkedException(super.message);
 }
 
+/// The project has "Enable manual linking" switched off in Supabase Auth
+/// (GoTrue `manual_linking_disabled`), so no Google/Apple/GitHub/Facebook
+/// identity can be linked onto a session at all, whatever the rider does.
+/// The email link still works: it is an email change, not an identity link.
+class SocialLinkingUnavailableException extends FeedbackSubmissionException {
+  const SocialLinkingUnavailableException(super.message) : super(code: _manualLinkingDisabledCode);
+}
+
+const _manualLinkingDisabledCode = 'manual_linking_disabled';
+
 /// GoTrue's error code for linking an identity that another user owns.
 const _identityAlreadyExistsCode = 'identity_already_exists';
 
 bool _isIdentityAlreadyLinked(Object error) => error is AuthException && error.code == _identityAlreadyExistsCode;
+
+bool _isManualLinkingDisabled(Object error) => error is AuthException && error.code == _manualLinkingDisabledCode;
 
 /// Submits rider feedback to the `submit-feedback` edge function, creating an
 /// anonymous Supabase session on demand, and offers a follow-up flow that
@@ -151,6 +163,9 @@ class FeedbackSubmissionService {
       if (_isIdentityAlreadyLinked(e)) {
         throw const IdentityAlreadyLinkedException('This Google account is already linked to another user');
       }
+      if (_isManualLinkingDisabled(e)) {
+        throw const SocialLinkingUnavailableException('Linking a Google account is switched off for this project');
+      }
       throw const FeedbackSubmissionException('Failed to link your Google account');
     }
   }
@@ -171,6 +186,9 @@ class FeedbackSubmissionService {
       await recordError(e, s, context: 'FeedbackSubmissionService.linkAppleIdentity');
       if (_isIdentityAlreadyLinked(e)) {
         throw const IdentityAlreadyLinkedException('This Apple account is already linked to another user');
+      }
+      if (_isManualLinkingDisabled(e)) {
+        throw const SocialLinkingUnavailableException('Linking an Apple account is switched off for this project');
       }
       throw const FeedbackSubmissionException('Failed to link your Apple account');
     }
@@ -202,6 +220,9 @@ class FeedbackSubmissionService {
       );
     } catch (e, s) {
       await recordError(e, s, context: 'FeedbackSubmissionService.linkOAuthIdentity.${provider.name}');
+      if (_isManualLinkingDisabled(e)) {
+        throw SocialLinkingUnavailableException('Linking a ${provider.name} account is switched off for this project');
+      }
       throw FeedbackSubmissionException('Failed to link your ${provider.name} account');
     }
   }

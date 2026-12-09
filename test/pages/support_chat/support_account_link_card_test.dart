@@ -57,6 +57,16 @@ class _FakeAuthHttp extends http.BaseClient {
   bool authorizeError = false;
   bool idTokenAlreadyLinked = false;
 
+  /// When true, both identity-linking endpoints answer the way GoTrue does
+  /// with "Enable manual linking" off on the project.
+  bool manualLinkingDisabled = false;
+
+  http.StreamedResponse _manualLinkingDisabled() => _json({
+    'code': 404,
+    'error_code': 'manual_linking_disabled',
+    'msg': 'Manual linking is disabled',
+  }, status: 404);
+
   /// When true, `updateUser(email:)` fails the way GoTrue does for an address
   /// that already belongs to another account.
   bool emailTaken = false;
@@ -72,6 +82,7 @@ class _FakeAuthHttp extends http.BaseClient {
     }
     if (path.endsWith('/auth/v1/token') && request.url.queryParameters['grant_type'] == 'id_token') {
       idTokenRequests.add(req);
+      if (manualLinkingDisabled) return _manualLinkingDisabled();
       if (idTokenAlreadyLinked) {
         return _json({
           'code': 422,
@@ -87,6 +98,7 @@ class _FakeAuthHttp extends http.BaseClient {
     // identity-linking authorize endpoint, a different path from it.
     if (path.contains('/user/identities/authorize')) {
       authorizeRequests.add(req);
+      if (manualLinkingDisabled) return _manualLinkingDisabled();
       if (authorizeError) {
         return _json({'msg': 'Unable to start the OAuth flow'}, status: 400);
       }
@@ -575,6 +587,44 @@ void main() {
         expect(fakeLauncher.launchedUrls, isEmpty);
       });
     });
+  });
+
+  // Chat 54a00d6b: a macOS rider with a chat tapped Google three times and
+  // got "Couldn't link" each time, because GoTrue refuses every identity link
+  // with `manual_linking_disabled` while manual linking is off for the
+  // project. Signing in instead would orphan the chat, but the email link
+  // needs no manual linking, so the card points the rider there.
+  group('manual linking off on the project', () {
+    for (final (platform, button) in [
+      (TargetPlatform.macOS, Buttons.google),
+      (TargetPlatform.android, Buttons.google),
+      (TargetPlatform.iOS, Buttons.apple),
+      (TargetPlatform.windows, Buttons.gitHub),
+    ]) {
+      testWidgets('$button on $platform hides the social buttons and points to the email link', (tester) async {
+        await withPlatform(platform, () async {
+          await client.auth.recoverSession(jsonEncode(_sessionJson(anonymous: true)));
+          fakeHttp.manualLinkingDisabled = true;
+
+          await pumpCard(
+            tester,
+            googleIdTokenFetcher: () async => const GoogleIdTokenResult(idToken: 'google-id', accessToken: 'g-access'),
+            appleIdTokenFetcher: () async => const AppleIdTokenResult(idToken: 'apple-id', rawNonce: 'raw-nonce'),
+          );
+          await tester.pump();
+
+          await tester.tap(signInButtonFor(button));
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          expect(find.text(l10n.supportAccountSocialLinkUnavailable), findsOneWidget);
+          expect(find.text(l10n.supportAccountLinkFailed), findsNothing);
+          expect(find.byType(SignInButton), findsNothing, reason: 'none of them can work until linking is enabled');
+          expect(find.byKey(const ValueKey('support-account-email-field')), findsOneWidget);
+          expect(fakeLauncher.launchedUrls, isEmpty);
+        });
+      });
+    }
   });
 
   // Chat d0b7e017: a Windows rider tapped the header's "Sign In" before
