@@ -4,6 +4,7 @@ import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/services/rides/ride_format.dart';
 import 'package:bike_control/services/sensors/sensor_quantity.dart';
 import 'package:bike_control/services/workout/workout_summary.dart';
+import 'package:bike_control/widgets/ui/colors.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -58,6 +59,7 @@ class _RideChartViewState extends State<RideChartView> {
       cadence: cs.foreground.withValues(alpha: 0.7),
       grid: cs.border,
       ink: cs.foreground,
+      compare: bkCompareColor(context),
       muted: cs.mutedForeground,
       card: cs.card,
       label: ui(typography.xSmall.copyWith(fontWeight: FontWeight.w600, color: cs.foreground)),
@@ -172,7 +174,7 @@ class _RideChartViewState extends State<RideChartView> {
                   key: const ValueKey('ride-chart-tooltip-compare-power'),
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    key(cs.foreground.withValues(alpha: 0.75)),
+                    key(bkCompareColor(context)),
                     Text('$p2', style: bold),
                     Text(' W', style: muted),
                   ],
@@ -191,7 +193,7 @@ class _RideChartViewState extends State<RideChartView> {
                   key: const ValueKey('ride-chart-tooltip-compare-heartRate'),
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    key(cs.foreground.withValues(alpha: 0.75)),
+                    key(bkCompareColor(context)),
                     Text('$h2', style: bold),
                     Text(' bpm', style: muted),
                   ],
@@ -210,7 +212,7 @@ class _RideChartViewState extends State<RideChartView> {
                   key: const ValueKey('ride-chart-tooltip-compare-cadence'),
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    key(cs.foreground.withValues(alpha: 0.9)),
+                    key(bkCompareColor(context)),
                     Text('$c2', style: bold),
                     Text(' rpm', style: muted),
                   ],
@@ -254,6 +256,7 @@ class _ChartStyle {
     required this.cadence,
     required this.grid,
     required this.ink,
+    required this.compare,
     required this.muted,
     required this.card,
     required this.label,
@@ -261,7 +264,7 @@ class _ChartStyle {
     required this.tick,
   });
 
-  final Color accent, heart, cadence, grid, ink, muted, card;
+  final Color accent, heart, cadence, grid, ink, compare, muted, card;
   final TextStyle label, unit, tick;
 }
 
@@ -551,14 +554,14 @@ class _RideChartPainter extends CustomPainter {
         }
       }
       _series(canvas, chart.power, y, baseline: pTop + pH, color: style.accent, fill: true);
-      // A second power meter: a thin line in ink over the main power.
+      // A second power meter: a thin orange line over the main power.
       if (!compact && chart.hasComparePower) {
         _series(
           canvas,
           chart.comparePower,
           y,
           baseline: pTop + pH,
-          color: style.ink.withValues(alpha: 0.75),
+          color: style.compare,
           fill: false,
           width: 1.1,
         );
@@ -603,7 +606,7 @@ class _RideChartPainter extends CustomPainter {
           chart.compareHeartRate,
           y,
           baseline: hTop + hH,
-          color: style.ink.withValues(alpha: 0.75),
+          color: style.compare,
           fill: false,
           width: 1.1,
         );
@@ -631,7 +634,7 @@ class _RideChartPainter extends CustomPainter {
           chart.compareCadence,
           y,
           baseline: cTop + cH,
-          color: style.ink.withValues(alpha: 0.9),
+          color: style.compare,
           fill: false,
           width: 1.1,
         );

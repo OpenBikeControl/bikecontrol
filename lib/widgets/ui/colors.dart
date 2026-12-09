@@ -54,6 +54,12 @@ Color bkCardPressed(BuildContext context) {
       : Color.lerp(cs.card, cs.muted, 1)!;
 }
 
+/// The second sensor of a comparison (power, heart rate, cadence): orange,
+/// the opposite of the brand blue, so it never reads as the main line nor
+/// as the greys the charts use for heart rate and cadence.
+Color bkCompareColor(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF59A3C) : const Color(0xFFE0700F);
+
 /// A card's elevation: a soft brand-tinted shadow on light cards (so white
 /// cards lift off the grey page without a border), none in dark mode, where
 /// cards separate by tone. See [BkBrandColors.cardShadow].
@@ -72,7 +78,6 @@ List<BoxShadow> bkCardShadow(BuildContext context) => BkBrandColors.of(context).
     light: Color.lerp(start, white, dark ? 0.75 : 0.6)!,
   );
 }
-
 
 /// Training-zone colours, easy to hard: grey, blue, green, yellow, orange,
 /// red, purple — Coggan's seven power zones use all of them; five heart rate

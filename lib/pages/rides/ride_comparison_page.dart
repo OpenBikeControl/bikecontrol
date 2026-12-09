@@ -229,7 +229,11 @@ class _Bands extends StatelessWidget {
                     ),
                   ],
                 ),
-                _DivergingBar(fraction: b.differencePct / widest, positive: cs.primary, negative: cs.foreground),
+                _DivergingBar(
+                  fraction: b.differencePct / widest,
+                  positive: cs.primary,
+                  negative: bkCompareColor(context),
+                ),
               ],
             ),
           ),
@@ -335,7 +339,7 @@ class _Peaks extends StatelessWidget {
 }
 
 /// Both lines on one scale, the main one in the accent and the second in
-/// ink, and under them the difference (main − second) as bars either side
+/// [bkCompareColor], and under them the difference (main − second) as bars either side
 /// of zero. Hover, or press and drag, reads out a moment.
 class _ComparisonChart extends StatefulWidget {
   const _ComparisonChart({
@@ -376,7 +380,7 @@ class _ComparisonChartState extends State<_ComparisonChart> {
     final label = base.merge(typography.xSmall.copyWith(fontWeight: FontWeight.w600, color: cs.foreground));
     final unitStyle = base.merge(typography.xSmall.copyWith(fontWeight: FontWeight.w500, color: cs.mutedForeground));
     final legend = typography.xSmall.copyWith(color: cs.foreground);
-    final second = cs.foreground.withValues(alpha: 0.8);
+    final second = bkCompareColor(context);
     Widget swatch(Color c, double h) => Container(
       width: 14,
       height: h,
@@ -500,7 +504,7 @@ class _ComparisonChartState extends State<_ComparisonChart> {
             children: [
               Text(formatRideDuration(Duration(seconds: i * d.stepSeconds)), style: bold),
               line(cs.primary, 2.5, widget.mainName, m),
-              line(cs.foreground.withValues(alpha: 0.8), 1.5, widget.secondName, s),
+              line(bkCompareColor(context), 1.5, widget.secondName, s),
               if (diff != null)
                 Row(
                   mainAxisSize: MainAxisSize.min,
@@ -644,7 +648,7 @@ class _ComparisonPainter extends CustomPainter {
     final count = detail.main.length;
     final barW = count <= 1 ? 2.0 : math.max(1.0, plotW / (count - 1) * 0.7);
     final up = Paint()..color = accent.withValues(alpha: 0.75);
-    final down = Paint()..color = ink.withValues(alpha: 0.55);
+    final down = Paint()..color = second.withValues(alpha: 0.75);
     for (var i = 0; i < count; i++) {
       final m = detail.main[i], s = detail.second[i];
       if (m == null || s == null || m == s) continue;
