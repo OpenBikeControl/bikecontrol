@@ -3158,6 +3158,7 @@
   "vsBaseOverBody": "Tu salida sigue hasta que tu app de entrenamiento se desconecte, y con Base tus botones siguen sin límite. Para cambiar sin ningún límite, empareja el rodillo directamente en tu app de entrenamiento y activa su propio cambio virtual: BikeControl sigue enviando tus botones de cambio. Pro quita el límite diario del cambio virtual de BikeControl.",
   "vsBaseAlreadyOverBody": "Con Base, tus botones siguen sin límite. Para cambiar sin ningún límite, empareja el rodillo directamente en tu app de entrenamiento y activa su propio cambio virtual: BikeControl sigue enviando tus botones de cambio. Pro quita el límite diario del cambio virtual de BikeControl.",
   "vsBaseGuideAction": "Muéstrame cómo",
+  "vsLetAppShiftAction": "Cambia la app",
   "onboardingStepGear": "Mando y rodillo",
   "onboardingStepGearSub": "Conecta tu equipo",
   "onboardingGearTitle": "Conecta tu equipo",

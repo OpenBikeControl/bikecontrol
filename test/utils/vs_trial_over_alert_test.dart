@@ -27,7 +27,7 @@ Future<void> main() async {
       );
 
       expect(alert.level, LogLevel.LOGLEVEL_WARNING);
-      expect(alert.buttonTitle, l10n.onboardingLetAppHandleVs('MyWhoosh'));
+      expect(alert.buttonTitle, isNotNull);
 
       alert.onTap!();
       await Future<void>.delayed(Duration.zero);

@@ -3158,6 +3158,7 @@
   "vsBaseOverBody": "Deine Fahrt läuft weiter, bis sich deine Trainings-App trennt, und mit Base bleiben deine Tasten unbegrenzt. Um ohne jedes Limit zu schalten, koppel den Trainer direkt in deiner Trainings-App und schalte dort ihr eigenes virtuelles Schalten ein: BikeControl sendet deine Schalttasten weiter. Pro hebt das tägliche Limit für das virtuelle Schalten von BikeControl auf.",
   "vsBaseAlreadyOverBody": "Mit Base bleiben deine Tasten unbegrenzt. Um ohne jedes Limit zu schalten, koppel den Trainer direkt in deiner Trainings-App und schalte dort ihr eigenes virtuelles Schalten ein: BikeControl sendet deine Schalttasten weiter. Pro hebt das tägliche Limit für das virtuelle Schalten von BikeControl auf.",
   "vsBaseGuideAction": "Zeig mir, wie",
+  "vsLetAppShiftAction": "App schalten",
   "onboardingStepGear": "Controller & Trainer",
   "onboardingStepGearSub": "Verbinde deine Geräte",
   "onboardingGearTitle": "Verbinde deine Geräte",

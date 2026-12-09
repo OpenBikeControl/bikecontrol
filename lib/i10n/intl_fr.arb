@@ -3158,6 +3158,7 @@
   "vsBaseOverBody": "Ta sortie continue jusqu'à ce que ton appli d'entraînement se déconnecte, et avec Base tes boutons restent illimités. Pour changer de vitesse sans aucune limite, appaire le home trainer directement dans ton appli d'entraînement et active son propre changement de vitesse virtuel : BikeControl continue d'envoyer tes boutons de vitesse. Pro supprime la limite quotidienne du changement de vitesse virtuel BikeControl.",
   "vsBaseAlreadyOverBody": "Avec Base, tes boutons restent illimités. Pour changer de vitesse sans aucune limite, appaire le home trainer directement dans ton appli d'entraînement et active son propre changement de vitesse virtuel : BikeControl continue d'envoyer tes boutons de vitesse. Pro supprime la limite quotidienne du changement de vitesse virtuel BikeControl.",
   "vsBaseGuideAction": "Montre-moi comment",
+  "vsLetAppShiftAction": "Vitesses appli",
   "onboardingStepGear": "Commande et home trainer",
   "onboardingStepGearSub": "Connecte ton matériel",
   "onboardingGearTitle": "Connecte ton matériel",

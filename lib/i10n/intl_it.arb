@@ -3158,6 +3158,7 @@
   "vsBaseOverBody": "La tua uscita continua finché la tua app di allenamento non si disconnette, e con Base i tuoi pulsanti restano illimitati. Per cambiare senza alcun limite, associa il rullo direttamente nella tua app di allenamento e attiva il suo cambio virtuale: BikeControl continua a inviare i tuoi pulsanti di cambio. Pro rimuove il limite giornaliero del cambio virtuale di BikeControl.",
   "vsBaseAlreadyOverBody": "Con Base i tuoi pulsanti restano illimitati. Per cambiare senza alcun limite, associa il rullo direttamente nella tua app di allenamento e attiva il suo cambio virtuale: BikeControl continua a inviare i tuoi pulsanti di cambio. Pro rimuove il limite giornaliero del cambio virtuale di BikeControl.",
   "vsBaseGuideAction": "Mostrami come",
+  "vsLetAppShiftAction": "Cambio app",
   "onboardingStepGear": "Controller e rullo",
   "onboardingStepGearSub": "Collega i tuoi dispositivi",
   "onboardingGearTitle": "Collega i tuoi dispositivi",

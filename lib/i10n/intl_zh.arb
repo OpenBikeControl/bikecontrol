@@ -4339,6 +4339,7 @@
   "vsBaseOverBody": "本次骑行会继续，直到训练应用断开连接；使用 Base，你的按键始终不限次数。想要不受任何限制地变速，请在训练应用中直接配对骑行台并开启它自带的虚拟变速：BikeControl 会继续发送你的变速按键。Pro 可取消 BikeControl 虚拟变速的每日限制。",
   "vsBaseAlreadyOverBody": "使用 Base，你的按键始终不限次数。想要不受任何限制地变速，请在训练应用中直接配对骑行台并开启它自带的虚拟变速：BikeControl 会继续发送你的变速按键。Pro 可取消 BikeControl 虚拟变速的每日限制。",
   "vsBaseGuideAction": "教我怎么做",
+  "vsLetAppShiftAction": "由应用换挡",
   "onboardingStepGear": "控制器和骑行台",
   "onboardingStepGearSub": "连接你的设备",
   "onboardingGearTitle": "连接你的设备",

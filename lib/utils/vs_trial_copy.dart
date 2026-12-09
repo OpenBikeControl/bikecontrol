@@ -62,7 +62,7 @@ AlertNotification vsTrialOverAlert(
   return AlertNotification(
     LogLevel.LOGLEVEL_WARNING,
     '${copy.overTitle} — $body',
-    buttonTitle: appName == null ? null : copy.l10n.onboardingLetAppHandleVs(appName),
+    buttonTitle: appName == null ? null : copy.l10n.vsLetAppShiftAction,
     onTap: appName == null
         ? null
         : () async {
