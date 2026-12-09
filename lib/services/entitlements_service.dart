@@ -24,6 +24,7 @@ class EntitlementsService extends ChangeNotifier {
   SharedPreferences? _prefs;
   bool _isInitialized = false;
   Future<void>? _inFlightRefresh;
+  Future<void>? _queuedForcedRefresh;
 
   DateTime? _lastFetchedAt;
   List<Entitlement> _entitlements = const [];
@@ -69,17 +70,32 @@ class EntitlementsService extends ChangeNotifier {
     }
 
     final existing = _inFlightRefresh;
-    if (existing != null) {
+    if (existing == null) {
+      return _startRefresh();
+    }
+    if (!force) {
       return existing;
     }
+    // A forced refresh asks for the current session's state, and the running
+    // fetch may have been sent with the previous one (a sign-in mid-flight
+    // left a rider who owned Pro on the anonymous account's entitlements).
+    // Fetch again once it finishes; forced calls meanwhile share that fetch.
+    return _queuedForcedRefresh ??= _refreshAfter(existing);
+  }
 
-    final task = _refreshInternal();
+  Future<void> _startRefresh() {
+    late final Future<void> task;
+    task = _refreshInternal().whenComplete(() {
+      if (identical(_inFlightRefresh, task)) _inFlightRefresh = null;
+    });
     _inFlightRefresh = task;
-    try {
-      await task;
-    } finally {
-      _inFlightRefresh = null;
-    }
+    return task;
+  }
+
+  Future<void> _refreshAfter(Future<void> running) async {
+    await running;
+    _queuedForcedRefresh = null;
+    await (_inFlightRefresh ?? _startRefresh());
   }
 
   bool hasActive(String productKey) {
