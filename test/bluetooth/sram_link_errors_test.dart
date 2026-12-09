@@ -5,6 +5,7 @@ import 'package:bike_control/bluetooth/devices/sram/sram_link_errors.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prop/prop.dart' show SramBondException;
+import 'package:universal_ble/universal_ble.dart';
 
 void main() {
   group('isSramLinkUnresponsive', () {
@@ -33,6 +34,21 @@ void main() {
     test('a transport error wrapping a non-timeout cause is not treated as wedged', () {
       final e = SramTransportException('read', 'd905ee53-90aa-4c7c-b036-1e01fb8eb7ee', PlatformException(code: 'x'));
       expect(isSramLinkUnresponsive(e), isFalse);
+    });
+
+    test('a GATT call still refused as busy after retries means the link is wedged', () {
+      // Android keeps answering WRITE_REQUEST_BUSY while an earlier GATT
+      // operation never completed; only a fresh connection clears it.
+      final e = SramTransportException(
+        'subscribe',
+        'd905ee52-90aa-4c7c-b036-1e01fb8eb7ee',
+        UniversalBleException(
+          code: UniversalBleErrorCode.writeRequestBusy,
+          message: 'Failed to update descriptor',
+          details: 'WRITE_REQUEST_BUSY',
+        ),
+      );
+      expect(isSramLinkUnresponsive(e), isTrue);
     });
 
     test('an operation refused while the link is being reset counts as a link problem', () {
