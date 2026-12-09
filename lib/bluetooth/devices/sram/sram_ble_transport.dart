@@ -5,6 +5,10 @@ import 'package:dartx/dartx.dart';
 import 'package:prop/prop.dart';
 import 'package:universal_ble/universal_ble.dart';
 
+/// Whether [error] is Android's refusal of a GATT call because another
+/// operation on the link is still in flight.
+bool isGattBusy(Object error) => error is UniversalBleException && error.code == UniversalBleErrorCode.writeRequestBusy;
+
 /// A non-timeout GATT failure from [SramBleTransport], annotated with the
 /// operation and characteristic that failed so a diagnostics line says what
 /// broke (`… (read d905ee53-…)`). The original error stays in [cause].
@@ -28,11 +32,21 @@ class SramTransportException implements Exception {
 /// 10 s) stays a [TimeoutException] — `SramAxs` keys its wedged-link recovery
 /// off the type — with the context appended to its message; anything else is
 /// wrapped in a [SramTransportException].
+///
+/// Android refuses a GATT call with `WRITE_REQUEST_BUSY` while another
+/// operation on the link is still in flight. That is usually momentary, so the
+/// call is retried a few times; a busy that never clears (an earlier operation
+/// whose callback never came) is rethrown, and `SramAxs` then treats the link
+/// as wedged and reconnects.
 class SramBleTransport implements SramTransport {
-  SramBleTransport(this.deviceId, this.services);
+  SramBleTransport(this.deviceId, this.services, {this.busyRetryDelay = const Duration(milliseconds: 300)});
+
+  /// Total attempts for a GATT call the platform keeps refusing as busy.
+  static const busyAttempts = 4;
 
   final String deviceId;
   final List<BleService> services;
+  final Duration busyRetryDelay;
 
   final Map<String, StreamController<Uint8List>> _controllers = {};
 
@@ -50,7 +64,14 @@ class SramBleTransport implements SramTransport {
 
   Future<T> _withContext<T>(String operation, String characteristic, Future<T> Function() call) async {
     try {
-      return await call();
+      for (var attempt = 1; ; attempt++) {
+        try {
+          return await call();
+        } on UniversalBleException catch (e) {
+          if (!isGattBusy(e) || attempt >= busyAttempts) rethrow;
+          await Future<void>.delayed(busyRetryDelay);
+        }
+      }
     } on TimeoutException catch (e, st) {
       final message = '${e.message ?? 'timed out'} ($operation $characteristic)';
       Error.throwWithStackTrace(TimeoutException(message, e.duration), st);

@@ -41,6 +41,32 @@ class _WedgedPlatform extends FakeUniversalBlePlatform {
       throw error;
 }
 
+/// A BLE platform whose CCCD write answers Android's WRITE_REQUEST_BUSY for the
+/// first [busyCount] attempts (another GATT operation still in flight), then
+/// succeeds.
+class _BusyPlatform extends FakeUniversalBlePlatform {
+  _BusyPlatform(this.busyCount);
+  final int busyCount;
+  int attempts = 0;
+
+  @override
+  Future<void> setNotifiable(
+    String deviceId,
+    String service,
+    String characteristic,
+    BleInputProperty bleInputProperty,
+  ) async {
+    attempts++;
+    if (attempts <= busyCount) throw _busyError;
+  }
+}
+
+final _busyError = UniversalBleException(
+  code: UniversalBleErrorCode.writeRequestBusy,
+  message: 'Failed to update descriptor',
+  details: 'WRITE_REQUEST_BUSY',
+);
+
 void main() {
   test('lists read+write characteristics only', () {
     final services = [
@@ -113,6 +139,34 @@ void main() {
               .having((e) => e.toString(), 'message', allOf(contains('gatt boom'), contains('(read $char)'))),
         ),
       );
+    });
+  });
+  group('WRITE_REQUEST_BUSY', () {
+    const svc = 'd905ee51-90aa-4c7c-b036-1e01fb8eb7ee';
+    const char = 'd905ee52-90aa-4c7c-b036-1e01fb8eb7ee';
+    final services = [
+      _svc(svc, [
+        _char(char, [CharacteristicProperty.write, CharacteristicProperty.notify]),
+      ]),
+    ];
+
+    test('a transient busy is retried and the subscribe goes through', () async {
+      final platform = _BusyPlatform(2);
+      UniversalBle.setInstance(platform);
+      final t = SramBleTransport('dev1', services, busyRetryDelay: Duration.zero);
+      await t.subscribe(char);
+      expect(platform.attempts, 3);
+    });
+
+    test('a busy that never clears gives up after a bounded number of attempts', () async {
+      final platform = _BusyPlatform(1000);
+      UniversalBle.setInstance(platform);
+      final t = SramBleTransport('dev1', services, busyRetryDelay: Duration.zero);
+      await expectLater(
+        t.subscribe(char),
+        throwsA(isA<SramTransportException>().having((e) => e.cause, 'cause', isA<UniversalBleException>())),
+      );
+      expect(platform.attempts, SramBleTransport.busyAttempts);
     });
   });
 }
