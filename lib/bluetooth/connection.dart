@@ -44,6 +44,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:gamepads/gamepads.dart';
+import 'package:prop/utils/trace_sampler.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 import 'package:prop/emulators/definitions/sensor_definition.dart';
 import 'package:prop/prop.dart' hide Set, SramAxs;
@@ -153,6 +154,19 @@ class Connection {
   List<({DateTime date, String entry})> get lastTraceEntries => _traceLog.entries;
 
   void _appendLogEntry(String entry) => _appLog.add(entry);
+
+  /// How far back [setFullLogCapture] keeps every line.
+  static const Duration fullLogCaptureWindow = Duration(minutes: 3);
+
+  /// For the developer account: no sampling of repetitive wire frames, and
+  /// every log and trace line of the last [fullLogCaptureWindow] kept, so a
+  /// support chat sent right after something odd on a ride carries all of it.
+  void setFullLogCapture(bool on) {
+    TraceSampler.keepEverything = on;
+    final window = on ? fullLogCaptureWindow : null;
+    _appLog.keepAllWithin = window;
+    _traceLog.keepAllWithin = window;
+  }
 
   bool _logCaptureStarted = false;
 

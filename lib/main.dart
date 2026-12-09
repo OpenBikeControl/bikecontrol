@@ -4,6 +4,7 @@ import 'dart:isolate';
 
 import 'package:app_links/app_links.dart';
 import 'package:bike_control/services/feedback_submission_service.dart';
+import 'package:bike_control/utils/developer_account.dart';
 import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/utils/debug_hooks.dart';
 import 'package:bike_control/bluetooth/emulation/emulated_ble_platform.dart';
@@ -946,7 +947,7 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
     core.rides.addRideSavedListener((ride) => unawaited(core.activitySync.onRideSaved(ride)));
     unawaited(core.activitySync.refresh());
     _authSubscription = core.supabase.auth.onAuthStateChange.listen(
-      (_) {
+      (state) {
         unawaited(core.activitySync.refresh());
         // A support-chat sign-in that lands after the chat page closed, or on
         // a cold start, still moves the anonymous chat to the account. A
@@ -959,6 +960,8 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
             },
           ),
         );
+        // The developer account keeps every log line of the last minutes.
+        core.connection.setFullLogCapture(isDeveloperAccount(state.session?.user.id));
       },
       onError: (Object e, StackTrace s) => recordError(e, s, context: 'ActivitySync.auth'),
     );

@@ -1,3 +1,4 @@
+import 'package:bike_control/utils/developer_account.dart';
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
 import 'dart:async';
 import 'dart:ffi' show Abi;
@@ -265,15 +266,11 @@ String describeControllers(Iterable<BaseDevice> devices) => devices
     })
     .join(', ');
 
-/// Supabase user ids of the accounts that get the developer tools in release builds too, so they can
-/// be reached on a store build without a debug install.
-const _debugMenuAccounts = {'313d60a1-a2f2-4021-a722-458b091a52ee'};
-
 /// Whether the developer tools show: always in debug builds, and in release
-/// builds only for an account in [_debugMenuAccounts].
+/// builds only for the developer account (see [isDeveloperAccount]), so they
+/// can be reached on a store build without a debug install.
 @visibleForTesting
-bool debugMenuEnabled({required bool debugBuild, required String? userId}) =>
-    debugBuild || (userId != null && _debugMenuAccounts.contains(userId));
+bool debugMenuEnabled({required bool debugBuild, required String? userId}) => debugBuild || isDeveloperAccount(userId);
 
 /// The signed-in account's Supabase user id, or null when signed out or Supabase never
 /// initialised (tests, a build without it).
