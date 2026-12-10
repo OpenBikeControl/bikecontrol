@@ -173,14 +173,15 @@ class Core {
   );
 
   /// Keeps TrainingPeaks Virtual's gear readout in step with [obcBridgeGear].
-  /// Paused while the bridged trainer app sends no wind.
   late final obcShiftMirror = ObcShiftMirror(
     sinks: () => logic.connectedTrainerConnections.whereType<GearStateSink>(),
     position: obcBridgeGear,
-    layout: obcBridgeGear.layout,
-    mirrorsTo: (app) =>
-        app.appId == 'trainingpeaks-virtual' &&
-        !connection.proxyDevices.where((p) => p.isConnected).any((p) => p.fitnessBike?.appSendsNoWind.value ?? false),
+    neutralGear: () => obcBridgeGear.neutralGear,
+    pedalling: obcBridgeGear.pedalling,
+    paused: obcBridgeGear.appShiftsPaused,
+    load: () => settings.getTpvGear(),
+    save: (gear) => unawaited(settings.setTpvGear(gear)),
+    mirrorsTo: (app) => app.appId == 'trainingpeaks-virtual',
   );
   late final remotePairing = RemotePairing();
   late final remoteKeyboardPairing = RemoteKeyboardPairing();

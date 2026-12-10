@@ -110,157 +110,142 @@ class ObcGearBroadcaster {
   }
 }
 
-/// Repeats each change of BikeControl's virtual gear to an app
-/// ([mirrorsTo]) as Shift Up / Shift Down presses, so the app's own gear
-/// readout moves along with it.
+/// Keeps the gear readout of an app with gears of its own ([mirrorsTo],
+/// TrainingPeaks Virtual) in step with BikeControl's virtual gear, by sending
+/// it Shift Up / Shift Down presses.
 ///
-/// Only changes go out, never a starting gear: an app that keeps gears of its
-/// own has no way to be told which one to be in, so the mirror is relative
-/// and the app's readout keeps whatever offset it started with. Presses per sink go out in order, [pressGap] apart.
+/// The app never says which gear it is in, so the mirror keeps count: it knows
+/// the gear its own presses put the app in, and presses until that is the gear
+/// it should show — BikeControl's gear counted from [neutralGear], 0 there.
+/// The app keeps its gear from one ride to the next (TrainingPeaks Virtual
+/// saves it to the rider's account), so the count is kept too ([load] /
+/// [save]); without it, every BikeControl restart left the two apart.
 ///
-/// To keep that offset from growing:
-/// * With the front derailleur on, the rear sprocket is mirrored
-///   ([ObcGearPosition.cassette]), the number BikeControl's own `2×14`
-///   readout shows. A front shift sends nothing rather than a whole
-///   cassette's worth of presses.
-/// * Shifts made while the app is attached but cannot be reached are owed to
-///   it and go out with the next shift it can take.
-/// * An app that (re)connects — a new App Information — or a change of
-///   [layout] (another bridged trainer, a new gear count) starts again from
-///   the current gear instead of being sent the jump as a burst.
+/// With the front derailleur on, the rear sprocket is mirrored
+/// ([ObcGearPosition.cassette]), the number BikeControl's own `2×14` readout
+/// shows; a front shift sends nothing.
 ///
-/// What it cannot see: presses the app drops at the ends of its own range,
-/// and shifts the rider makes in the app itself.
+/// What it cannot see: presses the app drops, e.g. while one of its menus is
+/// open, and shifts the rider makes in the app itself.
 class ObcShiftMirror {
   ObcShiftMirror({
     required Iterable<GearStateSink> Function() sinks,
     required ValueListenable<ObcGearPosition?> position,
     required bool Function(AppInfo app) mirrorsTo,
-    ValueListenable<Object?>? layout,
+    required int Function() neutralGear,
+    required int Function() load,
+    required void Function(int gear) save,
+    ValueListenable<bool>? pedalling,
+    ValueListenable<bool>? paused,
     this.pressGap = const Duration(milliseconds: 80),
   }) : _sinks = sinks,
        _position = position,
        _mirrorsTo = mirrorsTo,
-       _layout = layout,
-       _last = _indexOf(position.value) {
-    _position.addListener(_onPosition);
-    _layout?.addListener(_onLayout);
+       _neutralGear = neutralGear,
+       _load = load,
+       _save = save,
+       _pedalling = pedalling,
+       _paused = paused {
+    _changes.addListener(_onChange);
+    _onChange();
   }
+
+  /// The ends of the app's own gears: TrainingPeaks Virtual goes from −25 %
+  /// to +75 % of its gear count, 25 unless the rider changed it, and drops
+  /// presses past either end.
+  static const int minAppGear = -6;
+  static const int maxAppGear = 19;
 
   final Iterable<GearStateSink> Function() _sinks;
   final ValueListenable<ObcGearPosition?> _position;
   final bool Function(AppInfo app) _mirrorsTo;
-  final ValueListenable<Object?>? _layout;
+  final int Function() _neutralGear;
+  final int Function() _load;
+  final void Function(int gear) _save;
+
+  /// The rider is pedalling. An app takes no shifts while its menus are open,
+  /// and it connects from one, so the first presses wait for this.
+  final ValueListenable<bool>? _pedalling;
+
+  /// Presses would do something else in the app now (workout difficulty in
+  /// ERG), or move the resistance.
+  final ValueListenable<bool>? _paused;
+
+  late final Listenable _changes = Listenable.merge([_position, _pedalling, _paused]);
 
   /// Time between one press/release and the next, so an app that reads
   /// presses per frame does not merge them.
   final Duration pressGap;
 
-  /// The gear index last seen; null while there is no gear.
-  int? _last;
+  /// The App Information the rider was last seen pedalling under. A new one
+  /// is a new session, back in the app's menus.
+  AppInfo? _startedApp;
 
-  /// The gear each attached app's readout is taken to be in, and the App
-  /// Information it was in when that was recorded.
-  final Map<GearStateSink, ({AppInfo app, int index})> _mirrored = {};
-
-  /// Presses worked out this turn, sent once it ends — so a [layout] change
-  /// notified in the same turn as the gear it moved can still call them off.
-  final List<({GearStateSink sink, int id, int count})> _pending = [];
-  bool _flushScheduled = false;
-
-  /// True for the rest of the turn a [layout] change happened in: gear moves
-  /// then are the layout's doing, not shifts.
-  bool _settling = false;
-
+  bool _running = false;
   bool _disposed = false;
-  final Map<GearStateSink, Future<void>> _queues = {};
-
-  static int? _indexOf(ObcGearPosition? p) => p == null ? null : p.cassette ?? p.flat;
 
   void dispose() {
     _disposed = true;
-    _position.removeListener(_onPosition);
-    _layout?.removeListener(_onLayout);
+    _changes.removeListener(_onChange);
   }
 
-  void _onLayout() {
-    _settling = true;
-    scheduleMicrotask(() => _settling = false);
-    _rebaseline();
-  }
+  GearStateSink? _sink() =>
+      _sinks().firstOrNullWhere((s) => s.connectedApp.value != null && _mirrorsTo(s.connectedApp.value!));
 
-  /// Takes every app to be in the current gear, and calls off presses not
-  /// yet sent this turn.
-  void _rebaseline() {
-    _pending.clear();
-    final index = _indexOf(_position.value);
-    _last = index;
-    if (index == null) {
-      _mirrored.clear();
+  void _onChange() {
+    if (_disposed) return;
+    if (_position.value == null) {
+      // The next gear may be a rebuilt trainer's, not yet put back in the
+      // gear the rider left it in: wait for its first pedalling data.
+      _startedApp = null;
       return;
     }
-    for (final sink in _mirrored.keys.toList()) {
-      _mirrored[sink] = (app: _mirrored[sink]!.app, index: index);
-    }
+    if (_running) return;
+    _running = true;
+    unawaited(_run());
   }
 
-  void _onPosition() {
-    if (_settling) return _rebaseline();
-    final index = _indexOf(_position.value);
-    final previous = _last;
-    _last = index;
-    if (index == null) {
-      _mirrored.clear();
-      return;
-    }
-    for (final sink in _sinks()) {
-      final app = sink.connectedApp.value;
-      if (app == null || !_mirrorsTo(app)) {
-        _mirrored.remove(sink);
-        continue;
-      }
-      final entry = _mirrored[sink];
-      // A new App Information is a new session: it starts where the gear
-      // was when it came, not where the last session was left.
-      final from = entry != null && identical(entry.app, app) ? entry.index : previous;
-      if (from == null) continue;
-      if (!sink.canSendGearState) {
-        _mirrored[sink] = (app: app, index: from);
-        continue;
-      }
-      _mirrored[sink] = (app: app, index: index);
-      if (from == index) continue;
-      final id = index > from ? OpenBikeProtocolParser.SHIFT_UP_BUTTON_ID : OpenBikeProtocolParser.SHIFT_DOWN_BUTTON_ID;
-      if (!app.supportedButtonIds.contains(id)) continue;
-      _pending.add((sink: sink, id: id, count: (index - from).abs()));
-    }
-    if (_pending.isNotEmpty && !_flushScheduled) {
-      _flushScheduled = true;
-      scheduleMicrotask(_flush);
-    }
-  }
-
-  void _flush() {
-    _flushScheduled = false;
-    for (final p in _pending) {
-      final previous = _queues[p.sink] ?? Future<void>.value();
-      _queues[p.sink] = previous.then((_) => _press(p.sink, p.id, p.count));
-    }
-    _pending.clear();
-  }
-
-  Future<void> _press(GearStateSink sink, int id, int count) async {
+  /// Presses until the app shows the right gear or can take no more. Looks at
+  /// the gear afresh before every press, so quick shifts there and back
+  /// cancel out.
+  Future<void> _run() async {
+    // Let a drivetrain change finish moving both its gear and its gear count.
+    await Future<void>.value();
     try {
-      for (var i = 0; i < count; i++) {
-        if (_disposed || !sink.canSendGearState) return;
-        if (i > 0 && pressGap > Duration.zero) await Future<void>.delayed(pressGap);
+      while (true) {
+        final next = _nextPress();
+        if (next == null) break;
+        final (:sink, :id, :gear) = next;
         await sink.sendGearState(OpenBikeProtocolParser.encodePress(id, pressed: true));
+        _save(gear);
         if (pressGap > Duration.zero) await Future<void>.delayed(pressGap);
         await sink.sendGearState(OpenBikeProtocolParser.encodePress(id, pressed: false));
+        if (pressGap > Duration.zero) await Future<void>.delayed(pressGap);
       }
     } catch (e, s) {
       recordError(e, s, context: 'ObcShiftMirror.press');
+    } finally {
+      _running = false;
     }
+  }
+
+  ({GearStateSink sink, int id, int gear})? _nextPress() {
+    final position = _position.value;
+    if (_disposed || position == null || (_paused?.value ?? false)) return null;
+    final sink = _sink();
+    if (sink == null || !sink.canSendGearState) return null;
+    final app = sink.connectedApp.value!;
+    if (!identical(_startedApp, app)) {
+      if (!(_pedalling?.value ?? true)) return null;
+      _startedApp = app;
+    }
+    final target = ((position.cassette ?? position.flat) - _neutralGear()).clamp(minAppGear, maxAppGear);
+    final current = _load();
+    if (target == current) return null;
+    final up = target > current;
+    final id = up ? OpenBikeProtocolParser.SHIFT_UP_BUTTON_ID : OpenBikeProtocolParser.SHIFT_DOWN_BUTTON_ID;
+    if (!app.supportedButtonIds.contains(id)) return null;
+    return (sink: sink, id: id, gear: current + (up ? 1 : -1));
   }
 }
 
@@ -276,11 +261,23 @@ class BridgeGearPosition extends ValueNotifier<ObcGearPosition?> {
 
   FitnessBikeDefinition? _def;
   Listenable? _defListenable;
+  Listenable? _rideListenable;
 
-  /// What the gear index is counted against: the bridged trainer and its
-  /// gear count. Changes before [value] does, so [ObcShiftMirror] can tell a
-  /// re-laid-out drivetrain from a shift.
-  final ValueNotifier<Object?> layout = ValueNotifier<Object?>(null);
+  /// The gear a bridged trainer starts in, as [value] counts gears.
+  int get neutralGear {
+    final def = _def;
+    if (def == null) return 0;
+    if (def.shownTrainerOwnGear case final own?) return own.min < 0 ? 1 - own.min : (own.count / 2).ceil();
+    return def.neutralGear;
+  }
+
+  /// Whether the rider is pedalling on the bridged trainer.
+  final ValueNotifier<bool> pedalling = ValueNotifier<bool>(false);
+
+  /// Whether an app with gears of its own should not be sent shifts: in ERG
+  /// they change the workout's difficulty instead, and without wind its gears
+  /// end up in the grade ([FitnessBikeDefinition.appSendsNoWind]).
+  final ValueNotifier<bool> appShiftsPaused = ValueNotifier<bool>(false);
 
   /// Follows proxies connecting, disconnecting and switching VS on and off.
   void watchDevices(Stream<BaseDevice> deviceChanges) {
@@ -298,6 +295,9 @@ class BridgeGearPosition extends ValueNotifier<ObcGearPosition?> {
     if (!identical(def, _def)) {
       _defListenable?.removeListener(_read);
       _def = def;
+      // A rebuilt trainer starts in its middle gear: between the two there is
+      // no gear, so that does not read as a shift.
+      value = null;
       _defListenable = def == null
           ? null
           : Listenable.merge([
@@ -308,19 +308,30 @@ class BridgeGearPosition extends ValueNotifier<ObcGearPosition?> {
               def.trainerGearsInEffect,
             ]);
       _defListenable?.addListener(_read);
+      _rideListenable?.removeListener(_readRide);
+      _rideListenable = def == null
+          ? null
+          : Listenable.merge([def.cadenceRpm, def.powerW, def.trainerMode, def.appSendsNoWind]);
+      _rideListenable?.addListener(_readRide);
+      _readRide();
     }
     _read();
+  }
+
+  void _readRide() {
+    final def = _def;
+    appShiftsPaused.value =
+        def != null && (def.trainerMode.value == TrainerMode.ergMode || def.appSendsNoWind.value);
+    pedalling.value = def != null && ((def.cadenceRpm.value ?? 0) > 0 || (def.powerW.value ?? 0) > 0);
   }
 
   void _read() {
     final def = _def;
     // The trainer shifts by itself: its gear is the one the apps show.
     if (def?.shownTrainerOwnGear case final own?) {
-      layout.value = (def, own.count, own.frontCount);
       value = ObcGearPosition(flat: own.index, chainring: own.front, cassette: own.front == null ? null : own.index);
       return;
     }
-    layout.value = def == null ? null : (def, def.maxGear);
     value = def == null
         ? null
         : obcGearPosition(
@@ -335,10 +346,12 @@ class BridgeGearPosition extends ValueNotifier<ObcGearPosition?> {
   void dispose() {
     unawaited(_sub?.cancel());
     _defListenable?.removeListener(_read);
+    _rideListenable?.removeListener(_readRide);
     for (final proxy in _watched) {
       proxy.fitnessBikeListenable.removeListener(_resolve);
     }
-    layout.dispose();
+    pedalling.dispose();
+    appShiftsPaused.dispose();
     super.dispose();
   }
 }
