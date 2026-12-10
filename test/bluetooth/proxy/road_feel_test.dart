@@ -35,4 +35,35 @@ void main() {
       expect(def.offerRoadFeel!(), isFalse, reason: app.name);
     }
   });
+
+  for (final (name, expected) in [
+    ('Tacx Neo 2T 1234', true),
+    ('TACX NEO 9999', true),
+    ('Tacx Neo Bike 12345', true),
+    ('Tacx Flux 2 1234', false),
+    ('KICKR CORE 1EB7', false),
+    (null, false),
+  ]) {
+    test('road feel in Zwift, $name: $expected', () async {
+      SharedPreferences.setMockInitialValues({});
+      core.settings.prefs = await SharedPreferences.getInstance();
+      await core.shiftingConfigs.init();
+      core.actionHandler = StubActions();
+      final device = ProxyDevice(BleDevice(deviceId: 'x', name: name));
+      final def = FitnessBikeDefinition(
+        connectedDevice: device.scanResult,
+        connectedDeviceServices: const [],
+        data: ValueNotifier<String>(''),
+      );
+      addTearDown(def.dispose);
+      device.debugWireGears(def);
+
+      core.settings.setTrainerApp(Zwift());
+      expect(def.zwiftRoadFeel!(), expected);
+      for (final app in [Rouvy(), TrainingPeaks()]) {
+        core.settings.setTrainerApp(app);
+        expect(def.zwiftRoadFeel!(), isFalse, reason: app.name);
+      }
+    });
+  }
 }
