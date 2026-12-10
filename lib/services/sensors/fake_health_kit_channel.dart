@@ -12,6 +12,9 @@ class FakeHealthKitChannel implements HealthKitChannel {
   int startCalls = 0;
   int stopCalls = 0;
 
+  /// `start` / `stop` in the order they arrived.
+  final List<String> calls = [];
+
   /// When set, [authorize] awaits this before returning [authorization] —
   /// lets a test observe state strictly BETWEEN the call starting and the
   /// native verdict actually arriving, distinguishing "authorize was called"
@@ -53,12 +56,16 @@ class FakeHealthKitChannel implements HealthKitChannel {
   @override
   Future<void> start() async {
     startCalls++;
+    calls.add('start');
     final error = startError;
     if (error != null) throw error;
   }
 
   @override
-  Future<void> stop() async => stopCalls++;
+  Future<void> stop() async {
+    stopCalls++;
+    calls.add('stop');
+  }
 
   @override
   Stream<HealthKitEvent> get events => _events.stream;

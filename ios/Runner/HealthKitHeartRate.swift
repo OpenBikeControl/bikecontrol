@@ -45,6 +45,13 @@ final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
     }
     let event = FlutterEventChannel(name: Self.eventChannelName, binaryMessenger: registrar.messenger())
     event.setStreamHandler(self)
+    if #available(iOS 26.0, *) { endLeftoverSession() }
+  }
+
+  /// The app is being closed. iOS keeps a running workout session, and its
+  /// status bar icon, alive past the app that started it.
+  func appWillTerminate() {
+    if #available(iOS 26.0, *) { endSession() }
   }
 
   // MARK: FlutterStreamHandler
@@ -170,6 +177,29 @@ final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
 
   // MARK: Session path (iOS 26+)
 
+  /// Set while a session runs. Still set at launch: the app was killed
+  /// without a chance to end it.
+  private static let sessionRunningKey = "bike_control.health_kit.session_running"
+
+  @available(iOS 26.0, *)
+  private func endLeftoverSession() {
+    guard UserDefaults.standard.bool(forKey: Self.sessionRunningKey) else { return }
+    store.recoverActiveWorkoutSession { [weak self] session, error in
+      DispatchQueue.main.async {
+        // A start() in the meantime has taken over, flag included.
+        guard let self, self.sessionBox == nil else { return }
+        if let error {
+          NSLog("HealthKit: recovering the leftover session failed: %@", error.localizedDescription)
+          return
+        }
+        UserDefaults.standard.removeObject(forKey: Self.sessionRunningKey)
+        guard let session else { return }
+        session.end()
+        session.associatedWorkoutBuilder().discardWorkout()
+      }
+    }
+  }
+
   @available(iOS 26.0, *)
   private func startSession() -> Bool {
     let configuration = HKWorkoutConfiguration()
@@ -190,6 +220,7 @@ final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
       builderBox = builder
       let now = Date()
       session.startActivity(with: now)
+      UserDefaults.standard.set(true, forKey: Self.sessionRunningKey)
       builder.beginCollection(withStart: now) { [weak self] ok, error in
         guard !ok else { return }
         // beginCollection's completion runs off-main; hop before touching
@@ -215,6 +246,7 @@ final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
     sessionBox = nil
     builderBox = nil
     session.end()
+    UserDefaults.standard.removeObject(forKey: Self.sessionRunningKey)
     builder.endCollection(withEnd: Date()) { _, _ in
       // Never finish or save the workout: the session only exists to keep
       // AirPods sampling. Discarding leaves no "Indoor Cycling" in Fitness.
@@ -238,6 +270,7 @@ final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
     // it's orphaned running and blocks a later startSession() from ever
     // succeeding again. Harmless if it already ended on its own.
     session.end()
+    UserDefaults.standard.removeObject(forKey: Self.sessionRunningKey)
     // discardWorkout() is documented (HKWorkoutBuilder.h) as finishing the
     // build and discarding the result itself — it doesn't require a
     // preceding endCollection(withEnd:), unlike the happy-path stop in
