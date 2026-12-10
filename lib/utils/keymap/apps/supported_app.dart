@@ -92,11 +92,18 @@ VsSameDeviceBlock? vsSameDeviceBlock(SupportedApp app) {
 /// an app on another device: the switch is hidden there and may still be on
 /// from before, and that app only finds the Bridge over Bluetooth.
 bool browserExtensionCarriesBridge(SupportedApp app) =>
+    browserExtensionReaches(app) && core.settings.getObpBrowserEnabled();
+
+/// Whether [app] can be reached through the BikeControl browser extension: it
+/// runs in a browser ([SupportedApp.runsInBrowser]) on this computer, where a
+/// page can't see this computer's own Bluetooth peripheral. Desktop only: that
+/// is where browser extensions exist.
+bool browserExtensionReaches(SupportedApp app) =>
+    app.runsInBrowser &&
     app.supports(AppConnectionMethod.obpBle) &&
     (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux) &&
     core.settings.isInitialized &&
-    core.settings.getLastTarget() == Target.thisDevice &&
-    core.settings.getObpBrowserEnabled();
+    core.settings.getLastTarget() == Target.thisDevice;
 
 abstract class SupportedApp {
   final String packageName;
@@ -228,8 +235,12 @@ abstract class SupportedApp {
   /// — like Grimpa. A Bluetooth peripheral is invisible to a central on the
   /// same device, so such an app always runs on another one.
   bool get reachedOverBluetoothOnly =>
-      connections.every((c) => c.$1.isBluetooth) &&
-      !virtualShiftingTransports.contains(TrainerConnectionType.wifi);
+      connections.every((c) => c.$1.isBluetooth) && !virtualShiftingTransports.contains(TrainerConnectionType.wifi);
+
+  /// Whether riders can use this app in a web browser, so the BikeControl
+  /// browser extension can reach it. Speaking OpenBikeControl over Bluetooth
+  /// doesn't tell: native apps (TrainingPeaks Virtual) do that too.
+  bool get runsInBrowser => false;
 
   /// Whether this app, on Windows, ships through the Microsoft Store as a
   /// sandboxed (UWP) app. Windows blocks those from connecting to a network

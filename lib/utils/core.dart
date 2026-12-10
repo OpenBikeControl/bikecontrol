@@ -555,14 +555,10 @@ class CoreLogic {
 
   /// A browser trainer app (Grimpa) on this computer can't see this
   /// computer's own Bluetooth peripheral; the BikeControl browser extension
-  /// carries OpenBikeControl to it over loopback instead. Desktop only: that
-  /// is where browser extensions exist.
+  /// carries OpenBikeControl to it over loopback instead.
   bool get showObpBrowserExtension {
     final app = core.settings.getTrainerApp();
-    return app != null &&
-        app.supports(AppConnectionMethod.obpBle) &&
-        core.settings.getLastTarget() == Target.thisDevice &&
-        (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux);
+    return app != null && browserExtensionReaches(app);
   }
 
   /// BC2 is a Bluetooth peripheral the trainer app pairs with, so the app

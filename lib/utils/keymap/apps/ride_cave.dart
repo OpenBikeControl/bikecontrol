@@ -40,6 +40,9 @@ class RideCave extends SupportedApp {
     0x34, // Resume
   ].map((id) => OpenBikeProtocolParser.BUTTON_NAMES[id]!).toList();
 
+  @override
+  bool get runsInBrowser => true;
+
   RideCave()
     : super(
         name: 'Ride Cave',

@@ -33,6 +33,9 @@ class Biketerra extends SupportedApp {
   @override
   String? get logoUrl => 'https://bikecontrol.app/images/partners/biketerra-icon.png';
 
+  @override
+  bool get runsInBrowser => true;
+
   Biketerra()
     : super(
         name: 'Biketerra',

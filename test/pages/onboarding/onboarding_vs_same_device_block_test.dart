@@ -103,6 +103,32 @@ Future<void> main() async {
       expect(browserExtensionCarriesBridge(Grimpa()), isFalse);
     });
 
+    test('the browser extension is offered only for apps that run in a browser', () async {
+      await core.settings.setObpBrowserEnabled(true);
+      addTearDown(() => core.settings.setObpBrowserEnabled(false));
+
+      // Native apps speak OpenBikeControl over Bluetooth too.
+      final native = SupportedApp.supportedApps.where(
+        (a) => ['TrainingPeaks Virtual', 'Strappo', 'icTrainer', 'Incyclist', 'zwoTrainer'].contains(a.name),
+      );
+      expect(native, hasLength(5));
+      for (final app in native) {
+        await on(TargetPlatform.macOS, app, Target.thisDevice);
+        expect(core.logic.showObpBrowserExtension, isFalse, reason: app.name);
+        expect(core.logic.isObpBrowserEnabled, isFalse, reason: '${app.name}: switch still on from another app');
+        expect(browserExtensionCarriesBridge(app), isFalse, reason: app.name);
+      }
+
+      final browser = SupportedApp.supportedApps.where(
+        (a) => ['Grimpa', 'Biketerra', 'Ride Cave', 'Velotoss', 'Auuki', 'Warp'].contains(a.name),
+      );
+      expect(browser, hasLength(6));
+      for (final app in browser) {
+        await on(TargetPlatform.macOS, app, Target.thisDevice);
+        expect(core.logic.showObpBrowserExtension, isTrue, reason: app.name);
+      }
+    });
+
     test('Zwift and Rouvy on the same Windows PC work', () async {
       for (final app in [Zwift(), Rouvy()]) {
         await on(TargetPlatform.windows, app, Target.thisDevice);
@@ -151,7 +177,9 @@ Future<void> main() async {
         ShadcnApp(
           localizationsDelegates: const [AppLocalizations.delegate],
           supportedLocales: AppLocalizations.delegate.supportedLocales,
-          home: Scaffold(child: SingleChildScrollView(child: SizedBox(width: 400, child: child))),
+          home: Scaffold(
+            child: SingleChildScrollView(child: SizedBox(width: 400, child: child)),
+          ),
         ),
       );
       await tester.pump(const Duration(seconds: 2));
@@ -195,13 +223,16 @@ Future<void> main() async {
       expect(find.byKey(const ValueKey('onboarding-vs-second-device-note')), findsOneWidget);
     });
 
-    ProxyDevice smartTrainer() => ProxyDevice(
-      BleDevice(
-        deviceId: 'block-test',
-        name: 'NEO 2T',
-        services: const [FitnessBikeDefinition.FITNESS_MACHINE_SERVICE_UUID],
-      ),
-    )..setRetrofitMode(RetrofitMode.wifi)..isConnected = true;
+    ProxyDevice smartTrainer() =>
+        ProxyDevice(
+            BleDevice(
+              deviceId: 'block-test',
+              name: 'NEO 2T',
+              services: const [FitnessBikeDefinition.FITNESS_MACHINE_SERVICE_UUID],
+            ),
+          )
+          ..setRetrofitMode(RetrofitMode.wifi)
+          ..isConnected = true;
 
     testWidgets('trainer page: a blocked same-device setup explains itself instead of offering Wi-Fi', (tester) async {
       await on(TargetPlatform.windows, Tacx(), Target.thisDevice);
