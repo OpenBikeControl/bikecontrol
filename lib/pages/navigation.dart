@@ -138,9 +138,8 @@ class _NavigationState extends State<Navigation> {
     controller.show(
       def,
       core.settings.getOverlayFields(),
-      // ProxyDevice.fitnessBike always returns the current FBD regardless of
-      // which emulator is active, so this stays live across mode swaps.
-      liveDef: device.fitnessBikeListenable,
+      // Stays live across mode swaps, and across drops that replace [device].
+      liveDef: device.liveFitnessBike,
     );
     return true;
   }
