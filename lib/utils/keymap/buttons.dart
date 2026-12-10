@@ -350,6 +350,8 @@ class ControllerButton {
     return name;
   }
 
+  /// [icon] doesn't count: a saved keymap doesn't store it, so a button loaded
+  /// from one would never equal the same button being pressed.
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -359,12 +361,11 @@ class ControllerButton {
           identifier == other.identifier &&
           action == other.action &&
           color == other.color &&
-          icon == other.icon &&
           label == other.label &&
           sourceDeviceId == other.sourceDeviceId;
 
   @override
-  int get hashCode => Object.hash(name, action, identifier, color, icon, label, sourceDeviceId);
+  int get hashCode => Object.hash(name, action, identifier, color, label, sourceDeviceId);
 
   static List<ControllerButton> get values => [
     ...SterzoButtons.values,
