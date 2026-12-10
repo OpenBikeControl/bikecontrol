@@ -28,6 +28,7 @@ import 'package:bike_control/utils/keymap/apps/rouvy.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart'
     show SupportedApp, TrainerConnectionType, browserExtensionCarriesBridge;
 import 'package:bike_control/utils/keymap/apps/tacx.dart';
+import 'package:bike_control/utils/keymap/apps/training_peaks.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/requirements/multi.dart' show Target;
@@ -590,6 +591,7 @@ class ProxyDevice extends BluetoothDevice {
     def.reportGearToApp = () => reportsGearToApp;
     // Zwift reads the gear page of a GET reply bare, Rouvy wrapped.
     def.gearIndexPageUnwrapped = () => core.settings.isInitialized && core.settings.getTrainerApp() is Zwift;
+    def.offerRoadFeel = () => core.settings.isInitialized && core.settings.getTrainerApp() is TrainingPeaks;
     // Read for every rider: it only asks, and it is what tells a rider whose
     // shifter is connected to the trainer why BikeControl cannot reach it.
     def.readTrainerOwnGear = () => true;
