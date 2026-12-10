@@ -1,3 +1,4 @@
+import 'package:bike_control/services/sensors/pedalling_simulation.dart';
 import 'package:bike_control/utils/developer_account.dart';
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
 import 'dart:async';
@@ -362,10 +363,20 @@ class SectionMenuButton extends StatelessWidget {
       child: const Text('Emulate device'),
     ),
     MenuButton(
-      child: Text(
-        core.pedallingSimulation.isRunning.value ? 'Stop pedalling simulation' : 'Start pedalling simulation',
-      ),
-      onPressed: (c) => core.pedallingSimulation.toggle(),
+      subMenu: [
+        for (final pace in PedallingPace.values)
+          MenuButton(
+            enabled: !core.pedallingSimulation.isRunning.value || core.pedallingSimulation.pace != pace,
+            onPressed: (c) => core.pedallingSimulation.start(pace),
+            child: Text(pace.label),
+          ),
+        if (core.pedallingSimulation.isRunning.value)
+          MenuButton(
+            onPressed: (c) => core.pedallingSimulation.stop(),
+            child: const Text('Stop'),
+          ),
+      ],
+      child: const Text('Pedalling simulation'),
     ),
     MenuButton(
       child: Text(_trainerSimulationLabel()),

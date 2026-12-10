@@ -50,6 +50,30 @@ void main() {
     });
   });
 
+  test('fast pace pedals at 200-300 W, and the pace can change mid-ride', () {
+    fakeAsync((async) {
+      final hub = SensorHub(now: () => async.getClock(DateTime(2026)).now());
+      final sim = PedallingSimulation(hub);
+
+      void expectPower(int min, int max) {
+        for (var i = 0; i < 60; i++) {
+          async.elapse(const Duration(seconds: 1));
+          expect(hub.resolved(SensorQuantity.power).value, inInclusiveRange(min, max));
+        }
+      }
+
+      sim.start(PedallingPace.fast);
+      expectPower(200, 300);
+      sim.start(PedallingPace.easy);
+      expectPower(20, 60);
+
+      sim.stop();
+      expect(hub.selectionFor(SensorQuantity.power), isNull);
+      expect(hub.resolved(SensorQuantity.power).value, isNull);
+      expect(async.pendingTimers, isEmpty);
+    });
+  });
+
   test('rides a hilly route an incline device can follow, and stops it with the ride', () {
     fakeAsync((async) {
       final hub = SensorHub(now: () => async.getClock(DateTime(2026)).now());
