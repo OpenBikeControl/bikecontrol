@@ -99,6 +99,7 @@
   "actionCalibratePhoneSteering": "Lenkung kalibrieren",
   "steeringRecalibrating": "Lenkung wird neu kalibriert…",
   "phoneSteeringNotEnabled": "Handy-Lenkung ist nicht aktiviert",
+  "phoneSteeringNoGyroscope": "Dieses Gerät hat kein Gyroskop, deshalb funktioniert die Handy-Lenkung hier nicht. Sie ist wieder ausgeschaltet.",
   "phoneSteeringName": "Handy-Lenkung",
   "steeringCalibrating": "Wird kalibriert…",
   "steeringRideHint": "Dreh den Lenker, um zu lenken.",
