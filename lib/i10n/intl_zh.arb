@@ -68,6 +68,7 @@
   "actionCalibratePhoneSteering": "校准转向",
   "steeringRecalibrating": "正在重新校准转向…",
   "phoneSteeringNotEnabled": "手机转向未开启",
+  "phoneSteeringNoGyroscope": "此设备没有陀螺仪，无法使用手机转向，已将其关闭。",
   "phoneSteeringName": "手机转向",
   "steeringCalibrating": "正在校准…",
   "steeringRideHint": "转动你的车把即可转向。",

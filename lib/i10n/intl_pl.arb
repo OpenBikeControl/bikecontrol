@@ -99,6 +99,7 @@
   "actionCalibratePhoneSteering": "Kalibruj kierowanie",
   "steeringRecalibrating": "Ponowna kalibracja kierowania…",
   "phoneSteeringNotEnabled": "Kierowanie telefonem nie jest włączone",
+  "phoneSteeringNoGyroscope": "To urządzenie nie ma żyroskopu, więc kierowanie telefonem na nim nie zadziała. Zostało wyłączone.",
   "phoneSteeringName": "Kierowanie telefonem",
   "steeringCalibrating": "Kalibrowanie…",
   "steeringRideHint": "Skręć kierownicą, aby sterować.",

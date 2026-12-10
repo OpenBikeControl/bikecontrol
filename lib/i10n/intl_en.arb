@@ -85,6 +85,7 @@
   "actionCalibratePhoneSteering": "Calibrate Steering",
   "steeringRecalibrating": "Recalibrating steering…",
   "phoneSteeringNotEnabled": "Phone steering isn't enabled",
+  "phoneSteeringNoGyroscope": "This device has no gyroscope, so phone steering can't work on it. It's turned off again.",
   "phoneSteeringName": "Phone steering",
   "steeringCalibrating": "Calibrating…",
   "steeringRideHint": "Turn your handlebar to steer.",

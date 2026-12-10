@@ -99,6 +99,7 @@
   "actionCalibratePhoneSteering": "Calibrer la direction",
   "steeringRecalibrating": "Recalibrage de la direction…",
   "phoneSteeringNotEnabled": "La direction au téléphone n'est pas activée",
+  "phoneSteeringNoGyroscope": "Cet appareil n'a pas de gyroscope, la direction au téléphone ne peut donc pas fonctionner. Elle a été désactivée.",
   "phoneSteeringName": "Direction au téléphone",
   "steeringCalibrating": "Calibrage…",
   "steeringRideHint": "Tourne ton guidon pour diriger.",

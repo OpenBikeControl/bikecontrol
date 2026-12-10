@@ -99,6 +99,7 @@
   "actionCalibratePhoneSteering": "Calibra lo sterzo",
   "steeringRecalibrating": "Ricalibrazione dello sterzo…",
   "phoneSteeringNotEnabled": "Lo sterzo con il telefono non è attivo",
+  "phoneSteeringNoGyroscope": "Questo dispositivo non ha un giroscopio, quindi lo sterzo con il telefono non può funzionare. È stato disattivato.",
   "phoneSteeringName": "Sterzo con il telefono",
   "steeringCalibrating": "Calibrazione…",
   "steeringRideHint": "Gira il manubrio per sterzare.",
