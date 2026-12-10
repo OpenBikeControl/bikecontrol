@@ -27,6 +27,7 @@ import 'package:bike_control/models/remembered_device.dart';
 import 'package:bike_control/services/sensors/broadcast_controller.dart';
 import 'package:bike_control/services/sensors/health_kit_channel.dart';
 import 'package:bike_control/services/sensors/health_kit_sensor_source.dart';
+import 'package:bike_control/services/sensors/health_kit_session_gate.dart';
 import 'package:bike_control/services/sensors/sensor_bridge_binding.dart';
 import 'package:bike_control/services/sensors/sensor_hub.dart';
 import 'package:bike_control/services/sensors/sensor_quantity.dart';
@@ -42,6 +43,7 @@ import 'package:bike_control/utils/requirements/android.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:gamepads/gamepads.dart';
 import 'package:prop/utils/trace_sampler.dart';
@@ -62,6 +64,19 @@ class Connection {
   /// one over a fake channel. Its existence IS the "is HealthKit supported"
   /// signal the signals grid reads — there is deliberately no second flag.
   HealthKitSensorSource? healthKitSource;
+
+  /// Ends Apple Health's workout session while the app is in the background
+  /// and nothing uses the heart rate.
+  late final HealthKitSessionGate _healthKitSessionGate = HealthKitSessionGate(
+    source: () => isHealthKitConnected ? healthKitSource : null,
+    isInUse: () =>
+        isBridgeRunning ||
+        (broadcast?.isOn.value ?? false) ||
+        (broadcast?.isEngaging ?? false) ||
+        core.rideSource() != null,
+  );
+
+  void onLifecycleState(AppLifecycleState state) => _healthKitSessionGate.onLifecycleState(state);
 
   bool get isHealthKitConnected => core.sensors.sources.any((s) => s.id == HealthKitSensorSource.sourceId);
 
@@ -1312,7 +1327,10 @@ class Connection {
       if (!kIsWeb && Platform.isIOS) {
         unawaited(_probeHealthKit());
       }
-      Timer.periodic(const Duration(seconds: 1), (_) => core.sensors.tick());
+      Timer.periodic(const Duration(seconds: 1), (_) {
+        core.sensors.tick();
+        _healthKitSessionGate.sync();
+      });
 
       // The Broadcast switch itself: owns connecting/disconnecting sources
       // and deciding whether a standalone stint is even wanted

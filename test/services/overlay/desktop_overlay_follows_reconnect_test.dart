@@ -1,8 +1,10 @@
 import 'dart:convert';
 
+import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
 import 'package:bike_control/services/overlay/desktop_overlay_controller.dart';
 import 'package:bike_control/services/overlay/desktop_overlay_window.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
+import 'package:bike_control/services/overlay/trainer_overlay_service.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:flutter/foundation.dart';
@@ -109,5 +111,74 @@ void main() {
     await settle();
 
     expect(pushedGears, isEmpty);
+  });
+
+  /// A trainer that drops on its own is taken off the device list, and
+  /// rediscovery builds a new ProxyDevice for it, not just a new definition
+  /// (the rider's second freeze, on 8.1.0+9).
+  group('the drop replaces the whole trainer device', () {
+    late DesktopOverlayController controller;
+
+    setUp(() {
+      controller = DesktopOverlayController();
+      TrainerOverlayService.setForTest(controller);
+    });
+
+    tearDown(() async {
+      await controller.hide();
+      TrainerOverlayService.resetForTest();
+    });
+
+    ProxyDevice connect(FitnessBikeDefinition def, {String name = 'VANRYSEL-HT-98fd'}) {
+      final device = ProxyDevice(
+        BleDevice(
+          deviceId: name,
+          name: name,
+          services: const [FitnessBikeDefinition.FITNESS_MACHINE_SERVICE_UUID],
+        ),
+      )..debugAttachFitnessBike(def);
+      addTearDown(() => device.debugAttachFitnessBike(null));
+      return device;
+    }
+
+    test('the overlay follows the trainer onto its new device, every time', () async {
+      final first = makeDefinition();
+      var device = connect(first);
+      expect((await enableTrainerOverlay(device)).ok, isTrue);
+
+      for (var drop = 1; drop <= 3; drop++) {
+        device.debugAttachFitnessBike(null);
+        final next = makeDefinition();
+        device = connect(next);
+        next.setTargetGear(first.currentGear.value + drop);
+        await settle();
+
+        expect(pushedGears.lastOrNull, next.currentGear.value, reason: 'after drop $drop');
+      }
+    });
+
+    test('the dropped device finishing its teardown late does not take the overlay off the new one', () async {
+      final old = connect(makeDefinition());
+      await enableTrainerOverlay(old);
+
+      final next = makeDefinition();
+      final replacement = connect(next);
+      old.debugAttachFitnessBike(null);
+
+      expect(replacement.liveFitnessBike.value, same(next));
+      next.setTargetGear(next.currentGear.value + 2);
+      await settle();
+      expect(pushedGears.lastOrNull, next.currentGear.value);
+    });
+
+    test('another trainer coming up does not take the overlay over', () async {
+      final shown = makeDefinition();
+      await enableTrainerOverlay(connect(shown));
+      connect(makeDefinition()..setTargetGear(1), name: 'KICKR CORE 5775');
+
+      shown.setTargetGear(shown.currentGear.value + 2);
+      await settle();
+      expect(pushedGears.lastOrNull, shown.currentGear.value);
+    });
   });
 }
