@@ -873,15 +873,19 @@ class CoreLogic {
     final localNetworkOk = !hasNetworkMethodEnabled || await localNetworkRequirements().allGranted;
 
     if (isZwiftMdnsEnabled && localNetworkOk) {
-      if (core.settings.getTrainerApp() is Rouvy && !core.rouvyMdnsEmulator.isStarted.value) {
-        core.rouvyMdnsEmulator.startServer().catchError((e, s) async {
-          if (await waitForNetworkIfOffline()) return;
-          recordError(e, s, context: 'Rouvy mDNS Emulator');
-          core.settings.setZwiftMdnsEmulatorEnabled(false);
-          core.connection.signalNotification(
-            AlertNotification(LogLevel.LOGLEVEL_WARNING, 'Failed to start Rouvy mDNS Emulator: $e'),
-          );
-        });
+      if (core.settings.getTrainerApp() is Rouvy) {
+        // Never the Zwift one: it puts the Zwift controller on the trainer
+        // bridge, where Rouvy must not see it.
+        if (!core.rouvyMdnsEmulator.isStarted.value) {
+          core.rouvyMdnsEmulator.startServer().catchError((e, s) async {
+            if (await waitForNetworkIfOffline()) return;
+            recordError(e, s, context: 'Rouvy mDNS Emulator');
+            core.settings.setZwiftMdnsEmulatorEnabled(false);
+            core.connection.signalNotification(
+              AlertNotification(LogLevel.LOGLEVEL_WARNING, 'Failed to start Rouvy mDNS Emulator: $e'),
+            );
+          });
+        }
       } else if (!core.zwiftMdnsEmulator.isStarted.value) {
         core.zwiftMdnsEmulator.startServer().catchError((e, s) async {
           if (await waitForNetworkIfOffline()) return;

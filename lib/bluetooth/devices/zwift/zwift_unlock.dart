@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bike_control/bluetooth/devices/base_device.dart' show DeviceSetupNeed;
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_device.dart';
+import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/pages/unlock.dart';
@@ -283,6 +284,7 @@ mixin ZwiftUnlock on ZwiftDevice {
   void _offerChallengeToRouvy() {
     final challenge = _vendorMessage;
     if (challenge == null || isUnlocked.value || !_relaysUnlockThroughRouvy) return;
+    actionStreamInternal.add(LogNotification('$this: unlock challenge handed to Rouvy'));
     core.rouvyMdnsEmulator.relayUnlockChallenge(challenge, onReply: _onRouvyUnlockReply);
   }
 
@@ -297,6 +299,7 @@ mixin ZwiftUnlock on ZwiftDevice {
   }
 
   Future<void> _forwardRouvyUnlockReply(Uint8List reply) async {
+    actionStreamInternal.add(LogNotification('$this: unlock answer from Rouvy (${reply.length} bytes)'));
     await sendCommandBuffer(reply);
     // Opcode, then at least 10 bytes of vendor message.
     if (reply.length < 11 || isUnlocked.value) return;
