@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/services/email_otp_auth_service.dart';
+import 'package:bike_control/utils/code_keyboard.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/widgets/ui/bk_pill_button.dart';
 import 'package:bike_control/widgets/ui/colors.dart';
@@ -310,7 +311,7 @@ class _EmailLoginFormState extends State<EmailLoginForm> {
           key: EmailLoginForm.codeFieldKey,
           children: List.generate(
             6,
-            (_) => InputOTPChild.character(allowDigit: true),
+            (_) => InputOTPChild.character(allowDigit: true, keyboardType: codeKeyboardType(context)),
           ),
           onChanged: (value) {
             final code = value.otpToString();
