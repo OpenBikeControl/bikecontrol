@@ -1,0 +1,100 @@
+import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_left_side.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart';
+import 'package:bike_control/bluetooth/emulation/emulated_ble_platform.dart';
+import 'package:bike_control/bluetooth/emulation/profiles/zwift_profiles.dart';
+import 'package:bike_control/utils/actions/base_actions.dart';
+import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
+import 'package:bike_control/utils/keymap/apps/zwift.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:prop/prop.dart' show FtmsMdnsConstants, propPrefs;
+
+import 'integration/harness/test_env.dart';
+
+/// The controller sends its unlock challenge once per connection. With a
+/// stored unlock the app starts it right after connecting, so the challenge is
+/// gone by the time Zwift connects to the bridge.
+Future<void> main() async {
+  final env = await IntegrationEnv.setUp();
+  core.connection.initialize();
+
+  setUp(() async {
+    await env.resetState();
+    propPrefs.initialize(core.settings.prefs);
+    await core.settings.setClickV2OnboardingDone(true);
+    await core.settings.setUnlockWithZwift(true);
+    core.actionHandler = StubActions()..supportedApp = Zwift();
+    core.emulation.reset();
+    core.emulation.attach(env.ble);
+    zwiftReconnectPause = const Duration(milliseconds: 600);
+  });
+
+  tearDown(() async {
+    zwiftUnlockInProgress.value = false;
+    await env.resetConnection();
+    for (final c in List.of(ftmsEmulator.composite.children)) {
+      ftmsEmulator.composite.detach(c);
+    }
+  });
+
+  Future<(ZwiftClickV2LeftSide, FakePeripheral)> connect() async {
+    final session = core.emulation.start(zwiftClickV2LeftProfile);
+    await core.connection.performScanning();
+    await IntegrationEnv.waitFor(
+      () => core.connection.devices.whereType<ZwiftClickV2LeftSide>().any((d) => d.clickDef != null),
+      description: 'Click V2 connected',
+    );
+    await IntegrationEnv.waitFor(() => session.peripheral.writes.isNotEmpty, description: 'handshake');
+    return (core.connection.devices.whereType<ZwiftClickV2LeftSide>().single, session.peripheral);
+  }
+
+  bool isRideOn(Uint8List v) => listEquals(v.take(6).toList(), ZwiftConstants.RIDE_ON);
+  Iterable<Uint8List> rideOns(FakePeripheral p) => p.writes.map((w) => w.value).where(isRideOn);
+
+  test('a spent challenge connects the controller again and leaves starting it to Zwift', () async {
+    core.settings.setTrainerApp(MyWhoosh());
+    zwiftUnlockInProgress.value = true;
+    final (click, peripheral) = await connect();
+    final spent = click.clickDef!;
+    final attempts = peripheral.connectAttempts;
+    peripheral.writes.clear();
+
+    expect(spent.onChallengeSpent!(), isTrue);
+    await IntegrationEnv.waitFor(
+      () => click.isConnected && !identical(click.clickDef, spent),
+      description: 'controller connected again',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+
+    expect(peripheral.connectAttempts, attempts + 1);
+    expect(click.isConnected, isTrue);
+    expect(core.connection.devices, contains(click), reason: 'the unlock page holds this very object');
+    expect(rideOns(peripheral), isEmpty, reason: 'our own start would use up the new challenge as well');
+    expect(ftmsEmulator.composite.children, contains(click.clickDef));
+    expect(ftmsEmulator.composite.children, isNot(contains(spent)));
+    expect(click.clickDef!.vendorMessage, isNull, reason: 'a challenge belongs to the connection it came on');
+
+    // Not again and again.
+    expect(click.clickDef!.onChallengeSpent!(), isFalse);
+
+    // The rider gives up: the controller is started as on any other connect.
+    zwiftUnlockInProgress.value = false;
+    await IntegrationEnv.waitFor(() => rideOns(peripheral).isNotEmpty, description: 'RideOn after giving up');
+  });
+
+  test('a challenge does not outlive the connection it came on', () async {
+    core.settings.setTrainerApp(MyWhoosh());
+    zwiftUnlockInProgress.value = true;
+    final (click, _) = await connect();
+    final challenge = Uint8List.fromList([0xFF, 0x03, 0x00, 0x0A, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16]);
+    await click.processCharacteristic(FtmsMdnsConstants.ZWIFT_ASYNC_CHARACTERISTIC_UUID, challenge);
+    expect(click.clickDef!.vendorMessage, challenge);
+
+    final old = click.clickDef!;
+    await click.handleServices(List.of(click.services!));
+    expect(click.clickDef, isNot(same(old)));
+    expect(click.clickDef!.vendorMessage, isNull);
+  });
+}
