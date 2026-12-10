@@ -7,6 +7,7 @@ import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 // ignore: depend_on_referenced_packages
 import 'package:flutter_local_notifications_platform_interface/flutter_local_notifications_platform_interface.dart';
@@ -237,5 +238,21 @@ void main() {
         );
       },
     );
+  });
+
+  // Support chat ceb861b7: Apple Health picked, no trainer. The workout session
+  // outlived the app, so iOS kept showing its activity icon.
+  test('leaving the app without a trainer ends the session and keeps the pick', () async {
+    core.sensors.select(SensorQuantity.heartRate, 'healthkit');
+    await core.connection.restoreHealthKitSelection();
+
+    core.connection.onLifecycleState(AppLifecycleState.paused);
+    await pumpEventQueue();
+    expect(channel.stopCalls, 1);
+    expect(core.sensors.selectionFor(SensorQuantity.heartRate), 'healthkit');
+
+    core.connection.onLifecycleState(AppLifecycleState.resumed);
+    await pumpEventQueue();
+    expect(channel.startCalls, 2);
   });
 }
