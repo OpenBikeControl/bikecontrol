@@ -134,10 +134,8 @@ AddressWarningKind? advertisedAddressWarningKind(AddressPickReport report) {
 }
 
 /// True when the pick is a mobile-data address — the picker only falls back
-/// to one when there is no Wi-Fi or Ethernet address to choose instead. So is
-/// 127.0.0.1 (see `AdvertisedAddressPicker.loopbackFallback`).
+/// to one when there is no Wi-Fi or Ethernet address to choose instead.
 bool _chosenIsCellular(AddressPickReport report, String chosen) {
-  if (report.chosen?.isLoopback ?? false) return true;
   final candidate = report.candidates.firstOrNullWhere((c) => c.address == chosen);
   if (candidate == null) return false;
   return DebugDiagnostics.cellularNamePattern.hasMatch(candidate.interfaceName) || _isUnreachableAddress(chosen);
