@@ -471,6 +471,11 @@ void main() {
       expect(advertisedAddressWarningKind(report), AddressWarningKind.noWifi);
     });
 
+    test('advertising on loopback for an app on this phone is still "not on Wi-Fi"', () {
+      final report = AddressPickReport(chosen: InternetAddress.loopbackIPv4, candidates: iphoneOnCellular);
+      expect(advertisedAddressWarningKind(report), AddressWarningKind.noWifi);
+    });
+
     test('an Android phone on rmnet is the same', () {
       final report = AddressPickReport(
         chosen: InternetAddress('100.81.4.9'),
