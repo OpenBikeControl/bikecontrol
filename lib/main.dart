@@ -1027,6 +1027,7 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
       unawaited(core.helpAssistantAvailability.refresh());
     }
     NetworkRecovery.instance.onLifecycleState(state);
+    core.connection.onLifecycleState(state);
     // The process can outlive this engine on Android (foreground service);
     // release the server ports so the next launch gets them back.
     if (!kIsWeb && Platform.isAndroid) unawaited(stopNetworkServersOnLifecycleChange(state));

@@ -260,6 +260,11 @@ class Settings {
   int getHeadwindFullHeartRate() => prefs.getInt('headwind_full_heart_rate') ?? 170;
   Future<void> setHeadwindFullHeartRate(int bpm) => prefs.setInt('headwind_full_heart_rate', bpm);
 
+  /// The gear TrainingPeaks Virtual was last shifted to by BikeControl, which
+  /// it keeps between rides. 0 is what a new TrainingPeaks Virtual starts in.
+  int getTpvGear() => prefs.getInt('tpv_gear') ?? 0;
+  Future<void> setTpvGear(int gear) => prefs.setInt('tpv_gear', gear);
+
   bool getNeedHelpCardDismissed() {
     return prefs.getBool('need_help_card_dismissed') ?? false;
   }

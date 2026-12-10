@@ -169,12 +169,30 @@ class ProxyDevice extends BluetoothDevice {
   /// to [ftmsEmulator]'s composite while VS is active; null in proxy mode.
   final ValueNotifier<FitnessBikeDefinition?> _fbdN = ValueNotifier(null);
   FitnessBikeDefinition? get _fbd => _fbdN.value;
-  set _fbd(FitnessBikeDefinition? fbd) => _fbdN.value = fbd;
+  set _fbd(FitnessBikeDefinition? fbd) {
+    final previous = _fbdN.value;
+    _fbdN.value = fbd;
+    // Letting go only counts while this entry still holds the trainer: a
+    // dropped one can finish its teardown after its replacement is up.
+    if (fbd != null || identical(_liveFbd.value, previous)) _liveFbd.value = fbd;
+  }
+
   FitnessBikeDefinition? get fitnessBike => _fbd;
 
   /// [fitnessBike], for listeners that follow it across VS ↔ proxy switches
   /// and reconnects.
   ValueListenable<FitnessBikeDefinition?> get fitnessBikeListenable => _fbdN;
+
+  /// [fitnessBike] of whichever entry currently holds this physical trainer,
+  /// for listeners that outlive this object (the gear overlay). A trainer that
+  /// drops on its own is taken off the device list and rediscovered as a new
+  /// [ProxyDevice] ([Connection.disconnect]), so [fitnessBikeListenable] goes
+  /// null then and stays null.
+  ValueListenable<FitnessBikeDefinition?> get liveFitnessBike => _liveFbd;
+
+  /// Shared per trainer, the same match [Connection.twinOf] makes.
+  static final Map<String, ValueNotifier<FitnessBikeDefinition?>> _liveFbdByTrainer = {};
+  late final ValueNotifier<FitnessBikeDefinition?> _liveFbd = _liveFbdByTrainer[twinKey] ??= ValueNotifier(null);
 
   /// The rider's active shifting config for this trainer. Without a saved one
   /// it carries the mode the definition runs ([_seedFitnessBikeDefinition]
@@ -587,11 +605,18 @@ class ProxyDevice extends BluetoothDevice {
     return app is Rouvy || app is Zwift;
   }
 
+  /// A Tacx NEO ("Tacx Neo 2T 12345", "Tacx Neo 3M", …), the trainer line with
+  /// road feel.
+  @visibleForTesting
+  static bool isTacxNeo(String? name) => RegExp(r'^\s*(tacx\s+)?neo\b', caseSensitive: false).hasMatch(name ?? '');
+
   void _wireGears(FitnessBikeDefinition def) {
     def.reportGearToApp = () => reportsGearToApp;
     // Zwift reads the gear page of a GET reply bare, Rouvy wrapped.
     def.gearIndexPageUnwrapped = () => core.settings.isInitialized && core.settings.getTrainerApp() is Zwift;
     def.offerRoadFeel = () => core.settings.isInitialized && core.settings.getTrainerApp() is TrainingPeaks;
+    def.zwiftRoadFeel = () =>
+        core.settings.isInitialized && core.settings.getTrainerApp() is Zwift && isTacxNeo(scanResult.name);
     // Read for every rider: it only asks, and it is what tells a rider whose
     // shifter is connected to the trainer why BikeControl cannot reach it.
     def.readTrainerOwnGear = () => true;

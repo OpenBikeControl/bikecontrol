@@ -132,4 +132,13 @@ void main() {
     await source.start();
     expect(channel.startCalls, 2);
   });
+
+  test('a start right behind a stop reaches the native side second', () async {
+    await source.start();
+    final stopped = source.stop();
+    final started = source.start();
+    await Future.wait([stopped, started]);
+
+    expect(channel.calls, ['start', 'stop', 'start']);
+  });
 }
