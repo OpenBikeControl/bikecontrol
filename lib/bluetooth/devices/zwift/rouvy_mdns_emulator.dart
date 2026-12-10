@@ -107,12 +107,25 @@ class RouvyMdnsEmulator extends TrainerConnection {
     clickEmulator.writeNotification(kZwiftControllerReleasedState);
   }
 
+  /// Counts starts and stops, so a failed start can tell it was superseded.
+  var _startGeneration = 0;
+
   Future<void> startServer() async {
+    final generation = ++_startGeneration;
     final isRouvy = core.settings.getTrainerApp() is Rouvy;
-    return clickEmulator.startServer(isRouvy, name: isRouvy ? 'BikeControl' : null);
+    try {
+      await clickEmulator.startServer(isRouvy, name: isRouvy ? 'BikeControl' : null);
+    } catch (_) {
+      // The emulator counts as started from the moment it tries. Left that
+      // way after a failure, e.g. without a network at launch, nothing would
+      // ever start it again.
+      if (generation == _startGeneration) await clickEmulator.stop();
+      rethrow;
+    }
   }
 
   void stop() {
+    _startGeneration++;
     keepAlive.stop();
     clickEmulator.stop();
   }
