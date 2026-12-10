@@ -1,7 +1,7 @@
 // The phone's update action: a bare refresh icon in the top bar told riders
 // nothing, and a labelled button there squeezed the title — so it is a strip
 // under the bar that says what is waiting and names the step: "Restart" for a
-// downloaded patch, "Update" for a store version.
+// downloaded patch, the store's name for a store version.
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/services/app_update.dart';
 import 'package:bike_control/widgets/title.dart';
@@ -44,15 +44,33 @@ Future<void> main() async {
     expect(find.text(l.appUpdatePatchReady), findsOneWidget);
   });
 
-  testWidgets('a store version asks to update on the phone', (tester) async {
+  testWidgets('a store version names the store on the phone', (tester) async {
     await _pump(tester, store);
-    expect(find.text(l.onboardingUpdateOpenStore), findsOneWidget);
+    expect(find.text('App Store'), findsOneWidget);
     expect(find.text(l.onboardingUpdateRestart), findsNothing);
     expect(find.text(l.newVersionAvailableWithVersion('7.5.0')), findsOneWidget);
   });
 
-  testWidgets('wider windows keep the full "New version available" label', (tester) async {
+  testWidgets('wider windows name the store for a store version', (tester) async {
     await _pump(tester, store, banner: false);
-    expect(find.text(l.newVersionAvailableWithVersion('7.5.0')), findsOneWidget);
+    expect(find.text('${l.appUpdateViaStore('App Store')} (7.5.0)'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.externalLink), findsOneWidget);
+  });
+
+  testWidgets('wider windows ask for a restart for a downloaded patch', (tester) async {
+    await _pump(tester, patch, banner: false);
+    expect(find.text('${l.appUpdateRestart} (7.4.1+3)'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.rotateCcw), findsOneWidget);
+  });
+
+  testWidgets('a Linux update is a download, not a store visit', (tester) async {
+    await _pump(tester, AppUpdate(type: UpdateType.linuxDownload, version: Version(7, 5, 0)));
+    expect(find.text(l.appUpdateDownload), findsOneWidget);
+    expect(find.byIcon(LucideIcons.download), findsOneWidget);
+  });
+
+  testWidgets('a Play Store update without a version still names the store', (tester) async {
+    await _pump(tester, const AppUpdate(type: UpdateType.playStore), banner: false);
+    expect(find.text(l.appUpdateViaStore('Google Play')), findsOneWidget);
   });
 }

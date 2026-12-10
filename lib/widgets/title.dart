@@ -22,7 +22,7 @@ final ValueNotifier<Patch?> shorebirdPatchListenable = ValueNotifier(null);
 Patch? get shorebirdPatch => shorebirdPatchListenable.value;
 set shorebirdPatch(Patch? value) => shorebirdPatchListenable.value = value;
 
-/// The shell's "New version available" action: a button in the wide top bar,
+/// The shell's update action: a button in the wide top bar,
 /// a strip under the phone's. Draws nothing until an update is found.
 ///
 /// Always mounted in the top bar, so it is also what reads the app version
@@ -30,8 +30,8 @@ set shorebirdPatch(Patch? value) => shorebirdPatchListenable.value = value;
 /// the support bundle and the version line (Settings, Help Center).
 class AppUpdateButton extends StatefulWidget {
   /// The phone: a full-width strip under the top bar saying what is waiting
-  /// and naming the step ("Restart" for a downloaded patch, "Update" for the
-  /// store) — a labelled button does not fit beside the title.
+  /// and naming the step ("Restart" for a downloaded patch, else the store's
+  /// name) — a labelled button does not fit beside the title.
   final bool banner;
 
   /// Skips the check and shows this update — for tests.
@@ -99,15 +99,14 @@ class _AppUpdateButtonState extends State<AppUpdateButton> with WidgetsBindingOb
   Widget build(BuildContext context) {
     final update = _update;
     if (update == null) return const SizedBox.shrink();
-    final label = appUpdateLabel(update);
     return LoadingWidget(
       futureCallback: () => applyAppUpdate(update),
       renderChild: (isLoading, tap) {
         if (!widget.banner) {
           return Button.outline(
             onPressed: tap,
-            leading: isLoading ? const SmallProgressIndicator() : const Icon(LucideIcons.refreshCw),
-            child: Text(label).xSmall,
+            leading: isLoading ? const SmallProgressIndicator() : Icon(appUpdateIcon(update)),
+            child: Text(appUpdateActionLabel(update)).xSmall,
           );
         }
         final accent = Theme.of(context).colorScheme.primary;
@@ -125,7 +124,7 @@ class _AppUpdateButtonState extends State<AppUpdateButton> with WidgetsBindingOb
               Icon(LucideIcons.circleArrowUp, size: 18, color: accent),
               const Gap(10),
               Expanded(
-                child: Text(update.isPatch ? context.i18n.appUpdatePatchReady : label).small.semiBold,
+                child: Text(update.isPatch ? context.i18n.appUpdatePatchReady : appUpdateLabel(update)).small.semiBold,
               ),
               const Gap(10),
               PrimaryButton(
@@ -133,10 +132,8 @@ class _AppUpdateButtonState extends State<AppUpdateButton> with WidgetsBindingOb
                 onPressed: tap,
                 leading: isLoading
                     ? const SmallProgressIndicator()
-                    : Icon(update.isPatch ? LucideIcons.rotateCcw : LucideIcons.externalLink, size: 16),
-                child: Text(
-                  update.isPatch ? context.i18n.onboardingUpdateRestart : context.i18n.onboardingUpdateOpenStore,
-                ),
+                    : Icon(appUpdateIcon(update), size: 16),
+                child: Text(appUpdateButtonLabel(update)),
               ),
             ],
           ),
