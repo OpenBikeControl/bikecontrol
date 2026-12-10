@@ -3,11 +3,14 @@ import 'dart:async';
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/firmware_support.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_haptics.dart';
 import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/services/obc_haptics/obc_haptic_pattern.dart';
 import 'package:bike_control/services/obc_haptics/obc_haptics_service.dart';
+import 'package:bike_control/services/shift_feedback/shift_feedback_service.dart';
+import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
@@ -15,6 +18,7 @@ import 'package:bike_control/utils/single_line_exception.dart';
 import 'package:bike_control/widgets/zwift_ride_firmware_notice.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show Offset;
 import 'package:prop/prop.dart';
 import 'package:universal_ble/universal_ble.dart';
 import 'package:url_launcher/url_launcher_string.dart';
@@ -215,29 +219,52 @@ abstract class ZwiftDevice extends BluetoothDevice implements HapticTarget {
 
   List<ControllerButton> processClickNotification(Uint8List message);
 
+  /// How a gear change feels; what Zwift itself sends.
+  List<int> get shiftHapticWave => ZwiftHaptics.playShiftWave;
+
+  /// The side a shift is felt on.
+  ZwiftHapticSide shiftHapticSide({required bool up}) => ZwiftHapticSide.both;
+
+  /// Vibrates once the press has changed the gear, or found no gear left:
+  /// never ahead of the shift, so a press that shifts nothing stays still.
   @override
-  Future<void> performDown(
-    List<ControllerButton> buttonsClicked, {
-    ButtonTrigger trigger = ButtonTrigger.longPress,
-  }) async {
-    if (buttonsClicked.any(((e) => e.action == InGameAction.shiftDown || e.action == InGameAction.shiftUp)) &&
-        core.settings.getVibrationEnabled()) {
-      await _vibrate();
-    }
-    return super.performDown(buttonsClicked, trigger: trigger);
+  void onActionPerformed(ControllerButton button, ButtonTrigger trigger, ActionResult result) {
+    if (!canVibrate || customService == null || syncRxCharacteristic == null) return;
+    if (!core.settings.getVibrationEnabled()) return;
+
+    final action = _shiftAction(button, trigger);
+    final delivered = result is Success ? action : null;
+    final cue =
+        result.shiftCue ??
+        switch (delivered) {
+          InGameAction.shiftUp => ShiftCue.up,
+          InGameAction.shiftDown => ShiftCue.down,
+          _ => null,
+        };
+    final command = switch (cue) {
+      ShiftCue.up => ZwiftHaptics.wave(shiftHapticWave, side: shiftHapticSide(up: true)),
+      ShiftCue.down => ZwiftHaptics.wave(shiftHapticWave, side: shiftHapticSide(up: false)),
+      ShiftCue.limit => ZwiftHaptics.pattern(
+        ZwiftHaptics.limitPattern,
+        side: shiftHapticSide(up: action != InGameAction.shiftDown),
+      ),
+      _ => null,
+    };
+    if (command == null) return;
+    // Not awaited: the buzz must never hold up the next press.
+    unawaited(
+      _writeHaptic(command).catchError((Object e, StackTrace s) => recordError(e, s, context: 'ZwiftDevice.haptic')),
+    );
   }
 
-  @override
-  Future<void> performClick(
-    List<ControllerButton> buttonsClicked, {
-    ButtonTrigger trigger = ButtonTrigger.singleClick,
-  }) async {
-    if (buttonsClicked.any(((e) => e.action == InGameAction.shiftDown || e.action == InGameAction.shiftUp)) &&
-        core.settings.getVibrationEnabled() &&
-        canVibrate) {
-      await _vibrate();
-    }
-    return super.performClick(buttonsClicked, trigger: trigger);
+  /// The mapped action, or for a button mapped to a bare key the one it has by
+  /// default, so shifting with keyboard shortcuts is felt too.
+  InGameAction? _shiftAction(ControllerButton button, ButtonTrigger trigger) {
+    final keyPair = core.actionHandler.supportedApp?.keymap.getKeyPair(button, trigger: trigger);
+    if (keyPair == null) return null;
+    if (keyPair.inGameAction != null) return keyPair.inGameAction;
+    final isKeyOrTouch = (keyPair.physicalKey != null && !keyPair.isSpecialKey) || keyPair.touchPosition != Offset.zero;
+    return isKeyOrTouch ? button.action : null;
   }
 
   /// Haptics an OpenBikeControl app asked for. The controller's buzz has a
@@ -246,7 +273,7 @@ abstract class ZwiftDevice extends BluetoothDevice implements HapticTarget {
   Future<void> playPulses(List<HapticPulse> pulses) async {
     if (!canVibrate || customService == null || syncRxCharacteristic == null) return;
     for (final pulse in pulses) {
-      await _vibrate();
+      await _writeHaptic(ZwiftHaptics.pattern(ZwiftHaptics.limitPattern));
       await Future<void>.delayed(pulse.on + pulse.off);
     }
   }
@@ -254,13 +281,12 @@ abstract class ZwiftDevice extends BluetoothDevice implements HapticTarget {
   @override
   Future<void> stopHaptics() async {}
 
-  Future<void> _vibrate() async {
-    final vibrateCommand = Uint8List.fromList([...ZwiftConstants.VIBRATE_PATTERN, 0x20]);
+  Future<void> _writeHaptic(Uint8List command) async {
     await UniversalBle.write(
       device.deviceId,
       customService!.uuid,
       syncRxCharacteristic!.uuid,
-      vibrateCommand,
+      command,
       withoutResponse: true,
     );
   }

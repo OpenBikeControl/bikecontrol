@@ -12,6 +12,7 @@ import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart'
     show refreshTrainerOnBridge, zwiftUnlockInProgress;
 import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/services/shift_feedback/shift_feedback_service.dart';
 import 'package:bike_control/utils/trainer_connect.dart' show trainerConnectErrorMessage;
 import 'package:bike_control/main.dart';
 import 'package:bike_control/services/sensors/sensor_quantity.dart';
@@ -1508,14 +1509,14 @@ class ProxyDevice extends BluetoothDevice {
   /// game-set target down.
   ActionResult _stepErg(FitnessBikeDefinition def, AppLocalizations l10n, ControllerButton button, {required bool up}) {
     final next = def.stepManualErgPower(up: up);
-    _reportShift(button, up: up, didChange: next != null);
+    final cue = _reportShift(button, up: up, didChange: next != null);
     if (next != null) {
-      return Success(_ergTargetText(def, l10n, next), button: button);
+      return Success(_ergTargetText(def, l10n, next), button: button, shiftCue: cue);
     }
     final current = def.ergTargetPower.value;
     return current == null
-        ? Ignored(l10n.trainerErgTargetGameControlled, button: button)
-        : Ignored(_ergTargetText(def, l10n, current), button: button);
+        ? Ignored(l10n.trainerErgTargetGameControlled, button: button, shiftCue: cue)
+        : Ignored(_ergTargetText(def, l10n, current), button: button, shiftCue: cue);
   }
 
   /// "ERG target: 213 W", or "ERG target: 85 % (213 W)" in % FTP.
@@ -1528,13 +1529,15 @@ class ProxyDevice extends BluetoothDevice {
   /// that knows whether the drivetrain actually moved — the result type
   /// doesn't (a successful VS shift is `Ignored`), so the outcome is reported
   /// explicitly rather than derived by the caller.
-  void _reportShift(ControllerButton button, {required bool up, required bool didChange}) {
+  ShiftCue _reportShift(ControllerButton button, {required bool up, required bool didChange}) {
     final source = button.sourceDeviceId;
     unawaited(
       didChange
           ? core.shiftFeedback.shifted(up: up, sourceDeviceId: source)
           : core.shiftFeedback.atLimit(sourceDeviceId: source),
     );
+    if (!didChange) return ShiftCue.limit;
+    return up ? ShiftCue.up : ShiftCue.down;
   }
 
   /// The "Zone mode" button: back to SIM while Zone mode holds a limit,
@@ -1576,11 +1579,13 @@ class ProxyDevice extends BluetoothDevice {
           return _stepErg(def, l10n, button, up: true);
         } else {
           final didChange = def.shiftUp(keepErg: zoneHolds);
-          _reportShift(button, up: true, didChange: didChange);
-          if (!didChange && def.trainerGearsInEffect.value) return Ignored(l10n.trainerShiftsByItself, button: button);
+          final cue = _reportShift(button, up: true, didChange: didChange);
+          if (!didChange && def.trainerGearsInEffect.value) {
+            return Ignored(l10n.trainerShiftsByItself, button: button, shiftCue: cue);
+          }
           return didChange
-              ? Ignored(l10n.trainerShiftedUp(def.currentGear.value), button: button)
-              : Ignored(l10n.trainerAlreadyHighestGear, button: button);
+              ? Ignored(l10n.trainerShiftedUp(def.currentGear.value), button: button, shiftCue: cue)
+              : Ignored(l10n.trainerAlreadyHighestGear, button: button, shiftCue: cue);
         }
       case InGameAction.shiftDown:
         final zoneHolds = core.zoneMode.status.value.enforcing;
@@ -1588,11 +1593,13 @@ class ProxyDevice extends BluetoothDevice {
           return _stepErg(def, l10n, button, up: false);
         } else {
           final didChange = def.shiftDown(keepErg: zoneHolds);
-          _reportShift(button, up: false, didChange: didChange);
-          if (!didChange && def.trainerGearsInEffect.value) return Ignored(l10n.trainerShiftsByItself, button: button);
+          final cue = _reportShift(button, up: false, didChange: didChange);
+          if (!didChange && def.trainerGearsInEffect.value) {
+            return Ignored(l10n.trainerShiftsByItself, button: button, shiftCue: cue);
+          }
           return didChange
-              ? Ignored(l10n.trainerShiftedDown(def.currentGear.value), button: button)
-              : Ignored(l10n.trainerAlreadyLowestGear, button: button);
+              ? Ignored(l10n.trainerShiftedDown(def.currentGear.value), button: button, shiftCue: cue)
+              : Ignored(l10n.trainerAlreadyLowestGear, button: button, shiftCue: cue);
         }
       case InGameAction.trainerSwitchMode when core.zoneMode.status.value.enforcing:
         // The ERG is Zone mode's: hand it back like Back to SIM does.
@@ -1629,10 +1636,10 @@ class ProxyDevice extends BluetoothDevice {
         }
         final previous = def.ergTargetPower.value;
         final target = def.setManualErgTarget(value);
-        if (previous != null && previous != target) {
-          _reportShift(button, up: target > previous, didChange: true);
-        }
-        return Success(_ergTargetText(def, l10n, target), button: button);
+        final cue = previous != null && previous != target
+            ? _reportShift(button, up: target > previous, didChange: true)
+            : null;
+        return Success(_ergTargetText(def, l10n, target), button: button, shiftCue: cue);
       case InGameAction.ergSetTargetPct when core.zoneMode.status.value.enforcing:
         return Ignored(l10n.zoneHoldsTarget, button: button);
       case InGameAction.ergSetTargetPct:
@@ -1645,10 +1652,10 @@ class ProxyDevice extends BluetoothDevice {
         final previousW = def.ergTargetPower.value;
         final targetW = def.setManualErgTargetPercent(value);
         if (targetW == null) return Ignored(l10n.ergPresetNeedsFtp, button: button);
-        if (previousW != null && previousW != targetW) {
-          _reportShift(button, up: targetW > previousW, didChange: true);
-        }
-        return Success(l10n.trainerErgTargetPercent(value, targetW), button: button);
+        final cue = previousW != null && previousW != targetW
+            ? _reportShift(button, up: targetW > previousW, didChange: true)
+            : null;
+        return Success(l10n.trainerErgTargetPercent(value, targetW), button: button, shiftCue: cue);
       case InGameAction.trainerIntensityUp:
         def.adjustIntensity(0.05);
         return Success(l10n.trainerIntensityIncreased, button: button);

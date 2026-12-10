@@ -8,6 +8,7 @@ import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/bluetooth/devices/wahoo/wahoo_kickr_headwind.dart';
 import 'package:bike_control/main.dart';
+import 'package:bike_control/services/shift_feedback/shift_feedback_service.dart';
 import 'package:bike_control/services/workout/workout_recorder.dart';
 import 'package:bike_control/utils/actions/android.dart';
 import 'package:bike_control/utils/actions/desktop.dart';
@@ -30,14 +31,18 @@ enum SupportedMode { keyboard, touch, media }
 sealed class ActionResult {
   final String message;
   final ControllerButton? button;
-  const ActionResult(this.message, {required this.button});
+
+  /// What a shift handled by BikeControl itself did to the gear. Null for
+  /// anything else, including shifts the trainer app owns.
+  final ShiftCue? shiftCue;
+  const ActionResult(this.message, {required this.button, this.shiftCue});
 }
 
 class Success extends ActionResult {
   /// Saved file path for results that produced a file (e.g. a screen
   /// recording). Lets the UI offer an "open folder" action.
   final String? filePath;
-  const Success(super.message, {required super.button, this.filePath});
+  const Success(super.message, {required super.button, super.shiftCue, this.filePath});
 }
 
 class NotHandled extends ActionResult {
@@ -45,7 +50,7 @@ class NotHandled extends ActionResult {
 }
 
 class Ignored extends ActionResult {
-  const Ignored(super.message, {required super.button});
+  const Ignored(super.message, {required super.button, super.shiftCue});
 }
 
 enum ErrorType {

@@ -1,4 +1,5 @@
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_haptics.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_ride.dart';
 
 class ZwiftPlayFw2 extends ZwiftRide {
@@ -23,6 +24,10 @@ class ZwiftPlayFw2 extends ZwiftRide {
           ZwiftButtons.paddleRightOutward,
         ],
       );
+
+  /// Two separate pods: the one that was pressed vibrates.
+  @override
+  ZwiftHapticSide shiftHapticSide({required bool up}) => ZwiftHapticSide.both;
 
   @override
   String get latestFirmwareVersion => '2.0.1';

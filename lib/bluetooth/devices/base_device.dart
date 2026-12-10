@@ -446,6 +446,10 @@ abstract class BaseDevice {
     return core.actionHandler.passesCommandLimitFor(button, trigger: trigger);
   }
 
+  /// Called with the outcome of every action a press on this device performed.
+  @protected
+  void onActionPerformed(ControllerButton button, ButtonTrigger trigger, ActionResult result) {}
+
   Future<void> performDown(
     List<ControllerButton> buttonsClicked, {
     ButtonTrigger trigger = ButtonTrigger.longPress,
@@ -473,6 +477,7 @@ abstract class BaseDevice {
         trigger: trigger,
       );
       if (result is Success) core.feedbackPromptService.recordCommandDelivered();
+      onActionPerformed(action, trigger, result);
 
       actionStreamInternal.add(ActionNotification(result));
       _maybeWarnCommandsLow();
@@ -537,6 +542,7 @@ abstract class BaseDevice {
         trigger: trigger,
       );
       if (result is Success) core.feedbackPromptService.recordCommandDelivered();
+      onActionPerformed(action, trigger, result);
       actionStreamInternal.add(ActionNotification(result));
       _maybeWarnCommandsLow();
     }
