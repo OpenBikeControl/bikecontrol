@@ -4,7 +4,10 @@ import 'dart:convert' show JsonEncoder;
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/pages/help_assistant/assistant_mark.dart';
 import 'package:bike_control/pages/help_assistant/assistant_message_text.dart';
+import 'package:bike_control/pages/click_v2_onboarding.dart';
 import 'package:bike_control/pages/network_troubleshooting_page.dart';
+import 'package:bike_control/pages/onboarding/onboarding_page.dart';
+import 'package:bike_control/pages/plan/plan_account_page.dart';
 import 'package:bike_control/pages/shell/app_shell.dart';
 import 'package:bike_control/pages/support_chat/support_chat_page.dart';
 import 'package:bike_control/pages/trainer_connection_settings.dart';
@@ -225,13 +228,15 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
   /// Shows the request and the log exactly as the next question sends them.
   /// The log can be switched on or off from the sheet, too.
   void _showWhatsSent(BuildContext context) {
-    final request = _service.requestPreview(List.of(_turns)).then<Map<String, dynamic>?>(
-      (v) => v,
-      onError: (Object e, StackTrace s) async {
-        await recordError(e, s, context: 'help assistant setup preview');
-        return null;
-      },
-    );
+    final request = _service
+        .requestPreview(List.of(_turns))
+        .then<Map<String, dynamic>?>(
+          (v) => v,
+          onError: (Object e, StackTrace s) async {
+            await recordError(e, s, context: 'help assistant setup preview');
+            return null;
+          },
+        );
     unawaited(
       openBottomSheet<void>(
         context: context,
@@ -264,16 +269,26 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
   }
 
   /// A tab closes the assistant and switches the shell to it; a settings
-  /// screen opens above the assistant, so back returns to the answer.
+  /// screen or an action opens above the assistant, so back returns to the
+  /// answer.
   void _openAppLink(AssistantAppLink link) {
     final override = widget.onOpenAppLink;
     if (override != null) return override(link);
+    if (link == AssistantAppLink.deviceSetup) {
+      // The device the answer meant is the one waiting; none waiting (set up
+      // meanwhile, or gone) leaves the Devices tab as the place to look.
+      final device = core.connection.devices.where((d) => d.setupNeed != null).firstOrNull;
+      if (device != null) {
+        unawaited(device.openSetup(context));
+        return;
+      }
+    }
     final section = switch (link) {
       AssistantAppLink.ride => AppSection.ride,
-      AssistantAppLink.devices => AppSection.devices,
+      AssistantAppLink.devices || AssistantAppLink.deviceSetup => AppSection.devices,
       AssistantAppLink.activity => AppSection.activity,
       AssistantAppLink.settings => AppSection.settings,
-      AssistantAppLink.trainerConnection || AssistantAppLink.networkCheck => null,
+      _ => null,
     };
     if (section != null) {
       final shell = ShellController.active;
@@ -284,9 +299,14 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     unawaited(
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => link == AssistantAppLink.networkCheck
-              ? const NetworkTroubleshootingPage()
-              : const TrainerConnectionSettingsPage(),
+          fullscreenDialog: link == AssistantAppLink.setupGuide,
+          builder: (_) => switch (link) {
+            AssistantAppLink.networkCheck => const NetworkTroubleshootingPage(),
+            AssistantAppLink.clickV2Setup => const ClickV2OnboardingPage(),
+            AssistantAppLink.planAccount => const PlanAccountPage(),
+            AssistantAppLink.setupGuide => OnboardingPage(),
+            _ => const TrainerConnectionSettingsPage(),
+          },
         ),
       ),
     );
@@ -357,6 +377,25 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                                 ),
                         ),
                       ),
+                      if (!turn.fromRider)
+                        if (assistantActions(turn.text) case final actions when actions.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final (label, link) in actions)
+                                  BkPillButton.secondary(
+                                    key: ValueKey('help-assistant-action-${link.path}'),
+                                    expand: false,
+                                    trailing: const Icon(LucideIcons.chevronRight, size: 16),
+                                    onPressed: () => _openAppLink(link),
+                                    child: Text(label),
+                                  ),
+                              ],
+                            ),
+                          ),
                       if (_feedback[i] case final feedback?)
                         _AnswerFeedbackBar(
                           feedback: feedback,

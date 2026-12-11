@@ -1,7 +1,10 @@
 // The assistant's setup lists the connection methods in use — the ones
 // switched on and offered for the current trainer app and target — not every
 // switch still stored from an earlier app or target.
+import 'package:bike_control/bluetooth/devices/base_device.dart';
+import 'package:bike_control/pages/help_assistant/assistant_message_text.dart';
 import 'package:bike_control/services/help_assistant_service.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
@@ -55,4 +58,34 @@ Future<void> main() async {
     expect(activeConnectionMethods(), contains('OpenBikeControl (Bluetooth)'));
     expect(activeConnectionMethods(), isNot(contains('Browser extension')));
   });
+
+  test('tells the server which app links this version opens', () async {
+    expect((await riderSetupContext())['app_links'], [for (final l in AssistantAppLink.values) l.path]);
+  });
+
+  test('names the devices waiting for setup or an unlock, and nothing when none is', () {
+    expect(setupNeeds([_Device('Ready', null)]), isEmpty);
+    expect(
+      setupNeeds([
+        _Device('Zwift Click V2 (left)', DeviceSetupNeed.unlock),
+        _Device('SRAM AXS', DeviceSetupNeed.setup),
+      ]),
+      [
+        'Zwift Click V2 (left): unlock',
+        'SRAM AXS: setup',
+      ],
+    );
+  });
+}
+
+class _Device extends BaseDevice {
+  _Device(super.name, this._need) : super(uniqueId: 'fake', availableButtons: [], icon: Icons.gamepad);
+
+  final DeviceSetupNeed? _need;
+
+  @override
+  DeviceSetupNeed? get setupNeed => _need;
+
+  @override
+  Future<void> connect() async {}
 }
