@@ -146,6 +146,12 @@ class AndroidActions extends BaseActions {
     if (point != Offset.zero) {
       if (!core.settings.mayUseAccessibilityGestures()) return _gesturesNeedConsent(keyPair, button);
       try {
+        // A shift set to more than one gear per press: that many taps.
+        await BaseActions.pressExtraGears(
+          keyPair,
+          isKeyDown: isKeyDown,
+          click: () => accessibilityHandler.performTouch(point.dx, point.dy, isKeyDown: true, isKeyUp: true),
+        );
         await accessibilityHandler.performTouch(point.dx, point.dy, isKeyDown: isKeyDown, isKeyUp: isKeyUp);
       } on PlatformException catch (e) {
         return Error(

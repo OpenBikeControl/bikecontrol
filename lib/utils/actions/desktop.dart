@@ -182,6 +182,12 @@ class DesktopActions extends BaseActions {
         final trainerApp = core.settings.getTrainerApp();
         // only those two seem to support targeting specific PIDs, for the rest we just send the key events globally
         final packageName = (trainerApp is Rouvy || trainerApp is MyWhoosh) ? trainerApp!.packageName : null;
+        // A shift set to more than one gear per press: that many key presses.
+        await BaseActions.pressExtraGears(
+          keyPair,
+          isKeyDown: isKeyDown,
+          click: () => simulateKeyClick(keyPair.physicalKey, keyPair.modifiers, packageName),
+        );
 
         if (isKeyDown && isKeyUp) {
           await simulateKeyClick(keyPair.physicalKey, keyPair.modifiers, packageName);
@@ -216,6 +222,14 @@ class DesktopActions extends BaseActions {
         if (point != Offset.zero) {
           // Increment command count after successful execution
           await IAPManager.instance.incrementCommandCount();
+          await BaseActions.pressExtraGears(
+            keyPair,
+            isKeyDown: isKeyDown,
+            click: () async {
+              await keyPressSimulator.simulateMouseClickDown(point);
+              await keyPressSimulator.simulateMouseClickUp(point);
+            },
+          );
           if (isKeyDown && isKeyUp) {
             await keyPressSimulator.simulateMouseClickDown(point);
             // slight move to register clicks on some apps, see issue #116

@@ -384,6 +384,20 @@ class KeyPair {
     }
   }
 
+  /// The choices a Shift Up/Down offers for how many gears one press moves.
+  static const List<int> gearsPerPressOptions = [1, 2, 3, 4];
+
+  /// Whether [inGameAction] is a rear shift, the one action whose
+  /// [inGameActionValue] is its gears per press.
+  bool get isShift => inGameAction == InGameAction.shiftUp || inGameAction == InGameAction.shiftDown;
+
+  /// How many gears one press moves: a Shift Up/Down's stored value (none is
+  /// one), kept within [gearsPerPressOptions]; 1 for every other action.
+  int get gearsPerPress {
+    if (!isShift) return 1;
+    return (inGameActionValue ?? 1).clamp(1, gearsPerPressOptions.last);
+  }
+
   bool get isSpecialKey =>
       physicalKey == PhysicalKeyboardKey.mediaPlayPause ||
       physicalKey == PhysicalKeyboardKey.mediaTrackNext ||
@@ -578,6 +592,7 @@ class KeyPair {
               switch (inGameAction) {
                 InGameAction.ergSetTarget => '$inGameActionValue W',
                 InGameAction.ergSetTargetPct => '$inGameActionValue %',
+                InGameAction.shiftUp || InGameAction.shiftDown => '$gearsPerPress×',
                 _ => '$inGameActionValue',
               },
           ].joinToString(separator: ': ')

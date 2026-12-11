@@ -32,6 +32,7 @@ import 'package:bike_control/utils/keymap/apps/tacx.dart';
 import 'package:bike_control/utils/keymap/apps/training_peaks.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
+import 'package:bike_control/utils/keymap/keymap.dart' show KeyPair;
 import 'package:bike_control/utils/requirements/multi.dart' show Target;
 import 'package:bike_control/utils/units.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
@@ -1507,8 +1508,31 @@ class ProxyDevice extends BluetoothDevice {
   /// baseline or manual-range boundary) is Ignored — handled internally, shows
   /// what happened, never forwarded to the app — and never yanks a >500 W
   /// game-set target down.
-  ActionResult _stepErg(FitnessBikeDefinition def, AppLocalizations l10n, ControllerButton button, {required bool up}) {
-    final next = def.stepManualErgPower(up: up);
+  /// A Shift Up/Down's gears per press, from its stored [value] (none is one).
+  static int _gears(int? value) => (value ?? 1).clamp(1, KeyPair.gearsPerPressOptions.last);
+
+  /// Moves [gears] gears in one go: a single resistance change, clamped to
+  /// the drivetrain's range. Whether the gear changed.
+  static bool _shift(FitnessBikeDefinition def, {required bool up, required int gears, required bool keepErg}) {
+    if (gears == 1) return up ? def.shiftUp(keepErg: keepErg) : def.shiftDown(keepErg: keepErg);
+    return def.setTargetGear(def.currentGear.value + (up ? gears : -gears), keepErg: keepErg);
+  }
+
+  /// Steps the manual ERG target [steps] times, as many as a multi-gear
+  /// shift moves.
+  ActionResult _stepErg(
+    FitnessBikeDefinition def,
+    AppLocalizations l10n,
+    ControllerButton button, {
+    required bool up,
+    int steps = 1,
+  }) {
+    int? next;
+    for (var i = 0; i < steps; i++) {
+      final stepped = def.stepManualErgPower(up: up);
+      if (stepped == null) break;
+      next = stepped;
+    }
     final cue = _reportShift(button, up: up, didChange: next != null);
     if (next != null) {
       return Success(_ergTargetText(def, l10n, next), button: button, shiftCue: cue);
@@ -1576,9 +1600,9 @@ class ProxyDevice extends BluetoothDevice {
         // on the hold.
         final zoneHolds = core.zoneMode.status.value.enforcing;
         if (def.trainerMode.value == TrainerMode.ergMode && !zoneHolds) {
-          return _stepErg(def, l10n, button, up: true);
+          return _stepErg(def, l10n, button, up: true, steps: _gears(value));
         } else {
-          final didChange = def.shiftUp(keepErg: zoneHolds);
+          final didChange = _shift(def, up: true, gears: _gears(value), keepErg: zoneHolds);
           final cue = _reportShift(button, up: true, didChange: didChange);
           if (!didChange && def.trainerGearsInEffect.value) {
             return Ignored(l10n.trainerShiftsByItself, button: button, shiftCue: cue);
@@ -1590,9 +1614,9 @@ class ProxyDevice extends BluetoothDevice {
       case InGameAction.shiftDown:
         final zoneHolds = core.zoneMode.status.value.enforcing;
         if (def.trainerMode.value == TrainerMode.ergMode && !zoneHolds) {
-          return _stepErg(def, l10n, button, up: false);
+          return _stepErg(def, l10n, button, up: false, steps: _gears(value));
         } else {
-          final didChange = def.shiftDown(keepErg: zoneHolds);
+          final didChange = _shift(def, up: false, gears: _gears(value), keepErg: zoneHolds);
           final cue = _reportShift(button, up: false, didChange: didChange);
           if (!didChange && def.trainerGearsInEffect.value) {
             return Ignored(l10n.trainerShiftsByItself, button: button, shiftCue: cue);

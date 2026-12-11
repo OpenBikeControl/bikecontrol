@@ -18,6 +18,7 @@ import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/widgets/keymap_explanation.dart';
+import 'package:bike_control/widgets/ui/connection_method.dart' show ConnectionMethodType;
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -640,6 +641,23 @@ abstract class BaseActions {
     required bool isKeyUp,
   }) async {
     if (keyPair.inGameAction != null) {
+      // A shift set to more than one gear per press: the trainer app owns
+      // the gears here, so it gets that many presses. Not Local: it sends
+      // nothing here, its keys and taps come after this.
+      final appConnections = core.logic.connectedTrainerConnections
+          .where((c) => c.type != ConnectionMethodType.local)
+          .toList();
+      if (appConnections.isNotEmpty) {
+        await pressExtraGears(
+          keyPair,
+          isKeyDown: isKeyDown,
+          click: () async {
+            for (final connection in appConnections) {
+              await connection.sendAction(keyPair, isKeyDown: true, isKeyUp: true);
+            }
+          },
+        );
+      }
       final actions = <ActionResult>[];
       for (final connectedTrainer in core.logic.connectedTrainerConnections) {
         final result = await connectedTrainer.sendAction(
@@ -657,6 +675,27 @@ abstract class BaseActions {
       '',
       button: keyPair.buttons.firstOrNull ?? button,
     );
+  }
+
+  /// The time between the presses of a multi-gear shift, so the trainer app
+  /// counts each one.
+  static const Duration extraGearGap = Duration(milliseconds: 150);
+
+  /// For a Shift Up/Down set to move more than one gear per press
+  /// ([KeyPair.gearsPerPress]) where the trainer app or a key does the
+  /// shifting: [click]s the extra gears, [gap] apart, on the press, before the
+  /// caller sends its own press as usual. The release adds nothing.
+  static Future<void> pressExtraGears(
+    KeyPair keyPair, {
+    required bool isKeyDown,
+    required Future<void> Function() click,
+    Duration gap = extraGearGap,
+  }) async {
+    if (!isKeyDown) return;
+    for (var i = 1; i < keyPair.gearsPerPress; i++) {
+      await click();
+      await Future<void>.delayed(gap);
+    }
   }
 
   ActionResult proGuard({

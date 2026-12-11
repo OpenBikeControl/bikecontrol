@@ -193,6 +193,35 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     );
   }
 
+  /// Under the chosen Shift Up/Down: how many gears one press moves, so a
+  /// rider can go through the cassette two (or more) at a time. One is stored
+  /// as no value, like before the choice existed.
+  Widget _gearsPerPressPicker() {
+    final selected = _keyPair.gearsPerPress;
+    return Row(
+      spacing: 12,
+      children: [
+        Expanded(child: Text(context.i18n.gearsPerPress).small.muted),
+        ButtonGroup(
+          children: [
+            for (final gears in KeyPair.gearsPerPressOptions)
+              Button(
+                style: (gears == selected ? const ButtonStyle.primary() : const ButtonStyle.secondary()).withPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                ),
+                onPressed: () {
+                  _keyPair.inGameActionValue = gears == 1 ? null : gears;
+                  widget.onUpdate();
+                  setState(() {});
+                },
+                child: Text('$gears'),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _holdWarning() => HoldActionWarning(
     action: _keyPair.inGameAction!,
     onAssignToLongPress: _moveToLongPress,
@@ -221,747 +250,749 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     // The drawer's fixed head: spacer, button row, trigger line, current line.
     final headLength = widget.embedded ? 0 : 2 + (widget.steeringInput == null ? 1 : 0) + (showsCurrent ? 1 : 0);
     final children = <Widget>[
-                // The drawer's own head; embedded, the pane around it names
-                // the button and trigger.
-                // A sheet's drag handle already spaces the head from the top.
-                if (!widget.embedded) SizedBox(height: useActionPickerSheet(context) ? 0 : 16),
-                if (!widget.embedded) Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  spacing: 8,
-                  children: [
-                    if (widget.steeringInput case final steering?)
-                      Expanded(child: _steeringHead(steering))
-                    else
-                    Row(
-                      children: [
-                        TweenAnimationBuilder<double>(
-                          // One-shot entrance: button pops in from 70% on drawer open.
-                          // No reverse — `tween.begin` is only consulted on first build.
-                          tween: Tween(begin: 0.0, end: 1.0),
-                          duration: const Duration(milliseconds: 320),
-                          curve: Curves.easeOutBack,
-                          builder: (context, t, child) => Opacity(
-                            opacity: t.clamp(0.0, 1.0),
-                            child: Transform.scale(scale: 0.7 + 0.3 * t, child: child),
-                          ),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 600),
-                            curve: Curves.easeOut,
-                            width: baseHeight,
-                            height: baseHeight,
-                            padding: EdgeInsets.all(_bumped ? 0 : 6.0),
-                            constraints: BoxConstraints(maxWidth: 120),
-                            child: ButtonWidget(button: _keyPair.buttons.first),
-                          ),
-                        ),
-                        Text(_keyPair.buttons.first.displayName).small,
-                      ],
+      // The drawer's own head; embedded, the pane around it names
+      // the button and trigger.
+      // A sheet's drag handle already spaces the head from the top.
+      if (!widget.embedded) SizedBox(height: useActionPickerSheet(context) ? 0 : 16),
+      if (!widget.embedded)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          spacing: 8,
+          children: [
+            if (widget.steeringInput case final steering?)
+              Expanded(child: _steeringHead(steering))
+            else
+              Row(
+                children: [
+                  TweenAnimationBuilder<double>(
+                    // One-shot entrance: button pops in from 70% on drawer open.
+                    // No reverse — `tween.begin` is only consulted on first build.
+                    tween: Tween(begin: 0.0, end: 1.0),
+                    duration: const Duration(milliseconds: 320),
+                    curve: Curves.easeOutBack,
+                    builder: (context, t, child) => Opacity(
+                      opacity: t.clamp(0.0, 1.0),
+                      child: Transform.scale(scale: 0.7 + 0.3 * t, child: child),
                     ),
-                    if (widget.steeringInput == null) Expanded(child: SizedBox()),
-                    BkIconButton.ghost(
-                      icon: Icon(LucideIcons.x),
-                      label: context.i18n.close,
-                      onPressed: () {
-                        closeDrawer(context);
-                      },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 600),
+                      curve: Curves.easeOut,
+                      width: baseHeight,
+                      height: baseHeight,
+                      padding: EdgeInsets.all(_bumped ? 0 : 6.0),
+                      constraints: BoxConstraints(maxWidth: 120),
+                      child: ButtonWidget(button: _keyPair.buttons.first),
                     ),
-                  ],
-                ),
-                if (!widget.embedded && widget.steeringInput == null)
-                  Text(context.i18n.editingTrigger(widget.trigger.title)).xSmall.muted,
-                if (showsCurrent)
-                  Text(context.i18n.currentActionNow(_keyPair.actionLabel)).small.semiBold,
-                if (_usesFallbackLongPressMode)
-                  Warning(
-                    important: false,
-                    children: [
-                      Text(
-                        context.i18n.longPressFallbackHint,
-                      ).small,
-                    ],
                   ),
+                  Text(_keyPair.buttons.first.displayName).small,
+                ],
+              ),
+            if (widget.steeringInput == null) Expanded(child: SizedBox()),
+            BkIconButton.ghost(
+              icon: Icon(LucideIcons.x),
+              label: context.i18n.close,
+              onPressed: () {
+                closeDrawer(context);
+              },
+            ),
+          ],
+        ),
+      if (!widget.embedded && widget.steeringInput == null)
+        Text(context.i18n.editingTrigger(widget.trigger.title)).xSmall.muted,
+      if (showsCurrent) Text(context.i18n.currentActionNow(_keyPair.actionLabel)).small.semiBold,
+      if (_usesFallbackLongPressMode)
+        Warning(
+          important: false,
+          children: [
+            Text(
+              context.i18n.longPressFallbackHint,
+            ).small,
+          ],
+        ),
 
-                // Self-hosted trainer actions run in BikeControl itself, so no
-                // connection method is needed for them.
-                if (core.logic.hasNoConnectionMethod && !_keyPair.runsInSelfHostedBikeControl)
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: 300),
-                    child: Warning(
-                      children: [
-                        Text(AppLocalizations.of(context).pleaseSelectAConnectionMethodFirst),
-                        _openConnectionSettingsButton(),
-                      ],
-                    ),
-                  )
-                else if (_keyPair.waitsForConnectionMethod)
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: 300),
-                    child: Warning(
-                      important: false,
-                      children: [
-                        Text(AppLocalizations.of(context).actionWaitsForConnectionMethod),
-                        _openConnectionSettingsButton(),
-                      ],
-                    ),
+      // Self-hosted trainer actions run in BikeControl itself, so no
+      // connection method is needed for them.
+      if (core.logic.hasNoConnectionMethod && !_keyPair.runsInSelfHostedBikeControl)
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 300),
+          child: Warning(
+            children: [
+              Text(AppLocalizations.of(context).pleaseSelectAConnectionMethodFirst),
+              _openConnectionSettingsButton(),
+            ],
+          ),
+        )
+      else if (_keyPair.waitsForConnectionMethod)
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 300),
+          child: Warning(
+            important: false,
+            children: [
+              Text(AppLocalizations.of(context).actionWaitsForConnectionMethod),
+              _openConnectionSettingsButton(),
+            ],
+          ),
+        ),
+      if (widget.trigger == ButtonTrigger.longPress && widget.steeringInput == null)
+        Builder(
+          builder: (context) {
+            final singleClickPair = widget.keymap.getKeyPair(
+              _keyPair.buttons.first,
+              trigger: ButtonTrigger.singleClick,
+            );
+            final singleClickLabel = singleClickPair != null && !singleClickPair.hasNoAction
+                ? singleClickPair.toString()
+                : null;
+            return SelectableCard(
+              icon: LucideIcons.repeat,
+              title: Text(context.i18n.repeatSingleClick),
+              isProOnly: true,
+              isActive: _keyPair.hasNoAction,
+              value: _keyPair.hasNoAction ? singleClickLabel : null,
+              onPressed: () {
+                if (!_keyPair.hasNoAction) {
+                  _keyPair.physicalKey = null;
+                  _keyPair.logicalKey = null;
+                  _keyPair.modifiers = [];
+                  _keyPair.touchPosition = Offset.zero;
+                  _keyPair.inGameAction = null;
+                  _keyPair.inGameActionValue = null;
+                  _keyPair.androidAction = null;
+                  _keyPair.androidIntentAction = null;
+                  _keyPair.command = null;
+                  _keyPair.screenshotPath = null;
+                  setState(() {});
+                  widget.onUpdate();
+                }
+              },
+            );
+          },
+        ),
+      ..._buildTrainerAndAppActions(),
+
+      if (core.logic.showLocalRemoteOptions || !kIsWeb) _thisDeviceBand(),
+
+      if (core.logic.showLocalRemoteOptions) ...[
+        ColoredTitle(text: context.i18n.localRemoteSetting, icon: LucideIcons.monitorSmartphone),
+
+        if (core.logic.showLocalKeyboardCard)
+          Builder(
+            builder: (context) {
+              return SelectableCard(
+                icon: LucideIcons.keyboard,
+                title: Text(context.i18n.simulateKeyboardShortcut),
+                isActive:
+                    _keyPair.physicalKey != null &&
+                    !_keyPair.isSpecialKey &&
+                    (core.settings.getLocalEnabled() || core.settings.getRemoteKeyboardControlEnabled()),
+                value: _keyPair.label,
+                onPressed: () async {
+                  await _showModeDropdown(context, SupportedMode.keyboard);
+                },
+              );
+            },
+          ),
+        if (core.logic.showLocalTouchCard)
+          _WideTile(
+            child: Builder(
+              builder: (context) {
+                return SelectableCard(
+                  title: Text(context.i18n.simulateTouch),
+                  icon: core.actionHandler is AndroidActions ? LucideIcons.pointer : LucideIcons.mouse,
+                  isActive:
+                      ((core.actionHandler is AndroidActions || _keyPair.physicalKey == null) &&
+                          _keyPair.touchPosition != Offset.zero) &&
+                      (core.settings.getLocalEnabled() || core.settings.getRemoteControlEnabled()),
+                  value: _keyPair.label,
+                  trailing: BkIconButton.secondary(
+                    icon: Icon(LucideIcons.monitorPlay),
+                    label: context.i18n.instructionVideo,
+                    onPressed: () {
+                      launchUrlString('https://youtube.com/shorts/SvLOQqu2Dqg?feature=share');
+                    },
                   ),
-                if (widget.trigger == ButtonTrigger.longPress && widget.steeringInput == null)
-                  Builder(
-                    builder: (context) {
-                      final singleClickPair = widget.keymap.getKeyPair(
-                        _keyPair.buttons.first,
-                        trigger: ButtonTrigger.singleClick,
-                      );
-                      final singleClickLabel = singleClickPair != null && !singleClickPair.hasNoAction
-                          ? singleClickPair.toString()
-                          : null;
-                      return SelectableCard(
-                        icon: LucideIcons.repeat,
-                        title: Text(context.i18n.repeatSingleClick),
-                        isProOnly: true,
-                        isActive: _keyPair.hasNoAction,
-                        value: _keyPair.hasNoAction ? singleClickLabel : null,
-                        onPressed: () {
-                          if (!_keyPair.hasNoAction) {
-                            _keyPair.physicalKey = null;
-                            _keyPair.logicalKey = null;
-                            _keyPair.modifiers = [];
-                            _keyPair.touchPosition = Offset.zero;
+                  onPressed: () async {
+                    await _showModeDropdown(context, SupportedMode.touch);
+                  },
+                );
+              },
+            ),
+          ),
+
+        if (core.actionHandler.supportedModes.contains(SupportedMode.media))
+          _WideTile(
+            child: Builder(
+              builder: (context) => SelectableCard(
+                icon: LucideIcons.music,
+                isActive: _keyPair.isSpecialKey && core.settings.getLocalEnabled(),
+                title: Text(context.i18n.simulateMediaKey),
+                value: _keyPair.label,
+                trailing: BkIconButton.secondary(
+                  icon: Icon(LucideIcons.monitorPlay),
+                  label: context.i18n.instructionVideo,
+                  onPressed: () {
+                    launchUrlString('https://youtube.com/shorts/ClY1eTnmAv0?feature=share');
+                  },
+                ),
+                onPressed: () async {
+                  if (!core.settings.getLocalEnabled()) {
+                    final enabled = await _promptEnableLocal(context);
+                    if (!enabled || !context.mounted) return;
+                  }
+                  showDropdown(
+                    context: context,
+                    builder: (c) => DropdownMenu(
+                      children: [
+                        MenuButton(
+                          leading: Icon(LucideIcons.play),
+                          onPressed: (c) async {
+                            if (!await IAPManager.instance.ensureProForFeature(
+                              context,
+                              isAllowedForOldPurchases: true,
+                            )) {
+                              return;
+                            }
+                            _keyPair.physicalKey = PhysicalKeyboardKey.mediaPlayPause;
                             _keyPair.inGameAction = null;
                             _keyPair.inGameActionValue = null;
+                            _keyPair.touchPosition = Offset.zero;
+                            _keyPair.logicalKey = null;
                             _keyPair.androidAction = null;
                             _keyPair.androidIntentAction = null;
                             _keyPair.command = null;
                             _keyPair.screenshotPath = null;
-                            setState(() {});
+
+                            if (mounted) setState(() {});
                             widget.onUpdate();
-                          }
-                        },
-                      );
-                    },
-                  ),
-                ..._buildTrainerAndAppActions(),
-
-                if (core.logic.showLocalRemoteOptions || !kIsWeb) _thisDeviceBand(),
-
-                if (core.logic.showLocalRemoteOptions) ...[
-                  ColoredTitle(text: context.i18n.localRemoteSetting, icon: LucideIcons.monitorSmartphone),
-
-                  if (core.logic.showLocalKeyboardCard)
-                    Builder(
-                      builder: (context) {
-                        return SelectableCard(
-                          icon: LucideIcons.keyboard,
-                          title: Text(context.i18n.simulateKeyboardShortcut),
-                          isActive:
-                              _keyPair.physicalKey != null &&
-                              !_keyPair.isSpecialKey &&
-                              (core.settings.getLocalEnabled() || core.settings.getRemoteKeyboardControlEnabled()),
-                          value: _keyPair.label,
-                          onPressed: () async {
-                            await _showModeDropdown(context, SupportedMode.keyboard);
                           },
-                        );
-                      },
-                    ),
-                  if (core.logic.showLocalTouchCard)
-                    _WideTile(child: Builder(
-                      builder: (context) {
-                        return SelectableCard(
-                          title: Text(context.i18n.simulateTouch),
-                          icon: core.actionHandler is AndroidActions ? LucideIcons.pointer : LucideIcons.mouse,
-                          isActive:
-                              ((core.actionHandler is AndroidActions || _keyPair.physicalKey == null) &&
-                                  _keyPair.touchPosition != Offset.zero) &&
-                              (core.settings.getLocalEnabled() || core.settings.getRemoteControlEnabled()),
-                          value: _keyPair.label,
-                          trailing: BkIconButton.secondary(
-                            icon: Icon(LucideIcons.monitorPlay),
-                            label: context.i18n.instructionVideo,
-                            onPressed: () {
-                              launchUrlString('https://youtube.com/shorts/SvLOQqu2Dqg?feature=share');
-                            },
+                          child: _buildProMenuItemLabel(
+                            context.i18n.playPause,
+                            isAllowedForOldPurchases: true,
                           ),
-                          onPressed: () async {
-                            await _showModeDropdown(context, SupportedMode.touch);
-                          },
-                        );
-                      },
-                    )),
+                        ),
+                        MenuButton(
+                          leading: Icon(LucideIcons.square),
+                          onPressed: (c) async {
+                            if (!await IAPManager.instance.ensureProForFeature(
+                              context,
+                              isAllowedForOldPurchases: true,
+                            )) {
+                              return;
+                            }
+                            _keyPair.physicalKey = PhysicalKeyboardKey.mediaStop;
+                            _keyPair.inGameAction = null;
+                            _keyPair.inGameActionValue = null;
+                            _keyPair.touchPosition = Offset.zero;
+                            _keyPair.logicalKey = null;
+                            _keyPair.androidAction = null;
+                            _keyPair.androidIntentAction = null;
+                            _keyPair.command = null;
+                            _keyPair.screenshotPath = null;
 
-                  if (core.actionHandler.supportedModes.contains(SupportedMode.media))
-                    _WideTile(child: Builder(
-                      builder: (context) => SelectableCard(
-                        icon: LucideIcons.music,
-                        isActive: _keyPair.isSpecialKey && core.settings.getLocalEnabled(),
-                        title: Text(context.i18n.simulateMediaKey),
-                        value: _keyPair.label,
-                        trailing: BkIconButton.secondary(
-                          icon: Icon(LucideIcons.monitorPlay),
-                          label: context.i18n.instructionVideo,
-                          onPressed: () {
-                            launchUrlString('https://youtube.com/shorts/ClY1eTnmAv0?feature=share');
+                            if (mounted) setState(() {});
+                            widget.onUpdate();
+                          },
+                          child: _buildProMenuItemLabel(context.i18n.stop, isAllowedForOldPurchases: true),
+                        ),
+                        MenuButton(
+                          leading: Icon(LucideIcons.skipBack),
+                          onPressed: (c) async {
+                            if (!await IAPManager.instance.ensureProForFeature(
+                              context,
+                              isAllowedForOldPurchases: true,
+                            )) {
+                              return;
+                            }
+                            _keyPair.physicalKey = PhysicalKeyboardKey.mediaTrackPrevious;
+                            _keyPair.inGameAction = null;
+                            _keyPair.inGameActionValue = null;
+                            _keyPair.touchPosition = Offset.zero;
+                            _keyPair.logicalKey = null;
+                            _keyPair.androidAction = null;
+                            _keyPair.androidIntentAction = null;
+                            _keyPair.command = null;
+                            _keyPair.screenshotPath = null;
+
+                            if (mounted) setState(() {});
+                            widget.onUpdate();
+                          },
+                          child: _buildProMenuItemLabel(
+                            context.i18n.previous,
+                            isAllowedForOldPurchases: true,
+                          ),
+                        ),
+                        MenuButton(
+                          leading: Icon(LucideIcons.skipForward),
+                          onPressed: (c) async {
+                            if (!await IAPManager.instance.ensureProForFeature(
+                              context,
+                              isAllowedForOldPurchases: true,
+                            )) {
+                              return;
+                            }
+                            _keyPair.physicalKey = PhysicalKeyboardKey.mediaTrackNext;
+                            _keyPair.inGameAction = null;
+                            _keyPair.inGameActionValue = null;
+                            _keyPair.touchPosition = Offset.zero;
+                            _keyPair.logicalKey = null;
+                            _keyPair.androidAction = null;
+                            _keyPair.androidIntentAction = null;
+                            _keyPair.command = null;
+                            _keyPair.screenshotPath = null;
+
+                            if (mounted) setState(() {});
+                            widget.onUpdate();
+                          },
+                          child: _buildProMenuItemLabel(context.i18n.next, isAllowedForOldPurchases: true),
+                        ),
+                        MenuButton(
+                          leading: Icon(LucideIcons.volume2),
+                          onPressed: (c) async {
+                            if (!await IAPManager.instance.ensureProForFeature(
+                              context,
+                              isAllowedForOldPurchases: true,
+                            )) {
+                              return;
+                            }
+                            _keyPair.physicalKey = PhysicalKeyboardKey.audioVolumeUp;
+                            _keyPair.inGameAction = null;
+                            _keyPair.inGameActionValue = null;
+                            _keyPair.touchPosition = Offset.zero;
+                            _keyPair.logicalKey = null;
+                            _keyPair.androidAction = null;
+                            _keyPair.androidIntentAction = null;
+                            _keyPair.command = null;
+                            _keyPair.screenshotPath = null;
+
+                            if (mounted) setState(() {});
+                            widget.onUpdate();
+                          },
+                          child: _buildProMenuItemLabel(
+                            context.i18n.volumeUp,
+                            isAllowedForOldPurchases: true,
+                          ),
+                        ),
+                        MenuButton(
+                          leading: Icon(LucideIcons.volume1),
+                          child: _buildProMenuItemLabel(
+                            context.i18n.volumeDown,
+                            isAllowedForOldPurchases: true,
+                          ),
+                          onPressed: (c) async {
+                            if (!await IAPManager.instance.ensureProForFeature(
+                              context,
+                              isAllowedForOldPurchases: true,
+                            )) {
+                              return;
+                            }
+                            _keyPair.physicalKey = PhysicalKeyboardKey.audioVolumeDown;
+                            _keyPair.inGameAction = null;
+                            _keyPair.inGameActionValue = null;
+                            _keyPair.touchPosition = Offset.zero;
+                            _keyPair.logicalKey = null;
+                            _keyPair.androidAction = null;
+                            _keyPair.androidIntentAction = null;
+                            _keyPair.command = null;
+                            _keyPair.screenshotPath = null;
+
+                            if (mounted) setState(() {});
+                            widget.onUpdate();
                           },
                         ),
-                        onPressed: () async {
-                          if (!core.settings.getLocalEnabled()) {
-                            final enabled = await _promptEnableLocal(context);
-                            if (!enabled || !context.mounted) return;
-                          }
-                          showDropdown(
-                            context: context,
-                            builder: (c) => DropdownMenu(
-                              children: [
-                                MenuButton(
-                                  leading: Icon(LucideIcons.play),
-                                  onPressed: (c) async {
-                                    if (!await IAPManager.instance.ensureProForFeature(
-                                      context,
-                                      isAllowedForOldPurchases: true,
-                                    )) {
-                                      return;
-                                    }
-                                    _keyPair.physicalKey = PhysicalKeyboardKey.mediaPlayPause;
-                                    _keyPair.inGameAction = null;
-                                    _keyPair.inGameActionValue = null;
-                                    _keyPair.touchPosition = Offset.zero;
-                                    _keyPair.logicalKey = null;
-                                    _keyPair.androidAction = null;
-                                    _keyPair.androidIntentAction = null;
-                                    _keyPair.command = null;
-                                    _keyPair.screenshotPath = null;
-
-                                    if (mounted) setState(() {});
-                                    widget.onUpdate();
-                                  },
-                                  child: _buildProMenuItemLabel(
-                                    context.i18n.playPause,
-                                    isAllowedForOldPurchases: true,
-                                  ),
-                                ),
-                                MenuButton(
-                                  leading: Icon(LucideIcons.square),
-                                  onPressed: (c) async {
-                                    if (!await IAPManager.instance.ensureProForFeature(
-                                      context,
-                                      isAllowedForOldPurchases: true,
-                                    )) {
-                                      return;
-                                    }
-                                    _keyPair.physicalKey = PhysicalKeyboardKey.mediaStop;
-                                    _keyPair.inGameAction = null;
-                                    _keyPair.inGameActionValue = null;
-                                    _keyPair.touchPosition = Offset.zero;
-                                    _keyPair.logicalKey = null;
-                                    _keyPair.androidAction = null;
-                                    _keyPair.androidIntentAction = null;
-                                    _keyPair.command = null;
-                                    _keyPair.screenshotPath = null;
-
-                                    if (mounted) setState(() {});
-                                    widget.onUpdate();
-                                  },
-                                  child: _buildProMenuItemLabel(context.i18n.stop, isAllowedForOldPurchases: true),
-                                ),
-                                MenuButton(
-                                  leading: Icon(LucideIcons.skipBack),
-                                  onPressed: (c) async {
-                                    if (!await IAPManager.instance.ensureProForFeature(
-                                      context,
-                                      isAllowedForOldPurchases: true,
-                                    )) {
-                                      return;
-                                    }
-                                    _keyPair.physicalKey = PhysicalKeyboardKey.mediaTrackPrevious;
-                                    _keyPair.inGameAction = null;
-                                    _keyPair.inGameActionValue = null;
-                                    _keyPair.touchPosition = Offset.zero;
-                                    _keyPair.logicalKey = null;
-                                    _keyPair.androidAction = null;
-                                    _keyPair.androidIntentAction = null;
-                                    _keyPair.command = null;
-                                    _keyPair.screenshotPath = null;
-
-                                    if (mounted) setState(() {});
-                                    widget.onUpdate();
-                                  },
-                                  child: _buildProMenuItemLabel(
-                                    context.i18n.previous,
-                                    isAllowedForOldPurchases: true,
-                                  ),
-                                ),
-                                MenuButton(
-                                  leading: Icon(LucideIcons.skipForward),
-                                  onPressed: (c) async {
-                                    if (!await IAPManager.instance.ensureProForFeature(
-                                      context,
-                                      isAllowedForOldPurchases: true,
-                                    )) {
-                                      return;
-                                    }
-                                    _keyPair.physicalKey = PhysicalKeyboardKey.mediaTrackNext;
-                                    _keyPair.inGameAction = null;
-                                    _keyPair.inGameActionValue = null;
-                                    _keyPair.touchPosition = Offset.zero;
-                                    _keyPair.logicalKey = null;
-                                    _keyPair.androidAction = null;
-                                    _keyPair.androidIntentAction = null;
-                                    _keyPair.command = null;
-                                    _keyPair.screenshotPath = null;
-
-                                    if (mounted) setState(() {});
-                                    widget.onUpdate();
-                                  },
-                                  child: _buildProMenuItemLabel(context.i18n.next, isAllowedForOldPurchases: true),
-                                ),
-                                MenuButton(
-                                  leading: Icon(LucideIcons.volume2),
-                                  onPressed: (c) async {
-                                    if (!await IAPManager.instance.ensureProForFeature(
-                                      context,
-                                      isAllowedForOldPurchases: true,
-                                    )) {
-                                      return;
-                                    }
-                                    _keyPair.physicalKey = PhysicalKeyboardKey.audioVolumeUp;
-                                    _keyPair.inGameAction = null;
-                                    _keyPair.inGameActionValue = null;
-                                    _keyPair.touchPosition = Offset.zero;
-                                    _keyPair.logicalKey = null;
-                                    _keyPair.androidAction = null;
-                                    _keyPair.androidIntentAction = null;
-                                    _keyPair.command = null;
-                                    _keyPair.screenshotPath = null;
-
-                                    if (mounted) setState(() {});
-                                    widget.onUpdate();
-                                  },
-                                  child: _buildProMenuItemLabel(
-                                    context.i18n.volumeUp,
-                                    isAllowedForOldPurchases: true,
-                                  ),
-                                ),
-                                MenuButton(
-                                  leading: Icon(LucideIcons.volume1),
-                                  child: _buildProMenuItemLabel(
-                                    context.i18n.volumeDown,
-                                    isAllowedForOldPurchases: true,
-                                  ),
-                                  onPressed: (c) async {
-                                    if (!await IAPManager.instance.ensureProForFeature(
-                                      context,
-                                      isAllowedForOldPurchases: true,
-                                    )) {
-                                      return;
-                                    }
-                                    _keyPair.physicalKey = PhysicalKeyboardKey.audioVolumeDown;
-                                    _keyPair.inGameAction = null;
-                                    _keyPair.inGameActionValue = null;
-                                    _keyPair.touchPosition = Offset.zero;
-                                    _keyPair.logicalKey = null;
-                                    _keyPair.androidAction = null;
-                                    _keyPair.androidIntentAction = null;
-                                    _keyPair.command = null;
-                                    _keyPair.screenshotPath = null;
-
-                                    if (mounted) setState(() {});
-                                    widget.onUpdate();
-                                  },
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    )),
-                  if (core.logic.showLocalControl && core.actionHandler is AndroidActions)
-                    Builder(
-                      builder: (context) => SelectableCard(
-                        icon: LucideIcons.gamepad2,
-                        isActive:
-                            _keyPair.androidAction != null &&
-                            _keyPair.androidAction != AndroidSystemAction.assistant &&
-                            core.settings.getLocalEnabled(),
-                        title: Text(AppLocalizations.of(context).androidSystemAction),
-                        value: _keyPair.androidAction != AndroidSystemAction.assistant
-                            ? _keyPair.androidAction?.title
-                            : null,
-                        trailing: BkIconButton.secondary(
-                          icon: Icon(LucideIcons.monitorPlay),
-                          label: context.i18n.instructionVideo,
-                          onPressed: () {
-                            launchUrlString('https://youtube.com/shorts/zqD5ARGIVmE?feature=share');
-                          },
-                        ),
-                        onPressed: () async {
-                          if (!core.settings.getLocalEnabled()) {
-                            final enabled = await _promptEnableLocal(context);
-                            if (!enabled || !context.mounted) return;
-                          }
-                          showDropdown(
-                            context: context,
-                            builder: (c) => DropdownMenu(
-                              children: AndroidSystemAction.values
-                                  .where((action) => action != AndroidSystemAction.assistant)
-                                  .map(
-                                    (action) => MenuButton(
-                                      leading: Icon(action.icon),
-                                      onPressed: (_) async {
-                                        if (!await IAPManager.instance.ensureProForFeature(context)) {
-                                          return;
-                                        }
-                                        _keyPair.androidAction = action;
-                                        _keyPair.androidIntentAction = null;
-                                        _keyPair.physicalKey = null;
-                                        _keyPair.logicalKey = null;
-                                        _keyPair.modifiers = [];
-                                        _keyPair.touchPosition = Offset.zero;
-                                        _keyPair.inGameAction = null;
-                                        _keyPair.inGameActionValue = null;
-                                        _keyPair.command = null;
-                                        _keyPair.screenshotPath = null;
-                                        if (mounted) setState(() {});
-                                        widget.onUpdate();
-                                      },
-                                      child: _buildProMenuItemLabel(action.title),
-                                    ),
-                                  )
-                                  .toList(),
-                            ),
-                          );
-                        },
-                      ),
+                      ],
                     ),
-                ],
-
-                if (defaultTargetPlatform == TargetPlatform.android) ...[
-                  Builder(
-                    builder: (context) => SelectableCard(
-                      icon: LucideIcons.sparkles,
-                      isActive:
-                          _keyPair.androidAction == AndroidSystemAction.assistant && core.settings.getLocalEnabled(),
-                      title: Text(AndroidSystemAction.assistant.title),
-                      value: _keyPair.androidAction == AndroidSystemAction.assistant
-                          ? _keyPair.androidAction?.title
-                          : null,
-                      isProOnly: true,
-                      onPressed: () {
-                        _keyPair.androidAction = AndroidSystemAction.assistant;
-                        _keyPair.androidIntentAction = null;
-                        _keyPair.physicalKey = null;
-                        _keyPair.logicalKey = null;
-                        _keyPair.modifiers = [];
-                        _keyPair.touchPosition = Offset.zero;
-                        _keyPair.inGameAction = null;
-                        _keyPair.inGameActionValue = null;
-                        _keyPair.command = null;
-                        _keyPair.screenshotPath = null;
-                        setState(() {});
-                        widget.onUpdate();
-                      },
-                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        if (core.logic.showLocalControl && core.actionHandler is AndroidActions)
+          Builder(
+            builder: (context) => SelectableCard(
+              icon: LucideIcons.gamepad2,
+              isActive:
+                  _keyPair.androidAction != null &&
+                  _keyPair.androidAction != AndroidSystemAction.assistant &&
+                  core.settings.getLocalEnabled(),
+              title: Text(AppLocalizations.of(context).androidSystemAction),
+              value: _keyPair.androidAction != AndroidSystemAction.assistant ? _keyPair.androidAction?.title : null,
+              trailing: BkIconButton.secondary(
+                icon: Icon(LucideIcons.monitorPlay),
+                label: context.i18n.instructionVideo,
+                onPressed: () {
+                  launchUrlString('https://youtube.com/shorts/zqD5ARGIVmE?feature=share');
+                },
+              ),
+              onPressed: () async {
+                if (!core.settings.getLocalEnabled()) {
+                  final enabled = await _promptEnableLocal(context);
+                  if (!enabled || !context.mounted) return;
+                }
+                showDropdown(
+                  context: context,
+                  builder: (c) => DropdownMenu(
+                    children: AndroidSystemAction.values
+                        .where((action) => action != AndroidSystemAction.assistant)
+                        .map(
+                          (action) => MenuButton(
+                            leading: Icon(action.icon),
+                            onPressed: (_) async {
+                              if (!await IAPManager.instance.ensureProForFeature(context)) {
+                                return;
+                              }
+                              _keyPair.androidAction = action;
+                              _keyPair.androidIntentAction = null;
+                              _keyPair.physicalKey = null;
+                              _keyPair.logicalKey = null;
+                              _keyPair.modifiers = [];
+                              _keyPair.touchPosition = Offset.zero;
+                              _keyPair.inGameAction = null;
+                              _keyPair.inGameActionValue = null;
+                              _keyPair.command = null;
+                              _keyPair.screenshotPath = null;
+                              if (mounted) setState(() {});
+                              widget.onUpdate();
+                            },
+                            child: _buildProMenuItemLabel(action.title),
+                          ),
+                        )
+                        .toList(),
                   ),
-                  _WideTile(
-                    child: Builder(
-                    builder: (context) => SelectableCard(
-                      icon: LucideIcons.cast,
-                      isProOnly: true,
-                      isActive: _keyPair.androidIntentAction?.trim().isNotEmpty == true,
-                      title: Text(context.i18n.broadcastIntent),
-                      subtitle: Text(context.i18n.broadcastIntentDesc).xSmall.muted,
-                      value: _keyPair.fullAndroidIntentAction,
-                      onPressed: () async {
-                        await _showCustomIntentDialog(context);
-                      },
-                    ),
-                  )),
-                ],
+                );
+              },
+            ),
+          ),
+      ],
 
-                if (!kIsWeb) ...[
-                  ColoredTitle(text: context.i18n.otherActions, icon: LucideIcons.ellipsis),
-                  if (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux || HostPlatform.isIOS) ...[
-                    SelectableCard(
-                      isProOnly: true,
-                      title: Text(HostPlatform.isMacOS || HostPlatform.isIOS ? context.i18n.launchShortcut : context.i18n.runCommand),
-                      icon: HostPlatform.isMacOS || HostPlatform.isIOS ? LucideIcons.rocket : LucideIcons.terminal,
-                      isActive: _keyPair.command?.trim().isNotEmpty == true,
-                      value: _keyPair.command,
-                      onPressed: () async {
-                        await _showCommandDialog(context);
-                      },
+      if (defaultTargetPlatform == TargetPlatform.android) ...[
+        Builder(
+          builder: (context) => SelectableCard(
+            icon: LucideIcons.sparkles,
+            isActive: _keyPair.androidAction == AndroidSystemAction.assistant && core.settings.getLocalEnabled(),
+            title: Text(AndroidSystemAction.assistant.title),
+            value: _keyPair.androidAction == AndroidSystemAction.assistant ? _keyPair.androidAction?.title : null,
+            isProOnly: true,
+            onPressed: () {
+              _keyPair.androidAction = AndroidSystemAction.assistant;
+              _keyPair.androidIntentAction = null;
+              _keyPair.physicalKey = null;
+              _keyPair.logicalKey = null;
+              _keyPair.modifiers = [];
+              _keyPair.touchPosition = Offset.zero;
+              _keyPair.inGameAction = null;
+              _keyPair.inGameActionValue = null;
+              _keyPair.command = null;
+              _keyPair.screenshotPath = null;
+              setState(() {});
+              widget.onUpdate();
+            },
+          ),
+        ),
+        _WideTile(
+          child: Builder(
+            builder: (context) => SelectableCard(
+              icon: LucideIcons.cast,
+              isProOnly: true,
+              isActive: _keyPair.androidIntentAction?.trim().isNotEmpty == true,
+              title: Text(context.i18n.broadcastIntent),
+              subtitle: Text(context.i18n.broadcastIntentDesc).xSmall.muted,
+              value: _keyPair.fullAndroidIntentAction,
+              onPressed: () async {
+                await _showCustomIntentDialog(context);
+              },
+            ),
+          ),
+        ),
+      ],
+
+      if (!kIsWeb) ...[
+        ColoredTitle(text: context.i18n.otherActions, icon: LucideIcons.ellipsis),
+        if (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux || HostPlatform.isIOS) ...[
+          SelectableCard(
+            isProOnly: true,
+            title: Text(
+              HostPlatform.isMacOS || HostPlatform.isIOS ? context.i18n.launchShortcut : context.i18n.runCommand,
+            ),
+            icon: HostPlatform.isMacOS || HostPlatform.isIOS ? LucideIcons.rocket : LucideIcons.terminal,
+            isActive: _keyPair.command?.trim().isNotEmpty == true,
+            value: _keyPair.command,
+            onPressed: () async {
+              await _showCommandDialog(context);
+            },
+          ),
+          if (HostPlatform.isMacOS || HostPlatform.isWindows)
+            SelectableCard(
+              isProOnly: true,
+              title: Text(context.i18n.takeScreenshot),
+              icon: LucideIcons.image,
+              isActive: _keyPair.screenshotPath?.trim().isNotEmpty == true,
+              value: _keyPair.screenshotPath,
+              onPressed: () async {
+                await _showScreenshotDialog();
+              },
+            ),
+        ],
+        SelectableCard(
+          icon: LucideIcons.video,
+          isProOnly: true,
+          title: Text(context.i18n.actionScreenRecording),
+          isActive: _keyPair.inGameAction == InGameAction.screenRecording,
+          onPressed: () {
+            _keyPair.inGameAction = InGameAction.screenRecording;
+            _keyPair.inGameActionValue = null;
+            _keyPair.physicalKey = null;
+            _keyPair.logicalKey = null;
+            _keyPair.modifiers = [];
+            _keyPair.touchPosition = Offset.zero;
+            _keyPair.androidAction = null;
+            _keyPair.androidIntentAction = null;
+            _keyPair.command = null;
+            _keyPair.screenshotPath = null;
+            setState(() {});
+            widget.onUpdate();
+          },
+        ),
+        if (core.settings.getPhoneSteeringEnabled())
+          SelectableCard(
+            icon: LucideIcons.wrench,
+            title: Text(context.i18n.actionCalibratePhoneSteering),
+            isActive: _keyPair.inGameAction == InGameAction.calibratePhoneSteering,
+            onPressed: () {
+              _keyPair.inGameAction = InGameAction.calibratePhoneSteering;
+              _keyPair.inGameActionValue = null;
+              _keyPair.physicalKey = null;
+              _keyPair.logicalKey = null;
+              _keyPair.modifiers = [];
+              _keyPair.touchPosition = Offset.zero;
+              _keyPair.androidAction = null;
+              _keyPair.androidIntentAction = null;
+              _keyPair.command = null;
+              _keyPair.screenshotPath = null;
+              setState(() {});
+              widget.onUpdate();
+            },
+          ),
+      ],
+
+      if (core.connection.accessories.isNotEmpty) ...[
+        _accessoryBand(),
+        Builder(
+          builder: (context) => SelectableCard(
+            icon: LucideIcons.wind,
+            title: Text(context.i18n.kickrHeadwind),
+            isActive:
+                _keyPair.inGameAction != null &&
+                (_keyPair.inGameAction == InGameAction.headwindSpeed ||
+                    _keyPair.inGameAction == InGameAction.headwindSpeedInc ||
+                    _keyPair.inGameAction == InGameAction.headwindSpeedDec ||
+                    _keyPair.inGameAction == InGameAction.headwindSpeedCyclicInc ||
+                    _keyPair.inGameAction == InGameAction.headwindSpeedCyclicDec ||
+                    _keyPair.inGameAction == InGameAction.headwindHeartRateMode),
+            value: _keyPair.inGameAction != null
+                ? '${_keyPair.inGameAction} ${_keyPair.inGameActionValue ?? ""}'.trim()
+                : null,
+            onPressed: () {
+              showDropdown(
+                context: context,
+                builder: (c) => DropdownMenu(
+                  children: [
+                    MenuButton(
+                      subMenu: [0, 25, 50, 75, 100]
+                          .map(
+                            (value) => MenuButton(
+                              child: Text(context.i18n.setHeadwindSpeedTo(value)),
+                              onPressed: (_) {
+                                _keyPair.inGameAction = InGameAction.headwindSpeed;
+                                _keyPair.inGameActionValue = value;
+                                _keyPair.androidAction = null;
+                                _keyPair.androidIntentAction = null;
+                                _keyPair.command = null;
+                                _keyPair.screenshotPath = null;
+                                widget.onUpdate();
+                                setState(() {});
+                              },
+                            ),
+                          )
+                          .toList(),
+                      child: Text(context.i18n.setSpeed),
                     ),
-                    if (HostPlatform.isMacOS || HostPlatform.isWindows)
-                      SelectableCard(
-                        isProOnly: true,
-                        title: Text(context.i18n.takeScreenshot),
-                        icon: LucideIcons.image,
-                        isActive: _keyPair.screenshotPath?.trim().isNotEmpty == true,
-                        value: _keyPair.screenshotPath,
-                        onPressed: () async {
-                          await _showScreenshotDialog();
-                        },
-                      ),
-                  ],
-                  SelectableCard(
-                    icon: LucideIcons.video,
-                    isProOnly: true,
-                    title: Text(context.i18n.actionScreenRecording),
-                    isActive: _keyPair.inGameAction == InGameAction.screenRecording,
-                    onPressed: () {
-                      _keyPair.inGameAction = InGameAction.screenRecording;
-                      _keyPair.inGameActionValue = null;
-                      _keyPair.physicalKey = null;
-                      _keyPair.logicalKey = null;
-                      _keyPair.modifiers = [];
-                      _keyPair.touchPosition = Offset.zero;
-                      _keyPair.androidAction = null;
-                      _keyPair.androidIntentAction = null;
-                      _keyPair.command = null;
-                      _keyPair.screenshotPath = null;
-                      setState(() {});
-                      widget.onUpdate();
-                    },
-                  ),
-                  if (core.settings.getPhoneSteeringEnabled())
-                    SelectableCard(
-                      icon: LucideIcons.wrench,
-                      title: Text(context.i18n.actionCalibratePhoneSteering),
-                      isActive: _keyPair.inGameAction == InGameAction.calibratePhoneSteering,
-                      onPressed: () {
-                        _keyPair.inGameAction = InGameAction.calibratePhoneSteering;
+                    MenuButton(
+                      child: Text(context.i18n.increaseSpeed),
+                      onPressed: (_) {
+                        _keyPair.inGameAction = InGameAction.headwindSpeedInc;
                         _keyPair.inGameActionValue = null;
-                        _keyPair.physicalKey = null;
-                        _keyPair.logicalKey = null;
-                        _keyPair.modifiers = [];
-                        _keyPair.touchPosition = Offset.zero;
                         _keyPair.androidAction = null;
                         _keyPair.androidIntentAction = null;
                         _keyPair.command = null;
                         _keyPair.screenshotPath = null;
-                        setState(() {});
                         widget.onUpdate();
+                        setState(() {});
                       },
                     ),
-                ],
-
-                if (core.connection.accessories.isNotEmpty) ...[
-                  _accessoryBand(),
-                  Builder(
-                    builder: (context) => SelectableCard(
-                      icon: LucideIcons.wind,
-                      title: Text(context.i18n.kickrHeadwind),
-                      isActive:
-                          _keyPair.inGameAction != null &&
-                          (_keyPair.inGameAction == InGameAction.headwindSpeed ||
-                              _keyPair.inGameAction == InGameAction.headwindSpeedInc ||
-                              _keyPair.inGameAction == InGameAction.headwindSpeedDec ||
-                              _keyPair.inGameAction == InGameAction.headwindSpeedCyclicInc ||
-                              _keyPair.inGameAction == InGameAction.headwindSpeedCyclicDec ||
-                              _keyPair.inGameAction == InGameAction.headwindHeartRateMode),
-                      value: _keyPair.inGameAction != null
-                          ? '${_keyPair.inGameAction} ${_keyPair.inGameActionValue ?? ""}'.trim()
-                          : null,
-                      onPressed: () {
-                        showDropdown(
-                          context: context,
-                          builder: (c) => DropdownMenu(
-                            children: [
-                              MenuButton(
-                                subMenu: [0, 25, 50, 75, 100]
-                                    .map(
-                                      (value) => MenuButton(
-                                        child: Text(context.i18n.setHeadwindSpeedTo(value)),
-                                        onPressed: (_) {
-                                          _keyPair.inGameAction = InGameAction.headwindSpeed;
-                                          _keyPair.inGameActionValue = value;
-                                          _keyPair.androidAction = null;
-                                          _keyPair.androidIntentAction = null;
-                                          _keyPair.command = null;
-                                          _keyPair.screenshotPath = null;
-                                          widget.onUpdate();
-                                          setState(() {});
-                                        },
-                                      ),
-                                    )
-                                    .toList(),
-                                child: Text(context.i18n.setSpeed),
-                              ),
-                              MenuButton(
-                                child: Text(context.i18n.increaseSpeed),
-                                onPressed: (_) {
-                                  _keyPair.inGameAction = InGameAction.headwindSpeedInc;
-                                  _keyPair.inGameActionValue = null;
-                                  _keyPair.androidAction = null;
-                                  _keyPair.androidIntentAction = null;
-                                  _keyPair.command = null;
-                                  _keyPair.screenshotPath = null;
-                                  widget.onUpdate();
-                                  setState(() {});
-                                },
-                              ),
-                              MenuButton(
-                                child: Text(context.i18n.decreaseSpeed),
-                                onPressed: (_) {
-                                  _keyPair.inGameAction = InGameAction.headwindSpeedDec;
-                                  _keyPair.inGameActionValue = null;
-                                  _keyPair.androidAction = null;
-                                  _keyPair.androidIntentAction = null;
-                                  _keyPair.command = null;
-                                  _keyPair.screenshotPath = null;
-                                  widget.onUpdate();
-                                  setState(() {});
-                                },
-                              ),
-                              MenuButton(
-                                child: Text(context.i18n.increaseSpeedCyclic),
-                                onPressed: (_) {
-                                  _keyPair.inGameAction = InGameAction.headwindSpeedCyclicInc;
-                                  _keyPair.inGameActionValue = null;
-                                  _keyPair.androidAction = null;
-                                  _keyPair.androidIntentAction = null;
-                                  _keyPair.command = null;
-                                  _keyPair.screenshotPath = null;
-                                  widget.onUpdate();
-                                  setState(() {});
-                                },
-                              ),
-                              MenuButton(
-                                child: Text(context.i18n.decreaseSpeedCyclic),
-                                onPressed: (_) {
-                                  _keyPair.inGameAction = InGameAction.headwindSpeedCyclicDec;
-                                  _keyPair.inGameActionValue = null;
-                                  _keyPair.androidAction = null;
-                                  _keyPair.androidIntentAction = null;
-                                  _keyPair.command = null;
-                                  _keyPair.screenshotPath = null;
-                                  widget.onUpdate();
-                                  setState(() {});
-                                },
-                              ),
-                              MenuButton(
-                                child: Text(context.i18n.setHeartRateMode),
-                                onPressed: (_) {
-                                  _keyPair.inGameAction = InGameAction.headwindHeartRateMode;
-                                  _keyPair.inGameActionValue = null;
-                                  _keyPair.androidAction = null;
-                                  _keyPair.androidIntentAction = null;
-                                  _keyPair.command = null;
-                                  _keyPair.screenshotPath = null;
-                                  widget.onUpdate();
-                                  setState(() {});
-                                },
-                              ),
-                            ],
-                          ),
-                        );
+                    MenuButton(
+                      child: Text(context.i18n.decreaseSpeed),
+                      onPressed: (_) {
+                        _keyPair.inGameAction = InGameAction.headwindSpeedDec;
+                        _keyPair.inGameActionValue = null;
+                        _keyPair.androidAction = null;
+                        _keyPair.androidIntentAction = null;
+                        _keyPair.command = null;
+                        _keyPair.screenshotPath = null;
+                        widget.onUpdate();
+                        setState(() {});
                       },
                     ),
-                  ),
-                ],
-
-                if (core.connection.inclineDevices.isNotEmpty) ...[
-                  if (core.connection.accessories.isEmpty) _accessoryBand(),
-                  Builder(
-                    builder: (context) => SelectableCard(
-                      icon: LucideIcons.mountain,
-                      title: Text(context.i18n.inclineActions),
-                      isActive:
-                          _keyPair.inGameAction != null &&
-                          [
-                            InGameAction.inclineIncrease,
-                            InGameAction.inclineDecrease,
-                            InGameAction.inclineZero,
-                            InGameAction.inclineAutoMode,
-                          ].contains(_keyPair.inGameAction),
-                      value: _keyPair.inGameAction != null
-                          ? '${_keyPair.inGameAction} ${_keyPair.inGameActionValue ?? ""}'.trim()
-                          : null,
-                      onPressed: () {
-                        showDropdown(
-                          context: context,
-                          builder: (c) => DropdownMenu(
-                            children: [
-                              MenuButton(
-                                child: Text(context.i18n.actionInclineIncrease),
-                                onPressed: (_) {
-                                  _keyPair.inGameAction = InGameAction.inclineIncrease;
-                                  _keyPair.inGameActionValue = null;
-                                  _keyPair.androidAction = null;
-                                  _keyPair.androidIntentAction = null;
-                                  _keyPair.command = null;
-                                  _keyPair.screenshotPath = null;
-                                  widget.onUpdate();
-                                  setState(() {});
-                                },
-                              ),
-                              MenuButton(
-                                child: Text(context.i18n.actionInclineDecrease),
-                                onPressed: (_) {
-                                  _keyPair.inGameAction = InGameAction.inclineDecrease;
-                                  _keyPair.inGameActionValue = null;
-                                  _keyPair.androidAction = null;
-                                  _keyPair.androidIntentAction = null;
-                                  _keyPair.command = null;
-                                  _keyPair.screenshotPath = null;
-                                  widget.onUpdate();
-                                  setState(() {});
-                                },
-                              ),
-                              MenuButton(
-                                child: Text(context.i18n.actionInclineZero),
-                                onPressed: (_) {
-                                  _keyPair.inGameAction = InGameAction.inclineZero;
-                                  _keyPair.inGameActionValue = null;
-                                  _keyPair.androidAction = null;
-                                  _keyPair.androidIntentAction = null;
-                                  _keyPair.command = null;
-                                  _keyPair.screenshotPath = null;
-                                  widget.onUpdate();
-                                  setState(() {});
-                                },
-                              ),
-                              MenuButton(
-                                child: Text(context.i18n.actionInclineAutoMode),
-                                onPressed: (_) {
-                                  _keyPair.inGameAction = InGameAction.inclineAutoMode;
-                                  _keyPair.inGameActionValue = null;
-                                  _keyPair.androidAction = null;
-                                  _keyPair.androidIntentAction = null;
-                                  _keyPair.command = null;
-                                  _keyPair.screenshotPath = null;
-                                  widget.onUpdate();
-                                  setState(() {});
-                                },
-                              ),
-                            ],
-                          ),
-                        );
+                    MenuButton(
+                      child: Text(context.i18n.increaseSpeedCyclic),
+                      onPressed: (_) {
+                        _keyPair.inGameAction = InGameAction.headwindSpeedCyclicInc;
+                        _keyPair.inGameActionValue = null;
+                        _keyPair.androidAction = null;
+                        _keyPair.androidIntentAction = null;
+                        _keyPair.command = null;
+                        _keyPair.screenshotPath = null;
+                        widget.onUpdate();
+                        setState(() {});
                       },
                     ),
-                  ),
-                ],
-
-                SizedBox(height: 8),
-                DestructiveButton(
-                  onPressed: () {
-                    _keyPair.physicalKey = null;
-                    _keyPair.logicalKey = null;
-                    _keyPair.modifiers = [];
-                    _keyPair.touchPosition = Offset.zero;
-                    _keyPair.inGameAction = null;
-                    _keyPair.inGameActionValue = null;
-                    _keyPair.androidAction = null;
-                    _keyPair.androidIntentAction = null;
-                    _keyPair.command = null;
-                    _keyPair.screenshotPath = null;
-                    widget.onUpdate();
-                    setState(() {});
-                  },
-                  child: Text(context.i18n.unassignAction),
+                    MenuButton(
+                      child: Text(context.i18n.decreaseSpeedCyclic),
+                      onPressed: (_) {
+                        _keyPair.inGameAction = InGameAction.headwindSpeedCyclicDec;
+                        _keyPair.inGameActionValue = null;
+                        _keyPair.androidAction = null;
+                        _keyPair.androidIntentAction = null;
+                        _keyPair.command = null;
+                        _keyPair.screenshotPath = null;
+                        widget.onUpdate();
+                        setState(() {});
+                      },
+                    ),
+                    MenuButton(
+                      child: Text(context.i18n.setHeartRateMode),
+                      onPressed: (_) {
+                        _keyPair.inGameAction = InGameAction.headwindHeartRateMode;
+                        _keyPair.inGameActionValue = null;
+                        _keyPair.androidAction = null;
+                        _keyPair.androidIntentAction = null;
+                        _keyPair.command = null;
+                        _keyPair.screenshotPath = null;
+                        widget.onUpdate();
+                        setState(() {});
+                      },
+                    ),
+                  ],
                 ),
-                SizedBox(height: 16),
-              ];
+              );
+            },
+          ),
+        ),
+      ],
+
+      if (core.connection.inclineDevices.isNotEmpty) ...[
+        if (core.connection.accessories.isEmpty) _accessoryBand(),
+        Builder(
+          builder: (context) => SelectableCard(
+            icon: LucideIcons.mountain,
+            title: Text(context.i18n.inclineActions),
+            isActive:
+                _keyPair.inGameAction != null &&
+                [
+                  InGameAction.inclineIncrease,
+                  InGameAction.inclineDecrease,
+                  InGameAction.inclineZero,
+                  InGameAction.inclineAutoMode,
+                ].contains(_keyPair.inGameAction),
+            value: _keyPair.inGameAction != null
+                ? '${_keyPair.inGameAction} ${_keyPair.inGameActionValue ?? ""}'.trim()
+                : null,
+            onPressed: () {
+              showDropdown(
+                context: context,
+                builder: (c) => DropdownMenu(
+                  children: [
+                    MenuButton(
+                      child: Text(context.i18n.actionInclineIncrease),
+                      onPressed: (_) {
+                        _keyPair.inGameAction = InGameAction.inclineIncrease;
+                        _keyPair.inGameActionValue = null;
+                        _keyPair.androidAction = null;
+                        _keyPair.androidIntentAction = null;
+                        _keyPair.command = null;
+                        _keyPair.screenshotPath = null;
+                        widget.onUpdate();
+                        setState(() {});
+                      },
+                    ),
+                    MenuButton(
+                      child: Text(context.i18n.actionInclineDecrease),
+                      onPressed: (_) {
+                        _keyPair.inGameAction = InGameAction.inclineDecrease;
+                        _keyPair.inGameActionValue = null;
+                        _keyPair.androidAction = null;
+                        _keyPair.androidIntentAction = null;
+                        _keyPair.command = null;
+                        _keyPair.screenshotPath = null;
+                        widget.onUpdate();
+                        setState(() {});
+                      },
+                    ),
+                    MenuButton(
+                      child: Text(context.i18n.actionInclineZero),
+                      onPressed: (_) {
+                        _keyPair.inGameAction = InGameAction.inclineZero;
+                        _keyPair.inGameActionValue = null;
+                        _keyPair.androidAction = null;
+                        _keyPair.androidIntentAction = null;
+                        _keyPair.command = null;
+                        _keyPair.screenshotPath = null;
+                        widget.onUpdate();
+                        setState(() {});
+                      },
+                    ),
+                    MenuButton(
+                      child: Text(context.i18n.actionInclineAutoMode),
+                      onPressed: (_) {
+                        _keyPair.inGameAction = InGameAction.inclineAutoMode;
+                        _keyPair.inGameActionValue = null;
+                        _keyPair.androidAction = null;
+                        _keyPair.androidIntentAction = null;
+                        _keyPair.command = null;
+                        _keyPair.screenshotPath = null;
+                        widget.onUpdate();
+                        setState(() {});
+                      },
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+
+      SizedBox(height: 8),
+      DestructiveButton(
+        onPressed: () {
+          _keyPair.physicalKey = null;
+          _keyPair.logicalKey = null;
+          _keyPair.modifiers = [];
+          _keyPair.touchPosition = Offset.zero;
+          _keyPair.inGameAction = null;
+          _keyPair.inGameActionValue = null;
+          _keyPair.androidAction = null;
+          _keyPair.androidIntentAction = null;
+          _keyPair.command = null;
+          _keyPair.screenshotPath = null;
+          widget.onUpdate();
+          setState(() {});
+        },
+        child: Text(context.i18n.unassignAction),
+      ),
+      SizedBox(height: 16),
+    ];
     // The picked action's card isn't listed (its connection is off): say it
     // under the head instead.
     if (!_holdWarningPlaced && _keyPair.holdActionOnClick) {
@@ -1082,6 +1113,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
         for (final action in actions) ...[
           card(action),
           ..._holdWarningAfter(action, isActive: displayedControllerAction(_keyPair.inGameAction) == action),
+          if (_keyPair.isShift && _keyPair.inGameAction == action) _gearsPerPressPicker(),
         ],
         if (actions.any(marked.contains)) _myWhooshPoorSupportNote(),
       ],
@@ -1830,8 +1862,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                           : keyPairAction.inGameAction?.title ?? '',
                     ),
                     Text(switch (supportedMode) {
-                      SupportedMode.keyboard =>
-                        keyPairAction.logicalKey?.keyLabel ?? context.i18n.noActionAssigned,
+                      SupportedMode.keyboard => keyPairAction.logicalKey?.keyLabel ?? context.i18n.noActionAssigned,
                       SupportedMode.touch =>
                         'X:${keyPairAction.touchPosition.dx.toInt()}, Y:${keyPairAction.touchPosition.dy.toInt()}',
                       SupportedMode.media => throw UnimplementedError(),
@@ -2092,8 +2123,7 @@ class SelectableCardMinLines extends InheritedWidget {
 
   final int lines;
 
-  static int? of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<SelectableCardMinLines>()?.lines;
+  static int? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SelectableCardMinLines>()?.lines;
 
   @override
   bool updateShouldNotify(SelectableCardMinLines oldWidget) => oldWidget.lines != lines;
@@ -2178,7 +2208,9 @@ class SelectableCard extends StatelessWidget {
     // clear of the PRO badge in the corner.
     final titleWidget = Padding(
       padding: EdgeInsetsDirectional.only(end: inPicker && isProOnly && !isPro ? 36 : 0),
-      child: chip ? title.small.medium : _withMinLines(context, title, hasSubtitle: (value != null && isActive) || subtitle != null),
+      child: chip
+          ? title.small.medium
+          : _withMinLines(context, title, hasSubtitle: (value != null && isActive) || subtitle != null),
     );
     return Stack(
       children: [
