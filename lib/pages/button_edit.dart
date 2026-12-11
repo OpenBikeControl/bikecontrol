@@ -225,7 +225,15 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
         child: Container(
           height: 40,
           padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(color: cs.muted, borderRadius: BorderRadius.circular(12)),
+          // Square at the top left, where it hangs off the shift card.
+          decoration: BoxDecoration(
+            color: cs.muted,
+            borderRadius: const BorderRadius.only(
+              topRight: Radius.circular(12),
+              bottomLeft: Radius.circular(12),
+              bottomRight: Radius.circular(12),
+            ),
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1273,6 +1281,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     return Builder(
       builder: (context) {
         return SelectableCard(
+          attachedBelow: _keyPair.isShift && _keyPair.inGameAction == action,
           icon: action.icon,
           title: Text(switch (action) {
             InGameAction.shiftUp => context.i18n.trainerActionGearUpErgUp,
@@ -1358,6 +1367,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     return Builder(
       builder: (context) {
         final card = SelectableCard(
+          attachedBelow: _keyPair.isShift && _keyPair.inGameAction == action,
           icon: button.icon ?? action.icon,
           title: Text(action.title),
           subtitle: (action.possibleValues != null && action == _keyPair.inGameAction)
@@ -2181,6 +2191,10 @@ class SelectableCard extends StatelessWidget {
   final bool isProOnly;
   final AlignmentGeometry alignment;
 
+  /// Square at the bottom left when something hangs under the card as part
+  /// of it (a shift's gears per press).
+  final bool attachedBelow;
+
   /// The icon tile's edge on a card in the action picker.
   static const double pickerIconTileSize = 28;
 
@@ -2195,6 +2209,7 @@ class SelectableCard extends StatelessWidget {
     required this.onPressed,
     this.isProOnly = false,
     this.alignment = Alignment.topLeft,
+    this.attachedBelow = false,
   });
 
   /// In the action picker ([SelectableCardMinLines]) a card without a
@@ -2226,7 +2241,13 @@ class SelectableCard extends StatelessWidget {
     // subscription sheet), which crashed layout. The onboarding app grid
     // that once needed passthrough has its own tile widget now.
     final cs = Theme.of(context).colorScheme;
-    const radius = BorderRadius.all(Radius.circular(12));
+    final radius = attachedBelow
+        ? const BorderRadius.only(
+            topLeft: Radius.circular(12),
+            topRight: Radius.circular(12),
+            bottomRight: Radius.circular(12),
+          )
+        : const BorderRadius.all(Radius.circular(12));
     // In the action picker the cards are dense: many of them, scanned fast.
     final inPicker = SelectableCardMinLines.of(context) != null;
     // Inside a destination panel: a chip, as wide as its name.
