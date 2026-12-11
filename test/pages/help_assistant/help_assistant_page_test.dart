@@ -310,6 +310,25 @@ Future<void> main() async {
     expect(urls, ['https://bikecontrol.app/blog/x'], reason: 'the full stop ends the sentence, not the URL');
   });
 
+  testWidgets('an action in an answer is also a button under it', (tester) async {
+    final screens = <AssistantAppLink>[];
+    final service = _FakeService()
+      ..replies.add(
+        () => const HelpAssistantReply(
+          text: 'Your left side is locked.\n\n1. Tap [Unlock now](bikecontrol://app/device-setup).',
+          suggestSupport: false,
+        ),
+      );
+    await pump(tester, HelpAssistantPage(service: service, onOpenAppLink: screens.add));
+    await ask(tester, 'Left side dead');
+
+    final button = find.byKey(const ValueKey('help-assistant-action-device-setup'));
+    expect(button, findsOneWidget);
+    expect(find.descendant(of: button, matching: find.text('Unlock now')), findsOneWidget);
+    await tester.tap(button);
+    expect(screens, [AssistantAppLink.deviceSetup]);
+  });
+
   testWidgets('the AI disclaimer sits on top until closed, then stays closed', (tester) async {
     SharedPreferences.setMockInitialValues({});
     core.settings.prefs = await SharedPreferences.getInstance();

@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show recordError;
+import 'package:bike_control/pages/help_assistant/assistant_message_text.dart';
 import 'package:bike_control/services/feedback_submission_service.dart';
 import 'package:bike_control/services/help_assistant_outcome_tracker.dart';
 import 'package:bike_control/utils/core.dart';
@@ -293,10 +295,24 @@ Future<Map<String, dynamic>> riderSetupContext() async {
     },
     if (methods.isNotEmpty) 'connection_methods': methods,
     if (devices.isNotEmpty) 'devices': devices,
+    if (setupNeeds(core.connection.devices) case final needs when needs.isNotEmpty) 'setup_needed': needs,
+    'app_links': [for (final link in AssistantAppLink.values) link.path],
     'is_pro': IAPManager.instance.isProEnabledForCurrentDevice,
     if (helpAssistantUiLabels(AppLocalizations.current) case final labels when labels.isNotEmpty) 'ui_labels': labels,
   };
 }
+
+/// The devices waiting for a setup or an unlock, so the assistant knows when
+/// its "set up" action has something to open.
+List<String> setupNeeds(Iterable<BaseDevice> devices) => [
+  for (final d in devices)
+    if (d.setupNeed case final need?)
+      '$d: ${switch (need) {
+        DeviceSetupNeed.setup => 'setup',
+        DeviceSetupNeed.unlock => 'unlock',
+        DeviceSetupNeed.confirmUnlock => 'unlock to confirm',
+      }}',
+];
 
 /// The screens and buttons the assistant's knowledge names in English, as
 /// this rider's app shows them — so a German answer says "Tasten bearbeiten",
@@ -314,6 +330,10 @@ Map<String, String> helpAssistantUiLabels(AppLocalizations l) => {
     ('Network troubleshooting', l.networkTroubleshootingTitle),
     ('Disconnect & forget', l.disconnectAndForget),
     ('Manage Ignored Devices', l.manageIgnoredDevices),
+    ('Set up again', l.clickV2Onboarding_setUpAgain),
+    ('Unlock now', l.unlock_unlockNow),
+    ('Plan & account', l.planAccountTitle),
+    ('Setup guide', l.onboardingMenuEntry),
   ])
     if (english != shown) english: shown,
 };

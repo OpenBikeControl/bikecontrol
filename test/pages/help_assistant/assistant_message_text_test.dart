@@ -69,4 +69,25 @@ void main() {
     expect(AssistantAppLink.parse('bikecontrol://app/devices/'), AssistantAppLink.devices);
     expect(AssistantAppLink.parse('bikecontrol://login/'), isNull);
   });
+
+  test('actions are links that do something, tabs only go somewhere', () {
+    expect(AssistantAppLink.parse('bikecontrol://app/device-setup'), AssistantAppLink.deviceSetup);
+    expect(AssistantAppLink.parse('bikecontrol://app/click-v2-setup'), AssistantAppLink.clickV2Setup);
+    expect(AssistantAppLink.parse('bikecontrol://app/plan-account'), AssistantAppLink.planAccount);
+    expect(AssistantAppLink.parse('bikecontrol://app/setup-guide'), AssistantAppLink.setupGuide);
+    expect(AssistantAppLink.deviceSetup.isAction, isTrue);
+    expect(AssistantAppLink.networkCheck.isAction, isTrue);
+    expect(AssistantAppLink.devices.isAction, isFalse);
+  });
+
+  test('an answer offers each action once, in order, under its own label', () {
+    const text =
+        '1. Open [Devices](bikecontrol://app/devices) and tap [Set up again](bikecontrol://app/click-v2-setup).\n'
+        '2. Or [Unlock now](bikecontrol://app/device-setup), then [set it up again](bikecontrol://app/click-v2-setup).\n'
+        '3. [Bogus](bikecontrol://app/nowhere)';
+    expect(assistantActions(text), [
+      ('Set up again', AssistantAppLink.clickV2Setup),
+      ('Unlock now', AssistantAppLink.deviceSetup),
+    ]);
+  });
 }
