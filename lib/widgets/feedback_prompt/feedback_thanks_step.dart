@@ -1,6 +1,7 @@
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/services/feedback_submission_service.dart';
+import 'package:bike_control/utils/code_keyboard.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 /// Closing step of the feedback flow: a thank-you, an optional email
@@ -161,7 +162,7 @@ class _FeedbackThanksStepState extends State<FeedbackThanksStep> {
         TextField(
           key: const ValueKey('feedback-email-code-field'),
           controller: _codeController,
-          keyboardType: TextInputType.number,
+          keyboardType: codeKeyboardType(context),
           placeholder: Text(l10n.feedbackEmailCodeHint),
         ),
         const Gap(8),

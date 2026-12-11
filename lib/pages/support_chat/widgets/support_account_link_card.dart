@@ -4,6 +4,7 @@ import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/services/feedback_submission_service.dart';
 import 'package:bike_control/utils/auth/social_sign_in.dart';
+import 'package:bike_control/utils/code_keyboard.dart';
 import 'package:bike_control/utils/support/account_link_input.dart';
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
@@ -510,7 +511,7 @@ class SupportAccountLinkCardState extends State<SupportAccountLinkCard> {
                       : TextField(
                           key: const ValueKey('support-account-code-field'),
                           controller: _codeController,
-                          keyboardType: TextInputType.number,
+                          keyboardType: codeKeyboardType(context),
                           autofocus: true,
                           placeholder: Text(l10n.feedbackEmailCodeHint),
                           onSubmitted: (_) => _verify(),

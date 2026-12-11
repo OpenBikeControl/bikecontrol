@@ -101,12 +101,13 @@ class SensorSinkSync {
       final trainerBridged = isTrainerBridged?.value ?? true;
       return sink.onSinkStateChanged(
         mode: SensorSinkMode.bridge,
-        bridgeExposed: trainerBridged
-            ? const {SensorQuantity.heartRate}
-            : {
-                for (final q in SensorQuantity.values)
-                  if (hub.selectionFor(q) != null) q,
-              },
+        // With a trainer, it carries cadence and power itself. Heart rate
+        // only once a heart rate source is picked: an empty heart rate
+        // service shows up in trainer apps as a monitor stuck at 0 bpm.
+        bridgeExposed: {
+          for (final q in SensorQuantity.values)
+            if (hub.selectionFor(q) != null && (!trainerBridged || q == SensorQuantity.heartRate)) q,
+        },
       );
     }
     // Otherwise standalone only while the rider has explicitly asked for it:

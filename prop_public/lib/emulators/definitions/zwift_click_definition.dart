@@ -19,6 +19,8 @@ class ZwiftClickDefinition extends ProxyBikeDefinition {
   /// Prefix of the prefs keys this controller's unlock state is stored under.
   final String unlockKeyPrefix;
 
+  bool Function()? onChallengeSpent;
+
   ZwiftClickDefinition({
     required super.services,
     required this.isUnlocked,
