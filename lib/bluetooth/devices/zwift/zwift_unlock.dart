@@ -81,7 +81,17 @@ Future<void> setZwiftUnlockInProgress(bool value, {DirconEmulator? emulator}) as
 
 /// Whether the selected trainer app unlocks a Zwift Click V2 or Ride V2
 /// itself once BikeControl is connected to it (Zwift, Rouvy).
-bool trainerAppUnlocksZwiftControllers() => core.settings.getTrainerApp()?.unlocksZwiftControllers ?? false;
+///
+/// Rouvy answers the controller's unlock challenge only over BikeControl's
+/// controller endpoint ("Direct connection via the network"), where the
+/// challenge is relayed to it. With that endpoint off, as with only the Local
+/// method, nothing unlocks the controller.
+bool trainerAppUnlocksZwiftControllers() {
+  final app = core.settings.getTrainerApp();
+  if (app == null || !app.unlocksZwiftControllers) return false;
+  if (app is Rouvy) return core.logic.isZwiftMdnsEnabled;
+  return true;
+}
 
 /// Whether the selected trainer app takes controller input from
 /// OpenBikeControl's DirCon endpoint, which advertises
@@ -414,6 +424,11 @@ mixin ZwiftUnlock on ZwiftDevice {
   void onTrainerAppChanged() {
     if (_relaysUnlockThroughRouvy) {
       _offerChallengeToRouvy();
+      if (_vendorMessage == null && !leavesHandshakeToZwift && !unlockServiceHidden) {
+        _startForRouvy().catchError((Object e, StackTrace s) {
+          recordError(e, s, context: '$runtimeType.startForRouvy');
+        });
+      }
     } else {
       core.rouvyMdnsEmulator.clearUnlockChallenge(_onRouvyUnlockReply);
     }
@@ -550,9 +565,26 @@ mixin ZwiftUnlock on ZwiftDevice {
     if (leavesHandshakeToZwift) return;
     final hasScript = await DeviceScriptService.instance.hasCustomScript(runtimeType.toString());
     if (isPersistedUnlocked || hasScript) {
+      _startedThisConnection = true;
       super.setupHandshake();
       await sendCommandBuffer(Uint8List.fromList([0xFF, 0x04, 0x00]));
+    } else if (_relaysUnlockThroughRouvy) {
+      await _startForRouvy();
     }
+  }
+
+  /// Whether BikeControl sent this connection's RideOn. A controller sends its
+  /// unlock challenge only once started, and only once per connection.
+  bool _startedThisConnection = false;
+
+  /// Starts a locked controller so that its challenge goes to Rouvy. Rouvy
+  /// never starts the controller itself: BikeControl's controller endpoint
+  /// answers Rouvy's RideOn, so without this the controller stays silent, no
+  /// challenge is relayed and it stays locked.
+  Future<void> _startForRouvy() async {
+    if (_startedThisConnection || !isConnected || isUnlocked.value || customService == null) return;
+    _startedThisConnection = true;
+    await sendRideOn();
   }
 
   @override
@@ -567,6 +599,7 @@ mixin ZwiftUnlock on ZwiftDevice {
     unlockServiceHidden = false;
     _vendorMessage = null;
     _challengeAt = null;
+    _startedThisConnection = false;
     _lastPressAt = null;
     _servicesReadyAt = DateTime.now();
     if (_restartingForChallenge) connectionDate = _servicesReadyAt;
