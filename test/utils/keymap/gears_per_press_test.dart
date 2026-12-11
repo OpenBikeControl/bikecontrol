@@ -1,4 +1,7 @@
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
+import 'package:bike_control/utils/keymap/apps/custom_app.dart';
+import 'package:bike_control/utils/actions/base_actions.dart' show StubActions;
+import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
@@ -71,6 +74,61 @@ void main() {
         gap: Duration.zero,
       );
       expect(clicks, 0);
+    });
+  });
+
+  group('gears per press is per button', () {
+    setUp(() => core.actionHandler = StubActions());
+
+    test('two buttons sharing one mapping get their own value once edited', () {
+      final shared = KeyPair(
+        buttons: [ZwiftButtons.shiftUpRight, ZwiftButtons.shiftDownRight],
+        physicalKey: null,
+        logicalKey: null,
+        inGameAction: InGameAction.shiftUp,
+      );
+      final keymap = Keymap(keyPairs: [shared]);
+
+      final edited = keymap.getOrCreateKeyPair(ZwiftButtons.shiftDownRight, trigger: ButtonTrigger.singleClick);
+      edited.inGameActionValue = 2;
+
+      expect(keymap.getKeyPair(ZwiftButtons.shiftDownRight)!.gearsPerPress, 2);
+      expect(keymap.getKeyPair(ZwiftButtons.shiftUpRight)!.gearsPerPress, 1);
+    });
+
+    test('single and double click of one button keep their own value', () {
+      final keymap = Keymap(keyPairs: []);
+      keymap.getOrCreateKeyPair(ZwiftButtons.shiftUpRight, trigger: ButtonTrigger.singleClick)
+        ..inGameAction = InGameAction.shiftUp;
+      keymap.getOrCreateKeyPair(ZwiftButtons.shiftUpRight, trigger: ButtonTrigger.doubleClick)
+        ..inGameAction = InGameAction.shiftUp
+        ..inGameActionValue = 2;
+
+      expect(keymap.getKeyPair(ZwiftButtons.shiftUpRight, trigger: ButtonTrigger.singleClick)!.gearsPerPress, 1);
+      expect(keymap.getKeyPair(ZwiftButtons.shiftUpRight, trigger: ButtonTrigger.doubleClick)!.gearsPerPress, 2);
+    });
+
+    test('a saved profile keeps one gear on one button and two on another', () {
+      final app = CustomApp(profileName: 'Gears');
+      app.keymap.keyPairs = [
+        KeyPair(
+          buttons: [ZwiftButtons.shiftUpRight],
+          physicalKey: null,
+          logicalKey: null,
+          inGameAction: InGameAction.shiftUp,
+        ),
+        KeyPair(
+          buttons: [ZwiftButtons.shiftUpLeft],
+          physicalKey: null,
+          logicalKey: null,
+          inGameAction: InGameAction.shiftUp,
+          inGameActionValue: 2,
+        ),
+      ];
+      final restored = CustomApp(profileName: 'Gears')..decodeKeymap(app.encodeKeymap());
+
+      expect(restored.keymap.getKeyPair(ZwiftButtons.shiftUpRight)!.gearsPerPress, 1);
+      expect(restored.keymap.getKeyPair(ZwiftButtons.shiftUpLeft)!.gearsPerPress, 2);
     });
   });
 }
