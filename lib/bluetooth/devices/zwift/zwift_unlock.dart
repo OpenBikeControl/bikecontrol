@@ -81,7 +81,17 @@ Future<void> setZwiftUnlockInProgress(bool value, {DirconEmulator? emulator}) as
 
 /// Whether the selected trainer app unlocks a Zwift Click V2 or Ride V2
 /// itself once BikeControl is connected to it (Zwift, Rouvy).
-bool trainerAppUnlocksZwiftControllers() => core.settings.getTrainerApp()?.unlocksZwiftControllers ?? false;
+///
+/// Rouvy answers the controller's unlock challenge only over BikeControl's
+/// controller endpoint ("Direct connection via the network"), where the
+/// challenge is relayed to it. With that endpoint off, as with only the Local
+/// method, nothing unlocks the controller.
+bool trainerAppUnlocksZwiftControllers() {
+  final app = core.settings.getTrainerApp();
+  if (app == null || !app.unlocksZwiftControllers) return false;
+  if (app is Rouvy) return core.logic.isZwiftMdnsEnabled;
+  return true;
+}
 
 /// Whether the selected trainer app takes controller input from
 /// OpenBikeControl's DirCon endpoint, which advertises
