@@ -233,6 +233,28 @@ void main() {
       expect(device.speed.value, 100);
       await device.setFollow(HeadwindFollow.none);
     });
+    test('with no heart rate in BikeControl the controller action hands the fan to its own heart-rate mode', () async {
+      // A strap paired only to the fan never reaches BikeControl, so following
+      // would leave the fan where it is. The fan's own mode uses that strap.
+      final device = hrFan()..follow.value = HeadwindFollow.none;
+
+      await device.handleKeypair(
+        KeyPair(
+          buttons: const [],
+          physicalKey: null,
+          logicalKey: null,
+          inGameAction: InGameAction.headwindHeartRateMode,
+        ),
+        isKeyDown: true,
+      );
+      await pumpEventQueue();
+
+      expect(device.followsHeartRate, isFalse);
+      expect(writes, [
+        [0x04, 0x02],
+      ]);
+      expect(device.mode.value, HeadwindMode.heartRate);
+    });
   });
 
   test('an old power-follow setting still reads as following power', () async {
