@@ -39,6 +39,7 @@ import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/interpreter.dart';
+import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/requirements/android.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
@@ -1268,7 +1269,9 @@ class Connection {
     // try/catch so a failure here (e.g. a bad persisted sensor selection)
     // cannot take the rest of connection setup down with it.
     try {
-      final sensorDefinition = SensorDefinition();
+      // Only Zwift needs power as riding data; the other apps read the Cycling
+      // Power service of the same endpoint.
+      final sensorDefinition = SensorDefinition()..sendsRidingData = () => core.settings.getTrainerApp() is Zwift;
       final standaloneSensorEmulator = DirconEmulator();
       // Without this, a lapsed subscriber's standalone heart rate monitor
       // keeps advertising forever; the bridge path already refuses to

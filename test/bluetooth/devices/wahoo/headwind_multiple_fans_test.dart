@@ -91,6 +91,23 @@ void main() {
     await b.setFollow(HeadwindFollow.none);
   });
 
+  test('heart-rate mode with no heart rate in BikeControl puts every fan in its own heart-rate mode', () async {
+    final a = fan('hw-1')..heartRateProvider = () => null;
+    final b = fan('hw-2')..heartRateProvider = () => null;
+
+    await WahooKickrHeadwind.handleKeypairOnAll([a, b], press(InGameAction.headwindHeartRateMode), isKeyDown: true);
+    await pumpEventQueue();
+
+    expect(a.followsHeartRate, isFalse);
+    expect(b.followsHeartRate, isFalse);
+    expect(writes['hw-1'], [
+      [0x04, 0x02],
+    ]);
+    expect(writes['hw-2'], [
+      [0x04, 0x02],
+    ]);
+  });
+
   test('key up leaves the other fans alone', () async {
     final a = fan('hw-1');
     final b = fan('hw-2');
