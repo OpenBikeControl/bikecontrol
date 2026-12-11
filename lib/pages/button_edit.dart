@@ -29,6 +29,7 @@ import 'package:bike_control/widgets/keymap/action_group_title.dart';
 import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
 import 'package:bike_control/widgets/ui/colors.dart';
 import 'package:bike_control/widgets/ui/trainer_app_logo.dart';
+import 'package:bike_control/widgets/keymap/attached_below.dart';
 import 'package:bike_control/widgets/keymap/hold_action_warning.dart';
 import 'package:bike_control/widgets/keymap/mapping.dart';
 import 'package:bike_control/widgets/ui/button_widget.dart';
@@ -206,10 +207,10 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
   /// under it: one tile, so the choice reads as the card's, not as another
   /// action.
   Widget _withGearsPerPress(Widget card) => Builder(
-    builder: (context) => Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [card, _gearsPerPressSegment()],
+    builder: (context) => AttachedBelow(
+      top: card,
+      bottom: _gearsPerPressSegment(),
+      color: Theme.of(context).colorScheme.muted,
     ),
   );
 
@@ -225,15 +226,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
         child: Container(
           height: 40,
           padding: const EdgeInsets.all(3),
-          // Square at the top left, where it hangs off the shift card.
-          decoration: BoxDecoration(
-            color: cs.muted,
-            borderRadius: const BorderRadius.only(
-              topRight: Radius.circular(12),
-              bottomLeft: Radius.circular(12),
-              bottomRight: Radius.circular(12),
-            ),
-          ),
+          // Its fill comes from [AttachedBelow], which shapes it to the card.
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
