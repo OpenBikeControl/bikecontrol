@@ -193,34 +193,76 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     );
   }
 
-  /// Under the chosen Shift Up/Down: how many gears one press moves, so a
+  /// Sets how many gears one press of the chosen Shift Up/Down moves, so a
   /// rider can go through the cassette two (or more) at a time. One is stored
   /// as no value, like before the choice existed.
-  Widget _gearsPerPressPicker() {
-    final selected = _keyPair.gearsPerPress;
-    return Row(
-      spacing: 12,
-      children: [
-        Expanded(child: Text(context.i18n.gearsPerPress).small.muted),
-        ButtonGroup(
-          children: [
-            for (final gears in KeyPair.gearsPerPressOptions)
-              Button(
-                style: (gears == selected ? const ButtonStyle.primary() : const ButtonStyle.secondary()).withPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                ),
-                onPressed: () {
-                  _keyPair.inGameActionValue = gears == 1 ? null : gears;
-                  widget.onUpdate();
-                  setState(() {});
-                },
-                child: Text('$gears'),
-              ),
-          ],
-        ),
-      ],
-    );
+  void _setGears(int gears) {
+    _keyPair.inGameActionValue = gears == 1 ? null : gears;
+    widget.onUpdate();
+    setState(() {});
   }
+
+  /// [card], the chosen Shift Up/Down, with its gears-per-press choice right
+  /// under it: one tile, so the choice reads as the card's, not as another
+  /// action.
+  Widget _withGearsPerPress(Widget card) => Builder(
+    builder: (context) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [card, _gearsPerPressSegment()],
+    ),
+  );
+
+  /// How many gears one press moves: `1× 2× 3× 4×  per press`, the chosen one
+  /// lifted on a tile, in the chips' own shape and fill.
+  Widget _gearsPerPressSegment() => Builder(
+    builder: (context) {
+      final cs = Theme.of(context).colorScheme;
+      final selected = _keyPair.gearsPerPress;
+      return Semantics(
+        label: context.i18n.gearsPerPress,
+        container: true,
+        child: Container(
+          height: 40,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(color: cs.muted, borderRadius: BorderRadius.circular(12)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final g in KeyPair.gearsPerPressOptions)
+                Semantics(
+                  selected: g == selected,
+                  button: true,
+                  child: Button.ghost(
+                    style: const ButtonStyle.ghost(density: ButtonDensity.compact)
+                        .withBackgroundColor(
+                          color: g == selected ? cs.background : const Color(0x00000000),
+                          hoverColor: g == selected ? cs.background : cs.foreground.withValues(alpha: 0.05),
+                        )
+                        .withBorderRadius(
+                          borderRadius: BorderRadius.circular(9),
+                          hoverBorderRadius: BorderRadius.circular(9),
+                        ),
+                    onPressed: () => _setGears(g),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(
+                        '$g×',
+                        style: TextStyle(color: g == selected ? bkAccentText(context) : cs.mutedForeground),
+                      ).small.semiBold,
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.only(left: 6, right: 8),
+                child: Text(context.i18n.perPress).small.muted,
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 
   Widget _holdWarning() => HoldActionWarning(
     action: _keyPair.inGameAction!,
@@ -1111,9 +1153,8 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
       for (final (:group, :actions) in groupActions(actions)) ...[
         ActionGroupTitle(group: group),
         for (final action in actions) ...[
-          card(action),
+          _keyPair.isShift && _keyPair.inGameAction == action ? _withGearsPerPress(card(action)) : card(action),
           ..._holdWarningAfter(action, isActive: displayedControllerAction(_keyPair.inGameAction) == action),
-          if (_keyPair.isShift && _keyPair.inGameAction == action) _gearsPerPressPicker(),
         ],
         if (actions.any(marked.contains)) _myWhooshPoorSupportNote(),
       ],

@@ -4236,6 +4236,7 @@
   },
   "ignoredDevicesNearby": "在附近发现了已忽略的设备",
   "gearsPerPress": "每次按下换挡数",
+  "perPress": "每次按下",
   "trainerActionGearUpErgUp": "骑行台：升挡 / ERG 升高",
   "trainerActionGearDownErgDown": "骑行台：降挡 / ERG 降低",
   "vsGroupRealChain": "骑行台上的链条",

@@ -93,18 +93,18 @@ void main() {
   testWidgets('a chosen shift offers gears per press and stores the choice', (tester) async {
     final keyPair = KeyPair(buttons: [ZwiftButtons.y], physicalKey: null, logicalKey: null);
     await pumpEditor(tester, const Locale('en'), keyPair: keyPair);
-    expect(find.text('Gears per press'), findsNothing);
+    expect(find.text('per press'), findsNothing);
 
     await tester.tap(find.text('Trainer: Gear Up / ERG up'));
     await tester.pump();
     expect(keyPair.inGameAction, InGameAction.shiftUp);
-    expect(find.text('Gears per press'), findsOneWidget);
+    expect(find.text('per press'), findsOneWidget);
 
-    await tester.tap(find.text('2'));
+    await tester.tap(find.text('2×'));
     await tester.pump();
     expect(keyPair.gearsPerPress, 2);
 
-    await tester.tap(find.text('1'));
+    await tester.tap(find.text('1×'));
     await tester.pump();
     expect(keyPair.inGameActionValue, isNull);
   });
