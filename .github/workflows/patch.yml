@@ -63,6 +63,12 @@ jobs:
     # checked out, installed Shorebird and Flutter, then ran no patch step.
     if: inputs.build_mac || inputs.build_android || inputs.build_ios
     runs-on: macos-26
+    # Outcome of each platform's patch on the chosen track, so `tag` can list
+    # what actually shipped even when a later step or another platform failed.
+    outputs:
+      macos: ${{ steps.patch_macos.outcome }}
+      android: ${{ steps.patch_android.outcome }}
+      ios: ${{ steps.patch_ios.outcome }}
 
     permissions:
       id-token: write
@@ -112,6 +118,7 @@ jobs:
           keystore-properties: ${{ secrets.KEYSTORE_PROPERTIES }}
 
       - name: 🚀 Shorebird Patch macOS
+        id: patch_macos
         if: inputs.build_mac
         uses: shorebirdtech/shorebird-patch@v1
         with:
@@ -128,6 +135,7 @@ jobs:
           args: '--track beta --allow-asset-diffs --allow-native-diffs --split-debug-info=symbols -- --dart-define=VERIFYING_SHARED_SECRET=${{ secrets.VERIFYING_SHARED_SECRET }} --dart-define=REVENUECAT_API_KEY_IOS=${{ secrets.REVENUECAT_API_KEY_IOS }} --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}'
 
       - name: 🚀 Shorebird Patch Android
+        id: patch_android
         if: inputs.build_android
         uses: shorebirdtech/shorebird-patch@v1
         with:
@@ -144,6 +152,7 @@ jobs:
           args: '--track beta --allow-asset-diffs --allow-native-diffs --split-debug-info=symbols -- --dart-define=REVENUECAT_API_KEY_ANDROID=${{ secrets.REVENUECAT_API_KEY_ANDROID }} --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}'
 
       - name: 🚀 Shorebird Patch iOS
+        id: patch_ios
         if: inputs.build_ios
         uses: shorebirdtech/shorebird-patch@v1
         with:
@@ -184,6 +193,10 @@ jobs:
     # bluetooth_low_energy_windows / permission_handler_windows) into a hard
     # compile error.
     runs-on: windows-2025
+    # Outcome of each platform's patch on the chosen track, so `tag` can list
+    # what actually shipped even when a later step or another platform failed.
+    outputs:
+      windows: ${{ steps.patch_windows.outcome }}
 
     steps:
       #1 Checkout Repository
@@ -210,6 +223,7 @@ jobs:
         uses: ./.github/actions/setup-flutter
 
       - name: 🚀 Shorebird Patch Windows
+        id: patch_windows
         uses: shorebirdtech/shorebird-patch@v1
         with:
           platform: windows
@@ -242,6 +256,10 @@ jobs:
     if: inputs.build_linux
     # Same runner as the build.yml release: patches must use the same toolchain.
     runs-on: ubuntu-22.04
+    # Outcome of each platform's patch on the chosen track, so `tag` can list
+    # what actually shipped even when a later step or another platform failed.
+    outputs:
+      linux: ${{ steps.patch_linux.outcome }}
 
     steps:
       - name: Checkout Repository
@@ -273,6 +291,7 @@ jobs:
         uses: ./.github/actions/setup-flutter
 
       - name: 🚀 Shorebird Patch Linux
+        id: patch_linux
         uses: shorebirdtech/shorebird-patch@v1
         with:
           platform: linux
@@ -301,18 +320,18 @@ jobs:
     name: Tag source commit
     needs: [build, windows, linux]
     # Tag the commit this patch was built from, so every OTA patch is traceable
-    # to its source. Runs only when a patch actually succeeded: at least one
-    # platform job succeeded and neither failed. always() lets it evaluate even
-    # when a platform job was skipped (e.g. a Windows-only patch skips `build`);
-    # a skipped job's result is 'skipped', not 'failure', so it's tolerated. If
-    # the main-branch guard tripped, both patch jobs are skipped and this is
-    # skipped too — no tag off main. !cancelled() avoids tagging a cancelled run.
+    # to its source and tools (ackerOS) can tell which fixes reached riders.
+    # Tags whenever at least one platform's patch was published, listing only
+    # those platforms: a failed Windows job must not hide that iOS, Android and
+    # macOS shipped (run 274 did exactly that). Each platform job reports its
+    # patch step's outcome; a skipped or failed platform is left out. If the
+    # main-branch guard tripped, every patch job is skipped and so is this — no
+    # tag off main. !cancelled() avoids tagging a cancelled run.
     if: >-
       always() && !cancelled() &&
-      (needs.build.result == 'success' || needs.windows.result == 'success' || needs.linux.result == 'success') &&
-      needs.build.result != 'failure' &&
-      needs.windows.result != 'failure' &&
-      needs.linux.result != 'failure'
+      (needs.build.outputs.macos == 'success' || needs.build.outputs.android == 'success' ||
+       needs.build.outputs.ios == 'success' || needs.windows.outputs.windows == 'success' ||
+       needs.linux.outputs.linux == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -333,23 +352,23 @@ jobs:
         env:
           TRACK: ${{ inputs.track }}
           RELEASE_VERSION: ${{ inputs.release_version }}
-          BUILD_IOS: ${{ inputs.build_ios }}
-          BUILD_ANDROID: ${{ inputs.build_android }}
-          BUILD_MAC: ${{ inputs.build_mac }}
-          BUILD_WINDOWS: ${{ inputs.build_windows }}
-          BUILD_LINUX: ${{ inputs.build_linux }}
+          PATCHED_IOS: ${{ needs.build.outputs.ios }}
+          PATCHED_ANDROID: ${{ needs.build.outputs.android }}
+          PATCHED_MAC: ${{ needs.build.outputs.macos }}
+          PATCHED_WINDOWS: ${{ needs.windows.outputs.windows }}
+          PATCHED_LINUX: ${{ needs.linux.outputs.linux }}
         run: |
           set -euo pipefail
           version=$(grep '^version: ' pubspec.yaml | cut -d ' ' -f 2 | tr -d '\r')
           tag="patch/v${version}/${GITHUB_RUN_NUMBER}"
 
-          # Which platforms this run patched (GHA booleans arrive as strings).
+          # Which platforms this run actually published (step outcome 'success').
           platforms=""
-          if [ "$BUILD_IOS" = "true" ]; then platforms="$platforms ios"; fi
-          if [ "$BUILD_ANDROID" = "true" ]; then platforms="$platforms android"; fi
-          if [ "$BUILD_MAC" = "true" ]; then platforms="$platforms macos"; fi
-          if [ "$BUILD_WINDOWS" = "true" ]; then platforms="$platforms windows"; fi
-          if [ "$BUILD_LINUX" = "true" ]; then platforms="$platforms linux"; fi
+          if [ "$PATCHED_IOS" = "success" ]; then platforms="$platforms ios"; fi
+          if [ "$PATCHED_ANDROID" = "success" ]; then platforms="$platforms android"; fi
+          if [ "$PATCHED_MAC" = "success" ]; then platforms="$platforms macos"; fi
+          if [ "$PATCHED_WINDOWS" = "success" ]; then platforms="$platforms windows"; fi
+          if [ "$PATCHED_LINUX" = "success" ]; then platforms="$platforms linux"; fi
           platforms="${platforms# }"
 
           # Idempotent: a re-run reuses the run number, so don't fail if it exists.
