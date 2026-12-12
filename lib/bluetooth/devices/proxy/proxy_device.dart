@@ -398,7 +398,24 @@ class ProxyDevice extends BluetoothDevice {
   /// can't use — and it stays there until the trainer is reconnected. The
   /// composite is only mutated here; the shared emulator's re-advertise is
   /// driven by the caller.
+  ///
+  /// A WiFi transport (bridge or Proxy) the new app can't find moves to the
+  /// mode a fresh connect would pick ([savedRetrofitMode]): Virtual Shifting
+  /// over Bluetooth, or WiFi again on a same-device setup. Otherwise a bridge
+  /// started for a WiFi app keeps advertising only over WiFi after the switch
+  /// to a Bluetooth-only one (FulGaz, Biketerra), which never sees it.
   Future<void> onTrainerAppChanged() async {
+    final current = _retrofitModeN.value;
+    final usable = savedRetrofitMode;
+    if (current != RetrofitMode.bluetooth &&
+        usable != current &&
+        !appTakesTrainerOverWifi(core.settings.getTrainerApp())) {
+      if (emulator.isStarted.value) {
+        await switchRetrofitMode(usable);
+      } else {
+        setRetrofitMode(usable);
+      }
+    }
     if (_retrofitModeN.value == RetrofitMode.proxy) {
       await restartProxyEmulator();
       return;
