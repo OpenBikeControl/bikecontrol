@@ -504,6 +504,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(trigger, findsNothing);
     expect(tester.widget<Controller3DViewport>(viewport).selectedButton, isNull);
+    await tester.ensureVisible(viewport);
+    await tester.pumpAndSettle();
+    final mouse = await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
+    await mouse.addPointer();
+    addTearDown(mouse.removePointer);
+    final pos = model.buttonsById['onOffRight']!.pos;
+    Offset powerPosition() {
+      final (x, y, _) = scene().frame.project(pos.x, pos.y, pos.z);
+      return tester.getTopLeft(canvas) + Offset(x, y);
+    }
+
+    final target = powerPosition();
+    for (final dx in [0.0, 1.0, -1.0]) {
+      await mouse.moveTo(target + Offset(dx, 0));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('assignment-card-onOffRight')), findsOneWidget);
+      expect(powerPosition(), target);
+      expect(tester.widget<Controller3DViewport>(viewport).selectedButton, isNull);
+    }
+    await mouse.moveTo(Offset.zero);
+    await tester.pumpAndSettle();
+    expect(find.byType(ControllerAssignmentCard), findsNothing);
+
+    // In a short viewport the power key occupies the usual card area.
+    tester.view.physicalSize = const Size(744, 740);
+    await tester.pumpAndSettle();
+    await tapFilter('All (16)', model.overviewCamera);
+    await tester.ensureVisible(viewport);
+    await tester.pumpAndSettle();
+    final lowerTarget = powerPosition();
+    await mouse.moveTo(lowerTarget);
+    await tester.pumpAndSettle();
+    expect(powerPosition(), lowerTarget);
+    expect(tester.getRect(find.byType(ControllerAssignmentCard)).bottom, lessThan(lowerTarget.dy));
+    await mouse.moveTo(Offset.zero);
+    await tester.pumpAndSettle();
     core.connection.signalChange(device);
     await tester.pumpAndSettle();
     expect(tester.widget<Controller3DViewport>(viewport).selectedButton, isNull);

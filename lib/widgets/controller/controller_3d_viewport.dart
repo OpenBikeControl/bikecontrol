@@ -236,8 +236,9 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
   Object? _sceneKey;
   Set<String>? _sceneUnassigned;
 
-  ControllerInkScene _sceneFor(Size size, Rect framing, String? selectedId, bool dark) {
-    final key = (widget.model, _currentPose, size, framing, selectedId, dark);
+  ControllerInkScene _sceneFor(Size size, Rect? framing, bool dark) {
+    final selectedId = widget.selectedButton?.name;
+    final key = (widget.model, _currentPose, size, framing, selectedId, _hovered?.name, dark);
     final cached = _scene;
     if (cached != null && _sceneKey == key && setEquals(_sceneUnassigned, widget.unassignedIds)) return cached;
     cached?.dispose();
@@ -249,6 +250,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
       size: size,
       framing: framing,
       selectedButtonId: selectedId,
+      previewButtonId: _hovered?.name,
       unassignedIds: widget.unassignedIds,
       isDark: dark,
     );
@@ -284,14 +286,17 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
                     ? (bounds.width - 24).clamp(0.0, 360.0)
                     : (bounds.width * .28).clamp(252.0, 308.0);
                 final cardHeight = vertical ? 162.0 : 184.0;
-                final card = Rect.fromLTWH(
+                var card = Rect.fromLTWH(
                   vertical ? (bounds.width - cardWidth) / 2 : 18,
                   vertical ? bounds.height - cardHeight - 12 : (bounds.height - cardHeight) / 2,
                   cardWidth,
                   cardHeight,
                 );
-                final framing = !showCard
-                    ? Offset.zero & bounds
+                // Hover must leave the projection and hit targets under the pointer.
+                // Only a pinned assignment reserves space in the camera frame.
+                final reservedCard = widget.selectedButton != null && edit != null ? card : null;
+                final framing = reservedCard == null
+                    ? null
                     : Rect.fromLTRB(
                         vertical ? 0 : card.right + 18,
                         40,
@@ -299,18 +304,23 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
                         vertical ? card.top - 12 : bounds.height - 16,
                       );
                 final selectedId = button?.name;
-                final scene = _sceneFor(bounds, framing, selectedId, dark);
+                final scene = _sceneFor(bounds, framing, dark);
                 final pins = _projectButtonPins(
                   model,
                   _currentPose!,
                   bounds,
-                  selectedId,
+                  widget.selectedButton?.name,
                   scene,
-                  showCard ? card : null,
+                  reservedCard,
                 );
                 _projectedPins = pins;
-                _badges = _placeBadges(pins, widget.unassignedIds, bounds, showCard ? card : null);
+                _badges = _placeBadges(pins, widget.unassignedIds, bounds, reservedCard);
                 final selected = pins.where((p) => p.visible && p.anchor.id == selectedId).firstOrNull;
+                if (reservedCard == null && selected != null && card.inflate(36).contains(selected.screen)) {
+                  card = vertical
+                      ? card.shift(Offset(0, 44 - card.top))
+                      : card.shift(Offset(bounds.width - card.right - 18, 0));
+                }
                 final printed = const {'keypad', 'shifters', 'di2', 'sram_axs'}.contains(model.modelName);
                 return Stack(
                   children: [

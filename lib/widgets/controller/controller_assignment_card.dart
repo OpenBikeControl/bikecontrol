@@ -143,7 +143,14 @@ class AssignmentLeader extends CustomPainter {
     // Approach far buttons around the outside of the drawing. Keep a
     // small gap at the cap for the animated selection ring.
     final points = <Offset>[];
-    if (vertical) {
+    // A hover preview can sit above or to the right of its target.
+    if (vertical && to.dy > card.bottom) {
+      final x = to.dx.clamp(card.left + 24, card.right - 24);
+      points.addAll([Offset(x, card.bottom), to - const Offset(0, 24)]);
+    } else if (!vertical && to.dx < card.left) {
+      final y = to.dy.clamp(card.top + 24, card.bottom - 24);
+      points.addAll([Offset(card.left, y), to + const Offset(24, 0)]);
+    } else if (vertical) {
       final mid = card.top - 16;
       if (to.dy < card.top * .48) {
         final left = to.dx < card.center.dx;

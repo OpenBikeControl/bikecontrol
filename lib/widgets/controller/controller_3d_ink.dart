@@ -263,6 +263,7 @@ class ControllerInkScene {
     required Size size,
     Rect? framing,
     required String? selectedButtonId,
+    String? previewButtonId,
     Set<String>? unassignedIds,
     required bool isDark,
   }) {
@@ -280,8 +281,9 @@ class ControllerInkScene {
     final ink = _ModelInk.of(model);
     final parts = model.parts;
     // A single physical paddle reports two directions.
+    final highlightedId = previewButtonId ?? selectedButtonId;
     final highlighted = {
-      for (final id in unassignedIds ?? {if (selectedButtonId != null) selectedButtonId})
+      for (final id in unassignedIds ?? {if (highlightedId != null) highlightedId})
         id.replaceFirst('Outward', 'Inward'),
     };
 
