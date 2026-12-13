@@ -6,6 +6,7 @@ import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/pages/help_assistant/assistant_message_text.dart';
+import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/services/feedback_submission_service.dart';
 import 'package:bike_control/services/help_assistant_outcome_tracker.dart';
 import 'package:bike_control/utils/core.dart';
@@ -101,6 +102,10 @@ class HelpAssistantService {
   /// Where the rider opened the assistant from, e.g. `help_center`.
   final String entryPoint;
 
+  /// The screen the assistant was opened from, sent as `context.screen` with
+  /// every question; null once the rider removed it, or without one.
+  AssistantScreenContext? screen;
+
   /// Called with the conversation id after every answer, so a ride soon
   /// after can be reported (see [HelpAssistantOutcomeTracker]).
   final void Function(String conversationId) _onAnswered;
@@ -110,6 +115,7 @@ class HelpAssistantService {
     HelpAssistantContextBuilder? contextBuilder,
     HelpAssistantDiagnosticsBuilder? diagnosticsBuilder,
     this.entryPoint = 'help_center',
+    this.screen,
     void Function(String conversationId)? onAnswered,
   }) : _supabase = supabase ?? core.supabase,
        _contextBuilder = contextBuilder ?? riderSetupContext,
@@ -141,7 +147,7 @@ class HelpAssistantService {
     if (recent.isNotEmpty && !recent.first.fromRider) recent = recent.sublist(1);
     return {
       'messages': [for (final t in recent) t.toJson()],
-      'context': context,
+      'context': {...context, 'screen': ?screen?.toJson()},
       'conversation_id': _conversationId,
       'entry_point': entryPoint,
       'diagnostics': ?diagnostics,
