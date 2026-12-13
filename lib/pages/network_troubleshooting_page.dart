@@ -6,6 +6,8 @@ import 'dart:io' show Platform, Process;
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_mdns_emulator.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show recordError;
+import 'package:bike_control/pages/help_assistant/assistant_entry.dart';
+import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/pages/home/home_sheets.dart' show openAppGuideSheet;
 import 'package:bike_control/pages/onboarding/onboarding_methods.dart'
     show bluetoothFallbackBodyFor, offersBluetoothFallback, useBluetoothInstead;
@@ -313,7 +315,36 @@ class _NetworkTroubleshootingPageState extends State<NetworkTroubleshootingPage>
   };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AssistantScreen(
+    screen: _assistantScreen,
+    child: Builder(builder: _buildPage),
+  );
+
+  /// What the assistant gets from this page: how far the check got, its
+  /// result, and each check that warned or failed with the fixes offered.
+  AssistantScreenContext _assistantScreen(BuildContext context) {
+    final state = _engine?.state.value;
+    final result = state?.result;
+    return AssistantScreenContext(
+      id: AssistantScreenId.networkCheck,
+      name: AppLocalizations.of(context).networkTroubleshootingTitle,
+      details: [
+        if (_showConnectedRefusal && _engine == null)
+          'Not run: the trainer app is connected'
+        else if (state == null)
+          _starting ? 'Check starting' : 'Check not run yet'
+        else if (result == null)
+          'Check running${state.running == null ? '' : ': ${state.running!.name}'}'
+        else
+          'Result: ${result.verdict.name}${result.completed ? '' : ' (cancelled)'}',
+        for (final c in state?.checks ?? const <NetworkCheck>[])
+          if (c.verdict == NetworkVerdict.warn || c.verdict == NetworkVerdict.fail)
+            '${c.id.name}: ${c.verdict.name}${c.fixes.isEmpty ? '' : ', fix offered: ${c.fixes.map((f) => f.name).join(', ')}'}',
+      ],
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     final l10n = context.i18n;
     final tokens = NetworkTokens.of(context);
     return Scaffold(

@@ -7,7 +7,10 @@ import 'dart:io';
 
 import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/main.dart' show shownKeymapName;
+import 'package:bike_control/pages/help_assistant/assistant_entry.dart';
 import 'package:bike_control/pages/touch_area.dart';
+import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/utils/actions/android.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/actions/screenshot_folder.dart';
@@ -286,8 +289,36 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     }
   }
 
+  // Embedded, the controller page around it is the screen; in its drawer,
+  // the button being edited is.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => widget.embedded
+      ? _buildPage(context)
+      : AssistantScreen(screen: _assistantScreen, child: Builder(builder: _buildPage));
+
+  /// What the assistant gets from this drawer: the button, the trigger, what
+  /// it does now and for which trainer app, and the warnings it shows.
+  AssistantScreenContext _assistantScreen(BuildContext context) {
+    final trainerApp = core.settings.getTrainerApp();
+    final noMethod = core.logic.hasNoConnectionMethod && !_keyPair.runsInSelfHostedBikeControl;
+    return AssistantScreenContext(
+      id: AssistantScreenId.buttonEdit,
+      name: widget.steeringInput?.label ?? _keyPair.buttons.firstOrNull?.displayName ?? widget.device.toString(),
+      details: [
+        'Controller: ${widget.device}',
+        if (widget.steeringInput == null) 'Trigger: ${widget.trigger.name}',
+        _keyPair.hasNoAction ? 'No action assigned' : 'Action: ${_keyPair.actionLabel}',
+        trainerApp == null ? 'No trainer app picked' : 'Keymap: ${shownKeymapName(trainerApp.name)}',
+        if (noMethod)
+          'Warning shown: no connection method switched on'
+        else if (_keyPair.waitsForConnectionMethod)
+          'Warning shown: the action waits for a connection method',
+        if (_usesFallbackLongPressMode) 'Long press emulated: the controller has no long press of its own',
+      ],
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     _holdWarningPlaced = false;
     final showsCurrent = !widget.embedded && !_keyPair.hasNoAction && _keyPair.actionLabel.trim().isNotEmpty;
     // The drawer's fixed head: spacer, button row, trigger line, current line.
@@ -333,6 +364,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                 ],
               ),
             if (widget.steeringInput == null) Expanded(child: SizedBox()),
+            const AssistantButton(),
             BkIconButton.ghost(
               icon: Icon(LucideIcons.x),
               label: context.i18n.close,
