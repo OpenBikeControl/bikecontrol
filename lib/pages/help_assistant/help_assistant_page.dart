@@ -405,7 +405,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                       alignment: AxisAlignmentDirectional.start,
                       color: cs.secondary,
                       widthFactor: 0.85,
-                      child: Text(l10n.helpAssistantIntro),
+                      child: Text(_screen == null ? l10n.helpAssistantIntro : l10n.helpAssistantIntroScreen),
                     ),
                     if (_turns.isEmpty)
                       if (_screen == null ? null : assistantSuggestionsFor(l10n, _screen!.id) case final suggestions?)

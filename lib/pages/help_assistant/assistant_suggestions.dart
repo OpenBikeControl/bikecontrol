@@ -8,7 +8,7 @@ List<String>? assistantSuggestionsFor(AppLocalizations l, AssistantScreenId scre
   AssistantScreenId.ride => [l.assistantSuggestRide1, l.assistantSuggestRide2, l.assistantSuggestRide3],
   AssistantScreenId.devices => [l.assistantSuggestDevices1, l.assistantSuggestDevices2, l.assistantSuggestDevices3],
   AssistantScreenId.activity => [l.assistantSuggestActivity1, l.assistantSuggestActivity2],
-  AssistantScreenId.settings => [l.assistantSuggestSettings1, l.assistantSuggestSettings2],
+  AssistantScreenId.settings => [l.assistantSuggestSettings1, l.assistantSuggestSettings2, l.assistantSuggestSettings3],
   AssistantScreenId.trainerDetails => [
     l.assistantSuggestTrainerDetails1,
     l.assistantSuggestTrainerDetails2,

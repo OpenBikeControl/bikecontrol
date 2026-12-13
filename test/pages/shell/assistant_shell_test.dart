@@ -59,9 +59,15 @@ Future<void> main() async {
     await tester.pump(const Duration(milliseconds: 500));
   }
 
-  testWidgets('phone: the assistant button sits before Help in the top bar, on every tab', (tester) async {
+  testWidgets('phone: Ride has no assistant button; its "Stuck? Ask the assistant" card is the way in', (tester) async {
     await pumpShell(tester, const Size(390, 844));
-    for (final tab in [l10n().navRide, l10n().navDevices, l10n().activity, l10n().navSettings]) {
+    expect(find.descendant(of: find.byType(ShellTopBar), matching: button), findsNothing);
+    await disposeShell(tester);
+  });
+
+  testWidgets('phone: the assistant button sits before Help in the top bar, on every other tab', (tester) async {
+    await pumpShell(tester, const Size(390, 844));
+    for (final tab in [l10n().navDevices, l10n().activity, l10n().navSettings]) {
       await selectTab(tester, tab);
       final bar = find.byType(ShellTopBar);
       expect(find.descendant(of: bar, matching: button), findsOneWidget, reason: tab);
@@ -73,6 +79,7 @@ Future<void> main() async {
 
   testWidgets('phone: the button hides while the assistant is switched off', (tester) async {
     await pumpShell(tester, const Size(390, 844));
+    await selectTab(tester, l10n().navDevices);
     expect(button, findsOneWidget);
     core.helpAssistantAvailability.available.value = false;
     await tester.pump();

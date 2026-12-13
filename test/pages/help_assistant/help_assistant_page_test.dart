@@ -461,6 +461,18 @@ Future<void> main() async {
       expect(service.screensAsked, [clickV2, null]);
     });
 
+    testWidgets('opened from a screen, the welcome is short: the chip already says what it sees', (tester) async {
+      await pump(tester, HelpAssistantPage(service: _FakeService(), screen: clickV2));
+      expect(find.text(l.helpAssistantIntroScreen), findsOneWidget);
+      expect(find.text(l.helpAssistantIntro), findsNothing);
+    });
+
+    testWidgets('without a screen the welcome is the full intro', (tester) async {
+      await pump(tester, HelpAssistantPage(service: _FakeService()));
+      expect(find.text(l.helpAssistantIntro), findsOneWidget);
+      expect(find.text(l.helpAssistantIntroScreen), findsNothing);
+    });
+
     testWidgets('without a screen there is no chip', (tester) async {
       await pump(tester, HelpAssistantPage(service: _FakeService()));
       expect(find.byKey(const ValueKey('help-assistant-screen-chip')), findsNothing);

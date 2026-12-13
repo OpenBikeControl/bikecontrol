@@ -29,9 +29,18 @@ AssistantScreenContext shellTabScreen(BuildContext context, AppSection section, 
         AppSection.ride => rideFacts(),
         AppSection.devices => devicesFacts(),
         AppSection.activity => activityFacts(shell),
-        AppSection.settings => ['Plan: ${currentPlanTier().name}'],
+        AppSection.settings => settingsFacts(),
       },
     );
+
+/// Settings: what its "Trainer app & connection" row shows — the trainer
+/// app is in the setup already, so only whether one is chosen and whether each
+/// connection method reaches it — and the plan.
+List<String> settingsFacts({PlanTier Function() plan = currentPlanTier}) => [
+  if (core.settings.getTrainerApp() == null) 'Trainer app & connection: not set up',
+  ...connectionMethodFacts(),
+  'Plan: ${plan().name}',
+];
 
 /// Ride: the bridged trainer, how it shifts and the gear it is in, how many
 /// gears a shift button moves, and whether each connection method has the

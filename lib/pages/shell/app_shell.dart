@@ -514,7 +514,9 @@ class ShellTopBar extends StatelessWidget {
         if (!compact) const AppUpdateButton(),
         if (showPlanAndHelp) const PlanBadge(),
         // The help assistant, told which tab this is.
-        if (showPlanAndHelp || showHelp) const AssistantButton(),
+        // Not on Ride: its "Stuck? Ask the assistant" card already opens the
+        // assistant, and the phone's Ride bar carries the plan badge too.
+        if (section != AppSection.ride && (showPlanAndHelp || showHelp)) const AssistantButton(),
         if (showPlanAndHelp || showHelp) const HelpButton(),
         // The bar's ⋮: in debug builds (or for the developer account), the developer tools. Activity's own
         // actions sit on its sections' titles (Clear, the rides' ⋮).
