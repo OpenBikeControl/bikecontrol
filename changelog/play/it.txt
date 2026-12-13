@@ -1,5 +1,5 @@
-8.1.0
-Novità: Assistente di aiuto – risposte immediate sulla tua configurazione, nel Centro assistenza
-Novità: azione dei tasti "Rullo: imposta obiettivo ERG" – una pressione, subito ai tuoi watt (Pro)
-Novità: ERG in % della FTP, ERG manuale fino a 2000 W e una grande vista dei dati di uscita (Pro)
-Novità: registra un secondo sensore di potenza, cardio o cadenza accanto al principale e confrontali nel dettaglio (Pro)
+8.2.0
+Esplora il controller in 3D. Tocca un pulsante per vedere o modificare le azioni associate alla pressione singola, doppia o prolungata.
+Filtra per lato o trova i pulsanti non assegnati. Tocca il segno più per assegnare un’azione.
+Su Zwift Ride, tocca l’impugnatura sinistra o destra per vedere le palette e i pulsanti del cambio.
+Il ripristino ora chiede conferma e riporta la mappatura attiva dei pulsanti ai valori predefiniti.

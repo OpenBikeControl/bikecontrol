@@ -1,5 +1,5 @@
-8.1.0
-Neu: Hilfe-Assistent – sofort Antworten zu deinem Setup, direkt im Hilfe-Center
-Neu: Tastenaktion „Trainer: ERG-Ziel setzen“ – ein Druck, direkt auf deine Watt (Pro)
-Neu: ERG in % der FTP, manuelles ERG bis 2000 W und eine große Fahrdaten-Ansicht (Pro)
-Neu: Zweiten Leistungs-, Herzfrequenz- oder Trittfrequenzsensor neben dem Hauptsensor aufzeichnen und nach der Fahrt im Detail vergleichen (Pro)
+8.2.0
+Erkunde deinen Controller in 3D. Tippe auf eine Taste, um die Aktionen für einfachen Klick, Doppelklick und langes Drücken anzusehen oder zu ändern.
+Filtere nach Seite oder finde unbelegte Tasten. Tippe auf ein Pluszeichen, um eine Aktion zuzuweisen.
+Tippe beim Zwift Ride links oder rechts auf den Griff, um die Paddles und Schalttasten zu sehen.
+Das Zurücksetzen stellt nach deiner Bestätigung die Standardbelegung für die aktive Tastenzuordnung wieder her.

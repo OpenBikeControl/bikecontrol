@@ -1,3 +1,16 @@
+### 8.2.0 (13-12-2026)
+**Features**:
+- Explora tu mando en 3D. Toca un botón para ver o cambiar las acciones de pulsación simple, doble y larga.
+- Filtra por lado o busca botones sin asignar. Toca el signo más para asignar una acción.
+- En Zwift Ride, toca la maneta izquierda o derecha para ver las levas y los botones de cambio.
+
+**Improvements**:
+- En la pestaña de pedaleo, pasa el cursor sobre un botón de la lista para verlo de cerca. Las tarjetas anchas agrupan los botones por lado.
+- Los ajustes del mando ahora están debajo de la lista de botones.
+
+**Fixes**:
+- Ahora se pide confirmación antes de restaurar los valores predeterminados en la asignación de botones activa.
+
 ### 8.1.0 (06-12-2026)
 **Features**:
 - (Pro) Sensores para comparar: cuando la potencia, la frecuencia cardíaca o la cadencia ya tienen una fuente y BikeControl encuentra un segundo sensor, elígelo en Sensores › «Sensor de potencia para comparar» (o frecuencia cardíaca, cadencia). Se graba junto al principal sin sustituirlo. Tras la salida, los Detalles comparan ambos: medias, la diferencia en % y las dos líneas en el gráfico. «Comparar en detalle» muestra los dos a lo largo de la salida, la diferencia en cada rango y, para la potencia, los mejores esfuerzos de cada uno. El archivo .fit los incluye como campos extra (power2, heart_rate2, cadence2).

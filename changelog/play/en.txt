@@ -1,5 +1,5 @@
-8.1.0
-New: Help assistant – instant answers about your setup, right in the Help Center
-New: button action "Trainer: Set ERG Target" – one press, straight to your watts (Pro)
-New: ERG in % of FTP, manual ERG up to 2000 W, and a big ride data view (Pro)
-New: record a second power, heart rate or cadence sensor beside the main one and compare both after the ride, in detail too (Pro)
+8.2.0
+Explore your controller in 3D. Tap a button to see or change its actions for single clicks, double clicks and long presses.
+Filter by side or find unassigned buttons. Tap a plus sign to assign an action.
+On Zwift Ride, tap either hood to reveal the paddles and shift buttons.
+Restoring defaults now asks for confirmation and resets the active button mapping.

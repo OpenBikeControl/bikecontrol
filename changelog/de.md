@@ -1,3 +1,16 @@
+### 8.2.0 (13-12-2026)
+**Features**:
+- Erkunde deinen Controller in 3D. Tippe auf eine Taste, um die Aktionen für einfachen Klick, Doppelklick und langes Drücken anzusehen oder zu ändern.
+- Filtere nach Seite oder finde unbelegte Tasten. Tippe auf ein Pluszeichen, um eine Aktion zuzuweisen.
+- Tippe beim Zwift Ride links oder rechts auf den Griff, um die Paddles und Schalttasten zu sehen.
+
+**Improvements**:
+- Unter „Fahren“ zoomt die Ansicht auf die Taste, über die du den Mauszeiger in der Liste bewegst. Breite Karten gruppieren die Tasten nach Seite.
+- Die Controller-Einstellungen findest du jetzt unter der Tastenliste.
+
+**Fixes**:
+- Das Zurücksetzen stellt nach deiner Bestätigung die Standardbelegung für die aktive Tastenzuordnung wieder her.
+
 ### 8.1.0 (06-12-2026)
 **Features**:
 - (Pro) Sensoren zum Vergleich: Sobald Leistung, Herzfrequenz oder Trittfrequenz eine Quelle hat und BikeControl einen zweiten Sensor dafür findet, wählst du ihn unter Sensoren › „Leistungssensor zum Vergleich“ (oder Herzfrequenz, Trittfrequenz). Er wird neben dem Hauptsensor aufgezeichnet, ohne ihn zu ersetzen. Nach der Fahrt vergleichen die Details beide: Durchschnitt, Abweichung in % und beide Linien im Diagramm. „Im Detail vergleichen“ zeigt beide im Verlauf, die Abweichung je Bereich und bei Leistung die Bestwerte beider Powermeter. Die .fit-Datei enthält sie als zusätzliche Felder (power2, heart_rate2, cadence2).

@@ -1,3 +1,16 @@
+### 8.2.0 (13-12-2026)
+**Features**:
+- Obejrzyj kontroler w 3D. Dotknij przycisku, aby zobaczyć lub zmienić działania dla pojedynczego i podwójnego kliknięcia oraz przytrzymania.
+- Filtruj według strony lub znajdź nieprzypisane przyciski. Dotknij znaku plus, aby przypisać działanie.
+- W Zwift Ride dotknij lewej lub prawej klamkomanetki, aby zobaczyć łopatki i przyciski zmiany biegów.
+
+**Improvements**:
+- Na karcie jazdy najedź kursorem na przycisk na liście, aby go powiększyć. Na szerszych kartach przyciski są pogrupowane według strony.
+- Ustawienia kontrolera znajdziesz teraz pod listą przycisków.
+
+**Fixes**:
+- Po potwierdzeniu resetowania aktywny układ przycisków wraca do ustawień domyślnych.
+
 ### 8.1.0 (06-12-2026)
 **Features**:
 - (Pro) Czujniki do porównania: gdy moc, tętno lub kadencja mają już źródło, a BikeControl znajdzie drugi czujnik, wybierz go w Czujniki › „Czujnik mocy do porównania” (albo tętna, kadencji). Jest zapisywany obok głównego, bez jego zastępowania. Po jeździe Szczegóły porównują oba: średnie, różnicę w % i obie linie na wykresie. „Porównaj szczegółowo” pokazuje oba w czasie, różnicę w każdym zakresie, a dla mocy najlepsze wyniki każdego miernika. Plik .fit zawiera je jako dodatkowe pola (power2, heart_rate2, cadence2).

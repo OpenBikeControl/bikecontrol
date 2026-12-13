@@ -1,3 +1,16 @@
+### 8.2.0 (13-12-2026)
+**Features**:
+- Esplora il controller in 3D. Tocca un pulsante per vedere o modificare le azioni associate alla pressione singola, doppia o prolungata.
+- Filtra per lato o trova i pulsanti non assegnati. Tocca il segno più per assegnare un’azione.
+- Su Zwift Ride, tocca l’impugnatura sinistra o destra per vedere le palette e i pulsanti del cambio.
+
+**Improvements**:
+- Nella scheda della pedalata, passa il puntatore su un pulsante dell’elenco per ingrandirlo. Le schede larghe raggruppano i pulsanti per lato.
+- Le impostazioni del controller ora si trovano sotto l’elenco dei pulsanti.
+
+**Fixes**:
+- Il ripristino ora chiede conferma e riporta la mappatura attiva dei pulsanti ai valori predefiniti.
+
 ### 8.1.0 (06-12-2026)
 **Features**:
 - (Pro) Sensori per il confronto: quando potenza, frequenza cardiaca o cadenza hanno già una sorgente e BikeControl trova un secondo sensore, sceglilo in Sensori › "Sensore di potenza per il confronto" (o frequenza cardiaca, cadenza). Viene registrato accanto al principale, senza sostituirlo. Dopo l'uscita, i Dettagli li confrontano: medie, differenza in % e le due linee nel grafico. "Confronta nel dettaglio" mostra i due nel tempo, la differenza per intervallo e, per la potenza, i migliori sforzi di ciascuno. Il file .fit li contiene come campi aggiuntivi (power2, heart_rate2, cadence2).

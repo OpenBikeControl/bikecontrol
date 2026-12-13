@@ -1,3 +1,16 @@
+### 8.2.0 (13-12-2026)
+**Features**:
+- Explore ta manette en 3D. Touche un bouton pour voir ou modifier les actions associées à un appui simple, double ou long.
+- Filtre par côté ou trouve les boutons sans action. Touche le signe plus pour attribuer une action.
+- Sur le Zwift Ride, touche la cocotte gauche ou droite pour voir les palettes et les boutons de changement de vitesse.
+
+**Improvements**:
+- Dans l’onglet de sortie, survole un bouton de la liste pour zoomer dessus. Les cartes larges regroupent les boutons par côté.
+- Les réglages de la manette se trouvent désormais sous la liste des boutons.
+
+**Fixes**:
+- Après confirmation, la réinitialisation rétablit les actions par défaut dans la configuration active.
+
 ### 8.1.0 (06-12-2026)
 **Features**:
 - (Pro) Capteurs pour comparer : dès que la puissance, la fréquence cardiaque ou la cadence a une source et que BikeControl trouve un second capteur, choisis-le dans Capteurs › « Capteur de puissance pour comparer » (ou fréquence cardiaque, cadence). Il est enregistré à côté du capteur principal, sans le remplacer. Après la sortie, les Détails comparent les deux : moyennes, l'écart en % et les deux courbes dans le graphique. « Comparer en détail » montre les deux au fil de la sortie, l'écart par plage et, pour la puissance, les meilleurs efforts de chacun. Le fichier .fit les contient dans des champs supplémentaires (power2, heart_rate2, cadence2).

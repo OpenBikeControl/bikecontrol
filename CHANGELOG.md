@@ -1,3 +1,16 @@
+### 8.2.0 (13-12-2026)
+**Features**:
+- Explore your controller in 3D. Tap a button to see or change its actions for single clicks, double clicks and long presses.
+- Filter by side or find unassigned buttons. Tap a plus sign to assign an action.
+- On Zwift Ride, tap either hood to reveal the paddles and shift buttons.
+
+**Improvements**:
+- On the Ride tab, hover over a button in the list to zoom in on it. Wider cards group the buttons by side.
+- Controller settings now sit below the button list.
+
+**Fixes**:
+- Restoring defaults now asks for confirmation and resets the active button mapping.
+
 ### 8.1.0 (06-12-2026)
 **Features**:
 - (Pro) Sensors for comparison: once power, heart rate or cadence has a source and BikeControl finds a second sensor for it, pick that one under Sensors › "Power sensor for comparison" (or heart rate, cadence). It is recorded beside the main one without replacing it. After the ride, Details compare both: averages, the difference in % and both lines in the chart. "Compare in detail" shows the two over time, the difference at each level and, for power, each meter's best efforts. The .fit file carries them as extra fields (power2, heart_rate2, cadence2).

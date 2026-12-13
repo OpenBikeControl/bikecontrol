@@ -1,5 +1,5 @@
-8.1.0
-Nowość: Asystent pomocy – natychmiastowe odpowiedzi o Twojej konfiguracji, w Centrum pomocy
-Nowość: akcja przycisku „Trenażer: ustaw cel ERG” – jedno naciśnięcie, od razu Twoje waty (Pro)
-Nowość: ERG w % FTP, ręczny ERG do 2000 W i duży widok danych jazdy (Pro)
-Nowość: zapisuj drugi czujnik mocy, tętna lub kadencji obok głównego i porównaj je szczegółowo po jeździe (Pro)
+8.2.0
+Obejrzyj kontroler w 3D. Dotknij przycisku, aby zobaczyć lub zmienić działania dla pojedynczego i podwójnego kliknięcia oraz przytrzymania.
+Filtruj według strony lub znajdź nieprzypisane przyciski. Dotknij znaku plus, aby przypisać działanie.
+W Zwift Ride dotknij lewej lub prawej klamkomanetki, aby zobaczyć łopatki i przyciski zmiany biegów.
+Po potwierdzeniu resetowania aktywny układ przycisków wraca do ustawień domyślnych.
