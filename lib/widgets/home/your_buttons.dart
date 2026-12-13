@@ -1,6 +1,8 @@
 import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
 import 'package:bike_control/bluetooth/devices/steering_device.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_left_side.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_right_side.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_play.dart';
 import 'package:bike_control/bluetooth/incline/manual_incline_device.dart';
 import 'package:bike_control/pages/trainer_connection_settings.dart';
@@ -92,6 +94,8 @@ class RideSectionHeader extends StatelessWidget {
 bool hasButtonsPicture(BaseDevice device) =>
     device is SteeringDevice || device.controllerLayout != null || device.availableButtons.isNotEmpty;
 
+bool _singleClickPod(BaseDevice device) => device is ZwiftClickV2LeftSide || device is ZwiftClickV2RightSide;
+
 /// The controller's contour model or its fallback button layout. Tapping a
 /// button opens its assignment. Null when there is nothing to draw (a SRAM
 /// derailleur before its guided setup has found its paddles).
@@ -167,6 +171,7 @@ Widget? controllerButtonsPicture({
   final asset = Controller3DRegistry.assetFor(device);
   if (asset == null) return fallback();
   final ratio = switch (asset) {
+    Controller3DRegistry.click when _singleClickPod(device) => 1.05,
     Controller3DRegistry.play => device is ZwiftPlay ? 1.35 : 2.15,
     Controller3DRegistry.zwiftRideMeshAsset => 1.65,
     _ => 1.85,
@@ -381,7 +386,28 @@ class ControllerButtonsCard extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final Widget content;
-          if (wide && !steering && picture != null && constraints.maxWidth >= sideBySideMinWidth) {
+          // A single pod needs much less width than a paired handlebar.
+          // Keep the status line full width and at least 300 px for actions.
+          if (picture != null &&
+              list != null &&
+              (_singleClickPod(device) || device is ZwiftPlay) &&
+              constraints.maxWidth >= 540) {
+            content = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ?hint,
+                const Gap(8),
+                Row(
+                  children: [
+                    SizedBox(width: (constraints.maxWidth - 316).clamp(0.0, 260.0), child: picture),
+                    const Gap(16),
+                    Expanded(child: list),
+                  ],
+                ),
+                if (strip != null) ...[const Gap(8), strip],
+              ],
+            );
+          } else if (wide && !steering && picture != null && constraints.maxWidth >= sideBySideMinWidth) {
             content = Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

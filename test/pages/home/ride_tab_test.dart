@@ -33,7 +33,7 @@ import 'package:bike_control/widgets/ui/animated_button_widget.dart';
 import 'package:bike_control/widgets/controller/controller_3d_ink.dart';
 import 'package:bike_control/widgets/controller/controller_3d_model.dart';
 import 'package:bike_control/widgets/controller/controller_3d_viewport.dart';
-import 'package:bike_control/widgets/controller/trigger_assignment_popup.dart';
+import 'package:bike_control/widgets/controller/controller_assignment_card.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'dart:ui' show PointerDeviceKind, Tristate;
 
@@ -652,7 +652,13 @@ Future<void> main() async {
       await tester.tapAt(target);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
-      expect(find.byType(TriggerAssignmentLabel), findsNWidgets(3));
+      final popup = find.byType(ControllerAssignmentCard);
+      expect(popup, findsOneWidget);
+      expect(find.descendant(of: popup, matching: find.text(ZwiftButtons.navigationLeft.displayName)), findsOneWidget);
+      for (final name in ['singleClick', 'doubleClick', 'longPress']) {
+        expect(find.byKey(ValueKey('model-assignment-navigationLeft-$name')).hitTestable(), findsOneWidget);
+      }
+      expect(find.descendant(of: popup, matching: find.byIcon(LucideIcons.focus)), findsNothing);
       // Ride is not the setup chain.
       expect(find.byType(ChainCard), findsNothing);
     });

@@ -3,6 +3,7 @@
 // button's name, and the action alone reads whole at the row's end.
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_play.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_left_side.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show OtherLocalizationsDelegate;
 import 'package:bike_control/utils/keymap/buttons.dart';
@@ -21,7 +22,12 @@ Future<void> main() async {
   const left = ZwiftButtons.navigationLeft;
   const right = ZwiftButtons.navigationRight;
 
-  Future<AppLocalizations> pump(WidgetTester tester, {KeyPair? extra}) async {
+  Future<AppLocalizations> pump(
+    WidgetTester tester, {
+    KeyPair? extra,
+    bool singleClick = false,
+    double width = 390,
+  }) async {
     await AppLocalizations.load(const Locale('de'));
     addTearDown(() => AppLocalizations.load(const Locale('en')));
     final keymap = Keymap(
@@ -44,11 +50,13 @@ Future<void> main() async {
         ?extra,
       ],
     );
-    final device = ZwiftPlay(
-      BleDevice(name: 'Zwift Play', deviceId: 'list'),
-      deviceType: ZwiftDeviceType.playLeft,
-    );
-    tester.view.physicalSize = const Size(390, 1400);
+    final device = singleClick
+        ? ZwiftClickV2LeftSide(BleDevice(name: 'Click', deviceId: 'click'))
+        : ZwiftPlay(
+            BleDevice(name: 'Zwift Play', deviceId: 'list'),
+            deviceType: ZwiftDeviceType.playLeft,
+          );
+    tester.view.physicalSize = Size(width, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -77,6 +85,21 @@ Future<void> main() async {
     );
     await tester.pump();
     return AppLocalizations.current;
+  }
+
+  for (final width in [390.0, 677.0]) {
+    testWidgets('single Click at $width keeps the list readable', (tester) async {
+      await pump(tester, singleClick: true, width: width);
+      final model = tester.getRect(find.byKey(const ValueKey('ride-model-area')));
+      final list = tester.getRect(find.byKey(const ValueKey('ride-button-list')));
+      if (width == 390) {
+        expect(list.top, greaterThan(model.bottom));
+      } else {
+        expect(list.left, greaterThan(model.right));
+        expect(list.width, greaterThanOrEqualTo(300));
+        expect(model.height, greaterThan(210));
+      }
+    });
   }
 
   testWidgets('a long press sits under its gesture heading, the action alone on its line', (tester) async {

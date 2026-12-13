@@ -2,29 +2,50 @@ import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
+import 'package:bike_control/widgets/keymap/hold_action_warning.dart';
 import 'package:bike_control/widgets/ui/bk_tappable.dart';
 import 'package:bike_control/widgets/ui/button_widget.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
-/// Live trigger assignments for the selected control, inside the model view.
+/// Shared by the model view and the controller button popup.
 class ControllerAssignmentCard extends StatelessWidget {
   final ControllerButton button;
   final Keymap keymap;
-  final VoidCallback onFocus;
+  final VoidCallback? onFocus;
   final void Function(ControllerButton, ButtonTrigger) onEdit;
 
   const ControllerAssignmentCard({
     super.key,
     required this.button,
     required this.keymap,
-    required this.onFocus,
+    this.onFocus,
     required this.onEdit,
   });
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final header = Row(
+      spacing: 8,
+      children: [
+        ButtonWidget(button: button, size: 26),
+        Expanded(
+          child: Text(
+            button.displayName.length == 1 ? context.i18n.deviceButton(button.displayName) : button.displayName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.typography.small.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+        if (onFocus != null) Icon(LucideIcons.focus, size: 15, color: cs.mutedForeground),
+      ],
+    );
+    // The pinned card fits a fixed camera layout. The popup can grow with
+    // text and keeps a full touch target for each gesture.
+    Widget slot(Widget child) => onFocus == null
+        ? ConstrainedBox(constraints: const BoxConstraints(minHeight: 44), child: child)
+        : Expanded(child: child);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: cs.card,
@@ -35,30 +56,10 @@ class ControllerAssignmentCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: BkTappable(
-                onPressed: onFocus,
-                child: Row(
-                  spacing: 8,
-                  children: [
-                    ButtonWidget(button: button, size: 26),
-                    Expanded(
-                      child: Text(
-                        button.displayName.length == 1
-                            ? context.i18n.deviceButton(button.displayName)
-                            : button.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.typography.small.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    Icon(LucideIcons.focus, size: 15, color: cs.mutedForeground),
-                  ],
-                ),
-              ),
-            ),
-            for (final trigger in ButtonTrigger.values) Expanded(child: _row(context, trigger)),
+            slot(onFocus == null ? header : BkTappable(onPressed: onFocus, child: header)),
+            for (final trigger in ButtonTrigger.values) slot(_row(context, trigger)),
           ],
         ),
       ),
@@ -87,7 +88,7 @@ class ControllerAssignmentCard extends StatelessWidget {
             flex: 4,
             child: Text(
               trigger.title,
-              maxLines: 1,
+              maxLines: onFocus == null ? 2 : 1,
               overflow: TextOverflow.ellipsis,
               style: context.typography.xSmall.copyWith(color: cs.mutedForeground),
             ),
@@ -104,7 +105,7 @@ class ControllerAssignmentCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       title,
-                      maxLines: 1,
+                      maxLines: onFocus == null ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                       style: context.typography.xSmall.copyWith(
                         fontWeight: assigned ? FontWeight.w600 : FontWeight.w400,
@@ -112,7 +113,9 @@ class ControllerAssignmentCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (waiting)
+                  if (pair?.holdActionOnClick == true)
+                    const HoldActionMarker(announce: true)
+                  else if (waiting)
                     Tooltip(
                       tooltip: (_) => TooltipContainer(child: Text(label)),
                       child: Icon(LucideIcons.triangleAlert, size: 14, color: cs.mutedForeground),
