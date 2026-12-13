@@ -6,6 +6,7 @@ import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/main.dart' show recordError, shownKeymapName;
 import 'package:bike_control/pages/button_edit.dart';
 import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/reduced_motion.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/apps/custom_app.dart';
@@ -16,18 +17,12 @@ import 'package:bike_control/utils/keymap/manager.dart';
 import 'package:bike_control/widgets/controller/controller_3d_model.dart';
 import 'package:bike_control/widgets/controller/controller_3d_viewport.dart';
 import 'package:bike_control/widgets/keymap/button_detail.dart';
-import 'package:bike_control/widgets/keymap/hold_action_warning.dart';
 import 'package:bike_control/widgets/keymap/mapping.dart';
-import 'package:bike_control/widgets/keymap_explanation.dart' show pressSelection;
+import 'package:bike_control/widgets/keymap_explanation.dart' show pressSelection, KeymapExplanation;
 import 'package:bike_control/widgets/status_icon.dart';
-import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/beta_pill.dart';
-import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
 import 'package:bike_control/widgets/ui/bk_tappable.dart';
-import 'package:bike_control/widgets/ui/button_widget.dart';
-import 'package:bike_control/widgets/ui/colors.dart';
 import 'package:bike_control/widgets/ui/openbikecontrol_logo.dart';
-import 'package:bike_control/widgets/ui/pro_badge.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -59,6 +54,7 @@ class Cockpit3DMappingView extends StatefulWidget {
 }
 
 class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
+  int _focusRequest = 0;
   final _viewKey = GlobalKey();
   Controller3DModel? _model;
   bool _failed = false;
@@ -85,14 +81,15 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
   }
 
   void _revealButton(ControllerButton button) {
-    if (!widget.wide) {
-      setState(() => _filter = _sideOf(button) == 'right' ? _HoodFilter.right : _HoodFilter.left);
-    }
+    setState(() {
+      _focusRequest++;
+      if (_filter != _HoodFilter.all) _filter = _sideOf(button) == 'right' ? _HoodFilter.right : _HoodFilter.left;
+    });
     final view = _viewKey.currentContext;
     if (view != null) {
       Scrollable.ensureVisible(
         view,
-        duration: const Duration(milliseconds: 220),
+        duration: prefersReducedMotion(context) ? Duration.zero : const Duration(milliseconds: 220),
         alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
       );
     }
@@ -147,33 +144,7 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
     return 'left';
   }
 
-  String _zoneLabelOf(ControllerButton button) {
-    final group = _model?.buttonsById[button.name]?.group;
-    return switch (group) {
-      'key' => '#${_model!.buttonsById[button.name]!.short}',
-      'shift' => 'Shift',
-      'side' => 'Side',
-      'paddle' => 'Paddle',
-      'drop' => 'Drop',
-      _ => 'Face',
-    };
-  }
-
-  List<ControllerButton> _orderedSideButtons(String side) {
-    final buttons = widget.device.availableButtons.toSet().where((b) => _sideOf(b) == side).toList();
-    if (_model?.modelName == 'keypad') return buttons;
-    // Order cleanly: Face -> Side shifters -> Paddles -> Drop buttons
-    const order = {'face': 0, 'side': 1, 'paddle': 2, 'drop': 3};
-    buttons.sort((a, b) {
-      final ga = order[_model?.buttonsById[a.name]?.group ?? 'face'] ?? 0;
-      final gb = order[_model?.buttonsById[b.name]?.group ?? 'face'] ?? 0;
-      if (ga != gb) return ga.compareTo(gb);
-      return a.displayName.compareTo(b.displayName);
-    });
-    return buttons;
-  }
-
-  Future<void> _openMobileTriggerEditor(ControllerButton button, ButtonTrigger trigger) async {
+  Future<void> _openTriggerEditor(ControllerButton button, ButtonTrigger trigger) async {
     final app = core.actionHandler.supportedApp;
     if (app == null) return;
     final edited = await resolveTriggerEdit(
@@ -325,175 +296,6 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
     );
   }
 
-  Widget _buildButtonRow(BuildContext context, ControllerButton button, Keymap keymap) {
-    final cs = Theme.of(context).colorScheme;
-    final selected = widget.selection.isSelected(widget.device, button);
-    final active = mappingActiveTriggers(keymap, button);
-    final firstAction = active.isEmpty ? null : keymap.getKeyPair(button, trigger: active.first)?.toString();
-    final extra = active.length > 1 ? ' +${active.length - 1}' : '';
-    final holdWarning = mappingHasHoldActionOnClick(keymap, button);
-    final zone = _zoneLabelOf(button);
-
-    return BkTappable(
-      key: ValueKey('mapping-row-${button.name}'),
-      wash: true,
-      selected: selected,
-      onPressed: () {
-        final trig = active.isNotEmpty ? active.first : ButtonTrigger.singleClick;
-        widget.selection.select(widget.device, button, trigger: trig);
-        _revealButton(button);
-      },
-      child: ColoredBox(
-        color: selected ? cs.primary.withValues(alpha: 0.14) : const Color(0x00000000),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          child: Row(
-            spacing: 10,
-            children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: selected ? cs.primary : const Color(0x00000000), width: 2),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(1),
-                  child: ButtonWidget(button: button, size: 26),
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      spacing: 6,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            button.displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.typography.small.copyWith(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                        if (zone != 'Face')
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                            decoration: BoxDecoration(
-                              color: cs.muted,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              zone,
-                              style: context.typography.xSmall.copyWith(
-                                fontSize: 9.5,
-                                color: cs.mutedForeground,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    if (firstAction != null)
-                      Row(
-                        spacing: 4,
-                        children: [
-                          if (holdWarning) const HoldActionMarker(),
-                          Flexible(
-                            child: Text(
-                              '$firstAction$extra',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.typography.xSmall.copyWith(color: cs.mutedForeground),
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      Text(
-                        context.i18n.noActionAssignedShort,
-                        style: context.typography.xSmall.copyWith(color: cs.mutedForeground.withValues(alpha: 0.65)),
-                      ),
-                  ],
-                ),
-              ),
-              Icon(
-                LucideIcons.chevronRight,
-                size: 14,
-                color: selected ? bkAccentText(context) : cs.mutedForeground,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildGroupedList(
-    BuildContext context,
-    Keymap keymap,
-    List<ControllerButton> left,
-    List<ControllerButton> right,
-  ) {
-    final cs = Theme.of(context).colorScheme;
-    Widget groupCard(String title, List<ControllerButton> items) {
-      if (items.isEmpty) return const SizedBox.shrink();
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 2, 4, 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  title.toUpperCase(),
-                  style: context.typography.xSmall.copyWith(
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                    color: cs.mutedForeground,
-                  ),
-                ),
-                Text(
-                  '${items.length}',
-                  style: context.typography.xSmall.copyWith(color: cs.mutedForeground),
-                ),
-              ],
-            ),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: cs.card,
-              borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
-              boxShadow: bkCardShadow(context),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (i, btn) in items.indexed) ...[
-                    if (i > 0) const BkGroupedDivider(indent: 50),
-                    _buildButtonRow(context, btn, keymap),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Column(
-      key: const ValueKey('mapping-list'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: [
-        if (_filter == _HoodFilter.all || _filter == _HoodFilter.left) groupCard(_title('left'), left),
-        if (_filter == _HoodFilter.all || _filter == _HoodFilter.right) groupCard(_title('right'), right),
-      ],
-    );
-  }
-
   Widget _buildFilterPills(BuildContext context, int leftCount, int rightCount) {
     final cs = Theme.of(context).colorScheme;
     Widget pill(_HoodFilter f, String label) {
@@ -523,106 +325,10 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
       spacing: 6,
       runSpacing: 6,
       children: [
-        if (widget.wide) pill(_HoodFilter.all, 'All (${leftCount + rightCount})'),
+        pill(_HoodFilter.all, 'All (${leftCount + rightCount})'),
         pill(_HoodFilter.left, '${_title('left')} ($leftCount)'),
         pill(_HoodFilter.right, '${_title('right')} ($rightCount)'),
       ],
-    );
-  }
-
-  Widget _buildMobilePinnedSelection(BuildContext context, Keymap keymap) {
-    final cs = Theme.of(context).colorScheme;
-    final button = widget.selection.button;
-    if (button == null) return const SizedBox.shrink();
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(cs.primary.withValues(alpha: 0.07), cs.card),
-        borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
-        border: Border.all(color: cs.primary, width: 1.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 10,
-        children: [
-          Row(
-            spacing: 10,
-            children: [
-              ButtonWidget(button: button, size: 36),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(button.displayName, style: context.typography.base.copyWith(fontWeight: FontWeight.w700)),
-                    Text(
-                      '${_title(_sideOf(button))} · ${_zoneLabelOf(button)}',
-                      style: context.typography.xSmall.copyWith(color: cs.mutedForeground),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          Row(
-            spacing: 6,
-            children: [
-              for (final trigger in ButtonTrigger.values)
-                Expanded(
-                  child: Builder(
-                    builder: (context) {
-                      final kp = keymap.getKeyPair(button, trigger: trigger);
-                      final hasAction = kp != null && !kp.hasNoAction;
-                      final pro = mappingTriggerIsPro(keymap, button, trigger);
-                      return BkTappable(
-                        key: ValueKey('mapping-trigger-${button.name}-${trigger.name}'),
-                        onPressed: () => _openMobileTriggerEditor(button, trigger),
-                        borderRadius: BorderRadius.circular(10),
-                        color: cs.card,
-                        wash: true,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: cs.border),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 4,
-                            children: [
-                              Wrap(
-                                spacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(
-                                    trigger.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: context.typography.xSmall.copyWith(color: cs.mutedForeground),
-                                  ),
-                                  if (pro) const ProBadge(padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1)),
-                                ],
-                              ),
-                              Text(
-                                hasAction ? kp.toString() : context.i18n.noActionAssignedShort,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.typography.xSmall.copyWith(
-                                  fontWeight: hasAction ? FontWeight.w600 : FontWeight.w400,
-                                  color: hasAction ? cs.foreground : cs.mutedForeground,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 
@@ -634,33 +340,48 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
     _listenKeymap(keymap);
     widget.selection.ensureFor(widget.device);
 
-    final left = _orderedSideButtons('left');
-    final right = _orderedSideButtons('right');
-
-    final paired = left.isNotEmpty && right.isNotEmpty;
+    final buttons = mappingButtonsOf(widget.device);
+    final leftCount = buttons.where((b) => _sideOf(b) == 'left').length;
+    final rightCount = buttons.length - leftCount;
+    final paired = leftCount > 0 && rightCount > 0;
     final model = _model;
-    if (!paired) {
-      _filter = _HoodFilter.all;
-    } else if (model != null && !widget.wide && _filter == _HoodFilter.all) {
-      _filter = _sideOf(widget.selection.button!) == 'right' ? _HoodFilter.right : _HoodFilter.left;
-    }
-
+    final height = widget.wide
+        ? (MediaQuery.sizeOf(context).height * .55).clamp(420.0, 640.0)
+        : (MediaQuery.sizeOf(context).height * .64).clamp(480.0, 620.0);
+    final list = KeymapExplanation(
+      keymap: keymap,
+      filterDevice: widget.device,
+      selection: widget.selection,
+      onUpdate: widget.onChanged,
+      master: widget.wide,
+      modelButtons: !paired || _filter == _HoodFilter.all
+          ? buttons
+          : buttons.where((b) => _sideOf(b) == _filter.name).toList(),
+      onModelPick: (button) {
+        widget.selection.select(widget.device, button);
+        _revealButton(button);
+      },
+    );
     final modelView = model == null
         ? SizedBox(
-            height: widget.wide ? 310 : 250,
-            child: Center(child: _failed ? const Text('3D preview unavailable') : const CircularProgressIndicator()),
+            height: height,
+            child: Center(
+              child: _failed ? const Text('3D preview unavailable') : const Icon(LucideIcons.box, size: 32),
+            ),
           )
         : Controller3DViewport(
             model: model,
             availableButtons: widget.device.availableButtons,
             keymap: keymap,
             selectedButton: widget.selection.button,
-            height: widget.wide ? 310 : 250,
+            height: height,
+            focusRequest: _focusRequest,
+            onEditTrigger: _openTriggerEditor,
             onButtonSelected: (button) {
               final active = mappingActiveTriggers(keymap, button);
               final trig = active.isNotEmpty ? active.first : ButtonTrigger.singleClick;
               widget.selection.select(widget.device, button, trigger: trig);
-              if (!widget.wide) {
+              if (_filter != _HoodFilter.all) {
                 setState(() => _filter = _sideOf(button) == 'right' ? _HoodFilter.right : _HoodFilter.left);
               }
             },
@@ -695,9 +416,8 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
         children: [
           _buildProfileBar(context),
           viewport,
-          _buildMobilePinnedSelection(context, keymap),
-          if (paired) _buildFilterPills(context, left.length, right.length),
-          _buildGroupedList(context, keymap, left, right),
+          if (paired) _buildFilterPills(context, leftCount, rightCount),
+          list,
         ],
       );
     }
@@ -712,16 +432,16 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              width: 310,
+              width: 350,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 10,
                 children: [
-                  if (paired) _buildFilterPills(context, left.length, right.length),
+                  if (paired) _buildFilterPills(context, leftCount, rightCount),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 540),
                     child: SingleChildScrollView(
-                      child: _buildGroupedList(context, keymap, left, right),
+                      child: list,
                     ),
                   ),
                 ],

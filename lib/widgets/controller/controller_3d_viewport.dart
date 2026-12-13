@@ -3,7 +3,7 @@ import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/utils/reduced_motion.dart';
 import 'package:bike_control/widgets/controller/controller_3d_ink.dart';
 import 'package:bike_control/widgets/controller/controller_3d_model.dart';
-import 'package:bike_control/widgets/keymap/mapping.dart';
+import 'package:bike_control/widgets/controller/controller_assignment_card.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_tappable.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
@@ -32,6 +32,8 @@ class Controller3DViewport extends StatefulWidget {
   final ControllerButton? selectedButton;
   final ValueChanged<ControllerButton> onButtonSelected;
   final double height;
+  final int focusRequest;
+  final void Function(ControllerButton, ButtonTrigger)? onEditTrigger;
 
   const Controller3DViewport({
     super.key,
@@ -41,6 +43,8 @@ class Controller3DViewport extends StatefulWidget {
     required this.selectedButton,
     required this.onButtonSelected,
     this.height = 290,
+    this.focusRequest = 0,
+    this.onEditTrigger,
   });
 
   @override
@@ -57,6 +61,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
 
   Controller3DViewMode _mode = Controller3DViewMode.overview;
   bool _userDragged = false;
+  ControllerButton? _hovered;
 
   /// Latest screen-space projected pins for hit-testing & floating labels.
   List<_ProjectedPin> _projectedPins = const [];
@@ -71,8 +76,8 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
 
     _pulseAnim = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1600),
-    )..repeat(reverse: true);
+      duration: const Duration(milliseconds: 650),
+    );
 
     _currentPose = widget.model.overviewCamera;
   }
@@ -82,6 +87,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     super.didUpdateWidget(oldWidget);
     if (oldWidget.model != widget.model) {
       _cameraAnim.stop();
+      _hovered = null;
       _currentPose = widget.model.overviewCamera;
       _mode = Controller3DViewMode.overview;
       _userDragged = false;
@@ -89,7 +95,9 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     }
     // When the rider picks a different button (from list, diagram, or physical
     // press on the bike), smoothly orbit & zoom straight onto that button!
-    if (oldWidget.selectedButton?.name != widget.selectedButton?.name && widget.selectedButton != null) {
+    if ((oldWidget.selectedButton?.name != widget.selectedButton?.name ||
+            oldWidget.focusRequest != widget.focusRequest) &&
+        widget.selectedButton != null) {
       _focusButton(widget.selectedButton!.name);
     }
   }
@@ -112,6 +120,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
 
   void _animateTo(CameraPose target, Controller3DViewMode mode) {
     final reduced = prefersReducedMotion(context);
+    _hovered = null;
     _mode = mode;
     _userDragged = false;
     if (reduced || _currentPose == null) {
@@ -131,6 +140,9 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
   void _focusButton(String buttonName) {
     final anchor = widget.model.buttonsById[buttonName];
     if (anchor == null) return;
+    if (!prefersReducedMotion(context)) {
+      _pulseAnim.repeat(reverse: true, count: 2);
+    }
     // Leave room for the full rocker and the action caption on a side view.
     final distance = anchor.camera.dist * (anchor.group == 'paddle' ? 1.32 : 1.04);
     _animateTo(anchor.camera.copyWith(dist: distance), Controller3DViewMode.focusedButton);
@@ -155,6 +167,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     if (_currentPose == null) return;
     _cameraAnim.stop();
     setState(() {
+      _hovered = null;
       _userDragged = true;
       _currentPose = _currentPose!.copyWith(
         yaw: (_currentPose!.yaw - details.delta.dx * 0.48) % 360.0,
@@ -163,9 +176,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     });
   }
 
-  void _onTapUp(TapUpDetails details) {
-    if (_projectedPins.isEmpty) return;
-    final local = details.localPosition;
+  ControllerButton? _buttonAt(Offset local) {
     _ProjectedPin? best;
     var bestDist = 28.0; // generous touch hit radius
     for (final pin in _projectedPins) {
@@ -176,8 +187,15 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
         best = pin;
       }
     }
-    if (best == null) return;
-    final btn = _findAvailableButton(best.anchor.id);
+    return best == null ? null : _findAvailableButton(best.anchor.id);
+  }
+
+  void _preview(ControllerButton? button) {
+    if (_hovered != button && mounted) setState(() => _hovered = button);
+  }
+
+  void _onTapUp(TapUpDetails details) {
+    final btn = _buttonAt(details.localPosition);
     if (btn != null) {
       widget.onButtonSelected(btn);
       _focusButton(btn.name);
@@ -189,16 +207,6 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
       if (b.name == name) return b;
     }
     return null;
-  }
-
-  String? _primaryActionFor(String buttonName) {
-    final btn = _findAvailableButton(buttonName);
-    if (btn == null) return null;
-    final active = mappingActiveTriggers(widget.keymap, btn);
-    if (active.isEmpty) return null;
-    final kp = widget.keymap.getKeyPair(btn, trigger: active.first);
-    if (kp == null || kp.hasNoAction) return null;
-    return kp.toString();
   }
 
   /// The last drawn frame; rebuilt only when what it shows changes.
@@ -238,42 +246,102 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          // 3D interactive canvas
           Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onPanUpdate: _onPanUpdate,
-              onTapUp: _onTapUp,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final size = Size(constraints.maxWidth, constraints.maxHeight);
-                  final selectedId = _mode == Controller3DViewMode.focusedButton && !_userDragged
-                      ? widget.selectedButton?.name
-                      : null;
-                  final scene = _sceneFor(size, selectedId, dark);
-                  final pins = _projectButtonPins(model, _currentPose!, size, selectedId, scene);
-                  _projectedPins = pins;
-                  final printed = model.modelName == 'keypad' || model.modelName == 'shifters';
-                  return Stack(
-                    children: [
-                      RepaintBoundary(
-                        child: CustomPaint(
-                          size: size,
-                          painter: ControllerInkPainter(scene),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final bounds = constraints.biggest;
+                final button = _hovered ?? widget.selectedButton;
+                final edit = widget.onEditTrigger;
+                final showCard = button != null && edit != null;
+                final vertical = bounds.width < 720;
+                final cardWidth = vertical
+                    ? (bounds.width - 24).clamp(0.0, 360.0)
+                    : (bounds.width * .28).clamp(252.0, 308.0);
+                final cardHeight = vertical ? 162.0 : 184.0;
+                final card = Rect.fromLTWH(
+                  vertical ? (bounds.width - cardWidth) / 2 : 18,
+                  vertical ? bounds.height - cardHeight - 12 : (bounds.height - cardHeight) / 2,
+                  cardWidth,
+                  cardHeight,
+                );
+                final drawing = !showCard
+                    ? Offset.zero & bounds
+                    : Rect.fromLTRB(
+                        vertical ? 0 : card.right + 18,
+                        40,
+                        bounds.width,
+                        vertical ? card.top - 12 : bounds.height - 16,
+                      );
+                final selectedId = button?.name;
+                final scene = _sceneFor(drawing.size, selectedId, dark);
+                final pins = _projectButtonPins(model, _currentPose!, drawing.size, selectedId, scene);
+                _projectedPins = pins;
+                final selected = pins.where((p) => p.visible && p.anchor.id == selectedId).firstOrNull;
+                final printed = model.modelName == 'keypad' || model.modelName == 'shifters';
+                return Stack(
+                  children: [
+                    Positioned(
+                      left: drawing.left,
+                      top: drawing.top,
+                      width: drawing.width,
+                      height: drawing.height,
+                      child: MouseRegion(
+                        cursor: _hovered == null ? SystemMouseCursors.grab : SystemMouseCursors.click,
+                        onHover: (event) {
+                          if (!_cameraAnim.isAnimating) _preview(_buttonAt(event.localPosition));
+                        },
+                        onExit: (_) => _preview(null),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onPanUpdate: _onPanUpdate,
+                          onTapUp: _onTapUp,
+                          child: Stack(
+                            children: [
+                              RepaintBoundary(
+                                child: CustomPaint(size: drawing.size, painter: ControllerInkPainter(scene)),
+                              ),
+                              for (final pin in pins)
+                                if (printed && pin.visible && pin.facing > .3) _buildPrintedLabel(pin, scene, palette),
+                              if (selected != null) _buildFocus(context, selected, palette),
+                            ],
+                          ),
                         ),
                       ),
-                      for (final pin in pins)
-                        if (pin.visible) ...[
-                          if (printed && pin.facing > .3) _buildPrintedLabel(pin, scene, palette),
-                          if (pin.anchor.id == selectedId) _buildFocus(context, pin, palette),
-                        ],
+                    ),
+                    if (showCard) ...[
+                      if (selected != null)
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: CustomPaint(
+                              painter: AssignmentLeader(
+                                card,
+                                selected.screen + drawing.topLeft,
+                                vertical,
+                                palette.accent,
+                                palette.paper,
+                              ),
+                            ),
+                          ),
+                        ),
+                      Positioned(
+                        left: card.left,
+                        top: card.top,
+                        width: card.width,
+                        height: card.height,
+                        child: ControllerAssignmentCard(
+                          key: ValueKey('assignment-card-${button.name}'),
+                          button: button,
+                          keymap: widget.keymap,
+                          onEdit: edit,
+                          onFocus: () => _focusButton(button.name),
+                        ),
+                      ),
                     ],
-                  );
-                },
-              ),
+                  ],
+                );
+              },
             ),
           ),
-
           // Top-left camera preset pills
           Positioned(
             top: 10,
@@ -315,41 +383,9 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
                 onPressed: () => _setPreset(Controller3DViewMode.focusedButton),
               ),
             ),
-
-          // Bottom-center subtle interaction hint
-          Positioned(
-            bottom: 8,
-            left: 12,
-            right: 12,
-            child: IgnorePointer(
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                  decoration: _chromeDecoration(dark, active: false),
-                  child: Text(
-                    _hintText(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.typography.xSmall.copyWith(
-                      color: dark ? const Color(0xFFB9C0CC) : const Color(0xFF5A6170),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
         ],
       ),
     );
-  }
-
-  String _hintText() {
-    final selected = widget.selectedButton;
-    if (_mode == Controller3DViewMode.focusedButton && !_userDragged && selected != null) {
-      final action = _primaryActionFor(selected.name);
-      return action == null ? selected.displayName : '${selected.displayName} · $action';
-    }
-    return 'Drag to orbit 360° · Tap any button to zoom in';
   }
 
   /// Printed key numbers and shifter labels, inked like the drawing.
@@ -516,20 +552,14 @@ List<_ProjectedPin> _projectButtonPins(
 ) {
   final frame = scene.frame;
   final out = <_ProjectedPin>[];
-  final selectedSide = selectedId != null ? model.buttonsById[selectedId]?.side : null;
-  final focusedClose = pose.dist < 3.2;
   for (final anchor in model.buttons) {
-    // When zoomed closely onto one hood/button, hide far-side pins from the
-    // opposite hood so they never float through the foreground hood silhouette.
-    if (focusedClose && selectedSide != null && anchor.side != selectedSide) continue;
     final p = anchor.pos;
     final (sx, sy, cz) = frame.project(p.x, p.y, p.z);
     if (cz <= ControllerCameraFrame.near) continue;
-    if (focusedClose && cz > pose.dist + 0.85) continue;
     final toEye = (frame.eye - anchor.pos).normalized();
     final facing = anchor.normal.dot(toEye);
     final inBounds = sx >= 12 && sx <= size.width - 12 && sy >= 12 && sy <= size.height - 12;
-    final visible = inBounds && (anchor.id == selectedId || (facing > 0.08 && scene.isVisible(sx, sy, cz, slack: .03)));
+    final visible = inBounds && (facing > 0.08 && scene.isVisible(sx, sy, cz, slack: .03));
     out.add(
       _ProjectedPin(
         anchor: anchor,

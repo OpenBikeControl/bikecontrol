@@ -88,13 +88,6 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
   /// list follows it.
   final MappingSelection _selection = MappingSelection();
 
-  /// Experimental Option D 3D cockpit toggle (only active when the controller
-  /// has a 3D model in [Controller3DRegistry]).
-  // Keep the existing setup controls visible on devices newly opting into 3D.
-  late bool _use3DCockpit = Controller3DRegistry.assetFor(widget.device) == Controller3DRegistry.zwiftRideMeshAsset;
-
-  /// In Option D 3D mode, switches between the Buttons workbench and Device
-  /// settings/actions so the latter aren't buried below 20 button rows.
   bool _showDeviceSettingsTab = false;
 
   Widget _build3DModeSwitcher(BuildContext context) {
@@ -118,39 +111,20 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
       ),
     );
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 6,
-      children: [
-        if (_use3DCockpit)
-          Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(color: cs.muted, borderRadius: BorderRadius.circular(9)),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                tabBtn(
-                  '3D',
-                  active: !_showDeviceSettingsTab,
-                  onTap: () => setState(() => _showDeviceSettingsTab = false),
-                ),
-                tabBtn(
-                  'Settings',
-                  active: _showDeviceSettingsTab,
-                  onTap: () => setState(() => _showDeviceSettingsTab = true),
-                ),
-              ],
-            ),
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(color: cs.muted, borderRadius: BorderRadius.circular(9)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          tabBtn('3D', active: !_showDeviceSettingsTab, onTap: () => setState(() => _showDeviceSettingsTab = false)),
+          tabBtn(
+            'Settings',
+            active: _showDeviceSettingsTab,
+            onTap: () => setState(() => _showDeviceSettingsTab = true),
           ),
-        Button.outline(
-          style: const ButtonStyle.outline(size: ButtonSize.small),
-          onPressed: () => setState(() {
-            _use3DCockpit = !_use3DCockpit;
-            _showDeviceSettingsTab = false;
-          }),
-          child: Text(_use3DCockpit ? 'Classic' : '3D'),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -176,16 +150,14 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
           // pushed page spans the window, so the window's width decides — and
           // the header knows the column it sits over.
           final model3DAsset = Controller3DRegistry.assetFor(device);
-          final has3DCockpit =
-              model3DAsset != null && core.actionHandler.supportedApp != null && mappingButtonsOf(device).isNotEmpty;
-          final showing3DCockpit = has3DCockpit && _use3DCockpit;
-          final wide =
-              MediaQuery.sizeOf(context).width >= Breakpoints.keymapSideBySide &&
+          final hasMapping =
               device is! Accessory &&
               device is! SteeringDevice &&
               core.actionHandler.supportedApp != null &&
               mappingButtonsOf(device).isNotEmpty;
-          if (wide || showing3DCockpit) _selection.ensureFor(device);
+          final has3DCockpit = hasMapping && model3DAsset != null;
+          final wide = hasMapping && MediaQuery.sizeOf(context).width >= Breakpoints.keymapSideBySide;
+          if (wide) _selection.ensureFor(device);
           return Scaffold(
             headers: [
               BkPageHeader(
@@ -305,7 +277,7 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
                   const Gap(24),
                 ];
 
-                if (showing3DCockpit) {
+                if (has3DCockpit) {
                   if (_showDeviceSettingsTab) {
                     return SingleChildScrollView(
                       padding: EdgeInsets.fromLTRB(wide ? _wideGutter : 16, 16, wide ? _wideGutter : 16, 24),

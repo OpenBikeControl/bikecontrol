@@ -229,7 +229,7 @@ Future<void> main() async {
       if (kp == null || kp.hasNoAction) continue;
       final row = find.byKey(ValueKey('mapping-row-${b.name}'));
       final summary = paragraphIn(tester, row, actionOf(b));
-      final text = tester.getRect(find.byWidgetPredicate((w) => w is RichText && identical(w.text, summary.text)));
+      final text = summary.localToGlobal(Offset.zero) & summary.size;
       // The inset, the chevron and its gap are all that follow the value.
       expect(tester.getRect(row).right - text.right, lessThan(44), reason: b.name);
     }
@@ -398,6 +398,8 @@ Future<void> main() async {
       await core.settings.setVibrationEnabled(true);
       final l = await pump(tester, const Size(390, 844), controller: play);
 
+      await tester.tap(find.text('Settings'));
+      await tester.pump();
       expect(find.byType(Checkbox), findsNothing, reason: 'no loose checkbox');
       final row = find.widgetWithText(BkGroupedRow, l.enableVibrationFeedback);
       expect(row, findsOneWidget);
@@ -420,7 +422,7 @@ Future<void> main() async {
       // Read as its title and on/off.
       expect(
         tester.getSemantics(toggle),
-        containsSemantics(label: l.enableVibrationFeedback, hasToggledState: true, isToggled: true),
+        isSemantics(label: l.enableVibrationFeedback, hasToggledState: true, isToggled: true),
       );
 
       await tester.ensureVisible(row);
@@ -432,6 +434,8 @@ Future<void> main() async {
 
     testWidgets('is not offered for a controller that cannot vibrate', (tester) async {
       final l = await pump(tester, const Size(390, 844));
+      await tester.tap(find.text('Settings'));
+      await tester.pump();
       expect(find.widgetWithText(BkGroupedRow, l.enableVibrationFeedback), findsNothing);
     });
   });

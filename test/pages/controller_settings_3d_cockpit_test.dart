@@ -27,6 +27,7 @@ import 'package:bike_control/pages/controller_settings.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
+import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/widgets/controller/controller_3d_ink.dart';
 import 'package:bike_control/widgets/controller/controller_3d_model.dart';
@@ -185,7 +186,7 @@ void main() {
     expect(Controller3DRegistry.assetFor(click), Controller3DRegistry.keypad);
   });
 
-  testWidgets('Click V2 switches between Classic and its two 3D pucks on a phone', (tester) async {
+  testWidgets('Click V2 opens in 3D with editable assignments on a phone', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -207,7 +208,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('3D'));
+    expect(find.text('Classic'), findsNothing);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
@@ -226,9 +227,81 @@ void main() {
     await tester.pump(const Duration(milliseconds: 650));
     expect(tester.widget<Controller3DViewport>(viewport).selectedButton?.name, 'shiftUpLeft');
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Classic'));
+    expect(tester.getSize(viewport).height, greaterThan(450));
+    for (final trigger in ButtonTrigger.values) {
+      expect(find.byKey(ValueKey('model-assignment-shiftUpLeft-${trigger.name}')), findsOneWidget);
+    }
+    await tester.tap(find.text('Settings'));
     await tester.pump();
     expect(viewport, findsNothing);
+  });
+
+  testWidgets('Hover previews a control, tap selects it and each assignment edits its own trigger', (tester) async {
+    tester.view.physicalSize = const Size(1024, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final device = ZwiftClickV2(scan());
+    final model = (await tester.runAsync(() => Controller3DRegistry.loadFor(device)))!;
+    final keymap = Keymap(keyPairs: []);
+    final actions = [InGameAction.shiftUp, InGameAction.shiftDown, InGameAction.uturn];
+    for (final t in ButtonTrigger.values) {
+      keymap.getOrCreateKeyPair(ZwiftButtons.y, trigger: t).inGameAction = actions[t.index];
+    }
+    final edited = <ButtonTrigger>[];
+    ControllerButton picked = ZwiftButtons.a;
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: BkTheme.build(Brightness.light),
+        localizationsDelegates: [
+          ...ShadcnLocalizations.localizationsDelegates,
+          const OtherLocalizationsDelegate(),
+          AppLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.delegate.supportedLocales,
+        home: Center(
+          child: StatefulBuilder(
+            builder: (context, update) => Controller3DViewport(
+              model: model,
+              availableButtons: device.availableButtons,
+              keymap: keymap,
+              height: 480,
+              selectedButton: picked,
+              onButtonSelected: (button) => update(() => picked = button),
+              onEditTrigger: (button, trigger) {
+                expect(button.name, 'y');
+                edited.add(trigger);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final canvas = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ControllerInkPainter);
+    final bounds = tester.getRect(canvas);
+    final pos = model.buttonsById['y']!.pos;
+    final (x, y, _) = ControllerCameraFrame.fromPose(model.overviewCamera, bounds.size).project(pos.x, pos.y, pos.z);
+    final target = bounds.topLeft + Offset(x, y);
+    final mouse = await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
+    await mouse.addPointer();
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(target);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('assignment-card-y')), findsOneWidget);
+    expect(picked.name, 'a');
+    await tester.tapAt(target);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 650));
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(picked.name, 'y');
+    for (final t in ButtonTrigger.values) {
+      final row = find.byKey(ValueKey('model-assignment-y-${t.name}'));
+      expect(find.descendant(of: row, matching: find.text(actions[t.index].title)), findsOneWidget);
+      await tester.tap(row);
+      await tester.pump();
+    }
+    expect(edited, ButtonTrigger.values);
   });
 
   for (final brightness in Brightness.values) {
