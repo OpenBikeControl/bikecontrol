@@ -8,6 +8,8 @@
 - (Pro) New button action "Trainer: Set ERG Target": one press sets ERG straight to the watts you saved with that button, e.g. for a sprint. Each button keeps its own watts.
 - (Base) Help assistant: ask it in the Help Center and get answers right away about setting up BikeControl, your controllers, your trainer and your trainer app, based on your current setup. If it can't help, support takes over with your question already filled in.
 
+[Read about BikeControl 8.1 on the blog](https://bikecontrol.app/blog/bikecontrol-8-1-browser-extension-help-assistant/)
+
 ### 8.0.0 (30-11-2026)
 **Features**:
 - (Pro) Zwift and Rouvy now show BikeControl's gear in their own gear display, with chainring and sprocket when the virtual front derailleur is on.
@@ -20,6 +22,8 @@
 **Fixes**:
 - (Base) Windows: a heart rate band or watch that is paired with Windows now connects to BikeControl.
 - (Base) Zwift Click V2 with only the right controller: B shifts down again. Before, every press failed with "not connected" when BikeControl reached the trainer app through the keyboard.
+
+[Read about BikeControl 8.0 on the blog](https://bikecontrol.app/blog/bikecontrol-8-0-gear-display-presets-strava/)
 
 ### 7.7.0 (24-11-2026)
 **Features**:
@@ -92,6 +96,8 @@
 - Shimano Di2: the channel setup stops cleanly when a shifter doesn't take the setting.
 - Windows & macOS: Take screenshot now lets you choose the folder (starting in Pictures) instead of saving next to the app, and reports when a screenshot can't be saved.
 
+[Read about BikeControl 7.6 on the blog](https://bikecontrol.app/blog/bikecontrol-7-6-button-editor-more-controllers/)
+
 ### 7.5.0 (09-11-2026)
 **Features**:
 - BikeControl is now available on Linux (.deb and AppImage).
@@ -111,6 +117,8 @@
 - The Windows overlay opens with the opacity and position you saved.
 - Shimano crank power meters are recognised as power meters.
 
+[Read about BikeControl 7.5 on the blog](https://bikecontrol.app/blog/bikecontrol-7-5-power-lock-linux-apps/)
+
 ### 7.4.0 (29-10-2026)
 **Features**:
 - Chain on the trainer: set the chainring and cog your real chain sits on, and every virtual gear feels like its real counterpart.
@@ -124,6 +132,8 @@
 - A controller you disconnect "for this session" stays disconnected.
 - Magene PES-P power meters are recognised.
 
+[Read about BikeControl 7.4 on the blog](https://bikecontrol.app/blog/bikecontrol-7-4-customizability-fun-apps/)
+
 ### 7.3.0 (19-10-2026)
 **Features**:
 - Shimano Di2: much better integration. The shifters work as BikeControl buttons right away, without assigning D-Fly channels in the E-Tube app first. The Di2 shifts normally again once BikeControl disconnects, and no Di2 setting is changed.
@@ -134,6 +144,8 @@
 - Gamepads keep working while the trainer app is in the foreground (Android, macOS, Windows).
 - Improved virtual shifting on trainers that apply gears without confirming them (KICKR family, Tacx Neo).
 - Van Rysel trainers are now detected
+
+[Read about BikeControl 7.3 on the blog](https://bikecontrol.app/blog/bikecontrol-7-3-di2-biketerra-steering/)
 
 ### 7.2.0 (08-10-2026)
 **Features**:
@@ -147,6 +159,8 @@
 - More reliable network check and connections
 - Wahoo KICKR Bike adjustments
 - Friendlier messages and in-app answers when something doesn't work.
+
+[Read about BikeControl 7.2 on the blog](https://bikecontrol.app/blog/bikecontrol-7-2-a-fresh-look-simpler-to-ride/)
 
 ### 7.1.0 (29-09-2026)
 **Features**:
@@ -168,7 +182,7 @@
 - Better virtual shifting from a real cadence sensor: an external cadence sensor feeds virtual shifting directly, which sharpens it on trainers with a poor cadence signal and makes it work on trainers that report none at all.
 - Shift feedback: optional sound and vibration on this phone or tablet on every shift, with a distinct cue when you reach the last gear.
 
-Read more in our blog at https://bikecontrol.app/blog/bikecontrol-7-0-one-connection-for-everything/
+[Read about BikeControl 7.0 on the blog](https://bikecontrol.app/blog/bikecontrol-7-0-one-connection-for-everything/)
 
 **Fixes**:
 - Smart trainers: trainers with no cadence signal (ThinkRider XX Pro and others) get a felt step on every gear that holds; the ThinkRider ramp follows your gear ratios; Tacx Neo appears on Windows; improved compatibility with more FTMS and Zwift Ready trainers under virtual shifting.
@@ -188,6 +202,8 @@ Read more in our blog at https://bikecontrol.app/blog/bikecontrol-7-0-one-connec
 - Zwift Ride: no more false "update firmware" prompt on a healthy unit.
 - Zwift Click V2: one press now triggers exactly one action in Zwift.
 - Improved network recovery when e.g. your internal IP changes
+
+[Read about BikeControl 6.6 on the blog](https://bikecontrol.app/blog/bikecontrol-6-6-more-trainers-more-apps/)
 
 ### 6.5.0 (22-08-2026)
 **Features**:
@@ -213,9 +229,11 @@ Read more in our blog at https://bikecontrol.app/blog/bikecontrol-7-0-one-connec
 
 ### 6.3.0 (09-07-2026)
 **Features**:
-- SRAM AXS: After a lot of tinkering, SRAM AXS levers are now fully supported - all individual buttons are supported now. Read more in our blog!
+- SRAM AXS: After a lot of tinkering, SRAM AXS levers are now fully supported - all individual buttons are supported now.
 - WHEELTOP EDS shifters (beta): use your EDS OX or TX shifter as a controller — top/bottom buttons shift up/down by default and are fully remappable.
 - The Strappo Trainer app is now officially supported
+
+[Read about BikeControl 6.3 on the blog](https://bikecontrol.app/blog/bikecontrol-6-3-sram-wheeltop-release/)
 
 ### 6.2.0 (26-06-2026)
 **Features**:
@@ -223,6 +241,8 @@ Read more in our blog at https://bikecontrol.app/blog/bikecontrol-7-0-one-connec
 - SRAM style shifting: when you click shift up & down at the same time, the front chainring switches
 - iOS / iPadOS: Floating gear overlay (Picture-in-Picture): your current gear can now show in a floating window over your trainer app during a ride.
 - Screen recording: a new assignable "Record Screen" action starts a screen recording from a controller button.
+
+[Read about BikeControl 6.2 on the blog](https://bikecontrol.app/blog/bikecontrol-6-2-virtual-front-derailleur/)
 
 ### 6.1.0 (19-06-2026)
 **Features**:
@@ -234,7 +254,7 @@ Read more in our blog at https://bikecontrol.app/blog/bikecontrol-7-0-one-connec
  
 TrainingPeaks has now partnered with BikeControl, supporting a whooping number of 28 mappable controller actions!
 
-Read more in our blog.
+[Read about the TrainingPeaks partnership on the blog](https://bikecontrol.app/blog/trainingpeaks-bikecontrol-partnership/)
 
 **Features**:
 - Zwift Click V2: Pro users will now no longer require unlocking with Zwift every 24 hours – hooray! Once some feedback is collected, it will be available for Base users as well :) 
@@ -268,7 +288,7 @@ You can now connect your smart trainer directly to BikeControl. Connect your tra
 - Direct gear / intensity / mode changes via your controller
 - Start a mini workout
 - Proxy Bluetooth devices to WiFi
-- and much more – read more in our blog!
+- and much more.
 
 **Other new Features**:
 - In-app chat support: reach out from the app with attachments and diagnostics
@@ -277,6 +297,8 @@ You can now connect your smart trainer directly to BikeControl. Connect your tra
 
 **Fixes**:
 - Many UI adjustments and bug fixes
+
+[Read about BikeControl 5.4 on the blog](https://bikecontrol.app/blog/bikecontrol-5-4-smart-trainers-virtual-shifting/)
 
 ### 5.3.0 (15-04-2026)
 
@@ -334,6 +356,8 @@ Pro Features:
 **Fixes**:
 - macOS: Send keyboard key even if the trainer app isn't in foreground
 - You can now download BikeControl on Windows without the Microsoft Store****
+
+[Read about BikeControl 5.0 on the blog](https://bikecontrol.app/blog/bikecontrol-5-release/)
 
 ### 4.7.0 (04-02-2026)
 

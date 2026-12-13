@@ -8,6 +8,8 @@
 - (Pro) Neue Tastenaktion „Trainer: ERG-Ziel setzen“: Ein Druck setzt ERG direkt auf die Watt, die du für diese Taste gespeichert hast, z. B. für einen Sprint. Jede Taste behält ihre eigenen Watt.
 - (Base) Hilfe-Assistent: Frag ihn im Hilfe-Center und bekomm sofort Antworten zur Einrichtung von BikeControl, deinen Controllern, deinem Trainer und deiner Trainings-App, passend zu deinem aktuellen Setup. Kann er nicht helfen, übernimmt der Support, deine Frage ist schon eingetragen.
 
+[Mehr zu BikeControl 8.1 im Blog](https://bikecontrol.app/blog/bikecontrol-8-1-browser-extension-help-assistant/)
+
 ### 8.0.0 (30-11-2026)
 **Features**:
 - (Pro) Zwift und Rouvy zeigen jetzt den Gang von BikeControl in ihrer eigenen Gangangabe, mit Kettenblatt und Ritzel, wenn der virtuelle Umwerfer an ist.
@@ -20,6 +22,8 @@
 **Fixes**:
 - (Base) Windows: Ein Herzfrequenz-Band oder eine Uhr, die mit Windows gekoppelt ist, verbindet sich jetzt mit BikeControl.
 - (Base) Zwift Click V2 nur mit dem rechten Controller: B schaltet wieder runter. Bisher schlug jeder Druck mit „nicht verbunden“ fehl, wenn BikeControl die Trainer-App über die Tastatur erreicht.
+
+[Mehr zu BikeControl 8.0 im Blog](https://bikecontrol.app/blog/bikecontrol-8-0-gear-display-presets-strava/)
 
 ### 7.7.0 (24-11-2026)
 **Features**:
@@ -92,6 +96,8 @@
 - Shimano Di2: Die Kanaleinrichtung bricht sauber ab, wenn ein Schalthebel die Einstellung nicht übernimmt.
 - Windows & macOS: Bei „Screenshot aufnehmen“ wählst du jetzt selbst den Ordner (Start in „Bilder“), statt dass neben der App gespeichert wird, und es wird gemeldet, wenn ein Screenshot nicht gespeichert werden kann.
 
+[Mehr zu BikeControl 7.6 im Blog](https://bikecontrol.app/blog/bikecontrol-7-6-button-editor-more-controllers/)
+
 ### 7.5.0 (09-11-2026)
 **Features**:
 - BikeControl gibt es jetzt auch für Linux (.deb und AppImage).
@@ -111,6 +117,8 @@
 - Das Windows-Overlay öffnet sich mit der gespeicherten Deckkraft und Position.
 - Shimano-Kurbel-Powermeter werden als Powermeter erkannt.
 
+[Mehr zu BikeControl 7.5 im Blog](https://bikecontrol.app/blog/bikecontrol-7-5-power-lock-linux-apps/)
+
 ### 7.4.0 (29-10-2026)
 **Features**:
 - Kette am Trainer: Stell Kettenblatt und Ritzel ein, auf denen deine echte Kette liegt, und jeder virtuelle Gang fühlt sich an wie sein echtes Gegenstück.
@@ -124,6 +132,8 @@
 - Ein Controller, den du „für diese Session“ trennst, bleibt getrennt.
 - Magene-PES-P-Powermeter werden erkannt.
 
+[Mehr zu BikeControl 7.4 im Blog](https://bikecontrol.app/blog/bikecontrol-7-4-customizability-fun-apps/)
+
 ### 7.3.0 (19-10-2026)
 **Features**:
 - Shimano Di2: viel bessere Integration. Die Schalthebel funktionieren sofort als BikeControl-Tasten, ohne vorher D-Fly-Kanäle in der E-Tube-App zuzuweisen. Die Di2 schaltet wieder normal, sobald BikeControl die Verbindung trennt, und keine Di2-Einstellung wird verändert.
@@ -134,3 +144,5 @@
 - Gamepads funktionieren weiter, während die Trainings-App im Vordergrund ist (Android, macOS, Windows).
 - Besseres virtuelles Schalten auf Trainern, die Gänge übernehmen, ohne sie zu bestätigen (KICKR-Familie, Tacx Neo).
 - Van-Rysel-Trainer werden jetzt erkannt.
+
+[Mehr zu BikeControl 7.3 im Blog](https://bikecontrol.app/blog/bikecontrol-7-3-di2-biketerra-steering/)

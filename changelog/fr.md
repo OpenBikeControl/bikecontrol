@@ -8,6 +8,8 @@
 - (Pro) Nouvelle action de bouton « Home-trainer : définir la cible ERG » : une pression règle ERG directement sur les watts enregistrés avec ce bouton, par ex. pour un sprint. Chaque bouton garde ses propres watts.
 - (Base) Assistant d'aide : pose-lui ta question dans le Centre d'aide et obtiens tout de suite des réponses sur la configuration de BikeControl, de tes manettes, de ton home trainer et de ton app d'entraînement, selon ta configuration actuelle. S'il ne peut pas aider, le support prend le relais avec ta question déjà remplie.
 
+[Découvrir BikeControl 8.1 sur le blog](https://bikecontrol.app/blog/bikecontrol-8-1-browser-extension-help-assistant/)
+
 ### 8.0.0 (30-11-2026)
 **Features**:
 - (Pro) Zwift et Rouvy affichent maintenant la vitesse de BikeControl dans leur propre indicateur, avec plateau et pignon quand le dérailleur avant virtuel est activé.
@@ -20,6 +22,8 @@
 **Fixes**:
 - (Base) Windows : une ceinture ou une montre cardio associée à Windows se connecte maintenant à BikeControl.
 - (Base) Zwift Click V2 avec seulement la manette droite : B rétrograde à nouveau. Avant, chaque appui échouait avec « non connecté » quand BikeControl atteignait l'app d'entraînement par le clavier.
+
+[Découvrir BikeControl 8.0 sur le blog](https://bikecontrol.app/blog/bikecontrol-8-0-gear-display-presets-strava/)
 
 ### 7.7.0 (24-11-2026)
 **Features**:
@@ -92,6 +96,8 @@
 - Shimano Di2 : la configuration des canaux s'arrête proprement quand une manette n'accepte pas le réglage.
 - Windows et macOS : « Faire une capture d'écran » te laisse maintenant choisir le dossier (en partant d'Images) au lieu d'enregistrer à côté de l'app, et signale quand une capture ne peut pas être enregistrée.
 
+[Découvrir BikeControl 7.6 sur le blog](https://bikecontrol.app/blog/bikecontrol-7-6-button-editor-more-controllers/)
+
 ### 7.5.0 (09-11-2026)
 **Features**:
 - BikeControl est désormais disponible sous Linux (.deb et AppImage).
@@ -111,6 +117,8 @@
 - La superposition Windows s'ouvre avec l'opacité et la position enregistrées.
 - Les capteurs de puissance pédalier Shimano sont reconnus comme capteurs de puissance.
 
+[Découvrir BikeControl 7.5 sur le blog](https://bikecontrol.app/blog/bikecontrol-7-5-power-lock-linux-apps/)
+
 ### 7.4.0 (29-10-2026)
 **Features**:
 - Chaîne sur le home trainer : indique le plateau et le pignon sur lesquels se trouve ta vraie chaîne, et chaque vitesse virtuelle se ressent comme son équivalent réel.
@@ -124,6 +132,8 @@
 - Une manette que tu déconnectes « pour cette session » reste déconnectée.
 - Les capteurs de puissance Magene PES-P sont reconnus.
 
+[Découvrir BikeControl 7.4 sur le blog](https://bikecontrol.app/blog/bikecontrol-7-4-customizability-fun-apps/)
+
 ### 7.3.0 (19-10-2026)
 **Features**:
 - Shimano Di2 : intégration bien meilleure. Les leviers fonctionnent tout de suite comme boutons BikeControl, sans attribuer d'abord des canaux D-Fly dans l'appli E-Tube. La Di2 passe de nouveau les vitesses normalement dès que BikeControl se déconnecte, et aucun réglage de la Di2 n'est modifié.
@@ -134,3 +144,5 @@
 - Les manettes continuent de fonctionner quand l'appli d'entraînement est au premier plan (Android, macOS, Windows).
 - Meilleur changement de vitesse virtuel sur les home trainers qui appliquent les vitesses sans les confirmer (famille KICKR, Tacx Neo).
 - Les home trainers Van Rysel sont désormais détectés.
+
+[Découvrir BikeControl 7.3 sur le blog](https://bikecontrol.app/blog/bikecontrol-7-3-di2-biketerra-steering/)

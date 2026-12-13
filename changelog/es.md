@@ -8,6 +8,8 @@
 - (Pro) Nueva acción de botón «Rodillo: fijar objetivo ERG»: una pulsación pone ERG directamente en los vatios que guardaste con ese botón, p. ej. para un sprint. Cada botón guarda sus propios vatios.
 - (Base) Asistente de ayuda: pregúntale en el Centro de ayuda y obtén respuestas al instante sobre cómo configurar BikeControl, tus mandos, tu rodillo y tu app de entrenamiento, según tu configuración actual. Si no puede ayudarte, el soporte toma el relevo con tu pregunta ya escrita.
 
+[Más sobre BikeControl 8.1 en el blog](https://bikecontrol.app/blog/bikecontrol-8-1-browser-extension-help-assistant/)
+
 ### 8.0.0 (30-11-2026)
 **Features**:
 - (Pro) Zwift y Rouvy ahora muestran la marcha de BikeControl en su propio indicador de marcha, con plato y piñón cuando el desviador delantero virtual está activado.
@@ -20,6 +22,8 @@
 **Fixes**:
 - (Base) Windows: una banda o reloj de frecuencia cardíaca vinculado con Windows ahora se conecta a BikeControl.
 - (Base) Zwift Click V2 solo con el mando derecho: B vuelve a bajar de marcha. Antes, cada pulsación fallaba con «no conectado» cuando BikeControl llegaba a la app de entrenamiento a través del teclado.
+
+[Más sobre BikeControl 8.0 en el blog](https://bikecontrol.app/blog/bikecontrol-8-0-gear-display-presets-strava/)
 
 ### 7.7.0 (24-11-2026)
 **Features**:
@@ -92,6 +96,8 @@
 - Shimano Di2: la configuración de canales se detiene limpiamente cuando una maneta no acepta el ajuste.
 - Windows y macOS: «Hacer captura de pantalla» ahora te deja elegir la carpeta (empezando en Imágenes) en lugar de guardar junto a la app, y avisa cuando una captura no se puede guardar.
 
+[Más sobre BikeControl 7.6 en el blog](https://bikecontrol.app/blog/bikecontrol-7-6-button-editor-more-controllers/)
+
 ### 7.5.0 (09-11-2026)
 **Features**:
 - BikeControl ya está disponible en Linux (.deb y AppImage).
@@ -111,6 +117,8 @@
 - La superposición de Windows se abre con la opacidad y la posición que guardaste.
 - Los potenciómetros de biela Shimano se reconocen como potenciómetros.
 
+[Más sobre BikeControl 7.5 en el blog](https://bikecontrol.app/blog/bikecontrol-7-5-power-lock-linux-apps/)
+
 ### 7.4.0 (29-10-2026)
 **Features**:
 - Cadena en el rodillo: indica el plato y el piñón en los que está tu cadena real, y cada marcha virtual se siente como su equivalente real.
@@ -124,6 +132,8 @@
 - Un mando que desconectas «para esta sesión» sigue desconectado.
 - Se reconocen los potenciómetros Magene PES-P.
 
+[Más sobre BikeControl 7.4 en el blog](https://bikecontrol.app/blog/bikecontrol-7-4-customizability-fun-apps/)
+
 ### 7.3.0 (19-10-2026)
 **Features**:
 - Shimano Di2: integración mucho mejor. Las manetas funcionan al instante como botones de BikeControl, sin asignar antes canales D-Fly en la app E-Tube. La Di2 vuelve a cambiar con normalidad en cuanto BikeControl se desconecta, y no se modifica ningún ajuste de la Di2.
@@ -134,3 +144,5 @@
 - Los mandos siguen funcionando mientras la app de entrenamiento está en primer plano (Android, macOS, Windows).
 - Mejor cambio virtual en rodillos que aplican las marchas sin confirmarlas (familia KICKR, Tacx Neo).
 - Ahora se detectan los rodillos Van Rysel.
+
+[Más sobre BikeControl 7.3 en el blog](https://bikecontrol.app/blog/bikecontrol-7-3-di2-biketerra-steering/)
