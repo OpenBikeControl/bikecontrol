@@ -3410,7 +3410,6 @@
   "helpAssistantSentHideRaw": "Masquer les données brutes",
   "helpAssistantSentChat": "Cette conversation",
   "helpAssistantSentChatHint": "Ta question part avec les messages précédents de cette conversation, un identifiant aléatoire pour la conversation et l'endroit d'où tu as ouvert l'assistant. Un journal partagé est ajouté tel qu'il apparaît ci-dessous.",
-  "helpAssistantSuggested": "Suggestions",
   "helpAssistantScreenRemove": "Ne pas envoyer cet écran",
   "helpAssistantSentScreen": "Cet écran",
   "assistantSuggestRide1": "Pourquoi le changement de vitesse ne modifie-t-il pas la résistance ?",

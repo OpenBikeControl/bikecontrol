@@ -3410,7 +3410,6 @@
   "helpAssistantSentHideRaw": "Rohdaten ausblenden",
   "helpAssistantSentChat": "Dieser Chat",
   "helpAssistantSentChatHint": "Deine Frage geht zusammen mit den bisherigen Nachrichten dieses Chats, einer zufälligen ID für den Chat und der Stelle, an der du den Assistenten geöffnet hast. Ein geteiltes Log kommt so dazu, wie es unten steht.",
-  "helpAssistantSuggested": "Vorschläge",
   "helpAssistantScreenRemove": "Diesen Bildschirm nicht mitsenden",
   "helpAssistantSentScreen": "Dieser Bildschirm",
   "assistantSuggestRide1": "Warum ändert das Schalten den Widerstand nicht?",

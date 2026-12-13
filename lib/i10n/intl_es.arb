@@ -3410,7 +3410,6 @@
   "helpAssistantSentHideRaw": "Ocultar los datos sin procesar",
   "helpAssistantSentChat": "Este chat",
   "helpAssistantSentChatHint": "Tu pregunta se envía con los mensajes anteriores de este chat, un ID aleatorio del chat y el lugar desde el que abriste el asistente. Si compartes el registro, se añade tal como aparece abajo.",
-  "helpAssistantSuggested": "Sugerencias",
   "helpAssistantScreenRemove": "No enviar esta pantalla",
   "helpAssistantSentScreen": "Esta pantalla",
   "assistantSuggestRide1": "¿Por qué cambiar de marcha no cambia la resistencia?",

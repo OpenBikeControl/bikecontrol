@@ -431,8 +431,11 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                   children: [
                     if (_screen case final screen?)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _ScreenChip(screen: screen, onRemove: _removeScreen),
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: _ScreenChip(screen: screen, onRemove: _removeScreen),
+                        ),
                       ),
                     ChatBubble(
                       alignment: AxisAlignmentDirectional.start,
@@ -441,28 +444,23 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                       child: Text(_screen == null ? l10n.helpAssistantIntro : l10n.helpAssistantIntroScreen),
                     ),
                     if (_turns.isEmpty)
-                      if (_screen == null ? null : assistantSuggestionsFor(l10n, _screen!.id) case final suggestions?)
-                        _Suggestions(suggestions: suggestions, onAsk: (q) => unawaited(_send(q)))
-                      else
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final q in [
-                                l10n.helpAssistantExample1,
-                                l10n.helpAssistantExample2,
-                                l10n.helpAssistantExample3,
-                              ])
-                                Button(
-                                  style: BkPillButton.shape(const ButtonStyle.secondary(size: ButtonSize.small)),
-                                  onPressed: () => unawaited(_send(q)),
-                                  child: Text(q),
-                                ),
-                            ],
-                          ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final q
+                                in (_screen == null ? null : assistantSuggestionsFor(l10n, _screen!.id)) ??
+                                    [l10n.helpAssistantExample1, l10n.helpAssistantExample2, l10n.helpAssistantExample3])
+                              Button(
+                                style: BkPillButton.shape(const ButtonStyle.secondary(size: ButtonSize.small)),
+                                onPressed: () => unawaited(_send(q)),
+                                child: Text(q),
+                              ),
+                          ],
                         ),
+                      ),
                     for (final (i, turn) in _turns.indexed) ...[
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
@@ -1019,8 +1017,9 @@ class _ReasonChip extends StatelessWidget {
   }
 }
 
-/// The screen the assistant was opened from, at the top of the conversation:
-/// its name, what it showed under it, and an × that stops sending it.
+/// The screen the assistant was opened from, as a small pill above the
+/// welcome: its name and an × that stops sending it. What the screen showed
+/// is sent too, but only "What's sent" lists it: here it would crowd the chat.
 class _ScreenChip extends StatelessWidget {
   final AssistantScreenContext screen;
   final VoidCallback onRemove;
@@ -1032,73 +1031,25 @@ class _ScreenChip extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Container(
       key: const ValueKey('help-assistant-screen-chip'),
-      padding: const EdgeInsets.fromLTRB(8, 6, 4, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 0, 0, 0),
       decoration: BoxDecoration(
-        color: cs.card,
         border: Border.all(color: cs.border),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(LucideIcons.monitor, size: 16, color: bkAccentText(context)),
-          const Gap(8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(screen.name, maxLines: 1, overflow: TextOverflow.ellipsis).small,
-                if (screen.details.isNotEmpty)
-                  Text(
-                    screen.details.join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ).xSmall.muted,
-              ],
-            ),
-          ),
+          Icon(LucideIcons.monitor, size: 13, color: cs.mutedForeground),
+          const Gap(6),
+          Flexible(child: Text(screen.name, maxLines: 1, overflow: TextOverflow.ellipsis).xSmall.muted),
           BkIconButton.ghost(
             key: const ValueKey('help-assistant-screen-chip-remove'),
-            size: ButtonSize.small,
-            icon: const Icon(LucideIcons.x, size: 14),
+            size: ButtonSize.xSmall,
+            shape: ButtonShape.circle,
+            icon: const Icon(LucideIcons.x, size: 12),
             label: context.i18n.helpAssistantScreenRemove,
             onPressed: onRemove,
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The questions that fit the screen the assistant was opened from, as
-/// outlined rows under a section label; a tap asks one.
-class _Suggestions extends StatelessWidget {
-  final List<String> suggestions;
-  final ValueChanged<String> onAsk;
-
-  const _Suggestions({required this.suggestions, required this.onAsk});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          BkGroupedHeader(context.i18n.helpAssistantSuggested),
-          const Gap(8),
-          for (final q in suggestions)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Button(
-                style: const ButtonStyle.outline().withBorderRadius(borderRadius: BorderRadius.circular(10)),
-                alignment: AlignmentDirectional.centerStart,
-                onPressed: () => onAsk(q),
-                trailing: Icon(LucideIcons.chevronRight, size: 16, color: cs.mutedForeground),
-                child: Text(q).small,
-              ),
-            ),
         ],
       ),
     );

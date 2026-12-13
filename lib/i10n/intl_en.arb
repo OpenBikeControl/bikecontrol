@@ -4046,7 +4046,6 @@
   "helpAssistantSentHideRaw": "Hide the raw request",
   "helpAssistantSentChat": "This chat",
   "helpAssistantSentChatHint": "Your question goes with the earlier messages of this chat, a random ID for the chat and where you opened the assistant. A shared log is added as shown below.",
-  "helpAssistantSuggested": "Suggested",
   "helpAssistantScreenRemove": "Don't send this screen",
   "helpAssistantSentScreen": "This screen",
   "assistantSuggestRide1": "Why doesn't shifting change the resistance?",

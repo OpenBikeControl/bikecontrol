@@ -3410,7 +3410,6 @@
   "helpAssistantSentHideRaw": "Ukryj surowe dane",
   "helpAssistantSentChat": "Ta rozmowa",
   "helpAssistantSentChatHint": "Twoje pytanie jest wysyłane razem z wcześniejszymi wiadomościami z tej rozmowy, losowym identyfikatorem rozmowy i informacją, skąd otwarto asystenta. Udostępniony log jest dołączany w postaci widocznej poniżej.",
-  "helpAssistantSuggested": "Sugestie",
   "helpAssistantScreenRemove": "Nie wysyłaj tego ekranu",
   "helpAssistantSentScreen": "Ten ekran",
   "assistantSuggestRide1": "Dlaczego zmiana biegu nie zmienia oporu?",

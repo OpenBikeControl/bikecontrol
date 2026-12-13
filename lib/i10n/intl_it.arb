@@ -3410,7 +3410,6 @@
   "helpAssistantSentHideRaw": "Nascondi i dati grezzi",
   "helpAssistantSentChat": "Questa chat",
   "helpAssistantSentChatHint": "La tua domanda parte insieme ai messaggi precedenti di questa chat, a un ID casuale della chat e al punto da cui hai aperto l'assistente. Un log condiviso viene aggiunto così come appare qui sotto.",
-  "helpAssistantSuggested": "Suggerimenti",
   "helpAssistantScreenRemove": "Non inviare questa schermata",
   "helpAssistantSentScreen": "Questa schermata",
   "assistantSuggestRide1": "Perché cambiando marcia la resistenza non cambia?",

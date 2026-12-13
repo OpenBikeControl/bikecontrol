@@ -448,7 +448,11 @@ Future<void> main() async {
       final chip = find.byKey(const ValueKey('help-assistant-screen-chip'));
       expect(chip, findsOneWidget);
       expect(find.descendant(of: chip, matching: find.text('Zwift Click V2')), findsOneWidget);
-      expect(find.descendant(of: chip, matching: find.textContaining('Left side: waiting for unlock')), findsOneWidget);
+      expect(
+        find.textContaining('Left side: waiting for unlock'),
+        findsNothing,
+        reason: 'what the screen showed is sent, not shown: only the name, to keep the chat calm',
+      );
 
       await ask(tester, 'Why does it not work?');
       expect(service.screensAsked.single, clickV2);
@@ -491,7 +495,6 @@ Future<void> main() async {
         ..replies.add(() => const HelpAssistantReply(text: 'Hold both buttons.', suggestSupport: false));
       await pump(tester, HelpAssistantPage(service: service, screen: clickV2));
 
-      expect(find.text(l.helpAssistantSuggested.toUpperCase()), findsOneWidget);
       for (final q in [
         l.assistantSuggestDeviceDetails1,
         l.assistantSuggestDeviceDetails2,
@@ -516,7 +519,6 @@ Future<void> main() async {
         ),
       );
       expect(find.text(l.helpAssistantExample1), findsOneWidget);
-      expect(find.text(l.helpAssistantSuggested.toUpperCase()), findsNothing);
     });
 
     testWidgets('following the screens: a new screen replaces the chip, the conversation stays', (tester) async {
