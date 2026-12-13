@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/help_assistant/assistant_message_text.dart';
 import 'package:bike_control/pages/help_assistant/help_assistant_page.dart';
+import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/services/help_assistant_service.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +20,18 @@ class _FakeService implements HelpAssistantService {
 
   @override
   String get entryPoint => 'help_center';
+
+  @override
+  AssistantScreenContext? screen;
+
+  @override
+  String conversationId = 'unset';
+
+  /// The conversation id each question went out under.
+  final List<String> conversationIdsAsked = [];
+
+  /// The screen each question went out with.
+  final List<AssistantScreenContext?> screensAsked = [];
 
   @override
   void prefetchDiagnostics() => prefetches++;
@@ -53,7 +66,9 @@ class _FakeService implements HelpAssistantService {
   @override
   Future<HelpAssistantReply> ask(List<HelpAssistantTurn> conversation, {bool shareDiagnostics = false}) async {
     calls.add(conversation);
+    conversationIdsAsked.add(conversationId);
     shared.add(shareDiagnostics);
+    screensAsked.add(screen);
     return replies.removeAt(0)();
   }
 }
@@ -66,6 +81,7 @@ Future<void> main() async {
     // The disclaimer banner has its own test; the rest start with it closed.
     SharedPreferences.setMockInitialValues({HelpAssistantPage.disclaimerDismissedKey: true});
     core.settings.prefs = await SharedPreferences.getInstance();
+    HelpAssistantConversation.debugResetShared();
   });
 
   Future<void> pump(WidgetTester tester, Widget page) async {
@@ -415,5 +431,209 @@ Future<void> main() async {
     await tester.tap(find.byKey(const ValueKey('help-assistant-contact-support')));
     await tester.tap(find.byKey(const ValueKey('help-assistant-contact-support')));
     expect(service.escalations, 1);
+  });
+
+  group('opened from a screen', () {
+    const clickV2 = AssistantScreenContext(
+      id: AssistantScreenId.deviceDetails,
+      name: 'Zwift Click V2',
+      details: ['Left side: waiting for unlock', 'Battery 74%'],
+    );
+
+    testWidgets('shows the screen as a chip and sends it with each question', (tester) async {
+      final service = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'Unlock it.', suggestSupport: false));
+      await pump(tester, HelpAssistantPage(service: service, screen: clickV2));
+
+      final chip = find.byKey(const ValueKey('help-assistant-screen-chip'));
+      expect(chip, findsOneWidget);
+      expect(find.descendant(of: chip, matching: find.text('Zwift Click V2')), findsOneWidget);
+      expect(find.descendant(of: chip, matching: find.textContaining('Left side: waiting for unlock')), findsOneWidget);
+
+      await ask(tester, 'Why does it not work?');
+      expect(service.screensAsked.single, clickV2);
+    });
+
+    testWidgets('the × removes the chip, and the screen is no longer sent', (tester) async {
+      final service = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'Unlock it.', suggestSupport: false))
+        ..replies.add(() => const HelpAssistantReply(text: 'Sure.', suggestSupport: false));
+      await pump(tester, HelpAssistantPage(service: service, screen: clickV2));
+      await ask(tester, 'First');
+
+      await tester.tap(find.byKey(const ValueKey('help-assistant-screen-chip-remove')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('help-assistant-screen-chip')), findsNothing);
+
+      await ask(tester, 'Second');
+      expect(service.screensAsked, [clickV2, null]);
+    });
+
+    testWidgets('opened from a screen, the welcome is short: the chip already says what it sees', (tester) async {
+      await pump(tester, HelpAssistantPage(service: _FakeService(), screen: clickV2));
+      expect(find.text(l.helpAssistantIntroScreen), findsOneWidget);
+      expect(find.text(l.helpAssistantIntro), findsNothing);
+    });
+
+    testWidgets('without a screen the welcome is the full intro', (tester) async {
+      await pump(tester, HelpAssistantPage(service: _FakeService()));
+      expect(find.text(l.helpAssistantIntro), findsOneWidget);
+      expect(find.text(l.helpAssistantIntroScreen), findsNothing);
+    });
+
+    testWidgets('without a screen there is no chip', (tester) async {
+      await pump(tester, HelpAssistantPage(service: _FakeService()));
+      expect(find.byKey(const ValueKey('help-assistant-screen-chip')), findsNothing);
+    });
+
+    testWidgets('suggests questions for that screen, and a tap sends one', (tester) async {
+      final service = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'Hold both buttons.', suggestSupport: false));
+      await pump(tester, HelpAssistantPage(service: service, screen: clickV2));
+
+      expect(find.text(l.helpAssistantSuggested.toUpperCase()), findsOneWidget);
+      for (final q in [
+        l.assistantSuggestDeviceDetails1,
+        l.assistantSuggestDeviceDetails2,
+        l.assistantSuggestDeviceDetails3,
+      ]) {
+        expect(find.text(q), findsOneWidget, reason: q);
+      }
+      expect(find.text(l.helpAssistantExample1), findsNothing, reason: 'not the generic examples');
+
+      await tester.tap(find.text(l.assistantSuggestDeviceDetails1));
+      await tester.pumpAndSettle();
+      expect(service.calls.single.single.text, l.assistantSuggestDeviceDetails1);
+      expect(find.text(l.assistantSuggestDeviceDetails2), findsNothing, reason: 'only before the first question');
+    });
+
+    testWidgets('a screen without its own suggestions offers the generic examples', (tester) async {
+      await pump(
+        tester,
+        HelpAssistantPage(
+          service: _FakeService(),
+          screen: const AssistantScreenContext(id: AssistantScreenId.zoneMode, name: 'Zone mode'),
+        ),
+      );
+      expect(find.text(l.helpAssistantExample1), findsOneWidget);
+      expect(find.text(l.helpAssistantSuggested.toUpperCase()), findsNothing);
+    });
+
+    testWidgets('following the screens: a new screen replaces the chip, the conversation stays', (tester) async {
+      final registry = AssistantScreenRegistry()
+        ..setTab(() => const AssistantScreenContext(id: AssistantScreenId.ride, name: 'Ride'));
+      final service = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'Answer one', suggestSupport: false))
+        ..replies.add(() => const HelpAssistantReply(text: 'Answer two', suggestSupport: false));
+      await pump(
+        tester,
+        HelpAssistantPage(service: service, screen: registry.snapshot(), followScreen: registry.current),
+      );
+      await ask(tester, 'On Ride');
+
+      registry.setTab(
+        () => const AssistantScreenContext(id: AssistantScreenId.devices, name: 'Devices', details: ['2 devices']),
+      );
+      await tester.pumpAndSettle();
+      final chip = find.byKey(const ValueKey('help-assistant-screen-chip'));
+      expect(find.descendant(of: chip, matching: find.text('Devices')), findsOneWidget);
+      expect(find.text('Answer one'), findsOneWidget, reason: 'the conversation is kept');
+
+      await ask(tester, 'On Devices');
+      expect(service.screensAsked.map((s) => s?.id), [AssistantScreenId.ride, AssistantScreenId.devices]);
+    });
+
+    testWidgets('as a side panel: a close button instead of back', (tester) async {
+      var closed = 0;
+      await pump(tester, HelpAssistantPage(service: _FakeService(), screen: clickV2, onClose: () => closed++));
+      expect(find.byKey(const ValueKey('page-header-back')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('help-assistant-panel-close')));
+      expect(closed, 1);
+    });
+  });
+
+  group('the conversation survives closing the assistant', () {
+    testWidgets('reopened, it shows the conversation so far and goes on with it', (tester) async {
+      final first = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'Is the LED blinking?', suggestSupport: false));
+      await pump(tester, HelpAssistantPage(service: first));
+      await ask(tester, 'Click not found');
+
+      await pump(tester, const SizedBox());
+      final second = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'Hold the button.', suggestSupport: false));
+      await pump(tester, HelpAssistantPage(service: second));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Is the LED blinking?'), findsOneWidget);
+      expect(find.text(l.helpAssistantExample1), findsNothing, reason: 'no examples in a conversation');
+      await ask(tester, 'Yes');
+      expect(second.calls.single.map((t) => t.text), ['Click not found', 'Is the LED blinking?', 'Yes']);
+      expect(second.conversationIdsAsked.single, first.conversationIdsAsked.single,
+          reason: 'one conversation in the stored history');
+    });
+
+    testWidgets('an answer that arrives after closing is there when reopened', (tester) async {
+      final reply = Completer<HelpAssistantReply>();
+      final first = _FakeService()..replies.add(() => reply.future);
+      await pump(tester, HelpAssistantPage(service: first));
+      await tester.enterText(find.byKey(const ValueKey('help-assistant-field')), 'Click not found');
+      await tester.tap(find.byIcon(LucideIcons.send));
+      await tester.pump();
+
+      await pump(tester, const SizedBox());
+      reply.complete(const HelpAssistantReply(text: 'Late answer', suggestSupport: false));
+      await tester.pump();
+
+      await pump(tester, HelpAssistantPage(service: _FakeService()));
+      await tester.pumpAndSettle();
+      expect(find.text('Click not found'), findsOneWidget);
+      expect(find.text('Late answer'), findsOneWidget);
+    });
+
+    testWidgets('New chat starts over with an empty conversation', (tester) async {
+      final service = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'First answer', suggestSupport: false))
+        ..replies.add(() => const HelpAssistantReply(text: 'Fresh answer', suggestSupport: false));
+      await pump(tester, HelpAssistantPage(service: service));
+      final newChat = find.byKey(const ValueKey('help-assistant-new-chat'));
+      expect(newChat, findsNothing, reason: 'nothing to start over from yet');
+
+      await ask(tester, 'Old question');
+      await tester.tap(newChat);
+      await tester.pumpAndSettle();
+      expect(find.text('First answer'), findsNothing);
+      expect(find.text(l.helpAssistantExample1), findsOneWidget);
+      expect(newChat, findsNothing);
+
+      await ask(tester, 'New question');
+      expect(service.calls.last.map((t) => t.text), ['New question']);
+      expect(service.conversationIdsAsked.last, isNot(service.conversationIdsAsked.first));
+    });
+    testWidgets('a chat whose last message is over a week old is gone when the assistant opens', (tester) async {
+      var now = DateTime(2026, 12, 1);
+      final conversation = HelpAssistantConversation.load(() => core.settings.prefs, now: () => now)
+        ..addTurn(const HelpAssistantTurn.rider('Old question'))
+        ..addTurn(const HelpAssistantTurn.assistant('Old answer'))
+        ..changed();
+      now = DateTime(2026, 12, 9);
+      await pump(tester, HelpAssistantPage(service: _FakeService(), conversation: conversation));
+      await tester.pumpAndSettle();
+      expect(find.text('Old answer'), findsNothing);
+      expect(find.text(l.helpAssistantExample1), findsOneWidget);
+    });
+
+    testWidgets('a rating is kept across a restart', (tester) async {
+      final service = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'Answer', suggestSupport: false, turnId: 't-1'));
+      await pump(tester, HelpAssistantPage(service: service));
+      await ask(tester, 'Question');
+      await tester.tap(find.byKey(const ValueKey('help-assistant-rate-down-t-1')));
+      await tester.pumpAndSettle();
+
+      final restored = HelpAssistantConversation.load(() => core.settings.prefs);
+      expect(restored.turns.map((t) => t.text), ['Question', 'Answer']);
+      expect(restored.feedback[1]?.rating, HelpAssistantRating.down);
+    });
   });
 }

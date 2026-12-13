@@ -31,6 +31,9 @@ import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 import 'package:bike_control/widgets/ui/colors.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:bike_control/pages/help_assistant/assistant_entry.dart';
+import 'package:bike_control/pages/help_assistant/screen_facts.dart';
+import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/widgets/ui/bk_page_column.dart';
 
 /// Opens the resistance self-test page for [device].
@@ -251,7 +254,24 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AssistantScreen(
+    screen: _assistantScreen,
+    child: Builder(builder: _buildPage),
+  );
+
+  /// What the assistant gets from this page: the trainer's state, how it
+  /// shifts and its shifting config.
+  AssistantScreenContext _assistantScreen(BuildContext context) => AssistantScreenContext(
+    id: AssistantScreenId.virtualShifting,
+    name: AppLocalizations.of(context).rideVirtualShifting,
+    details: [
+      '${widget.device}: ${trainerState(widget.device)}',
+      ...shiftingFacts(def),
+      'Shifting config: ${virtualShiftingSummary(context, def, widget.device)}',
+    ],
+  );
+
+  Widget _buildPage(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final cs = Theme.of(context).colorScheme;
     return Scaffold(

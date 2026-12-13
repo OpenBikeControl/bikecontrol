@@ -24,6 +24,7 @@ import 'package:bike_control/bluetooth/remote_pairing.dart';
 import 'package:bike_control/utils/demo_mode.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/services/feedback_prompt_service.dart';
+import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/services/help_assistant_availability.dart';
 import 'package:bike_control/services/help_assistant_outcome_tracker.dart';
 import 'package:bike_control/services/help_assistant_service.dart';
@@ -344,6 +345,9 @@ class Core {
   /// The server's on/off switch for the help assistant; entry points hide
   /// while it is off. Started from main.
   late final helpAssistantAvailability = HelpAssistantAvailability();
+
+  /// The screen on top, for the help assistant opened from it.
+  late final assistantScreens = AssistantScreenRegistry();
 
   late final helpAssistantOutcomes = HelpAssistantOutcomeTracker(
     prefs: settings.prefs,

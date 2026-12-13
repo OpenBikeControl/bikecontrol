@@ -1,4 +1,7 @@
 import 'package:bike_control/pages/trainer_connection_settings.dart';
+import 'package:bike_control/pages/help_assistant/assistant_entry.dart';
+import 'package:bike_control/pages/help_assistant/screen_facts.dart';
+import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/utils/window_size.dart';
 import 'package:bike_control/widgets/controller/controller_3d_model.dart';
 import 'package:bike_control/widgets/keymap/button_detail.dart';
@@ -88,7 +91,32 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
   final MappingSelection _selection = MappingSelection();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AssistantScreen(
+    screen: _assistantScreen,
+    child: Builder(builder: _buildPage),
+  );
+
+  /// What the assistant gets from this page: which device, its state
+  /// (battery, firmware, unlock) and the trainer app its buttons are mapped for.
+  AssistantScreenContext _assistantScreen(BuildContext context) {
+    final device = widget.device;
+    final l10n = AppLocalizations.of(context);
+    final trainerApp = core.settings.getTrainerApp();
+    return AssistantScreenContext(
+      id: AssistantScreenId.deviceDetails,
+      name: device is Accessory
+          ? l10n.deviceSettings
+          : device is SteeringDevice
+          ? l10n.steeringPageTitle
+          : l10n.controllerSettings,
+      details: [
+        '$device: ${controllerState(device).join(', ')}',
+        trainerApp == null ? 'No trainer app picked' : 'Buttons mapped for: ${shownKeymapName(trainerApp.name)}',
+      ],
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     final device = widget.device;
     final trainerApp = core.settings.getTrainerApp();
     final keymap = core.actionHandler.supportedApp?.keymap;

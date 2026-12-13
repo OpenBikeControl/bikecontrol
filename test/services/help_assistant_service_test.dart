@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:bike_control/gen/l10n.dart';
 import 'dart:convert';
 
+import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/services/help_assistant_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -250,6 +251,63 @@ void main() {
     );
     await fromTroubleshooting.ask(conversation);
     expect((jsonDecode(fakeHttp.assistantRequests.last.body) as Map)['entry_point'], 'troubleshooting');
+  });
+
+  group('the screen the assistant was opened from', () {
+    const screen = AssistantScreenContext(
+      id: AssistantScreenId.deviceDetails,
+      name: 'Zwift Click V2',
+      details: ['Left side: waiting for unlock', 'Battery 74%'],
+    );
+
+    test('goes into the context, and is in the preview too', () async {
+      final fromScreen = HelpAssistantService(
+        supabase: client,
+        contextBuilder: () async => {'platform': 'android'},
+        entryPoint: screen.entryPoint,
+        screen: screen,
+        onAnswered: (_) {},
+      );
+      final preview = await fromScreen.requestPreview(conversation);
+      await fromScreen.ask(conversation);
+
+      final sent = jsonDecode(fakeHttp.assistantRequests.single.body) as Map<String, dynamic>;
+      expect(sent['entry_point'], 'screen_device_details');
+      expect(sent['context'], {
+        'platform': 'android',
+        'screen': {
+          'name': 'Zwift Click V2',
+          'details': ['Left side: waiting for unlock', 'Battery 74%'],
+        },
+      });
+      expect(jsonDecode(jsonEncode(preview)), sent);
+    });
+
+    test('is not sent once the rider removed it', () async {
+      final fromScreen = HelpAssistantService(
+        supabase: client,
+        contextBuilder: () async => {'platform': 'android'},
+        screen: screen,
+        onAnswered: (_) {},
+      );
+      fromScreen.screen = null;
+      await fromScreen.ask(conversation);
+      final sent = jsonDecode(fakeHttp.assistantRequests.single.body) as Map<String, dynamic>;
+      expect((sent['context'] as Map).containsKey('screen'), isFalse);
+      expect((await fromScreen.requestPreview(conversation))['context'], {'platform': 'android'});
+    });
+
+    test('the rider\'s setup is not changed by it', () async {
+      final setup = <String, dynamic>{'platform': 'android'};
+      final fromScreen = HelpAssistantService(
+        supabase: client,
+        contextBuilder: () async => setup,
+        screen: screen,
+        onAnswered: (_) {},
+      );
+      await fromScreen.ask(conversation);
+      expect(setup, {'platform': 'android'});
+    });
   });
 
   test('reports each answered conversation once it is answered', () async {

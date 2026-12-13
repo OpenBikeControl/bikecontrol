@@ -8,6 +8,9 @@ import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/pages/help_center/help_center_page.dart';
+import 'package:bike_control/pages/help_assistant/assistant_entry.dart';
+import 'package:bike_control/pages/help_assistant/screen_facts.dart';
+import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/pages/help_center/help_center_support_context.dart';
 import 'package:bike_control/pages/proxy_device_details/chain_position_hint_card.dart';
 import 'package:bike_control/pages/proxy_device_details/connection_card.dart';
@@ -87,7 +90,29 @@ class _ProxyDeviceDetailsPageState extends State<ProxyDeviceDetailsPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AssistantScreen(
+    screen: _assistantScreen,
+    child: Builder(builder: _buildPage),
+  );
+
+  /// What the assistant gets from this page: which trainer, whether it is
+  /// reached and bridged, how it shifts, and the warning the page shows.
+  AssistantScreenContext _assistantScreen(BuildContext context) {
+    final device = widget.device;
+    return AssistantScreenContext(
+      id: AssistantScreenId.trainerDetails,
+      name: AppLocalizations.of(context).smartTrainer,
+      details: [
+        '$device: ${trainerState(device)}',
+        'Bridge mode: ${device.retrofitMode.value.name}',
+        if (device.isStarting.value) 'Starting the bridge',
+        if (device.fitnessBike case final definition?) ...shiftingFacts(definition),
+        if (_ftmsMissingWarning() != null) 'Warning shown: this trainer has no FTMS, so no virtual shifting',
+      ],
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     final device = widget.device;
 
     return Scaffold(
