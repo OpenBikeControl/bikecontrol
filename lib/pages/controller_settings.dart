@@ -526,6 +526,36 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
     );
   }
 
+  Future<void> _restoreAssignments(BaseDevice device) async {
+    final app = core.actionHandler.supportedApp;
+    if (app == null) return;
+    final l = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l.resetToDefaults),
+        content: Text(l.confirmRestoreButtonAssignments(device.displayName(context), shownKeymapName(app.name))),
+        actions: [
+          Flexible(
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.cancel)),
+                DestructiveButton(onPressed: () => Navigator.pop(c, true), child: Text(l.reset)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || !identical(app, core.actionHandler.supportedApp)) return;
+    app.keymap.resetForDevice(device, template: app.defaultTemplate());
+    setState(() {});
+    await core.settings.setKeyMap(app);
+  }
+
   Widget _buildActions(BaseDevice device, Keymap? keymap) {
     final noPurchase = !IAPManager.instance.isPurchased.value && !IAPManager.instance.hasActiveSubscription;
     return BkGroupedSection(
@@ -546,10 +576,7 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
           BkGroupedRow(
             icon: LucideIcons.rotateCcw,
             title: AppLocalizations.of(context).resetToDefaults,
-            onPressed: () {
-              core.settings.getTrainerApp()?.keymap.resetForDevice(device);
-              setState(() {});
-            },
+            onPressed: () => _restoreAssignments(device),
           ),
         Builder(
           builder: (context) {

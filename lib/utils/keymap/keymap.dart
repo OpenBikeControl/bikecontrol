@@ -96,20 +96,7 @@ class Keymap {
     if (existing != null) {
       if (existing.buttons.length > 1) {
         existing.buttons.remove(button);
-        final keyPair = KeyPair(
-          touchPosition: existing.touchPosition,
-          buttons: [button],
-          physicalKey: existing.physicalKey,
-          logicalKey: existing.logicalKey,
-          modifiers: List.of(existing.modifiers),
-          trigger: existing.trigger,
-          inGameAction: existing.inGameAction,
-          inGameActionValue: existing.inGameActionValue,
-          androidAction: existing.androidAction,
-          androidIntentAction: existing.androidIntentAction,
-          command: existing.command,
-          screenshotPath: existing.screenshotPath,
-        );
+        final keyPair = existing.forButtons([button]);
         addKeyPair(keyPair);
         return keyPair;
       }
@@ -138,14 +125,31 @@ class Keymap {
     _updateStream.add(null);
   }
 
-  void resetForDevice(BaseDevice device) {
-    final deviceButtonNames = device.availableButtons.map((b) => b.name).toSet();
-    for (final keyPair in keyPairs) {
-      if (keyPair.buttons.any((b) => deviceButtonNames.contains(b.name))) {
-        _resetKeyPair(keyPair);
+  void resetForDevice(BaseDevice device, {required SupportedApp? template}) {
+    final buttons = device.availableButtons.toSet();
+    // Saved profiles identify buttons by name and source. Drop stale copies
+    // too, or they can reappear when the profile is decoded again.
+    final ids = {for (final b in buttons) (b.name, b.sourceDeviceId)};
+    bool belongsToDevice(ControllerButton button) =>
+        isCustom ? ids.contains((button.name, button.sourceDeviceId)) : buttons.contains(button);
+
+    final restored = <KeyPair>[];
+    for (final pair in keyPairs) {
+      final remaining = pair.buttons.where((b) => !belongsToDevice(b)).toList();
+      if (remaining.isEmpty) continue;
+      restored.add(remaining.length == pair.buttons.length ? pair : pair.forButtons(remaining));
+    }
+    final offered = template?.offeredInGameActions;
+    for (final button in buttons) {
+      final defaults = template?.keymap.getKeyPairs(button);
+      if (defaults == null || defaults.isEmpty) {
+        restored.add(_defaultKeyPair(button, offered, template?.keymap));
+      } else {
+        restored.addAll(defaults.map((pair) => pair.forButtons([button])));
       }
     }
-    _updateStream.add(null);
+    keyPairs = restored;
+    signalUpdate();
   }
 
   void _resetKeyPair(KeyPair keyPair) {
@@ -197,10 +201,11 @@ class Keymap {
     // second copy of the mapped one.
     final newButtons = availableButtons.filter((button) => getKeyPairs(button).isEmpty).toList();
     if (newButtons.isEmpty) return;
-    final offered = core.settings.getTrainerApp()?.offeredInGameActions;
+    final trainer = core.settings.getTrainerApp();
+    final offered = trainer?.offeredInGameActions;
     for (final button in newButtons) {
       if (_adoptLegacyMapping(button, offered)) continue;
-      addKeyPair(_defaultKeyPair(button, offered));
+      addKeyPair(_defaultKeyPair(button, offered, trainer?.keymap));
     }
   }
 
@@ -208,8 +213,8 @@ class Keymap {
   /// trainer app's key or touch for a similar button, and the button's
   /// built-in action only if the app can perform it — left unassigned
   /// otherwise, rather than bound to an action that goes nowhere.
-  KeyPair _defaultKeyPair(ControllerButton button, Set<InGameAction>? offered) {
-    final buttonFromBase = core.settings.getTrainerApp()?.keymap.findSimilarKeyPair(
+  KeyPair _defaultKeyPair(ControllerButton button, Set<InGameAction>? offered, Keymap? base) {
+    final buttonFromBase = base?.findSimilarKeyPair(
       button,
       trigger: ButtonTrigger.singleClick,
     );
@@ -257,7 +262,7 @@ class Keymap {
       if (legacyPairs.isEmpty) return false;
       adopted = {for (final kp in legacyPairs.reversed) kp.trigger: kp};
     } else {
-      final fallback = _defaultKeyPair(button, offered);
+      final fallback = _defaultKeyPair(button, offered, core.settings.getTrainerApp()?.keymap);
       adopted = {
         for (final kp in legacyPairs)
           if (!_isAppendedDefault(kp, button, fallback)) kp.trigger: kp,
@@ -271,22 +276,7 @@ class Keymap {
     for (final trigger in ButtonTrigger.values) {
       final legacy = adopted[trigger];
       if (legacy == null) continue;
-      addKeyPair(
-        KeyPair(
-          buttons: [button],
-          physicalKey: legacy.physicalKey,
-          logicalKey: legacy.logicalKey,
-          modifiers: List.of(legacy.modifiers),
-          touchPosition: legacy.touchPosition,
-          trigger: legacy.trigger,
-          inGameAction: legacy.inGameAction,
-          inGameActionValue: legacy.inGameActionValue,
-          androidAction: legacy.androidAction,
-          androidIntentAction: legacy.androidIntentAction,
-          command: legacy.command,
-          screenshotPath: legacy.screenshotPath,
-        ),
-      );
+      addKeyPair(legacy.forButtons([button]));
     }
     return true;
   }
@@ -361,6 +351,21 @@ class KeyPair {
       this.trigger = ButtonTrigger.longPress;
     }
   }
+
+  KeyPair forButtons(List<ControllerButton> buttons) => KeyPair(
+    touchPosition: touchPosition,
+    buttons: buttons,
+    physicalKey: physicalKey,
+    logicalKey: logicalKey,
+    modifiers: List.of(modifiers),
+    trigger: trigger,
+    inGameAction: inGameAction,
+    inGameActionValue: inGameActionValue,
+    androidAction: androidAction,
+    androidIntentAction: androidIntentAction,
+    command: command,
+    screenshotPath: screenshotPath,
+  );
 
   String? get fullAndroidIntentAction {
     final suffix = androidIntentAction?.trim();

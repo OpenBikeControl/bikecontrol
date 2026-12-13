@@ -306,7 +306,18 @@ abstract class SupportedApp {
 
   bool isExperimental(AppConnectionMethod method) => supportLevel(method) == ConnectionSupport.experimental;
 
-  static final List<SupportedApp> supportedApps = [
+  static final List<SupportedApp> supportedApps = _createApps();
+
+  /// Live built-in profiles can already contain edits and connected buttons.
+  /// Start with a fresh template when restoring assignments.
+  SupportedApp? defaultTemplate() {
+    final origin = this is CustomApp ? core.settings.getCustomKeymapOrigin(name) : name;
+    final trainer = core.settings.getTrainerApp()?.name;
+    final apps = _createApps().where((app) => app is! CustomApp);
+    return apps.firstOrNullWhere((app) => app.name == origin) ?? apps.firstOrNullWhere((app) => app.name == trainer);
+  }
+
+  static List<SupportedApp> _createApps() => [
     MyWhoosh(),
     Zwift(),
     TrainingPeaks(),
