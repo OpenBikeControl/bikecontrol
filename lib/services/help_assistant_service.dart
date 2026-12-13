@@ -29,6 +29,52 @@ class HelpAssistantTurn {
   Map<String, String> toJson() => {'role': fromRider ? 'user' : 'assistant', 'content': text};
 }
 
+/// The rider's verdict on one stored answer.
+class HelpAssistantAnswerFeedback {
+  final String turnId;
+  HelpAssistantRating? rating;
+  final Set<HelpAssistantReason> reasons = {};
+
+  HelpAssistantAnswerFeedback(this.turnId);
+}
+
+/// The conversation with the assistant, kept for the app run: closing the
+/// assistant and opening it again, from any screen, goes on with it until
+/// the rider starts a new chat. The side panel and the page share it.
+class HelpAssistantConversation extends ChangeNotifier {
+  static final HelpAssistantConversation shared = HelpAssistantConversation();
+
+  String _id = _uuidV4();
+
+  /// Groups the conversation's questions in the stored history.
+  String get id => _id;
+
+  final List<HelpAssistantTurn> turns = [];
+
+  /// Keyed by the answer's index in [turns]; answers the server didn't store
+  /// have none and can't be rated.
+  final Map<int, HelpAssistantAnswerFeedback> feedback = {};
+
+  /// A question is on its way.
+  bool sending = false;
+  bool suggestSupport = false;
+  bool escalated = false;
+
+  /// Tells the open assistant something changed.
+  void changed() => notifyListeners();
+
+  /// A new chat: nothing said yet, under a new id.
+  void clear() {
+    _id = _uuidV4();
+    turns.clear();
+    feedback.clear();
+    sending = false;
+    suggestSupport = false;
+    escalated = false;
+    notifyListeners();
+  }
+}
+
 @immutable
 class HelpAssistantReply {
   final String text;
@@ -96,8 +142,9 @@ class HelpAssistantService {
   /// (it scans the network) runs only once.
   Future<String?>? _diagnostics;
 
-  /// Groups this conversation's questions in the stored history.
-  final String _conversationId = _uuidV4();
+  /// Groups this conversation's questions in the stored history. Set from
+  /// [HelpAssistantConversation.id], so a reopened assistant goes on with it.
+  String conversationId = _uuidV4();
 
   /// Where the rider opened the assistant from, e.g. `help_center`.
   final String entryPoint;
@@ -148,7 +195,7 @@ class HelpAssistantService {
     return {
       'messages': [for (final t in recent) t.toJson()],
       'context': {...context, 'screen': ?screen?.toJson()},
-      'conversation_id': _conversationId,
+      'conversation_id': conversationId,
       'entry_point': entryPoint,
       'diagnostics': ?diagnostics,
     };
@@ -208,7 +255,7 @@ class HelpAssistantService {
       throw const HelpAssistantException('The assistant sent no answer');
     }
     final turnId = data['turn_id'];
-    _onAnswered(_conversationId);
+    _onAnswered(conversationId);
     return HelpAssistantReply(
       text: text.trim(),
       suggestSupport: data['suggest_support'] == true,
@@ -231,7 +278,7 @@ class HelpAssistantService {
       });
 
   /// The rider went on from this conversation to message support.
-  Future<void> reportEscalation() => _sendFeedback({'action': 'escalate', 'conversation_id': _conversationId});
+  Future<void> reportEscalation() => _sendFeedback({'action': 'escalate', 'conversation_id': conversationId});
 
   /// A successful ride ended at [rodeAt] after the conversation. True when
   /// the server saved it.

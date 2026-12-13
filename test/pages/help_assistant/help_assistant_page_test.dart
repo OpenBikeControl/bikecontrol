@@ -24,6 +24,12 @@ class _FakeService implements HelpAssistantService {
   @override
   AssistantScreenContext? screen;
 
+  @override
+  String conversationId = 'unset';
+
+  /// The conversation id each question went out under.
+  final List<String> conversationIdsAsked = [];
+
   /// The screen each question went out with.
   final List<AssistantScreenContext?> screensAsked = [];
 
@@ -60,6 +66,7 @@ class _FakeService implements HelpAssistantService {
   @override
   Future<HelpAssistantReply> ask(List<HelpAssistantTurn> conversation, {bool shareDiagnostics = false}) async {
     calls.add(conversation);
+    conversationIdsAsked.add(conversationId);
     shared.add(shareDiagnostics);
     screensAsked.add(screen);
     return replies.removeAt(0)();
@@ -74,6 +81,7 @@ Future<void> main() async {
     // The disclaimer banner has its own test; the rest start with it closed.
     SharedPreferences.setMockInitialValues({HelpAssistantPage.disclaimerDismissedKey: true});
     core.settings.prefs = await SharedPreferences.getInstance();
+    HelpAssistantConversation.shared.clear();
   });
 
   Future<void> pump(WidgetTester tester, Widget page) async {
@@ -541,6 +549,66 @@ Future<void> main() async {
       expect(find.byKey(const ValueKey('page-header-back')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('help-assistant-panel-close')));
       expect(closed, 1);
+    });
+  });
+
+  group('the conversation survives closing the assistant', () {
+    testWidgets('reopened, it shows the conversation so far and goes on with it', (tester) async {
+      final first = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'Is the LED blinking?', suggestSupport: false));
+      await pump(tester, HelpAssistantPage(service: first));
+      await ask(tester, 'Click not found');
+
+      await pump(tester, const SizedBox());
+      final second = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'Hold the button.', suggestSupport: false));
+      await pump(tester, HelpAssistantPage(service: second));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Is the LED blinking?'), findsOneWidget);
+      expect(find.text(l.helpAssistantExample1), findsNothing, reason: 'no examples in a conversation');
+      await ask(tester, 'Yes');
+      expect(second.calls.single.map((t) => t.text), ['Click not found', 'Is the LED blinking?', 'Yes']);
+      expect(second.conversationIdsAsked.single, first.conversationIdsAsked.single,
+          reason: 'one conversation in the stored history');
+    });
+
+    testWidgets('an answer that arrives after closing is there when reopened', (tester) async {
+      final reply = Completer<HelpAssistantReply>();
+      final first = _FakeService()..replies.add(() => reply.future);
+      await pump(tester, HelpAssistantPage(service: first));
+      await tester.enterText(find.byKey(const ValueKey('help-assistant-field')), 'Click not found');
+      await tester.tap(find.byIcon(LucideIcons.send));
+      await tester.pump();
+
+      await pump(tester, const SizedBox());
+      reply.complete(const HelpAssistantReply(text: 'Late answer', suggestSupport: false));
+      await tester.pump();
+
+      await pump(tester, HelpAssistantPage(service: _FakeService()));
+      await tester.pumpAndSettle();
+      expect(find.text('Click not found'), findsOneWidget);
+      expect(find.text('Late answer'), findsOneWidget);
+    });
+
+    testWidgets('New chat starts over with an empty conversation', (tester) async {
+      final service = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'First answer', suggestSupport: false))
+        ..replies.add(() => const HelpAssistantReply(text: 'Fresh answer', suggestSupport: false));
+      await pump(tester, HelpAssistantPage(service: service));
+      final newChat = find.byKey(const ValueKey('help-assistant-new-chat'));
+      expect(newChat, findsNothing, reason: 'nothing to start over from yet');
+
+      await ask(tester, 'Old question');
+      await tester.tap(newChat);
+      await tester.pumpAndSettle();
+      expect(find.text('First answer'), findsNothing);
+      expect(find.text(l.helpAssistantExample1), findsOneWidget);
+      expect(newChat, findsNothing);
+
+      await ask(tester, 'New question');
+      expect(service.calls.last.map((t) => t.text), ['New question']);
+      expect(service.conversationIdsAsked.last, isNot(service.conversationIdsAsked.first));
     });
   });
 }

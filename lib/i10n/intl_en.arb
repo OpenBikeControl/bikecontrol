@@ -3986,6 +3986,7 @@
   "turnOnSafariExtension": "Turn on the Safari extension",
   "safariExtensionIsOn": "Safari extension is on",
   "helpAssistantTitle": "Help assistant",
+  "helpAssistantNewChat": "New chat",
   "helpAssistantEntryTitle": "Ask the assistant",
   "helpAssistantEntrySubtitle": "Instant answers about setup and connections",
   "helpAssistantIntro": "Hi! Ask me anything about setting up BikeControl, your controllers, your trainer and your trainer app. I can see your current setup, so I can tailor my answers.",

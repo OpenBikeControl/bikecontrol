@@ -55,6 +55,10 @@ class HelpAssistantPage extends StatefulWidget {
   /// Shown as a side panel: a close button instead of back.
   final VoidCallback? onClose;
 
+  /// The conversation to show and go on with; the one kept for the app run
+  /// by default.
+  final HelpAssistantConversation? conversation;
+
   /// Test-only injection point.
   final HelpAssistantService? service;
 
@@ -81,6 +85,7 @@ class HelpAssistantPage extends StatefulWidget {
     this.screen,
     this.followScreen,
     this.onClose,
+    this.conversation,
     this.service,
     this.onContactSupport,
     this.onOpenUrl,
@@ -89,15 +94,6 @@ class HelpAssistantPage extends StatefulWidget {
 
   @override
   State<HelpAssistantPage> createState() => _HelpAssistantPageState();
-}
-
-/// The rider's verdict on one stored answer.
-class _AnswerFeedback {
-  final String turnId;
-  HelpAssistantRating? rating;
-  final Set<HelpAssistantReason> reasons = {};
-
-  _AnswerFeedback(this.turnId);
 }
 
 class _HelpAssistantPageState extends State<HelpAssistantPage> {
@@ -110,19 +106,16 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
   late AssistantScreenContext? _screen = widget.screen;
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scroll = ScrollController();
-  final List<HelpAssistantTurn> _turns = [];
-  bool _sending = false;
+  /// Kept for the app run, so the assistant opens on the conversation so far.
+  late final HelpAssistantConversation _conversation = widget.conversation ?? HelpAssistantConversation.shared;
+  List<HelpAssistantTurn> get _turns => _conversation.turns;
+  Map<int, HelpAssistantAnswerFeedback> get _feedback => _conversation.feedback;
+  bool get _sending => _conversation.sending;
   bool _failed = false;
 
   /// The server answered that the assistant is switched off: the question
   /// goes to Jonas instead.
   bool _switchedOff = false;
-  bool _suggestSupport = false;
-  bool _escalated = false;
-
-  /// Keyed by the answer's index in [_turns]; answers the server didn't
-  /// store have none and can't be rated.
-  final Map<int, _AnswerFeedback> _feedback = {};
 
   /// On by default: with the log the assistant can see what's going on,
   /// like support does. The rider can switch it off before asking.
@@ -135,6 +128,9 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     super.initState();
     _controller.text = widget.initialQuestion ?? '';
     if (widget.screen != null) _service.screen = widget.screen;
+    _service.conversationId = _conversation.id;
+    _conversation.addListener(_onConversationChanged);
+    if (_turns.isNotEmpty) _scrollToEnd();
     widget.followScreen?.addListener(_onScreenChanged);
     _service.prefetchDiagnostics();
   }
@@ -151,6 +147,20 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     });
   }
 
+  void _onConversationChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Starts over: the next question opens a new conversation.
+  void _newChat() {
+    _conversation.clear();
+    _service.conversationId = _conversation.id;
+    setState(() {
+      _controller.clear();
+      _failed = false;
+    });
+  }
+
   void _removeScreen() {
     setState(() => _screen = null);
     _service.screen = null;
@@ -159,6 +169,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
   @override
   void dispose() {
     widget.followScreen?.removeListener(_onScreenChanged);
+    _conversation.removeListener(_onConversationChanged);
     _controller.dispose();
     _scroll.dispose();
     super.dispose();
@@ -167,42 +178,53 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
   Future<void> _send([String? preset]) async {
     final text = (preset ?? _controller.text).trim();
     if (text.isEmpty || _sending) return;
+    final conversation = _conversation;
+    final id = conversation.id;
+    conversation.turns.add(HelpAssistantTurn.rider(text));
+    conversation.sending = true;
     setState(() {
-      _turns.add(HelpAssistantTurn.rider(text));
       _controller.clear();
-      _sending = true;
       _failed = false;
     });
+    conversation.changed();
     _scrollToEnd();
+    // The answer goes into the conversation even when the assistant was
+    // closed meanwhile; not into a new chat started meanwhile.
+    bool stillOn() => conversation.id == id;
     try {
-      final reply = await _service.ask(List.of(_turns), shareDiagnostics: _shareLog);
-      if (!mounted) return;
-      setState(() {
-        final turnId = reply.turnId;
-        if (turnId != null) _feedback[_turns.length] = _AnswerFeedback(turnId);
-        _turns.add(HelpAssistantTurn.assistant(reply.text));
-        _suggestSupport = reply.suggestSupport;
-      });
+      final reply = await _service.ask(List.of(conversation.turns), shareDiagnostics: _shareLog);
+      if (!stillOn()) return;
+      final turnId = reply.turnId;
+      if (turnId != null) conversation.feedback[conversation.turns.length] = HelpAssistantAnswerFeedback(turnId);
+      conversation.turns.add(HelpAssistantTurn.assistant(reply.text));
+      conversation.suggestSupport = reply.suggestSupport;
     } on HelpAssistantUnavailableException {
       core.helpAssistantAvailability.markUnavailable();
-      if (!mounted) return;
-      setState(() {
-        _turns.removeLast();
-        _controller.text = text;
-        _switchedOff = true;
-      });
+      if (!stillOn()) return;
+      conversation.turns.removeLast();
+      if (mounted) {
+        setState(() {
+          _controller.text = text;
+          _switchedOff = true;
+        });
+      }
     } on HelpAssistantException {
-      if (!mounted) return;
+      if (!stillOn()) return;
       // Drop the unanswered question so the conversation still alternates;
       // it goes back into the field for a retry.
-      setState(() {
-        _turns.removeLast();
-        _controller.text = text;
-        _failed = true;
-      });
+      conversation.turns.removeLast();
+      if (mounted) {
+        setState(() {
+          _controller.text = text;
+          _failed = true;
+        });
+      }
     } finally {
-      if (mounted) setState(() => _sending = false);
-      _scrollToEnd();
+      if (stillOn()) {
+        conversation.sending = false;
+        conversation.changed();
+      }
+      if (mounted) _scrollToEnd();
     }
   }
 
@@ -219,7 +241,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     });
   }
 
-  void _rate(_AnswerFeedback feedback, HelpAssistantRating rating) {
+  void _rate(HelpAssistantAnswerFeedback feedback, HelpAssistantRating rating) {
     if (feedback.rating == rating) return;
     setState(() {
       feedback.rating = rating;
@@ -229,7 +251,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     if (rating == HelpAssistantRating.down) _scrollToEnd();
   }
 
-  void _toggleReason(_AnswerFeedback feedback, HelpAssistantReason reason) {
+  void _toggleReason(HelpAssistantAnswerFeedback feedback, HelpAssistantReason reason) {
     setState(() {
       if (!feedback.reasons.remove(reason)) feedback.reasons.add(reason);
     });
@@ -243,12 +265,12 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     if (_switchedOff) return true;
     if (_turns.isEmpty) return false;
     final latest = _feedback[_turns.length - 1];
-    return _suggestSupport || latest?.rating == HelpAssistantRating.down;
+    return _conversation.suggestSupport || latest?.rating == HelpAssistantRating.down;
   }
 
   void _contactSupport() {
-    if (!_escalated) {
-      _escalated = true;
+    if (!_conversation.escalated) {
+      _conversation.escalated = true;
       unawaited(_service.reportEscalation());
     }
     // A question that was never answered (the send failed, the assistant is
@@ -372,6 +394,13 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
           // The side panel is narrow: no column to line up with.
           columnWidth: widget.onClose == null ? BkPageColumn.defaultMaxWidth : null,
           actions: [
+            if (_turns.isNotEmpty && !_sending)
+              BkIconButton.ghost(
+                key: const ValueKey('help-assistant-new-chat'),
+                icon: const Icon(LucideIcons.squarePen, size: 20),
+                label: l10n.helpAssistantNewChat,
+                onPressed: _newChat,
+              ),
             if (widget.onClose case final onClose?)
               BkIconButton.ghost(
                 key: const ValueKey('help-assistant-panel-close'),
@@ -894,7 +923,7 @@ class _WhatsSentSheetState extends State<_WhatsSentSheet> {
 /// Thumbs up/down under an answer. A thumbs down opens optional reasons; any
 /// rating is acknowledged in place.
 class _AnswerFeedbackBar extends StatelessWidget {
-  final _AnswerFeedback feedback;
+  final HelpAssistantAnswerFeedback feedback;
   final ValueChanged<HelpAssistantRating> onRate;
   final ValueChanged<HelpAssistantReason> onToggleReason;
 

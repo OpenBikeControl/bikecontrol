@@ -3364,6 +3364,7 @@
   "turnOnSafariExtension": "Activar la extensión de Safari",
   "safariExtensionIsOn": "La extensión de Safari está activada",
   "helpAssistantTitle": "Asistente de ayuda",
+  "helpAssistantNewChat": "Nuevo chat",
   "helpAssistantEntryTitle": "Pregunta al asistente",
   "helpAssistantEntrySubtitle": "Respuestas al instante sobre configuración y conexiones",
   "helpAssistantIntro": "¡Hola! Pregúntame lo que quieras sobre cómo configurar BikeControl, tus mandos, tu rodillo y tu app de entrenamiento. Veo tu configuración actual, así que puedo adaptar mis respuestas.",
