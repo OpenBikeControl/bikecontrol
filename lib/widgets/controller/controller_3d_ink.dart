@@ -63,21 +63,46 @@ class ControllerCameraFrame {
     );
   }
 
+  /// Center the whole silhouette inside a short Ride card, including grips.
+  ControllerCameraFrame _fitOverview(Controller3DModel model, Rect area) {
+    final bounds = _projectedBounds(model);
+    if (bounds.isEmpty || area.isEmpty) return this;
+    final scale = math.min(area.width / bounds.width, area.height / bounds.height);
+    return ControllerCameraFrame._(
+      eye: eye,
+      right: right,
+      up: up,
+      forward: forward,
+      focal: focal * scale,
+      cx: area.center.dx + (cx - bounds.center.dx) * scale,
+      cy: area.center.dy + (cy - bounds.center.dy) * scale,
+    );
+  }
+
+  Rect _projectedBounds(Controller3DModel model, {String? side}) {
+    var left = double.infinity, top = double.infinity;
+    var right = double.negativeInfinity, bottom = double.negativeInfinity;
+    for (final part in model.parts) {
+      final v = part.vertices;
+      if (side != null && (v.first < 0) != (side == 'left')) continue;
+      for (var i = 0; i < v.length; i += 3) {
+        final (x, y, depth) = project(v[i], v[i + 1], v[i + 2]);
+        if (depth <= near) continue;
+        left = math.min(left, x);
+        right = math.max(right, x);
+        top = math.min(top, y);
+        bottom = math.max(bottom, y);
+      }
+    }
+    return Rect.fromLTRB(left, top, right, bottom);
+  }
+
   /// Play grips extend well below the face buttons. Prefer moving the
   /// target up, reducing zoom only if the pod is taller than the free area.
   ControllerCameraFrame _fitPod(Controller3DModel model, String side, Rect area) {
-    var top = 0.0, bottom = 0.0;
-    for (final part in model.parts) {
-      final v = part.vertices;
-      // The opposite pod can be much closer to the camera during an orbit.
-      if ((v.first < 0) != (side == 'left')) continue;
-      for (var i = 0; i < v.length; i += 3) {
-        final (_, y, depth) = project(v[i], v[i + 1], v[i + 2]);
-        if (depth <= near) continue;
-        top = math.min(top, y - cy);
-        bottom = math.max(bottom, y - cy);
-      }
-    }
+    final bounds = _projectedBounds(model, side: side);
+    final top = math.min(0.0, bounds.top - cy);
+    final bottom = math.max(0.0, bounds.bottom - cy);
     if (bottom == top || area.isEmpty) return this;
     final scale = math.min(1.0, area.height / (bottom - top));
     final center = math.max(area.top - top * scale, math.min(cy, area.bottom - bottom * scale));
@@ -264,12 +289,14 @@ class ControllerInkScene {
     Rect? framing,
     required String? selectedButtonId,
     String? previewButtonId,
+    bool fitOverview = false,
     Set<String>? unassignedIds,
     required bool isDark,
   }) {
     // Fit the camera to the unobstructed area, but rasterize the entire
     // viewport so contours continue behind floating controls.
     var frame = ControllerCameraFrame.fromPose(pose, framing?.size ?? size, origin: framing?.topLeft ?? Offset.zero);
+    if (fitOverview) frame = frame._fitOverview(model, (Offset.zero & size).deflate(14));
     final anchor = model.buttonsById[selectedButtonId];
     if (model.modelName == 'zwift_play' && framing != null && anchor != null) {
       // On phones the card spans almost the entire width. Larger screens

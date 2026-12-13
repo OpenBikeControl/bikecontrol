@@ -30,8 +30,12 @@ import 'package:bike_control/widgets/home/chain_card.dart';
 import 'package:bike_control/widgets/home/virtual_shifting_card.dart';
 import 'package:bike_control/widgets/home/your_buttons.dart' show ControllerButtonsCard, LastPressStrip;
 import 'package:bike_control/widgets/ui/animated_button_widget.dart';
+import 'package:bike_control/widgets/controller/controller_3d_ink.dart';
+import 'package:bike_control/widgets/controller/controller_3d_model.dart';
+import 'package:bike_control/widgets/controller/controller_3d_viewport.dart';
+import 'package:bike_control/widgets/controller/trigger_assignment_popup.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
-import 'dart:ui' show Tristate;
+import 'dart:ui' show PointerDeviceKind, Tristate;
 
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show StandardMessageCodec;
@@ -127,6 +131,9 @@ Future<void> main() async {
   // box, which would push a one-row offer onto many rows and the first-screen
   // checks below off the screen.
   setUpAll(loadAppFonts);
+  setUpAll(() async {
+    await Controller3DModel.load(Controller3DRegistry.play);
+  });
   late AppLocalizations l;
 
   setUp(() {
@@ -613,16 +620,54 @@ Future<void> main() async {
   });
 
   group('your buttons', () {
-    testWidgets('shows the controller with its action badges and the hint', (tester) async {
+    testWidgets('shows a compact contour model and opens assignments from its buttons', (tester) async {
       final play = connectedPlay();
       await pumpRide(tester);
 
       expect(find.text(l.rideYourButtons.toUpperCase()), findsOneWidget);
       expect(find.text(l.rideEditButtons), findsOneWidget);
       expect(find.text(l.rideTapButtonHint), findsOneWidget);
-      expect(find.byType(AnimatedButtonWidget), findsNWidgets(play.availableButtons.length));
+      await tester.pump();
+      final viewport = find.byType(Controller3DViewport);
+      final view = tester.widget<Controller3DViewport>(viewport);
+      expect(view.compact, isTrue);
+      expect(view.availableButtons, play.availableButtons);
+      expect(find.byType(AnimatedButtonWidget), findsNothing);
+      expect(find.text('Overview'), findsNothing);
+      await tester.ensureVisible(viewport);
+      await tester.pump();
+      final canvas = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ControllerInkPainter);
+      final scene = (tester.widget<CustomPaint>(canvas).painter! as ControllerInkPainter).scene;
+      final bounds = tester.getRect(canvas);
+      expect((Offset.zero & bounds.size).contains(scene.outline.getBounds().bottomRight), isTrue);
+      final pos = view.model.buttonsById['navigationLeft']!.pos;
+      final (x, y, _) = scene.frame.project(pos.x, pos.y, pos.z);
+      final target = bounds.topLeft + Offset(x, y);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer();
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(target);
+      await tester.pump();
+      expect(find.text(view.previewLabel!(ZwiftButtons.navigationLeft)), findsOneWidget);
+      await tester.tapAt(target);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byType(TriggerAssignmentLabel), findsNWidgets(3));
       // Ride is not the setup chain.
       expect(find.byType(ChainCard), findsNothing);
+    });
+
+    testWidgets('a vertical swipe over the contour model scrolls Ride', (tester) async {
+      connectedPlay();
+      await pumpRide(tester, size: const Size(390, 460));
+      await tester.pump();
+      final viewport = find.byType(Controller3DViewport);
+      await tester.ensureVisible(viewport);
+      await tester.pump();
+      final top = tester.getTopLeft(viewport).dy;
+      await tester.drag(viewport, const Offset(0, 100));
+      await tester.pump();
+      expect(tester.getTopLeft(viewport).dy, greaterThan(top));
     });
 
     testWidgets('"Edit buttons" opens the controller page', (tester) async {

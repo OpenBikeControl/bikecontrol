@@ -1,12 +1,15 @@
 import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
 import 'package:bike_control/bluetooth/devices/steering_device.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_play.dart';
 import 'package:bike_control/bluetooth/incline/manual_incline_device.dart';
 import 'package:bike_control/pages/trainer_connection_settings.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/widgets/controller/controller_canvas.dart';
+import 'package:bike_control/widgets/controller/controller_3d_model.dart';
+import 'package:bike_control/widgets/controller/controller_3d_viewport.dart';
 import 'package:bike_control/widgets/controller/incline_section.dart';
 import 'package:bike_control/widgets/controller/steering_gauge.dart';
 import 'package:bike_control/widgets/controller/trigger_assignment_popup.dart';
@@ -89,8 +92,7 @@ class RideSectionHeader extends StatelessWidget {
 bool hasButtonsPicture(BaseDevice device) =>
     device is SteeringDevice || device.controllerLayout != null || device.availableButtons.isNotEmpty;
 
-/// The controller's own picture with its real buttons, each wearing the
-/// action it sends — so the picture doubles as the button map. Tapping a
+/// The controller's contour model or its fallback button layout. Tapping a
 /// button opens its assignment. Null when there is nothing to draw (a SRAM
 /// derailleur before its guided setup has found its paddles).
 ///
@@ -146,19 +148,97 @@ Widget? controllerButtonsPicture({
       ),
     );
   }
-  final layout = device.controllerLayout;
-  if (layout != null) {
-    return ControllerCanvas(
-      layout: layout,
-      availableButtons: device.availableButtons,
-      buttonBuilder: buttonFor,
-      buttonSize: buttonSize,
-      maxHeight: maxHeight,
-      cornerBadge: cornerBadge,
-      dimmed: dimmed,
-    );
+  Widget fallback() {
+    final layout = device.controllerLayout;
+    if (layout != null) {
+      return ControllerCanvas(
+        layout: layout,
+        availableButtons: device.availableButtons,
+        buttonBuilder: buttonFor,
+        buttonSize: buttonSize,
+        maxHeight: maxHeight,
+        cornerBadge: cornerBadge,
+        dimmed: dimmed,
+      );
+    }
+    return decorated(Wrap(spacing: 9, runSpacing: 9, children: device.availableButtons.map(buttonFor).toList()));
   }
-  return decorated(Wrap(spacing: 9, runSpacing: 9, children: device.availableButtons.map(buttonFor).toList()));
+
+  final asset = Controller3DRegistry.assetFor(device);
+  if (asset == null) return fallback();
+  final ratio = switch (asset) {
+    Controller3DRegistry.play => device is ZwiftPlay ? 1.35 : 2.15,
+    Controller3DRegistry.zwiftRideMeshAsset => 1.65,
+    _ => 1.85,
+  };
+  return _RideModel(
+    key: ValueKey((asset, device.uniqueId, Object.hashAll(device.availableButtons))),
+    device: device,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) return fallback();
+      final model = snapshot.data;
+      return Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight ?? 250),
+          child: AspectRatio(
+            key: const ValueKey('ride-model-area'),
+            aspectRatio: ratio,
+            child: decorated(
+              model == null
+                  ? const SizedBox.expand()
+                  : ValueListenableBuilder<ControllerPress>(
+                      valueListenable: presses,
+                      builder: (context, press, _) => Controller3DViewport(
+                        model: model,
+                        availableButtons: device.availableButtons,
+                        keymap: keymap,
+                        selectedButton: press.button,
+                        pressGeneration: press.generation,
+                        previewLabel: (button) {
+                          final trigger = keymap == null ? null : mappingActiveTriggers(keymap, button).firstOrNull;
+                          if (trigger == null) return '${button.plainName} · ${context.i18n.noActionAssigned}';
+                          final action = keymap!.getKeyPair(button, trigger: trigger)!.actionLabel;
+                          return [
+                            button.plainName,
+                            if (trigger != ButtonTrigger.singleClick) trigger.title,
+                            action,
+                          ].join(' · ');
+                        },
+                        onButtonSelected: (button) {
+                          if (keymap == null) return;
+                          showTriggerAssignmentPopup(
+                            context: context,
+                            device: device,
+                            button: button,
+                            keymap: keymap,
+                            onUpdate: onUpdate,
+                          );
+                        },
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+// Keep the model and its precomputed contours across home page rebuilds.
+class _RideModel extends StatefulWidget {
+  const _RideModel({super.key, required this.device, required this.builder});
+  final BaseDevice device;
+  final AsyncWidgetBuilder<Controller3DModel> builder;
+
+  @override
+  State<_RideModel> createState() => _RideModelState();
+}
+
+class _RideModelState extends State<_RideModel> {
+  late final _model = Controller3DRegistry.loadFor(widget.device);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(future: _model, builder: widget.builder);
 }
 
 /// The single-click action [button] sends, or null when it sends nothing.
@@ -258,7 +338,7 @@ class ControllerButtonsCard extends StatelessWidget {
         ? null
         : AnimatedOpacity(
             key: const ValueKey('ride-buttons-picture'),
-            opacity: _quiet ? 0.45 : 1,
+            opacity: _quiet ? 0.65 : 1,
             duration: duration,
             curve: BkMotion.curve,
             child: AnimatedScale(

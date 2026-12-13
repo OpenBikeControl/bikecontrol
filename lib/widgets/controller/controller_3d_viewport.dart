@@ -1,3 +1,4 @@
+import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/utils/reduced_motion.dart';
@@ -29,7 +30,12 @@ enum Controller3DViewMode {
 class Controller3DViewport extends StatefulWidget {
   final Controller3DModel model;
   final List<ControllerButton> availableButtons;
-  final Keymap keymap;
+  final Keymap? keymap;
+
+  /// Ride cards use an unframed overview with a short hover caption.
+  final String Function(ControllerButton)? previewLabel;
+  final int pressGeneration;
+  bool get compact => previewLabel != null;
   final ControllerButton? selectedButton;
   final ValueChanged<ControllerButton> onButtonSelected;
   final double height;
@@ -46,10 +52,12 @@ class Controller3DViewport extends StatefulWidget {
     required this.selectedButton,
     required this.onButtonSelected,
     this.height = 290,
+    this.previewLabel,
+    this.pressGeneration = 0,
     this.cameraRequest = const (id: 0, mode: Controller3DViewMode.overview),
     this.unassignedIds,
     this.onEditTrigger,
-  });
+  }) : assert(onEditTrigger == null || keymap != null);
 
   @override
   State<Controller3DViewport> createState() => _Controller3DViewportState();
@@ -97,6 +105,12 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
       _mode = widget.cameraRequest.mode;
       _currentPose = _presetPose(_mode);
       _userDragged = false;
+      return;
+    }
+    if (widget.compact) {
+      if (widget.pressGeneration != oldWidget.pressGeneration && !prefersReducedMotion(context)) {
+        _pulseAnim.repeat(reverse: true, count: 2);
+      }
       return;
     }
     if (widget.cameraRequest != oldWidget.cameraRequest) {
@@ -220,7 +234,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     final btn = _buttonAt(details.localPosition);
     if (btn != null) {
       widget.onButtonSelected(btn);
-      _focusButton(btn.name);
+      if (!widget.compact) _focusButton(btn.name);
     }
   }
 
@@ -238,7 +252,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
 
   ControllerInkScene _sceneFor(Size size, Rect? framing, bool dark) {
     final selectedId = widget.selectedButton?.name;
-    final key = (widget.model, _currentPose, size, framing, selectedId, _hovered?.name, dark);
+    final key = (widget.model, _currentPose, size, framing, selectedId, _hovered?.name, dark, widget.compact);
     final cached = _scene;
     if (cached != null && _sceneKey == key && setEquals(_sceneUnassigned, widget.unassignedIds)) return cached;
     cached?.dispose();
@@ -251,6 +265,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
       framing: framing,
       selectedButtonId: selectedId,
       previewButtonId: _hovered?.name,
+      fitOverview: widget.compact,
       unassignedIds: widget.unassignedIds,
       isDark: dark,
     );
@@ -267,9 +282,9 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
       height: widget.height,
       decoration: BoxDecoration(
         // Flat paper: the drawing carries no shading or gradients.
-        color: palette.paper,
+        color: widget.compact ? null : palette.paper,
         borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
-        border: Border.all(color: dark ? const Color(0xFF2A303B) : const Color(0xFFE3E7EE)),
+        border: widget.compact ? null : Border.all(color: dark ? const Color(0xFF2A303B) : const Color(0xFFE3E7EE)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -333,7 +348,9 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
                         onExit: (_) => _preview(null),
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
-                          onPanUpdate: _onPanUpdate,
+                          onPanUpdate: widget.compact ? null : _onPanUpdate,
+                          onHorizontalDragUpdate: widget.compact ? _onPanUpdate : null,
+                          excludeFromSemantics: widget.compact,
                           onTapUp: _onTapUp,
                           child: Stack(
                             children: [
@@ -342,6 +359,8 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
                               ),
                               for (final pin in pins)
                                 if (printed && pin.visible && pin.facing > .3) _buildPrintedLabel(pin, scene, palette),
+                              if (widget.compact && widget.keymap != null)
+                                for (final button in widget.availableButtons) _buttonSemantics(context, button, bounds),
                               if (selected != null) _buildFocus(context, selected, palette),
                               if (_badges.isNotEmpty) CustomPaint(size: bounds, painter: _BadgePointers(_badges)),
                               for (final badge in _badges.entries)
@@ -378,7 +397,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
                         child: ControllerAssignmentCard(
                           key: ValueKey('assignment-card-${button.name}'),
                           button: button,
-                          keymap: widget.keymap,
+                          keymap: widget.keymap!,
                           onEdit: edit,
                           onFocus: () => _focusButton(button.name),
                         ),
@@ -389,37 +408,62 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
               },
             ),
           ),
-          // Top-left camera preset pills
-          Positioned(
-            top: 10,
-            left: 10,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 4,
-              children: [
-                _CameraPill(
-                  label: 'Overview',
-                  active: !_userDragged && _mode == Controller3DViewMode.overview,
-                  onPressed: () => _setPreset(Controller3DViewMode.overview),
+          if (widget.compact && _hovered != null)
+            Positioned(
+              left: 4,
+              right: 4,
+              bottom: 4,
+              child: IgnorePointer(
+                child: Center(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: palette.pen, borderRadius: BorderRadius.circular(12)),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      child: Text(
+                        widget.previewLabel!(_hovered!),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.typography.xSmall.copyWith(color: palette.paper),
+                      ),
+                    ),
+                  ),
                 ),
-                if (model.hoodCameras.containsKey('left'))
-                  _CameraPill(
-                    label: 'Left',
-                    active: !_userDragged && _mode == Controller3DViewMode.leftHood,
-                    onPressed: () => _setPreset(Controller3DViewMode.leftHood),
-                  ),
-                if (model.hoodCameras.containsKey('right'))
-                  _CameraPill(
-                    label: 'Right',
-                    active: !_userDragged && _mode == Controller3DViewMode.rightHood,
-                    onPressed: () => _setPreset(Controller3DViewMode.rightHood),
-                  ),
-              ],
+              ),
             ),
-          ),
+          // Top-left camera preset pills
+          if (!widget.compact)
+            Positioned(
+              top: 10,
+              left: 10,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4,
+                children: [
+                  _CameraPill(
+                    label: 'Overview',
+                    active: !_userDragged && _mode == Controller3DViewMode.overview,
+                    onPressed: () => _setPreset(Controller3DViewMode.overview),
+                  ),
+                  if (model.hoodCameras.containsKey('left'))
+                    _CameraPill(
+                      label: 'Left',
+                      active: !_userDragged && _mode == Controller3DViewMode.leftHood,
+                      onPressed: () => _setPreset(Controller3DViewMode.leftHood),
+                    ),
+                  if (model.hoodCameras.containsKey('right'))
+                    _CameraPill(
+                      label: 'Right',
+                      active: !_userDragged && _mode == Controller3DViewMode.rightHood,
+                      onPressed: () => _setPreset(Controller3DViewMode.rightHood),
+                    ),
+                ],
+              ),
+            ),
 
           // Top-right button zoom pill (when zoomed out or dragged away)
-          if (widget.selectedButton != null && (_userDragged || _mode != Controller3DViewMode.focusedButton))
+          if (!widget.compact &&
+              widget.selectedButton != null &&
+              (_userDragged || _mode != Controller3DViewMode.focusedButton))
             Positioned(
               top: 10,
               right: 10,
@@ -431,6 +475,23 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buttonSemantics(BuildContext context, ControllerButton button, Size bounds) {
+    final pin = _projectedPins.where((p) => p.visible && p.anchor.id == button.name).firstOrNull;
+    final center = pin?.screen ?? bounds.center(Offset.zero);
+    return Positioned(
+      left: center.dx - 16,
+      top: center.dy - 16,
+      width: 32,
+      height: 32,
+      child: Semantics(
+        button: true,
+        container: true,
+        label: context.i18n.a11yEditButtonMapping(button.displayName),
+        onTap: () => widget.onButtonSelected(button),
       ),
     );
   }
