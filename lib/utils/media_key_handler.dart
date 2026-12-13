@@ -44,7 +44,7 @@ class MediaKeyHandler {
           mediaKeyDetector.removeListener(_onMediaKeyDetectedListener);
         }
         final hidDevice = core.connection.controllerDevices.firstOrNullWhere(
-          (e) => e is HidDevice && e.uniqueId == 'HID Device',
+          (e) => e is HidDevice && e.isMediaRemote,
         );
         if (hidDevice != null) {
           core.connection.disconnect(hidDevice, persistForget: false, forget: false);
@@ -119,9 +119,7 @@ class MediaKeyHandler {
   }
 
   HidDevice _ensureHidDevice() {
-    // Display label is "Bluetooth Media Remote", but the uniqueId stays
-    // "HID Device" so keymaps saved before the rename keep matching.
-    final hidDevice = HidDevice('Bluetooth Media Remote', uniqueId: 'HID Device');
+    final hidDevice = HidDevice('Bluetooth Media Remote', uniqueId: HidDevice.mediaRemoteId);
     final existing = core.connection.controllerDevices.firstOrNullWhere(
       (e) => e is HidDevice && e.uniqueId == hidDevice.uniqueId,
     );

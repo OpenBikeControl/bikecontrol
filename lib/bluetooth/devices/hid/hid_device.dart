@@ -11,6 +11,13 @@ import 'package:flutter/material.dart' show PopupMenuButton, PopupMenuItem;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 class HidDevice extends BaseDevice {
+  /// The id of the media keys BikeControl hears from the system, shown as the
+  /// "Bluetooth Media Remote". Kept from before the rename so saved keymaps
+  /// still match.
+  static const String mediaRemoteId = 'HID Device';
+
+  bool get isMediaRemote => uniqueId == mediaRemoteId;
+
   HidDevice(super.name, {String? uniqueId})
     : super(
         availableButtons: [],

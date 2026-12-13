@@ -64,7 +64,13 @@ class ControllerInput {
     this.sramCanRestore = false,
     this.needsUnlockModeChoice = false,
     this.clickV2NeedsLeftSide = false,
+    this.isMediaRemote = false,
   });
+
+  /// The media keys BikeControl hears from the system, shown as a controller
+  /// of their own. A controller paired in the system's Bluetooth can send
+  /// them too, so this one often isn't a device the rider set out to use.
+  final bool isMediaRemote;
 
   final String deviceId;
   final String name;
