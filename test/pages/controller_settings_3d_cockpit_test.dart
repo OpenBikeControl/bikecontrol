@@ -549,6 +549,70 @@ void main() {
     expect(trigger, findsOneWidget);
   });
 
+  testWidgets('Ride hoods reveal the matching paddle and shifters', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final device = ZwiftRide(scan());
+    final model = (await tester.runAsync(() => Controller3DRegistry.loadFor(device)))!;
+    for (final size in [const Size(1000, 540), const Size(358, 540), const Size(358, 217)]) {
+      tester.view.physicalSize = size;
+      final compact = size.height < 250;
+      ControllerButton? picked;
+      await tester.pumpWidget(
+        ShadcnApp(
+          theme: BkTheme.build(Brightness.light),
+          localizationsDelegates: [
+            ...ShadcnLocalizations.localizationsDelegates,
+            const OtherLocalizationsDelegate(),
+            AppLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.delegate.supportedLocales,
+          home: Controller3DViewport(
+            key: ValueKey(size),
+            model: model,
+            availableButtons: device.availableButtons,
+            keymap: Keymap(keyPairs: []),
+            height: size.height,
+            selectedButton: compact ? null : ZwiftButtons.y,
+            onButtonSelected: (_, button) => picked = button,
+            onEditTrigger: compact ? null : (_, _) {},
+            previewLabel: compact ? (b) => b.name : null,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final canvas = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ControllerInkPainter);
+
+      ControllerInkScene scene() => (tester.widget<CustomPaint>(canvas).painter! as ControllerInkPainter).scene;
+      Offset button(String id) {
+        final pos = model.buttonsById[id]!.pos;
+        final (x, y, _) = scene().frame.project(pos.x, pos.y, pos.z);
+        return Offset(x, y);
+      }
+
+      for (final side in ['Left', 'Right']) {
+        final (x, y, _) = scene().frame.project(side == 'Left' ? -2.0 : 2.0, .46, -1.6);
+        final hood = Offset(x, y);
+        expect(scene().partAt(model, hood)?.name, 'Hood$side');
+        picked = null;
+        await tester.tapAt(tester.getTopLeft(canvas) + hood);
+        await tester.pumpAndSettle();
+        expect(picked?.name, compact ? null : 'paddle${side}Inward');
+        for (final id in ['shiftUp$side', 'shiftDown$side']) {
+          expect(scene().buttonAt(model, button(id)), id);
+        }
+        await tester.tapAt(tester.getTopLeft(canvas) + button('shiftUp$side'));
+        await tester.pumpAndSettle();
+        expect(picked?.name, 'shiftUp$side');
+        await tester.tap(find.text('Overview'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tapAt(tester.getTopLeft(canvas) + button('y'));
+      await tester.pumpAndSettle();
+      expect(picked?.name, 'y');
+    }
+  });
+
   testWidgets('Play overview selects both directions from each exposed paddle edge', (tester) async {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

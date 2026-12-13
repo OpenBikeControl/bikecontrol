@@ -64,18 +64,21 @@ class ControllerCameraFrame {
   }
 
   /// Center the whole silhouette inside a short Ride card, including grips.
-  ControllerCameraFrame _fitOverview(Controller3DModel model, Rect area) {
+  ControllerCameraFrame _fitOverview(Controller3DModel model, Rect area, double amount) {
     final bounds = _projectedBounds(model);
     if (bounds.isEmpty || area.isEmpty) return this;
     final scale = math.min(area.width / bounds.width, area.height / bounds.height);
+    final center = Offset(cx, cy);
+    final fitted = area.center + (center - bounds.center) * scale;
+    final origin = Offset.lerp(center, fitted, amount)!;
     return ControllerCameraFrame._(
       eye: eye,
       right: right,
       up: up,
       forward: forward,
-      focal: focal * scale,
-      cx: area.center.dx + (cx - bounds.center.dx) * scale,
-      cy: area.center.dy + (cy - bounds.center.dy) * scale,
+      focal: ui.lerpDouble(focal, focal * scale, amount)!,
+      cx: origin.dx,
+      cy: origin.dy,
     );
   }
 
@@ -236,12 +239,14 @@ class ControllerInkScene {
 
   /// Frontmost physical button at a local canvas position. Markings share
   /// the underlying keycap's hit area because only bodies write part IDs.
-  String? buttonAt(Controller3DModel model, Offset local) {
+  String? buttonAt(Controller3DModel model, Offset local) => partAt(model, local)?.buttonId;
+
+  Mesh3DPart? partAt(Controller3DModel model, Offset local) {
     final x = (local.dx * _scale).floor();
     final y = (local.dy * _scale).floor();
     if (x < 0 || y < 0 || x >= _bw || y >= _bh) return null;
     final id = _ids[y * _bw + x];
-    return id == 0 ? null : model.parts[id - 1].buttonId;
+    return id == 0 ? null : model.parts[id - 1];
   }
 
   /// In the front view of Play, only the orange lip of the rocker shows.
@@ -305,14 +310,14 @@ class ControllerInkScene {
     Rect? framing,
     required String? selectedButtonId,
     String? previewButtonId,
-    bool fitOverview = false,
+    double overviewFit = 0,
     Set<String>? unassignedIds,
     required bool isDark,
   }) {
     // Fit the camera to the unobstructed area, but rasterize the entire
     // viewport so contours continue behind floating controls.
     var frame = ControllerCameraFrame.fromPose(pose, framing?.size ?? size, origin: framing?.topLeft ?? Offset.zero);
-    if (fitOverview) frame = frame._fitOverview(model, (Offset.zero & size).deflate(14));
+    if (overviewFit > 0) frame = frame._fitOverview(model, (Offset.zero & size).deflate(14), overviewFit);
     final anchor = model.buttonsById[selectedButtonId];
     if (model.modelName == 'zwift_play' && framing != null && anchor != null) {
       // On phones the card spans almost the entire width. Larger screens

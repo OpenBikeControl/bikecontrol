@@ -76,6 +76,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
   Controller3DViewMode _mode = Controller3DViewMode.overview;
   bool _userDragged = false;
   ControllerButton? _hovered;
+  bool _overHood = false;
 
   /// Latest screen-space projected pins for hit-testing & floating labels.
   List<_ProjectedPin> _projectedPins = const [];
@@ -105,6 +106,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     if (oldWidget.model != widget.model) {
       _cameraAnim.stop();
       _hovered = null;
+      _overHood = false;
       _mode = widget.cameraRequest.mode;
       _currentPose = _presetPose(_mode);
       _userDragged = false;
@@ -147,6 +149,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
   void _animateTo(CameraPose target, Controller3DViewMode mode) {
     final reduced = prefersReducedMotion(context);
     _hovered = null;
+    _overHood = false;
     _mode = mode;
     _userDragged = false;
     if (reduced || _currentPose == null) {
@@ -199,6 +202,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     _cameraAnim.stop();
     setState(() {
       _hovered = null;
+      _overHood = false;
       _userDragged = true;
       _currentPose = _currentPose!.copyWith(
         yaw: (_currentPose!.yaw - details.delta.dx * 0.48) % 360.0,
@@ -232,8 +236,26 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     return _findAvailableButton(hit);
   }
 
-  void _preview(ControllerButton? button) {
-    if (_hovered != button && mounted) setState(() => _hovered = button);
+  // Use the visible shell, so the target follows the model through rotation
+  // and resizing. The face buttons and assignment badges take precedence.
+  ControllerButton? _rideHoodAt(Offset local) {
+    if (widget.model.modelName != 'zwift_ride' || _mode == Controller3DViewMode.focusedButton) return null;
+    final id = switch (_scene?.partAt(widget.model, local)?.name) {
+      'HoodLeft' || 'CarrierLeft' || 'Paddle seatLeft' => 'paddleLeftInward',
+      'HoodRight' || 'CarrierRight' || 'Paddle seatRight' => 'paddleRightInward',
+      _ => null,
+    };
+    return id == null ? null : _findAvailableButton(id);
+  }
+
+  void _preview(Offset? local) {
+    final button = local == null ? null : _buttonAt(local);
+    final overHood = button == null && local != null && _rideHoodAt(local) != null;
+    if (_hovered == button && _overHood == overHood) return;
+    setState(() {
+      _hovered = button;
+      _overHood = overHood;
+    });
   }
 
   void _selectButton(ControllerButton button) {
@@ -246,6 +268,11 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     if (btn != null) {
       _selectButton(btn);
       if (!widget.compact) _focusButton(btn.name);
+    } else if (_rideHoodAt(details.localPosition) case final paddle?) {
+      // On Ride, reveal the controls first. A tap on an actual button
+      // in the close-up opens its assignment popup.
+      if (!widget.compact) _selectButton(paddle);
+      _focusButton(paddle.name);
     }
   }
 
@@ -263,7 +290,14 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
 
   ControllerInkScene _sceneFor(Size size, Rect? framing, bool dark) {
     final selectedId = widget.selectedButton?.name;
-    final key = (widget.model, _currentPose, size, framing, selectedId, _hovered?.name, dark, widget.compact);
+    // Ease the compact card's whole-model framing out as the camera moves in.
+    final progress = _cameraAnim.isAnimating ? Curves.easeOutCubic.transform(_cameraAnim.value) : 1.0;
+    final overviewFit = !widget.compact
+        ? 0.0
+        : _mode == Controller3DViewMode.overview
+        ? progress
+        : 1.0 - progress;
+    final key = (widget.model, _currentPose, size, framing, selectedId, _hovered?.name, dark, overviewFit);
     final cached = _scene;
     if (cached != null && _sceneKey == key && setEquals(_sceneUnassigned, widget.unassignedIds)) return cached;
     cached?.dispose();
@@ -276,7 +310,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
       framing: framing,
       selectedButtonId: selectedId,
       previewButtonId: _hovered?.name,
-      fitOverview: widget.compact,
+      overviewFit: overviewFit,
       unassignedIds: widget.unassignedIds,
       isDark: dark,
     );
@@ -352,9 +386,9 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
                   children: [
                     Positioned.fill(
                       child: MouseRegion(
-                        cursor: _hovered == null ? SystemMouseCursors.grab : SystemMouseCursors.click,
+                        cursor: _hovered == null && !_overHood ? SystemMouseCursors.grab : SystemMouseCursors.click,
                         onHover: (event) {
-                          if (!_cameraAnim.isAnimating) _preview(_buttonAt(event.localPosition));
+                          if (!_cameraAnim.isAnimating) _preview(event.localPosition);
                         },
                         onExit: (_) => _preview(null),
                         child: GestureDetector(
@@ -444,7 +478,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
               ),
             ),
           // Top-left camera preset pills
-          if (!widget.compact)
+          if (!widget.compact || _mode == Controller3DViewMode.focusedButton)
             Positioned(
               top: 10,
               left: 10,
@@ -457,13 +491,13 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
                     active: !_userDragged && _mode == Controller3DViewMode.overview,
                     onPressed: () => _setPreset(Controller3DViewMode.overview),
                   ),
-                  if (model.hoodCameras.containsKey('left'))
+                  if (!widget.compact && model.hoodCameras.containsKey('left'))
                     _CameraPill(
                       label: 'Left',
                       active: !_userDragged && _mode == Controller3DViewMode.leftHood,
                       onPressed: () => _setPreset(Controller3DViewMode.leftHood),
                     ),
-                  if (model.hoodCameras.containsKey('right'))
+                  if (!widget.compact && model.hoodCameras.containsKey('right'))
                     _CameraPill(
                       label: 'Right',
                       active: !_userDragged && _mode == Controller3DViewMode.rightHood,
