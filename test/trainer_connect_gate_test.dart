@@ -143,7 +143,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(trainer.connectUpstreamCalls, 0);
-      expect(find.text(AppLocalizations.current.bridgeTrialTimeOverTitle), findsOneWidget);
+      // Never "trial" in the title: riders still in the app's own trial read
+      // it as that trial ending.
+      expect(find.text(AppLocalizations.current.vsBaseOverTitle), findsOneWidget);
+      expect(find.text(AppLocalizations.current.bridgeTrialAlreadyOverBody), findsOneWidget);
       expect(find.text(AppLocalizations.current.proFeature), findsNothing);
       // Still offers Pro.
       expect(find.text(AppLocalizations.current.goPro), findsOneWidget);
@@ -165,7 +168,7 @@ void main() {
       expect(trainer.connectUpstreamCalls, 0);
       expect(find.text(l.vsBaseOverTitle), findsOneWidget);
       expect(find.text(l.vsBaseAlreadyOverBody), findsOneWidget);
-      expect(find.text(l.bridgeTrialTimeOverTitle), findsNothing, reason: 'no "trial" for someone who paid');
+      expect(find.text(l.bridgeTrialAlreadyOverBody), findsNothing);
       expect(find.byKey(const ValueKey('go-pro-guide')), findsOneWidget);
       expect(find.text(l.goPro), findsOneWidget);
     });

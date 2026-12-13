@@ -28,6 +28,10 @@ class MdnsQueryLogEntry {
   /// Whether BikeControl itself was browsing when this query was seen, so it
   /// may be our own.
   final bool duringOwnBrowse;
+  final Set<String> ownBrowseTypes;
+  final bool fromThisHost;
+  final Set<String> sources;
+  bool get isOwnScanQuery => fromThisHost && duringOwnBrowse;
 
   MdnsQueryLogEntry({
     required this.at,
@@ -39,6 +43,9 @@ class MdnsQueryLogEntry {
     required this.answeredMulticast,
     this.count = 1,
     this.duringOwnBrowse = false,
+    this.ownBrowseTypes = const {},
+    this.fromThisHost = false,
+    this.sources = const {},
   });
 
   String get reply => '';
@@ -51,12 +58,14 @@ class MdnsQueryLogEntry {
 /// can tell its own queries apart. Calls nest.
 class OwnMdnsBrowsing {
   static int _depth = 0;
+  static Set<String> get activeTypes => const {};
+  static bool questionMatches(String question, Set<String> types) => false;
 
   static bool get active => _depth > 0;
 
-  static void begin() => _depth++;
+  static void begin(String serviceType) => _depth++;
 
-  static void end() {
+  static void end(String serviceType) {
     if (_depth > 0) _depth--;
   }
 }

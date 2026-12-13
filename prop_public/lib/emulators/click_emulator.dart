@@ -19,7 +19,7 @@ class ClickEmulator {
     isStarted.value = true;
   }
 
-  void stop() {
+  Future<void> stop() async {
     isStarted.value = false;
     isConnected.value = false;
   }

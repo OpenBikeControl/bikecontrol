@@ -1,4 +1,5 @@
-8.1.0
-Nuevo: Asistente de ayuda – respuestas al instante sobre tu configuración, en el Centro de ayuda
-Nuevo: acción de botón «Rodillo: fijar objetivo ERG» – una pulsación, directo a tus vatios (Pro)
-Nuevo: ERG en % del FTP, ERG manual hasta 2000 W y una vista grande de datos de la salida (Pro)
+8.2.0
+(Base) Explora tu mando en 3D. Toca un botón para ver o cambiar su acción de pulsación simple, doble o larga.
+(Base) Elige entre 1 y 4 marchas por pulsación para cada botón y tipo de pulsación.
+(Pro) Siente el firme de la carretera en rodillos Tacx NEO con Zwift y TrainingPeaks Virtual.
+(Pro) Compara potencia, frecuencia cardíaca o cadencia de dos fuentes tras la sesión.

@@ -4,6 +4,7 @@ import 'dart:developer' as developer;
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_gear.dart';
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
 import 'package:bike_control/pages/proxy_device_details/gear_ratios_editor_page.dart';
+import 'package:bike_control/services/sensors/pedalling_simulation.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:flutter/foundation.dart';
@@ -67,8 +68,15 @@ void registerDebugHooks() {
   });
   _register('pedalling', (params) async {
     final sim = core.pedallingSimulation;
-    params['on'] == 'true' ? sim.start() : sim.stop();
+    params['on'] == 'true'
+        ? sim.start(params['pace'] == 'fast' ? PedallingPace.fast : PedallingPace.easy)
+        : sim.stop();
     return {'pedalling': sim.isRunning.value};
+  });
+  _register('trainerSim', (params) async {
+    final sim = core.trainerSimulation;
+    params['on'] == 'true' ? sim.start() : sim.stop();
+    return {'trainerSim': sim.isRunning.value};
   });
 }
 
@@ -81,6 +89,11 @@ Map<String, Object?> _state() => {
       if ((sink as GearStateSink).connectedApp.value case final app?) app.appId,
   ],
   'pedalling': core.pedallingSimulation.isRunning.value,
+  'trainerSim': {
+    'running': core.trainerSimulation.isRunning.value,
+    'grade': core.trainerSimulation.grade.value,
+    'elapsedSeconds': core.trainerSimulation.elapsedSeconds.value,
+  },
   'trainers': [
     for (final proxy in core.connection.proxyDevices)
       {

@@ -7,6 +7,16 @@ import 'fake_sensor_source.dart';
 import 'sensor_hub.dart';
 import 'sensor_quantity.dart';
 
+/// How hard the simulated rider pedals.
+enum PedallingPace {
+  easy('Easy (20–60 W)'),
+  fast('Fast (200–300 W)');
+
+  const PedallingPace(this.label);
+
+  final String label;
+}
+
 /// Debug-only: pretends the rider is pedalling, so trainer apps and virtual
 /// shifting can be tested without riding.
 ///
@@ -26,6 +36,10 @@ class PedallingSimulation {
   final SensorHub hub;
   final ValueNotifier<bool> isRunning = ValueNotifier(false);
 
+  /// How hard the simulated rider pedals; only meaningful while running.
+  PedallingPace get pace => _pace;
+  PedallingPace _pace = PedallingPace.easy;
+
   /// The simulated route's gradient (0.01% signed), null while stopped.
   final ValueNotifier<int?> grade = ValueNotifier(null);
 
@@ -42,9 +56,9 @@ class PedallingSimulation {
   Timer? _timer;
   int _seconds = 0;
 
-  void toggle() => isRunning.value ? stop() : start();
-
-  void start() {
+  /// Starts pedalling at [pace], or changes to it when already running.
+  void start([PedallingPace pace = PedallingPace.easy]) {
+    _pace = pace;
     if (isRunning.value) return;
     hub.register(_source);
     _seconds = 0;
@@ -69,14 +83,18 @@ class PedallingSimulation {
     isRunning.value = false;
   }
 
-  /// One sample: power swings between 20 and 60 W over a minute,
-  /// cadence between about 80 and 96 rpm, with a little jitter on both.
+  /// One sample: power swings over a minute between 20 and 60 W (easy) or 200
+  /// and 300 W (fast), cadence between about 80 and 96 rpm, with a little
+  /// jitter on both.
   void _emit() {
     final t = _seconds++;
     int wave(double mid, double amplitude, double periodSeconds, int jitter) =>
         (mid + amplitude * math.sin(2 * math.pi * t / periodSeconds) + _random.nextInt(jitter * 2 + 1) - jitter)
             .round();
-    _source.emit(SensorQuantity.power, wave(40, 17, 60, 3));
+    _source.emit(SensorQuantity.power, switch (_pace) {
+      PedallingPace.easy => wave(40, 17, 60, 3),
+      PedallingPace.fast => wave(250, 45, 60, 5),
+    });
     _source.emit(SensorQuantity.cadence, wave(88, 8, 45, 2));
     _source.emit(SensorQuantity.heartRate, wave(135, 15, 120, 1));
     grade.value = simulatedGrade001(t);

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:fit_tool/fit_tool.dart';
 
 import 'elevation_track.dart';
+import '../sensors/sensor_quantity.dart';
 import 'workout_recorder.dart' show WorkoutPause;
 import 'workout_sample.dart';
 import 'workout_summary.dart';
@@ -17,8 +18,22 @@ import 'workout_summary.dart';
 /// the first record in the new gear. With a grade from the trainer app,
 /// every record carries it and the altitude climbed on it so far
 /// ([ElevationTrack]), and the session its total ascent and descent.
+///
+/// Second sensors recorded for comparison go into every record as developer
+/// fields ([compareFields]: `power2`, `heart_rate2`, `cadence2`), each
+/// declared once after the FileId; the record's own power, heart rate and
+/// cadence stay the main ones.
 class FitFileWriter {
   static const int _manufacturerDevelopment = 255; // development manufacturer id
+
+  /// The developer fields holding the second sensors, all under one
+  /// developer data index.
+  static const compareDeveloperIndex = 0;
+  static const compareFields = {
+    SensorQuantity.power: CompareFitField(number: 0, name: 'power2', units: 'watts', wide: true),
+    SensorQuantity.heartRate: CompareFitField(number: 1, name: 'heart_rate2', units: 'bpm'),
+    SensorQuantity.cadence: CompareFitField(number: 2, name: 'cadence2', units: 'rpm'),
+  };
 
   /// [endedAt] defaults to start + moving time (rides from before pauses
   /// were tracked); [pauses] become timer stop/start events so platforms
@@ -43,6 +58,29 @@ class FitFileWriter {
         ..timeCreated = startMs
         ..serialNumber = 0,
     );
+
+    final compared = [
+      for (final q in compareFields.keys)
+        if (samples.any((s) => s.compare(q) != null)) q,
+    ];
+    if (compared.isNotEmpty) {
+      builder.add(
+        DeveloperDataIdMessage()
+          ..developerDataIndex = compareDeveloperIndex
+          ..applicationVersion = 1,
+      );
+      for (final q in compared) {
+        final f = compareFields[q]!;
+        builder.add(
+          FieldDescriptionMessage()
+            ..developerDataIndex = compareDeveloperIndex
+            ..fieldDefinitionNumber = f.number
+            ..fitBaseTypeId = f.baseType.value
+            ..fieldName = f.name
+            ..units = f.units,
+        );
+      }
+    }
 
     builder.add(
       EventMessage()
@@ -91,7 +129,9 @@ class FitFileWriter {
             ..rearGearNum = g,
         );
       }
-      final msg = RecordMessage()..timestamp = at;
+      final msg = RecordMessage(
+        developerFields: compared.isEmpty ? null : [for (final q in compared) compareFields[q]!.field(s.compare(q))],
+      )..timestamp = at;
       if (s.powerW != null) msg.power = s.powerW;
       if (s.cadenceRpm != null) msg.cadence = s.cadenceRpm;
       if (s.speedKph != null) msg.speed = s.speedKph! / 3.6; // FIT stores m/s
@@ -164,5 +204,41 @@ class FitFileWriter {
 
     final fit = builder.build();
     return Uint8List.fromList(fit.toBytes());
+  }
+}
+
+/// One second sensor's developer field.
+class CompareFitField {
+  const CompareFitField({required this.number, required this.name, required this.units, this.wide = false});
+
+  final int number;
+  final String name;
+  final String units;
+
+  /// uint16 (watts) rather than uint8 (bpm, rpm).
+  final bool wide;
+
+  BaseType get baseType => wide ? BaseType.UINT16 : BaseType.UINT8;
+
+  /// On every record of a ride with this second sensor, so all records
+  /// share one definition; a second without a reading holds FIT's invalid
+  /// value.
+  DeveloperField field(int? value) {
+    final type = baseType;
+    final field = DeveloperField(
+      developerDataIndex: FitFileWriter.compareDeveloperIndex,
+      id: number,
+      name: name,
+      type: type,
+      units: units,
+      size: type.size,
+      growable: false,
+    );
+    if (value == null) {
+      field.setEncodedValue(0, type.invalidRawValue);
+    } else {
+      field.setValue(0, value.clamp(0, wide ? 0xFFFE : 0xFE), null);
+    }
+    return field;
   }
 }

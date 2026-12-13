@@ -165,8 +165,9 @@ Future<void> main() async {
     );
     await tester.tap(find.byKey(const ValueKey('accessory-pick-shiftUpRight')));
     await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('accessory-trigger-longPress')));
-    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('model-assignment-shiftUpRight-longPress')));
+    await settle(tester); // The trigger popup closes before assignment.
+    await settle(tester); // Then the accessory drawer closes.
 
     expect(find.byType(AccessoryActionPicker), findsNothing, reason: 'closes once placed');
     final keymap = core.actionHandler.supportedApp!.keymap;
@@ -187,8 +188,9 @@ Future<void> main() async {
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('accessory-pick-shiftUpLeft')));
     await settle(tester);
-    await tester.tap(find.byKey(const ValueKey('accessory-trigger-singleClick')));
-    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('model-assignment-shiftUpLeft-singleClick')));
+    await settle(tester); // The trigger popup closes before assignment.
+    await settle(tester); // Then the accessory drawer closes.
     final current = core.actionHandler.supportedApp!.keymap;
     expect(
       current.getKeyPair(ZwiftButtons.shiftUpLeft, trigger: ButtonTrigger.singleClick)?.inGameAction,

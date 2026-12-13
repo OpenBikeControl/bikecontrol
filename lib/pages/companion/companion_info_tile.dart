@@ -266,12 +266,21 @@ class CompanionInfoTile extends StatelessWidget {
       letterSpacing: 0.8,
     );
     final labelText = Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: labelStyle);
-    List<Widget> labelRow({required bool expand}) => [
-      Icon(companionTileIcon(kind), size: 13, color: cs.mutedForeground),
-      const Gap(5),
-      Flexible(fit: expand ? FlexFit.tight : FlexFit.loose, child: labelText),
+    // Only the text gives way, so the icon and the zone chip need [room] for
+    // themselves; without it they go, and the tint still tells the zone.
+    const iconSize = 13.0, iconGap = 5.0, chipGap = 6.0;
+    final chipWidth = zone == null ? 0.0 : _ZoneChip.widthOf(context, zone.index);
+    List<Widget> labelRow({required bool expand, required double room}) => [
+      if (room >= iconSize + iconGap) ...[
+        Icon(companionTileIcon(kind), size: iconSize, color: cs.mutedForeground),
+        const Gap(iconGap),
+        Flexible(fit: expand ? FlexFit.tight : FlexFit.loose, child: labelText),
+        if (zone != null && room >= iconSize + iconGap + chipGap + chipWidth) ...[
+          const Gap(chipGap),
+          _ZoneChip(index: zone.index, color: zoneColor!),
+        ],
+      ],
     ];
-    final chip = zone == null ? null : _ZoneChip(index: zone.index, color: zoneColor!);
     Widget reading(AlignmentGeometry alignment) => FittedBox(
       fit: BoxFit.contain,
       alignment: alignment,
@@ -296,22 +305,23 @@ class CompanionInfoTile extends StatelessWidget {
         // Under the label a short tile (a low window, a one-row tile) would
         // leave the reading a sliver; there it goes beside the label instead,
         // as tall as the tile.
-        final stackedRoom = constraints.maxHeight - 15 - 18 - (zone != null ? 10 : 0);
+        final stackedRoom = constraints.maxHeight - 15 - 18;
+        // The zone bar only where it doesn't cost the reading its place.
+        final showBar = zone != null && stackedRoom - 10 >= _minStackedReading;
         if (stackedRoom < _minStackedReading) {
           // The label keeps its whole width while the reading still has
           // [_minInlineReadingWidth]; only a tile too narrow for both
           // shortens it.
+          final labelRoom = math.max(0.0, constraints.maxWidth - 24 - 8 - _minInlineReadingWidth);
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: Row(
               children: [
                 ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: math.max(0, constraints.maxWidth - 24 - 8 - _minInlineReadingWidth),
-                  ),
+                  constraints: BoxConstraints(maxWidth: labelRoom),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: [...labelRow(expand: false), if (chip != null) ...[const Gap(6), chip]],
+                    children: labelRow(expand: false, room: labelRoom),
                   ),
                 ),
                 const Gap(8),
@@ -325,10 +335,10 @@ class CompanionInfoTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(children: [...labelRow(expand: true), ?chip]),
+              Row(children: labelRow(expand: true, room: constraints.maxWidth - 24)),
               const Gap(2),
               Expanded(child: reading(centred ? Alignment.center : AlignmentDirectional.centerStart)),
-              if (zone != null) ...[const Gap(6), _ZoneBar(index: zone.index, count: zone.count)],
+              if (showBar) ...[const Gap(6), _ZoneBar(index: zone.index, count: zone.count)],
             ],
           ),
         );
@@ -350,18 +360,34 @@ class _ZoneChip extends StatelessWidget {
   final int index;
   final Color color;
 
+  static const double _padding = 7;
+
+  static String _text(int index) => 'Z${index + 1}';
+
+  static TextStyle _style(BuildContext context) => context.typography.caption.copyWith(fontWeight: FontWeight.w700);
+
+  /// How wide the chip for [index] draws.
+  static double widthOf(BuildContext context, int index) {
+    final painter = TextPainter(
+      text: TextSpan(text: _text(index), style: DefaultTextStyle.of(context).style.merge(_style(context))),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width + 2 * _padding;
+    painter.dispose();
+    return width;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
       key: const ValueKey('companion-zone-chip'),
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: _padding, vertical: 1),
       decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(99)),
       child: Text(
-        'Z${index + 1}',
-        style: context.typography.caption.copyWith(
-          fontWeight: FontWeight.w700,
-          color: bkOnZoneColor(color),
-        ),
+        _text(index),
+        style: _style(context).copyWith(color: bkOnZoneColor(color)),
       ),
     );
   }
@@ -378,6 +404,7 @@ class _ZoneBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return SizedBox(
+      key: const ValueKey('companion-zone-bar'),
       height: 4,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,

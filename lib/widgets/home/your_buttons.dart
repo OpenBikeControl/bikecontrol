@@ -1,12 +1,18 @@
 import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
 import 'package:bike_control/bluetooth/devices/steering_device.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_left_side.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_right_side.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_play.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_ride.dart';
 import 'package:bike_control/bluetooth/incline/manual_incline_device.dart';
 import 'package:bike_control/pages/trainer_connection_settings.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/widgets/controller/controller_canvas.dart';
+import 'package:bike_control/widgets/controller/controller_3d_model.dart';
+import 'package:bike_control/widgets/controller/controller_3d_viewport.dart';
 import 'package:bike_control/widgets/controller/incline_section.dart';
 import 'package:bike_control/widgets/controller/steering_gauge.dart';
 import 'package:bike_control/widgets/controller/trigger_assignment_popup.dart';
@@ -89,8 +95,9 @@ class RideSectionHeader extends StatelessWidget {
 bool hasButtonsPicture(BaseDevice device) =>
     device is SteeringDevice || device.controllerLayout != null || device.availableButtons.isNotEmpty;
 
-/// The controller's own picture with its real buttons, each wearing the
-/// action it sends — so the picture doubles as the button map. Tapping a
+bool _singleClickPod(BaseDevice device) => device is ZwiftClickV2LeftSide || device is ZwiftClickV2RightSide;
+
+/// The controller's contour model or its fallback button layout. Tapping a
 /// button opens its assignment. Null when there is nothing to draw (a SRAM
 /// derailleur before its guided setup has found its paddles).
 ///
@@ -102,6 +109,7 @@ Widget? controllerButtonsPicture({
   required double buttonSize,
   required VoidCallback onUpdate,
   double? maxHeight,
+  ControllerButton? listPreview,
   Widget? cornerBadge,
   bool dimmed = false,
 }) {
@@ -146,19 +154,99 @@ Widget? controllerButtonsPicture({
       ),
     );
   }
-  final layout = device.controllerLayout;
-  if (layout != null) {
-    return ControllerCanvas(
-      layout: layout,
-      availableButtons: device.availableButtons,
-      buttonBuilder: buttonFor,
-      buttonSize: buttonSize,
-      maxHeight: maxHeight,
-      cornerBadge: cornerBadge,
-      dimmed: dimmed,
-    );
+  Widget fallback() {
+    final layout = device.controllerLayout;
+    if (layout != null) {
+      return ControllerCanvas(
+        layout: layout,
+        availableButtons: device.availableButtons,
+        buttonBuilder: buttonFor,
+        buttonSize: buttonSize,
+        maxHeight: maxHeight,
+        cornerBadge: cornerBadge,
+        dimmed: dimmed,
+      );
+    }
+    return decorated(Wrap(spacing: 9, runSpacing: 9, children: device.availableButtons.map(buttonFor).toList()));
   }
-  return decorated(Wrap(spacing: 9, runSpacing: 9, children: device.availableButtons.map(buttonFor).toList()));
+
+  final asset = Controller3DRegistry.assetFor(device);
+  if (asset == null) return fallback();
+  final ratio = switch (asset) {
+    Controller3DRegistry.click when _singleClickPod(device) => 1.05,
+    Controller3DRegistry.play => device is ZwiftPlay ? 1.35 : 2.15,
+    Controller3DRegistry.zwiftRideMeshAsset => 1.65,
+    _ => 1.85,
+  };
+  return _RideModel(
+    key: ValueKey((asset, device.uniqueId, Object.hashAll(device.availableButtons))),
+    device: device,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) return fallback();
+      final model = snapshot.data;
+      return Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight ?? 250),
+          child: AspectRatio(
+            key: const ValueKey('ride-model-area'),
+            aspectRatio: ratio,
+            child: decorated(
+              model == null
+                  ? const SizedBox.expand()
+                  : ValueListenableBuilder<ControllerPress>(
+                      valueListenable: presses,
+                      builder: (context, press, _) => Controller3DViewport(
+                        model: model,
+                        availableButtons: device.availableButtons,
+                        keymap: keymap,
+                        selectedButton: press.button,
+                        listPreview: listPreview,
+                        pressGeneration: press.generation,
+                        previewLabel: (button) {
+                          final trigger = keymap == null ? null : mappingActiveTriggers(keymap, button).firstOrNull;
+                          if (trigger == null) return '${button.plainName} · ${context.i18n.noActionAssigned}';
+                          final action = keymap!.getKeyPair(button, trigger: trigger)!.actionLabel;
+                          return [
+                            button.plainName,
+                            if (trigger != ButtonTrigger.singleClick) trigger.title,
+                            action,
+                          ].join(' · ');
+                        },
+                        onButtonSelected: (anchor, button) {
+                          if (keymap == null) return;
+                          showTriggerAssignmentPopup(
+                            context: anchor,
+                            device: device,
+                            button: button,
+                            keymap: keymap,
+                            onUpdate: onUpdate,
+                          );
+                        },
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+// Keep the model and its precomputed contours across home page rebuilds.
+class _RideModel extends StatefulWidget {
+  const _RideModel({super.key, required this.device, required this.builder});
+  final BaseDevice device;
+  final AsyncWidgetBuilder<Controller3DModel> builder;
+
+  @override
+  State<_RideModel> createState() => _RideModelState();
+}
+
+class _RideModelState extends State<_RideModel> {
+  late final _model = Controller3DRegistry.loadFor(widget.device);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(future: _model, builder: widget.builder);
 }
 
 /// The single-click action [button] sends, or null when it sends nothing.
@@ -196,7 +284,7 @@ bool get _touchPlatform => switch (defaultTargetPlatform) {
 /// or unlocked it (see [BaseDevice.setupNeed]): a warning above the picture
 /// says so and [onSetup] leads into that setup, and the picture wears a
 /// warning badge and stays faded, since its buttons do not work yet.
-class ControllerButtonsCard extends StatelessWidget {
+class ControllerButtonsCard extends StatefulWidget {
   const ControllerButtonsCard({
     super.key,
     required this.device,
@@ -236,7 +324,9 @@ class ControllerButtonsCard extends StatelessWidget {
   static const double sideBySideMinWidth = 780;
 
   @override
-  Widget build(BuildContext context) {
+  State<ControllerButtonsCard> createState() => _ControllerButtonsCardState();
+
+  Widget _build(BuildContext context, ControllerButton? preview, void Function(ControllerButton, bool) onHover) {
     final cs = Theme.of(context).colorScheme;
     final needsSetup = setupNeed != null;
     final rawPicture = controllerButtonsPicture(
@@ -246,6 +336,7 @@ class ControllerButtonsCard extends StatelessWidget {
       buttonSize: 52 / Theme.of(context).scaling,
       onUpdate: onUpdate,
       maxHeight: wide ? 260 : null,
+      listPreview: preview,
       // On the outline itself, at full strength over the faded picture:
       // these buttons are not live yet.
       cornerBadge: needsSetup ? _SetupBadge(key: ValueKey('ride-setup-badge-${device.uniqueId}')) : null,
@@ -258,7 +349,7 @@ class ControllerButtonsCard extends StatelessWidget {
         ? null
         : AnimatedOpacity(
             key: const ValueKey('ride-buttons-picture'),
-            opacity: _quiet ? 0.45 : 1,
+            opacity: _quiet ? 0.65 : 1,
             duration: duration,
             curve: BkMotion.curve,
             child: AnimatedScale(
@@ -288,7 +379,13 @@ class ControllerButtonsCard extends StatelessWidget {
         ? LastPressStrip(device: device, keymap: keymap, presses: presses, onUpdate: onUpdate)
         : null;
     final list = canEdit && (wide || showButtonList)
-        ? _ButtonList(key: const ValueKey('ride-button-list'), device: device, keymap: keymap!, onUpdate: onUpdate)
+        ? _ButtonList(
+            key: const ValueKey('ride-button-list'),
+            onHover: onHover,
+            device: device,
+            keymap: keymap!,
+            onUpdate: onUpdate,
+          )
         : null;
 
     return Container(
@@ -301,7 +398,28 @@ class ControllerButtonsCard extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final Widget content;
-          if (wide && !steering && picture != null && constraints.maxWidth >= sideBySideMinWidth) {
+          // A single pod needs much less width than a paired handlebar.
+          // Keep the status line full width and at least 300 px for actions.
+          if (picture != null &&
+              list != null &&
+              (_singleClickPod(device) || device is ZwiftPlay) &&
+              constraints.maxWidth >= 540) {
+            content = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ?hint,
+                const Gap(8),
+                Row(
+                  children: [
+                    SizedBox(width: (constraints.maxWidth - 316).clamp(0.0, 260.0), child: picture),
+                    const Gap(16),
+                    Expanded(child: list),
+                  ],
+                ),
+                if (strip != null) ...[const Gap(8), strip],
+              ],
+            );
+          } else if (wide && !steering && picture != null && constraints.maxWidth >= sideBySideMinWidth) {
             content = Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -426,6 +544,26 @@ class ControllerButtonsCard extends StatelessWidget {
       child: KeyedSubtree(key: ValueKey((connecting, awayLabel)), child: slot),
     );
   }
+}
+
+class _ControllerButtonsCardState extends State<ControllerButtonsCard> {
+  ControllerButton? _preview;
+
+  @override
+  void didUpdateWidget(ControllerButtonsCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.device != oldWidget.device || widget.keymap == null || !(widget.wide || widget.showButtonList)) {
+      _preview = null;
+    }
+  }
+
+  void _onHover(ControllerButton button, bool entered) {
+    if (!entered && _preview != button) return;
+    setState(() => _preview = entered ? button : null);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget._build(context, _preview, _onHover);
 }
 
 /// "Setup needed · Set up ›" or "Device is currently locked · Unlock now ›" at
@@ -633,20 +771,22 @@ class LastPressStrip extends StatelessWidget {
                 ),
               ),
               if (keymap != null)
-                BkTouchTarget(
-                  child: Button.ghost(
-                    onPressed: () => showTriggerAssignmentPopup(
-                      context: context,
-                      device: device,
-                      button: button,
-                      keymap: keymap!,
-                      onUpdate: onUpdate,
-                    ),
-                    child: Text(
-                      context.i18n.rideChange,
-                      style: context.typography.small.copyWith(
-                        color: bkAccentText(context),
-                        fontWeight: FontWeight.w600,
+                Builder(
+                  builder: (context) => BkTouchTarget(
+                    child: Button.ghost(
+                      onPressed: () => showTriggerAssignmentPopup(
+                        context: context,
+                        device: device,
+                        button: button,
+                        keymap: keymap!,
+                        onUpdate: onUpdate,
+                      ),
+                      child: Text(
+                        context.i18n.rideChange,
+                        style: context.typography.small.copyWith(
+                          color: bkAccentText(context),
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
@@ -666,8 +806,15 @@ class LastPressStrip extends StatelessWidget {
 /// that do nothing fold into one line of glyphs at the end. Every line, and
 /// every glyph in that last one, opens the button's assignment.
 class _ButtonList extends StatelessWidget {
-  const _ButtonList({super.key, required this.device, required this.keymap, required this.onUpdate});
+  const _ButtonList({
+    super.key,
+    required this.device,
+    required this.keymap,
+    required this.onHover,
+    required this.onUpdate,
+  });
 
+  final void Function(ControllerButton, bool) onHover;
   final BaseDevice device;
   final Keymap keymap;
   final VoidCallback onUpdate;
@@ -682,9 +829,45 @@ class _ButtonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final buttons = device.availableButtons.distinctBy((b) => b.name).toList();
+    final controller = device;
+    if (controller is! ZwiftRide || _singleClickPod(controller)) return _list(context, buttons);
+    // Use physical positions. Both navigation arrows are on the left hood.
+    final positions = controller.controllerLayout.positions;
+    if (!buttons.every(positions.containsKey)) return _list(context, buttons);
+    final left = buttons.where((b) => positions[b]!.dx < .5).toSet();
+    if (left.isEmpty || left.length == buttons.length) return _list(context, buttons);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final labelWidth = MediaQuery.textScalerOf(context).scale(14) * 12;
+        final split = constraints.maxWidth >= 2 * (44 + labelWidth) + 16;
+        return _list(context, buttons, left: split ? left : null);
+      },
+    );
+  }
+
+  Widget _list(BuildContext context, List<ControllerButton> buttons, {Set<ControllerButton>? left}) {
     final cs = Theme.of(context).colorScheme;
     final typography = context.typography;
-    final buttons = device.availableButtons.distinctBy((b) => b.name).toList();
+    Widget columns(Widget first, Widget second) => Row(
+      textDirection: TextDirection.ltr,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: first),
+        const Gap(16),
+        Expanded(child: second),
+      ],
+    );
+    Widget heading(String title) => Padding(
+      padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
+      child: Semantics(
+        header: true,
+        child: Text(
+          title,
+          style: typography.xSmall.copyWith(color: cs.mutedForeground, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
     final activeOf = {for (final b in buttons) b: mappingActiveTriggers(keymap, b)};
     KeyPair? pairOf(ControllerButton button, ButtonTrigger trigger) => keymap.getKeyPair(button, trigger: trigger);
     // An action no connection method that's on can carry: a dash on its line
@@ -700,7 +883,10 @@ class _ButtonList extends StatelessWidget {
       keyed.add(button.name) ? 'ride-button-row-${button.name}' : 'ride-button-row-${button.name}-${trigger.name}',
     );
 
-    final children = <Widget>[if (anyWaits) _WaitsNote(onUpdate: onUpdate)];
+    final children = <Widget>[
+      if (anyWaits) _WaitsNote(onUpdate: onUpdate),
+      if (left != null) columns(heading(context.i18n.rideButtonsLeft), heading(context.i18n.rideButtonsRight)),
+    ];
     for (final trigger in ButtonTrigger.values) {
       final group = buttons.where((b) => activeOf[b]!.contains(trigger)).toList();
       if (group.isEmpty) continue;
@@ -720,16 +906,17 @@ class _ButtonList extends StatelessWidget {
           ),
         );
       }
-      for (final button in group) {
+      Widget row(ControllerButton button) {
         final pair = pairOf(button, trigger);
         final label = pair == null || pair.waitsForConnectionMethod || pair.doesNothingInTrainerApp
             ? null
             : pair.actionLabel;
         final action = (label == null || label.isEmpty) ? '–' : label;
-        children.add(
-          BkTappable(
-            key: keyFor(button, trigger),
+        return Builder(
+          key: keyFor(button, trigger),
+          builder: (context) => BkTappable(
             onPressed: () => _edit(context, button),
+            onHover: (entered) => onHover(button, entered),
             // The name is not shown — the glyph says which button — but spoken.
             label: context.i18n.a11yEditButtonMapping(
               trigger == ButtonTrigger.singleClick ? button.plainName : '${button.plainName}, ${trigger.title}',
@@ -757,40 +944,63 @@ class _ButtonList extends StatelessWidget {
           ),
         );
       }
+
+      if (left == null) {
+        children.addAll(group.map(row));
+      } else {
+        Widget side(bool isLeft) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: group.where((button) => left.contains(button) == isLeft).map(row).toList(),
+        );
+        children.add(columns(side(true), side(false)));
+      }
     }
     if (idle.isNotEmpty) {
+      final label = Padding(
+        padding: const EdgeInsetsDirectional.only(end: 4),
+        child: Text(
+          context.i18n.noActionAssigned,
+          style: typography.xSmall.copyWith(color: cs.mutedForeground),
+        ),
+      );
+      Widget glyphs(Iterable<ControllerButton> group) => Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 2,
+        runSpacing: 2,
+        children: [
+          if (left == null) label,
+          for (final button in group)
+            Builder(
+              key: ValueKey('ride-button-row-${button.name}'),
+              builder: (context) => BkTappable(
+                onPressed: () => _edit(context, button),
+                onHover: (entered) => onHover(button, entered),
+                label: context.i18n.a11yEditButtonMapping(button.plainName),
+                excludeChildSemantics: true,
+                borderRadius: BorderRadius.circular(999),
+                wash: true,
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  // Quieter than the ones that do something.
+                  child: Opacity(opacity: 0.7, child: ButtonWidget(button: button, size: 22)),
+                ),
+              ),
+            ),
+        ],
+      );
       children.add(
         Padding(
           key: const ValueKey('ride-button-list-idle'),
           padding: EdgeInsets.fromLTRB(6, children.isEmpty ? 0 : 8, 6, 0),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 2,
-            runSpacing: 2,
-            children: [
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: 4),
-                child: Text(
-                  context.i18n.noActionAssigned,
-                  style: typography.xSmall.copyWith(color: cs.mutedForeground),
+          child: left == null
+              ? glyphs(idle)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    label,
+                    columns(glyphs(idle.where(left.contains)), glyphs(idle.where((b) => !left.contains(b)))),
+                  ],
                 ),
-              ),
-              for (final button in idle)
-                BkTappable(
-                  key: ValueKey('ride-button-row-${button.name}'),
-                  onPressed: () => _edit(context, button),
-                  label: context.i18n.a11yEditButtonMapping(button.plainName),
-                  excludeChildSemantics: true,
-                  borderRadius: BorderRadius.circular(999),
-                  wash: true,
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    // Quieter than the ones that do something.
-                    child: Opacity(opacity: 0.7, child: ButtonWidget(button: button, size: 22)),
-                  ),
-                ),
-            ],
-          ),
         ),
       );
     }

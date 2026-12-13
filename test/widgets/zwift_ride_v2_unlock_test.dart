@@ -238,6 +238,8 @@ void main() {
     for (final app in [Zwift(), Rouvy()]) {
       testWidgets('does not show when ${app.name} unlocks it', (tester) async {
         core.settings.setTrainerApp(app);
+        // Rouvy unlocks it over BikeControl's network controller endpoint.
+        await core.settings.setZwiftMdnsEmulatorEnabled(true);
         bool? shown;
         final ride = _rideV2();
         await tester.pumpWidget(

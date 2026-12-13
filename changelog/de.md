@@ -1,3 +1,31 @@
+### 8.2.0 (13-12-2026)
+**Features**:
+- (Base) Erkunde deinen Controller in 3D. Tippe auf eine Taste, um ihre Aktion für einfachen Klick, Doppelklick oder langes Drücken anzusehen oder zu ändern. Mit Pro kannst du alle drei Druckarten derselben Taste unterschiedlich belegen.
+- (Base) Filtere nach Seite oder finde unbelegte Tasten. Tippe auf ein Pluszeichen, um eine Aktion zuzuweisen.
+- (Base) Tippe beim Zwift Ride links oder rechts auf den Griff, um die Paddles und Schalttasten zu sehen.
+- (Base) Wähle für jede Taste und Druckart, ob du 1 bis 4 Gänge auf einmal schaltest.
+- (Pro) Im ERG-Modus bestimmt die Einstellung „Gänge pro Druck“, wie viele Leistungsstufen du auf einmal wechselst.
+- (Pro) Auf Tacx NEO spürst du in Zwift und TrainingPeaks Virtual den Straßenbelag.
+- (Pro) Zeichne Leistung, Herzfrequenz oder Trittfrequenz aus zwei Quellen auf, auch vom Trainer. Vergleiche beide nach der Fahrt in Diagrammen oder in der FIT-Datei. Wählst du die zweite Quelle als Hauptquelle, tauschen beide die Rollen.
+
+**Improvements**:
+- (Base) Unter „Fahren“ zoomt die Ansicht auf die Taste, über die du den Mauszeiger in der Liste bewegst. Breite Karten gruppieren die Tasten nach Seite.
+- (Base) Die Controller-Einstellungen findest du jetzt unter der Tastenliste.
+- (Base) Zwift Ride und Play vibrieren beim Gangwechsel und am Ende des Schaltbereichs. Aktionen eines bereits verbundenen Trainers kannst du auch bei ausgeschaltetem Trainer zuweisen.
+
+**Fixes**:
+- (Base) Das Zurücksetzen stellt nach deiner Bestätigung die Standardbelegung für die aktive Tastenzuordnung wieder her.
+- (Base) Zwift Click V2 und Ride V2 verbinden sich zuverlässiger mit ROUVY. Der linke Click funktioniert auch rein lokal. Zwift kann den Click auch bei später Verbindung entsperren.
+- (Pro) Trainings-Apps finden den Trainer zuverlässiger über Handy-Hotspots und beim Wechsel von WLAN zu einer reinen Bluetooth-App.
+- (Base) ROUVY verbindet sich auch nach einem Start ohne Netzwerk.
+- (Pro) Zwift empfängt die Leistung eines separaten Leistungsmessers. BikeControl erkennt Magene P515 und bietet Herzfrequenz nur mit einer Datenquelle an.
+- (Base) KICKR CLIMB behält beim Schalten die Steigung bei. Die Herzfrequenztaste des HEADWIND funktioniert auch mit einem direkt am Ventilator gekoppelten Brustgurt.
+- (Pro) TrainingPeaks Virtual zeigt nach einem Neustart den richtigen Gang an. Die Ganganzeige folgt dem Trainer nach dem Wiederverbinden.
+- (Base) Medientasten behalten ihre Belegung nach einem Neustart.
+- (Base) Bei der SRAM-Einrichtung unter Android wird die Verbindung erneut versucht, wenn Bluetooth belegt ist.
+- (Pro) Apple Health pausiert im Hintergrund, wenn keine Herzfrequenz benötigt wird.
+- (Pro) Zonenangaben verdecken auf kleinen Kacheln keine Messwerte mehr.
+
 ### 8.1.0 (06-12-2026)
 **Features**:
 - (Pro) ERG in % der FTP: Unter Virtuelles Schalten › ERG setzt und änderst du das ERG-Ziel als Anteil deiner FTP statt in Watt, 1, 2, 5 oder 10 % pro Druck. Tasten mit „Trainer: ERG-Ziel setzen“ können auch einen Prozentwert speichern.
@@ -6,6 +34,8 @@
 - (Base) Windows, Mac und Linux: Trainer-Apps im Browser wie Grimpa, die auf demselben Computer wie BikeControl laufen, finden BikeControl jetzt als Controller über die neue BikeControl-Browsererweiterung (Chrome, Edge, Brave und Opera, auf dem Mac auch Safari). Mit Pro finden sie auch den virtuellen Trainer von BikeControl fürs virtuelle Schalten.
 - (Pro) Neue Tastenaktion „Trainer: ERG-Ziel setzen“: Ein Druck setzt ERG direkt auf die Watt, die du für diese Taste gespeichert hast, z. B. für einen Sprint. Jede Taste behält ihre eigenen Watt.
 - (Base) Hilfe-Assistent: Frag ihn im Hilfe-Center und bekomm sofort Antworten zur Einrichtung von BikeControl, deinen Controllern, deinem Trainer und deiner Trainings-App, passend zu deinem aktuellen Setup. Kann er nicht helfen, übernimmt der Support, deine Frage ist schon eingetragen.
+
+[Mehr zu BikeControl 8.1 im Blog](https://bikecontrol.app/blog/bikecontrol-8-1-browser-extension-help-assistant/)
 
 ### 8.0.0 (30-11-2026)
 **Features**:
@@ -19,6 +49,8 @@
 **Fixes**:
 - (Base) Windows: Ein Herzfrequenz-Band oder eine Uhr, die mit Windows gekoppelt ist, verbindet sich jetzt mit BikeControl.
 - (Base) Zwift Click V2 nur mit dem rechten Controller: B schaltet wieder runter. Bisher schlug jeder Druck mit „nicht verbunden“ fehl, wenn BikeControl die Trainer-App über die Tastatur erreicht.
+
+[Mehr zu BikeControl 8.0 im Blog](https://bikecontrol.app/blog/bikecontrol-8-0-gear-display-presets-strava/)
 
 ### 7.7.0 (24-11-2026)
 **Features**:
@@ -91,6 +123,8 @@
 - Shimano Di2: Die Kanaleinrichtung bricht sauber ab, wenn ein Schalthebel die Einstellung nicht übernimmt.
 - Windows & macOS: Bei „Screenshot aufnehmen“ wählst du jetzt selbst den Ordner (Start in „Bilder“), statt dass neben der App gespeichert wird, und es wird gemeldet, wenn ein Screenshot nicht gespeichert werden kann.
 
+[Mehr zu BikeControl 7.6 im Blog](https://bikecontrol.app/blog/bikecontrol-7-6-button-editor-more-controllers/)
+
 ### 7.5.0 (09-11-2026)
 **Features**:
 - BikeControl gibt es jetzt auch für Linux (.deb und AppImage).
@@ -110,6 +144,8 @@
 - Das Windows-Overlay öffnet sich mit der gespeicherten Deckkraft und Position.
 - Shimano-Kurbel-Powermeter werden als Powermeter erkannt.
 
+[Mehr zu BikeControl 7.5 im Blog](https://bikecontrol.app/blog/bikecontrol-7-5-power-lock-linux-apps/)
+
 ### 7.4.0 (29-10-2026)
 **Features**:
 - Kette am Trainer: Stell Kettenblatt und Ritzel ein, auf denen deine echte Kette liegt, und jeder virtuelle Gang fühlt sich an wie sein echtes Gegenstück.
@@ -123,6 +159,8 @@
 - Ein Controller, den du „für diese Session“ trennst, bleibt getrennt.
 - Magene-PES-P-Powermeter werden erkannt.
 
+[Mehr zu BikeControl 7.4 im Blog](https://bikecontrol.app/blog/bikecontrol-7-4-customizability-fun-apps/)
+
 ### 7.3.0 (19-10-2026)
 **Features**:
 - Shimano Di2: viel bessere Integration. Die Schalthebel funktionieren sofort als BikeControl-Tasten, ohne vorher D-Fly-Kanäle in der E-Tube-App zuzuweisen. Die Di2 schaltet wieder normal, sobald BikeControl die Verbindung trennt, und keine Di2-Einstellung wird verändert.
@@ -133,3 +171,5 @@
 - Gamepads funktionieren weiter, während die Trainings-App im Vordergrund ist (Android, macOS, Windows).
 - Besseres virtuelles Schalten auf Trainern, die Gänge übernehmen, ohne sie zu bestätigen (KICKR-Familie, Tacx Neo).
 - Van-Rysel-Trainer werden jetzt erkannt.
+
+[Mehr zu BikeControl 7.3 im Blog](https://bikecontrol.app/blog/bikecontrol-7-3-di2-biketerra-steering/)

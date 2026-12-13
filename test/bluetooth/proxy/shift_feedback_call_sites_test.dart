@@ -79,4 +79,14 @@ Future<void> main() async {
     expect(feedback.cues, [ShiftCue.up, ShiftCue.limit]);
     expect(feedback.sources, ['pad-1', 'pad-1']);
   });
+
+  test('the result carries the cue, so the pressed controller can vibrate', () {
+    def.setTargetGear(5);
+    expect(device.handleTrainerAction(ZwiftButtons.shiftUpRight, InGameAction.shiftUp).shiftCue, ShiftCue.up);
+    expect(device.handleTrainerAction(ZwiftButtons.shiftDownLeft, InGameAction.shiftDown).shiftCue, ShiftCue.down);
+    def.setTargetGear(1);
+    expect(device.handleTrainerAction(ZwiftButtons.shiftDownLeft, InGameAction.shiftDown).shiftCue, ShiftCue.limit);
+    def.setManualErgPower(150);
+    expect(device.handleTrainerAction(ZwiftButtons.shiftUpRight, InGameAction.shiftUp).shiftCue, ShiftCue.up);
+  });
 }

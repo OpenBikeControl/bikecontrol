@@ -1,3 +1,4 @@
+import 'package:bike_control/services/feedback_submission_service.dart' show prepareSupportChatClaimBeforeSignIn;
 import 'package:bike_control/utils/core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -26,16 +27,25 @@ class SupabaseEmailOtpAuth implements EmailOtpAuth {
   @override
   Future<void> sendCode(String email) => _supabase.auth.signInWithOtp(email: email);
 
-  @override
-  Future<void> verifyCode({required String email, required String code}) => _supabase.auth.verifyOTP(
-    email: email,
-    token: code,
-    // `email` covers both templates the flow can produce: `magiclink` for a
-    // returning rider and `signup` for one Supabase just created.
-    type: OtpType.email,
-  );
+  // Both sign-ins below replace the session; an anonymous one may own a
+  // support chat, kept for claiming first (see
+  // prepareSupportChatClaimBeforeSignIn).
 
   @override
-  Future<void> signInWithPassword({required String email, required String password}) =>
-      _supabase.auth.signInWithPassword(email: email, password: password);
+  Future<void> verifyCode({required String email, required String code}) async {
+    await prepareSupportChatClaimBeforeSignIn(_supabase);
+    await _supabase.auth.verifyOTP(
+      email: email,
+      token: code,
+      // `email` covers both templates the flow can produce: `magiclink` for a
+      // returning rider and `signup` for one Supabase just created.
+      type: OtpType.email,
+    );
+  }
+
+  @override
+  Future<void> signInWithPassword({required String email, required String password}) async {
+    await prepareSupportChatClaimBeforeSignIn(_supabase);
+    await _supabase.auth.signInWithPassword(email: email, password: password);
+  }
 }

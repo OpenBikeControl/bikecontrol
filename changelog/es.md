@@ -1,3 +1,31 @@
+### 8.2.0 (13-12-2026)
+**Features**:
+- (Base) Explora tu mando en 3D. Toca un botón para ver o cambiar su acción de pulsación simple, doble o larga. Con Pro puedes asignar acciones distintas a los tres tipos de pulsación del mismo botón.
+- (Base) Filtra por lado o busca botones sin asignar. Toca el signo más para asignar una acción.
+- (Base) En Zwift Ride, toca la maneta izquierda o derecha para ver las levas y los botones de cambio.
+- (Base) Elige entre 1 y 4 marchas por pulsación para cada botón y tipo de pulsación.
+- (Pro) En modo ERG, el ajuste de marchas por pulsación determina cuántos pasos avanza cada pulsación.
+- (Pro) Siente el firme de la carretera en rodillos Tacx NEO con Zwift y TrainingPeaks Virtual.
+- (Pro) Graba dos fuentes de potencia, frecuencia cardíaca o cadencia, incluido el rodillo. Compáralas después en los gráficos o en el archivo FIT. Al elegir la segunda como principal, se intercambian.
+
+**Improvements**:
+- (Base) En la pestaña de pedaleo, pasa el cursor sobre un botón de la lista para verlo de cerca. Las tarjetas anchas agrupan los botones por lado.
+- (Base) Los ajustes del mando ahora están debajo de la lista de botones.
+- (Base) Zwift Ride y Play vibran al cambiar de marcha o llegar al límite. Puedes asignar acciones de un rodillo ya conectado aunque esté apagado.
+
+**Fixes**:
+- (Base) Ahora se pide confirmación antes de restaurar los valores predeterminados en la asignación de botones activa.
+- (Base) Zwift Click V2 y Ride V2 se reconectan mejor a ROUVY. Al Click izquierdo le basta la conexión local. Zwift puede desbloquear el Click aunque se conecte tarde.
+- (Pro) Es más fácil detectar el rodillo con un punto de acceso móvil y al pasar de una app wifi a otra que solo usa Bluetooth.
+- (Base) ROUVY se reconecta tras iniciar sin red.
+- (Pro) Zwift recibe la potencia de un potenciómetro independiente. BikeControl reconoce el Magene P515 y solo ofrece frecuencia cardíaca si hay una fuente.
+- (Base) KICKR CLIMB mantiene la pendiente al cambiar de marcha. El botón de frecuencia cardíaca del HEADWIND también funciona con una banda vinculada al ventilador.
+- (Pro) TrainingPeaks Virtual muestra la marcha correcta tras reiniciar. El indicador de marcha sigue al rodillo cuando se reconecta.
+- (Base) Las teclas multimedia conservan sus acciones tras reiniciar.
+- (Base) En Android se reintenta la conexión de SRAM si Bluetooth está ocupado.
+- (Pro) Salud de Apple se pausa en segundo plano si ya no se necesita el pulso.
+- (Pro) Las zonas ya no tapan los datos en los recuadros pequeños.
+
 ### 8.1.0 (06-12-2026)
 **Features**:
 - (Pro) ERG en % del FTP: en Cambio virtual › ERG, fija y ajusta el objetivo ERG como porcentaje de tu FTP en lugar de vatios, 1, 2, 5 o 10 % por pulsación. Los botones "Rodillo: fijar objetivo ERG" también pueden guardar un porcentaje.
@@ -6,6 +34,8 @@
 - (Base) Windows, Mac y Linux: las apps de entrenamiento en el navegador como Grimpa, que se ejecutan en el mismo ordenador que BikeControl, ahora encuentran BikeControl como mando gracias a la nueva extensión de navegador de BikeControl (Chrome, Edge, Brave y Opera, y Safari en Mac). Con Pro, también encuentran el rodillo virtual de BikeControl para el cambio virtual.
 - (Pro) Nueva acción de botón «Rodillo: fijar objetivo ERG»: una pulsación pone ERG directamente en los vatios que guardaste con ese botón, p. ej. para un sprint. Cada botón guarda sus propios vatios.
 - (Base) Asistente de ayuda: pregúntale en el Centro de ayuda y obtén respuestas al instante sobre cómo configurar BikeControl, tus mandos, tu rodillo y tu app de entrenamiento, según tu configuración actual. Si no puede ayudarte, el soporte toma el relevo con tu pregunta ya escrita.
+
+[Más sobre BikeControl 8.1 en el blog](https://bikecontrol.app/blog/bikecontrol-8-1-browser-extension-help-assistant/)
 
 ### 8.0.0 (30-11-2026)
 **Features**:
@@ -19,6 +49,8 @@
 **Fixes**:
 - (Base) Windows: una banda o reloj de frecuencia cardíaca vinculado con Windows ahora se conecta a BikeControl.
 - (Base) Zwift Click V2 solo con el mando derecho: B vuelve a bajar de marcha. Antes, cada pulsación fallaba con «no conectado» cuando BikeControl llegaba a la app de entrenamiento a través del teclado.
+
+[Más sobre BikeControl 8.0 en el blog](https://bikecontrol.app/blog/bikecontrol-8-0-gear-display-presets-strava/)
 
 ### 7.7.0 (24-11-2026)
 **Features**:
@@ -91,6 +123,8 @@
 - Shimano Di2: la configuración de canales se detiene limpiamente cuando una maneta no acepta el ajuste.
 - Windows y macOS: «Hacer captura de pantalla» ahora te deja elegir la carpeta (empezando en Imágenes) en lugar de guardar junto a la app, y avisa cuando una captura no se puede guardar.
 
+[Más sobre BikeControl 7.6 en el blog](https://bikecontrol.app/blog/bikecontrol-7-6-button-editor-more-controllers/)
+
 ### 7.5.0 (09-11-2026)
 **Features**:
 - BikeControl ya está disponible en Linux (.deb y AppImage).
@@ -110,6 +144,8 @@
 - La superposición de Windows se abre con la opacidad y la posición que guardaste.
 - Los potenciómetros de biela Shimano se reconocen como potenciómetros.
 
+[Más sobre BikeControl 7.5 en el blog](https://bikecontrol.app/blog/bikecontrol-7-5-power-lock-linux-apps/)
+
 ### 7.4.0 (29-10-2026)
 **Features**:
 - Cadena en el rodillo: indica el plato y el piñón en los que está tu cadena real, y cada marcha virtual se siente como su equivalente real.
@@ -123,6 +159,8 @@
 - Un mando que desconectas «para esta sesión» sigue desconectado.
 - Se reconocen los potenciómetros Magene PES-P.
 
+[Más sobre BikeControl 7.4 en el blog](https://bikecontrol.app/blog/bikecontrol-7-4-customizability-fun-apps/)
+
 ### 7.3.0 (19-10-2026)
 **Features**:
 - Shimano Di2: integración mucho mejor. Las manetas funcionan al instante como botones de BikeControl, sin asignar antes canales D-Fly en la app E-Tube. La Di2 vuelve a cambiar con normalidad en cuanto BikeControl se desconecta, y no se modifica ningún ajuste de la Di2.
@@ -133,3 +171,5 @@
 - Los mandos siguen funcionando mientras la app de entrenamiento está en primer plano (Android, macOS, Windows).
 - Mejor cambio virtual en rodillos que aplican las marchas sin confirmarlas (familia KICKR, Tacx Neo).
 - Ahora se detectan los rodillos Van Rysel.
+
+[Más sobre BikeControl 7.3 en el blog](https://bikecontrol.app/blog/bikecontrol-7-3-di2-biketerra-steering/)

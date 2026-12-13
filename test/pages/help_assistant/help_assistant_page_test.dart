@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/help_assistant/assistant_message_text.dart';
 import 'package:bike_control/pages/help_assistant/help_assistant_page.dart';
+import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/services/help_assistant_service.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
 
 class _FakeService implements HelpAssistantService {
   final List<List<HelpAssistantTurn>> calls = [];
@@ -19,6 +21,18 @@ class _FakeService implements HelpAssistantService {
 
   @override
   String get entryPoint => 'help_center';
+
+  @override
+  AssistantScreenContext? screen;
+
+  @override
+  String conversationId = 'unset';
+
+  /// The conversation id each question went out under.
+  final List<String> conversationIdsAsked = [];
+
+  /// The screen each question went out with.
+  final List<AssistantScreenContext?> screensAsked = [];
 
   @override
   void prefetchDiagnostics() => prefetches++;
@@ -53,7 +67,9 @@ class _FakeService implements HelpAssistantService {
   @override
   Future<HelpAssistantReply> ask(List<HelpAssistantTurn> conversation, {bool shareDiagnostics = false}) async {
     calls.add(conversation);
+    conversationIdsAsked.add(conversationId);
     shared.add(shareDiagnostics);
+    screensAsked.add(screen);
     return replies.removeAt(0)();
   }
 }
@@ -66,6 +82,7 @@ Future<void> main() async {
     // The disclaimer banner has its own test; the rest start with it closed.
     SharedPreferences.setMockInitialValues({HelpAssistantPage.disclaimerDismissedKey: true});
     core.settings.prefs = await SharedPreferences.getInstance();
+    HelpAssistantConversation.debugResetShared();
   });
 
   Future<void> pump(WidgetTester tester, Widget page) async {
@@ -79,6 +96,12 @@ Future<void> main() async {
         home: page,
       ),
     );
+  }
+
+  /// The app-log words in the share switch's label open "What's sent".
+  Future<void> openWhatsSent(WidgetTester tester) async {
+    final (_, link, _) = splitLinkText(l.helpAssistantShareLogLinked);
+    await tester.tapOnText(find.textRange.ofSubstring(link));
   }
 
   Future<void> ask(WidgetTester tester, String text) async {
@@ -204,7 +227,7 @@ Future<void> main() async {
   testWidgets('"See what\'s sent" shows the setup, the exact log and the raw payload', (tester) async {
     await pump(tester, HelpAssistantPage(service: _FakeService()));
 
-    await tester.tap(find.byKey(const ValueKey('help-assistant-whats-sent')));
+    await openWhatsSent(tester);
     await tester.pumpAndSettle();
     expect(find.text(l.helpAssistantSentTitle), findsOneWidget);
     expect(find.text('Android'), findsOneWidget);
@@ -228,7 +251,7 @@ Future<void> main() async {
     await pump(tester, HelpAssistantPage(service: service));
     await ask(tester, 'My Click is not found');
 
-    await tester.tap(find.byKey(const ValueKey('help-assistant-whats-sent')));
+    await openWhatsSent(tester);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('help-assistant-whats-sent-show-raw')));
     await tester.tap(find.byKey(const ValueKey('help-assistant-whats-sent-show-raw')));
@@ -249,7 +272,7 @@ Future<void> main() async {
     final service = _FakeService()..setup = const {'platform': 'android', 'is_pro': false};
     await pump(tester, HelpAssistantPage(service: service));
 
-    await tester.tap(find.byKey(const ValueKey('help-assistant-whats-sent')));
+    await openWhatsSent(tester);
     await tester.pumpAndSettle();
     expect(find.text(l.fullVersion), findsNothing, reason: 'the setup does not say which plan a rider without Pro has');
     expect(find.text('Pro'), findsOneWidget);
@@ -262,7 +285,7 @@ Future<void> main() async {
     await tester.tap(find.byKey(const ValueKey('help-assistant-share-log')));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('help-assistant-whats-sent')));
+    await openWhatsSent(tester);
     await tester.pumpAndSettle();
     expect(find.text(l.helpAssistantSentLogOff), findsOneWidget);
     expect(find.byKey(const ValueKey('help-assistant-whats-sent-show-log')), findsNothing);
@@ -308,6 +331,25 @@ Future<void> main() async {
     await tester.tapOnText(find.textRange.ofSubstring('https://bikecontrol.app/blog/x'));
     expect(screens, [AssistantAppLink.devices]);
     expect(urls, ['https://bikecontrol.app/blog/x'], reason: 'the full stop ends the sentence, not the URL');
+  });
+
+  testWidgets('an action in an answer is also a button under it', (tester) async {
+    final screens = <AssistantAppLink>[];
+    final service = _FakeService()
+      ..replies.add(
+        () => const HelpAssistantReply(
+          text: 'Your left side is locked.\n\n1. Tap [Unlock now](bikecontrol://app/device-setup).',
+          suggestSupport: false,
+        ),
+      );
+    await pump(tester, HelpAssistantPage(service: service, onOpenAppLink: screens.add));
+    await ask(tester, 'Left side dead');
+
+    final button = find.byKey(const ValueKey('help-assistant-action-device-setup'));
+    expect(button, findsOneWidget);
+    expect(find.descendant(of: button, matching: find.text('Unlock now')), findsOneWidget);
+    await tester.tap(button);
+    expect(screens, [AssistantAppLink.deviceSetup]);
   });
 
   testWidgets('the AI disclaimer sits on top until closed, then stays closed', (tester) async {
@@ -396,5 +438,203 @@ Future<void> main() async {
     await tester.tap(find.byKey(const ValueKey('help-assistant-contact-support')));
     await tester.tap(find.byKey(const ValueKey('help-assistant-contact-support')));
     expect(service.escalations, 1);
+  });
+
+  group('opened from a screen', () {
+    const clickV2 = AssistantScreenContext(
+      id: AssistantScreenId.deviceDetails,
+      name: 'Zwift Click V2',
+      details: ['Left side: waiting for unlock', 'Battery 74%'],
+    );
+
+    testWidgets('sends the screen with each question, without showing it in the chat', (tester) async {
+      final service = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'Unlock it.', suggestSupport: false));
+      await pump(tester, HelpAssistantPage(service: service, screen: clickV2));
+
+      expect(find.text('Zwift Click V2'), findsNothing);
+      expect(find.textContaining('Left side: waiting for unlock'), findsNothing);
+
+      await ask(tester, 'Why does it not work?');
+      expect(service.screensAsked.single, clickV2);
+    });
+
+    testWidgets('opened from a screen, the welcome is short: the chip already says what it sees', (tester) async {
+      await pump(tester, HelpAssistantPage(service: _FakeService(), screen: clickV2));
+      expect(find.text(l.helpAssistantIntroScreen), findsOneWidget);
+      expect(find.text(l.helpAssistantIntro), findsNothing);
+    });
+
+    testWidgets('without a screen the welcome is the full intro', (tester) async {
+      await pump(tester, HelpAssistantPage(service: _FakeService()));
+      expect(find.text(l.helpAssistantIntro), findsOneWidget);
+      expect(find.text(l.helpAssistantIntroScreen), findsNothing);
+    });
+
+    testWidgets('suggests questions for that screen, and a tap sends one', (tester) async {
+      final service = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'Hold both buttons.', suggestSupport: false));
+      await pump(tester, HelpAssistantPage(service: service, screen: clickV2));
+
+      for (final q in [
+        l.assistantSuggestDeviceDetails1,
+        l.assistantSuggestDeviceDetails2,
+        l.assistantSuggestDeviceDetails3,
+      ]) {
+        expect(find.text(q), findsOneWidget, reason: q);
+      }
+      expect(find.text(l.helpAssistantExample1), findsNothing, reason: 'not the generic examples');
+
+      await tester.tap(find.text(l.assistantSuggestDeviceDetails1));
+      await tester.pumpAndSettle();
+      expect(service.calls.single.single.text, l.assistantSuggestDeviceDetails1);
+      expect(find.text(l.assistantSuggestDeviceDetails2), findsNothing, reason: 'only before the first question');
+    });
+
+    testWidgets('a screen without its own suggestions offers the generic examples', (tester) async {
+      await pump(
+        tester,
+        HelpAssistantPage(
+          service: _FakeService(),
+          screen: const AssistantScreenContext(id: AssistantScreenId.zoneMode, name: 'Zone mode'),
+        ),
+      );
+      expect(find.text(l.helpAssistantExample1), findsOneWidget);
+    });
+
+    testWidgets('following the screens: the next question carries the new screen, the conversation stays', (tester) async {
+      final registry = AssistantScreenRegistry()
+        ..setTab(() => const AssistantScreenContext(id: AssistantScreenId.ride, name: 'Ride'));
+      final service = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'Answer one', suggestSupport: false))
+        ..replies.add(() => const HelpAssistantReply(text: 'Answer two', suggestSupport: false));
+      await pump(
+        tester,
+        HelpAssistantPage(service: service, screen: registry.snapshot(), followScreen: registry.current),
+      );
+      await ask(tester, 'On Ride');
+
+      registry.setTab(
+        () => const AssistantScreenContext(id: AssistantScreenId.devices, name: 'Devices', details: ['2 devices']),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Answer one'), findsOneWidget, reason: 'the conversation is kept');
+
+      await ask(tester, 'On Devices');
+      expect(service.screensAsked.map((s) => s?.id), [AssistantScreenId.ride, AssistantScreenId.devices]);
+    });
+
+    testWidgets('as a side panel: a close button instead of back', (tester) async {
+      var closed = 0;
+      await pump(tester, HelpAssistantPage(service: _FakeService(), screen: clickV2, onClose: () => closed++));
+      expect(find.byKey(const ValueKey('page-header-back')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('help-assistant-panel-close')));
+      expect(closed, 1);
+    });
+  });
+
+  group('the conversation survives closing the assistant', () {
+    testWidgets('reopened, it shows the conversation so far and goes on with it', (tester) async {
+      final first = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'Is the LED blinking?', suggestSupport: false));
+      await pump(tester, HelpAssistantPage(service: first));
+      await ask(tester, 'Click not found');
+
+      await pump(tester, const SizedBox());
+      final second = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'Hold the button.', suggestSupport: false));
+      await pump(tester, HelpAssistantPage(service: second));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Is the LED blinking?'), findsOneWidget);
+      expect(find.text(l.helpAssistantExample1), findsNothing, reason: 'no examples in a conversation');
+      await ask(tester, 'Yes');
+      expect(second.calls.single.map((t) => t.text), ['Click not found', 'Is the LED blinking?', 'Yes']);
+      expect(second.conversationIdsAsked.single, first.conversationIdsAsked.single,
+          reason: 'one conversation in the stored history');
+    });
+
+    testWidgets('an answer that arrives after closing is there when reopened', (tester) async {
+      final reply = Completer<HelpAssistantReply>();
+      final first = _FakeService()..replies.add(() => reply.future);
+      await pump(tester, HelpAssistantPage(service: first));
+      await tester.enterText(find.byKey(const ValueKey('help-assistant-field')), 'Click not found');
+      await tester.tap(find.byIcon(LucideIcons.send));
+      await tester.pump();
+
+      await pump(tester, const SizedBox());
+      reply.complete(const HelpAssistantReply(text: 'Late answer', suggestSupport: false));
+      await tester.pump();
+
+      await pump(tester, HelpAssistantPage(service: _FakeService()));
+      await tester.pumpAndSettle();
+      expect(find.text('Click not found'), findsOneWidget);
+      expect(find.text('Late answer'), findsOneWidget);
+    });
+
+    testWidgets('signing out while the assistant is open changes the next conversation id', (tester) async {
+      final service = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'First answer', suggestSupport: false))
+        ..replies.add(() => const HelpAssistantReply(text: 'Fresh answer', suggestSupport: false));
+      await pump(tester, HelpAssistantPage(service: service));
+      await ask(tester, 'Before sign-out');
+      HelpAssistantConversation.shared.onAuthChange(AuthChangeEvent.signedOut);
+      await tester.pumpAndSettle();
+      await ask(tester, 'After sign-out');
+      expect(service.calls.last.map((turn) => turn.text), ['After sign-out']);
+      expect(service.conversationIdsAsked.last, isNot(service.conversationIdsAsked.first));
+      expect(service.conversationIdsAsked.last, HelpAssistantConversation.shared.id);
+    });
+
+    testWidgets('New chat starts over with an empty conversation', (tester) async {
+      final service = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'First answer', suggestSupport: false))
+        ..replies.add(() => const HelpAssistantReply(text: 'Fresh answer', suggestSupport: false));
+      await pump(tester, HelpAssistantPage(service: service));
+      final newChat = find.byKey(const ValueKey('help-assistant-new-chat'));
+      expect(newChat, findsNothing, reason: 'nothing to start over from yet');
+
+      await ask(tester, 'Old question');
+      await tester.tap(newChat);
+      await tester.pumpAndSettle();
+      expect(find.text('First answer'), findsNothing);
+      expect(find.text(l.helpAssistantExample1), findsOneWidget);
+      expect(newChat, findsNothing);
+
+      await ask(tester, 'New question');
+      expect(service.calls.last.map((t) => t.text), ['New question']);
+      expect(service.conversationIdsAsked.last, isNot(service.conversationIdsAsked.first));
+    });
+    testWidgets('a chat whose last message is over a week old is gone when the assistant opens', (tester) async {
+      var now = DateTime(2026, 12, 1);
+      final conversation = HelpAssistantConversation.load(() => core.settings.prefs, now: () => now)
+        ..addTurn(const HelpAssistantTurn.rider('Old question'))
+        ..addTurn(const HelpAssistantTurn.assistant('Old answer'))
+        ..changed();
+      now = DateTime(2026, 12, 9);
+      await pump(tester, HelpAssistantPage(service: _FakeService(), conversation: conversation));
+      await tester.pumpAndSettle();
+      expect(find.text('Old answer'), findsNothing);
+      expect(find.text(l.helpAssistantExample1), findsOneWidget);
+    });
+
+    testWidgets('a rating is kept across a restart', (tester) async {
+      final service = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'Answer', suggestSupport: false, turnId: 't-1'));
+      await pump(tester, HelpAssistantPage(service: service));
+      await ask(tester, 'Question');
+      await tester.tap(find.byKey(const ValueKey('help-assistant-rate-down-t-1')));
+      await tester.pumpAndSettle();
+
+      final restored = HelpAssistantConversation.load(() => core.settings.prefs);
+      expect(restored.turns.map((t) => t.text), ['Question', 'Answer']);
+      expect(restored.feedback[1]?.rating, HelpAssistantRating.down);
+    });
+  });
+
+  test('splitLinkText finds the bracketed link, and falls back to plain text', () {
+    expect(splitLinkText('Share my [app log], so'), ('Share my ', 'app log', ', so'));
+    expect(splitLinkText('[App-Log] teilen'), ('', 'App-Log', ' teilen'));
+    expect(splitLinkText('no link'), ('no link', '', ''));
   });
 }

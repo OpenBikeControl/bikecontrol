@@ -438,7 +438,7 @@ Future<void> main() async {
       expect(find.text(l10n.supportAccountLinkTitle), findsOneWidget);
     });
 
-    testWidgets('tells the card a chat now exists, so it links instead of signing in', (tester) async {
+    testWidgets('tells the card a chat now exists, so a sign-in claims it', (tester) async {
       await tester.pumpWidget(app());
       await tester.pump();
       await selectSomethingElseAndContinue(tester);
@@ -548,6 +548,24 @@ Future<void> main() async {
       expect(find.byKey(const ValueKey('support-account-linked')), findsOneWidget);
       expect(find.text(l10n.supportAccountStatusSignedIn), findsOneWidget);
       expect(find.byKey(const ValueKey('support-header-sign-in')), findsNothing);
+    });
+
+    // A provider sign-in claims the anonymous chat for the account, which can
+    // merge it into that account's own chat: the page loads the chat again.
+    testWidgets('loads the chat again once the card is done', (tester) async {
+      await tester.pumpWidget(app());
+      await tester.pump();
+      await selectSomethingElseAndContinue(tester);
+      await tester.enterText(find.byKey(supportComposerFieldKey), 'help please, nothing shifts');
+      await tester.pump();
+      await tester.tap(find.byIcon(LucideIcons.send));
+      await tester.pumpAndSettle();
+      final fetchesBefore = fakeHttp.getChatRequests.length;
+
+      tester.widget<SupportAccountLinkCard>(find.byType(SupportAccountLinkCard)).onLinked!();
+      await tester.pumpAndSettle();
+
+      expect(fakeHttp.getChatRequests.length, fetchesBefore + 1);
     });
   });
 

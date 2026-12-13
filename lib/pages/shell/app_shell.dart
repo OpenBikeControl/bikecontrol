@@ -7,6 +7,7 @@ import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/activity/activity_log.dart';
+import 'package:bike_control/pages/help_assistant/assistant_entry.dart';
 import 'package:bike_control/pages/home/home_page.dart' show chainProxy;
 import 'package:bike_control/pages/plan/plan_account_page.dart';
 import 'package:bike_control/services/blog_news.dart';
@@ -73,6 +74,10 @@ class ShellController {
 
   final ValueNotifier<AppSection> section = ValueNotifier(AppSection.ride);
 
+  /// The help assistant's side panel is open beside the content (wide
+  /// windows only).
+  final ValueNotifier<bool> assistantOpen = ValueNotifier(false);
+
   /// The shell on screen, for pages pushed above it that switch its section
   /// (the help assistant's links to Devices or Settings). Null without one.
   static ShellController? active;
@@ -94,6 +99,7 @@ class ShellController {
     section.removeListener(_markNewsReadIfViewed);
     news.hasUnread.removeListener(_markNewsReadIfViewed);
     section.dispose();
+    assistantOpen.dispose();
     activity.dispose();
     news.dispose();
   }
@@ -414,6 +420,21 @@ class ShellSidebar extends StatelessWidget {
           const Spacer(),
           SidebarPlanCard(selected: planSelected),
           const Gap(8),
+          ValueListenableBuilder<bool>(
+            valueListenable: controller.assistantOpen,
+            builder: (context, open, _) => AssistantSidebarItem(
+              open: open && !planSelected,
+              onPressed: () {
+                // Beside the plan page: back to the shell, where the panel is.
+                if (planSelected) {
+                  controller.assistantOpen.value = true;
+                  onSectionSelected?.call();
+                } else {
+                  controller.assistantOpen.value = !open;
+                }
+              },
+            ),
+          ),
           const HelpButton(style: HelpButtonStyle.sidebar),
         ],
       ),
@@ -492,8 +513,12 @@ class ShellTopBar extends StatelessWidget {
         if (shell != null) ShellDeviceChips(shell: shell!),
         if (!compact) const AppUpdateButton(),
         if (showPlanAndHelp) const PlanBadge(),
+        // The help assistant, told which tab this is.
+        // Not on Ride: its "Stuck? Ask the assistant" card already opens the
+        // assistant, and the phone's Ride bar carries the plan badge too.
+        if (section != AppSection.ride && (showPlanAndHelp || showHelp)) const AssistantButton(),
         if (showPlanAndHelp || showHelp) const HelpButton(),
-        // The bar's ⋮: in debug builds, the developer tools. Activity's own
+        // The bar's ⋮: in debug builds (or for the developer account), the developer tools. Activity's own
         // actions sit on its sections' titles (Clear, the rides' ⋮).
         const DebugMenuButton(),
       ],

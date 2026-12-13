@@ -69,6 +69,87 @@ class SensorHub {
   final Map<SensorQuantity, ValueNotifier<bool>> _droppedOut = {};
   final Map<SensorQuantity, VoidCallback> _listeners = {};
 
+  static const comparable = comparableQuantities;
+
+  /// A second sensor per quantity, recorded beside the main one for
+  /// comparison. Never resolved or served: the bridge and the main reading
+  /// stay exactly as picked above. Kept apart from [_selection] for that
+  /// reason — every consumer of a quantity's selection (the bridge restart,
+  /// Broadcast, the sink) must not see it.
+  final Map<SensorQuantity, ValueNotifier<String?>> _compare = {
+    for (final q in comparable) q: ValueNotifier<String?>(null),
+  };
+
+  ValueListenable<String?> compareSelection(SensorQuantity quantity) => _compare[quantity]!;
+
+  void selectCompare(SensorQuantity quantity, String? sourceId) => _compare[quantity]!.value = sourceId;
+
+  /// The compare pick meaning "the bridged trainer's own reading", for a
+  /// rider whose main source is a picked sensor (pedals as main power, the
+  /// trainer for comparison).
+  static const trainerSource = 'trainer';
+
+  /// The bridged trainer's own reading per quantity, before any picked sensor
+  /// replaces it, and its name; null without a connected trainer. Wired by
+  /// `Core`: the hub knows sensors, not trainers.
+  int? Function(SensorQuantity quantity)? trainerReading;
+  String? Function()? trainerName;
+
+  /// Whether [quantity] compares the trainer: picked, and a sensor serves the
+  /// main reading right now. Without one the trainer is the main source
+  /// itself (none picked, or the picked one dropped out and the trainer
+  /// stands in) and would only be compared with itself.
+  bool _comparesTrainer(SensorQuantity quantity) =>
+      _compare[quantity]?.value == trainerSource && _resolved[quantity]?.value != null;
+
+  /// The sensor to compare with, when it is a real second source: picked,
+  /// connected, not the main source already, and allowed (Pro, like every
+  /// sensor).
+  SensorSource? _compareSource(SensorQuantity quantity) {
+    final id = _compare[quantity]?.value;
+    if (id == null || id == _selection[quantity]) return null;
+    final source = _sources[id];
+    if (source == null || !source.provides.contains(quantity)) return null;
+    if (source.requiresPro && !(isProEnabled?.call() ?? true)) return null;
+    return source;
+  }
+
+  /// The second sensor's reading now, or null when there is none or its
+  /// last reading is older than its TTL.
+  int? compareValue(SensorQuantity quantity) {
+    if (_comparesTrainer(quantity)) return trainerReading?.call(quantity);
+    final source = _compareSource(quantity);
+    final reading = source?.readingFor(quantity).value;
+    if (source == null || reading == null || now().difference(reading.timestamp) > source.ttl) return null;
+    return reading.value;
+  }
+
+  /// Picks [sourceId] (null: the trainer) as [quantity]'s main source. When
+  /// it is the one picked for comparison, the two swap: the old main source
+  /// becomes the comparison, so pedals and trainer trade places in one tap.
+  void selectMain(SensorQuantity quantity, String? sourceId) {
+    final compare = _compare[quantity];
+    final previous = _selection[quantity];
+    if (compare != null && compare.value == (sourceId ?? trainerSource) && previous != sourceId) {
+      compare.value = previous ?? trainerSource;
+    }
+    select(quantity, sourceId);
+  }
+
+  /// The main source's name for [quantity] while a picked sensor serves it;
+  /// null on the trainer's own reading.
+  String? mainName(SensorQuantity quantity) {
+    final id = _selection[quantity];
+    return id == null ? null : _sources[id]?.displayName;
+  }
+
+  /// The second sensor's name while it is connected.
+  String? compareName(SensorQuantity quantity) =>
+      _comparesTrainer(quantity) ? trainerName?.call() : _compareSource(quantity)?.displayName;
+
+  /// Whether [sourceId] is picked as any quantity's second sensor.
+  bool isCompareSource(String sourceId) => _compare.values.any((n) => n.value == sourceId);
+
   List<SensorSource> get sources => List.unmodifiable(_sources.values);
 
   /// A fresh instance replacing an already-registered id — `fromScanResult`
@@ -241,11 +322,17 @@ class SensorHub {
     for (final quantity in SensorQuantity.values) {
       select(quantity, settings.getSensorSelection(quantity.name));
     }
+    for (final quantity in comparable) {
+      selectCompare(quantity, settings.getCompareSource(quantity));
+    }
   }
 
   Future<void> persistSelections(Settings settings) async {
     for (final quantity in SensorQuantity.values) {
       await settings.setSensorSelection(quantity.name, _selection[quantity]);
+    }
+    for (final quantity in comparable) {
+      await settings.setCompareSource(quantity, _compare[quantity]!.value);
     }
   }
 }

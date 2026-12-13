@@ -44,6 +44,10 @@ class KeymapExplanation extends StatefulWidget {
   /// Rows pick a button for the detail pane instead of opening in place.
   final bool master;
 
+  /// The 3D guide supplies the visible buttons and handles device presses.
+  final List<ControllerButton>? modelButtons;
+  final ValueChanged<ControllerButton>? onModelPick;
+
   const KeymapExplanation({
     super.key,
     required this.keymap,
@@ -51,6 +55,8 @@ class KeymapExplanation extends StatefulWidget {
     this.filterDevice,
     this.selection,
     this.master = false,
+    this.modelButtons,
+    this.onModelPick,
   });
 
   @override
@@ -95,9 +101,7 @@ class _KeymapExplanationState extends State<KeymapExplanation> {
       if (mounted) setState(() {});
     });
     _actionSubscription = core.connection.actionStream.listen((data) async {
-      if (!mounted) {
-        return;
-      }
+      if (!mounted || widget.modelButtons != null) return;
       final picked = pressSelection(data, widget.keymap);
       if (picked != null && data is GestureNotification) {
         final (:button, :trigger) = picked;
@@ -163,8 +167,8 @@ class _KeymapExplanationState extends State<KeymapExplanation> {
           if (buttons.isEmpty)
             Text(device.buttonExplanation, style: const TextStyle(height: 1)).muted
           else ...[
-            if (device.controllerLayout != null) _podsCard(context, device),
-            _buttonList(context, device, buttons),
+            if (widget.modelButtons == null && device.controllerLayout != null) _podsCard(context, device),
+            _buttonList(context, device, widget.modelButtons ?? buttons),
           ],
         ],
       ],
@@ -214,6 +218,7 @@ class _KeymapExplanationState extends State<KeymapExplanation> {
       _selection.clear();
     } else {
       _selection.select(device, button);
+      widget.onModelPick?.call(button);
     }
   }
 

@@ -142,6 +142,55 @@ void main() {
     expect(deviceNamed('Wahoo KICKR 1EB7').rouvyNeedsIPv4(), isFalse);
   });
 
+  // Proxy mode serves the trainer from its own emulator. Rouvy keeps the
+  // trainer it paired by name, so switching the trainer between Virtual
+  // Shifting and Proxy must not rename it, and Rouvy drops a dual-stack
+  // listener whichever mode serves it (support chat a007ab68).
+  group('proxy mode', () {
+    ProxyDevice proxied() =>
+        ProxyDevice(BleDevice(deviceId: 'trainer', name: 'Wahoo KICKR 75B7'))..setRetrofitMode(RetrofitMode.proxy);
+
+    test('Rouvy gets the same neutral name as the Virtual Shifting bridge', () {
+      core.settings.setTrainerApp(Rouvy());
+      final device = proxied();
+
+      expect(device.emulator.advertisementName, 'Wahoo KICKR 75B7 - Bridge');
+      expect(device.emulator.advertisementName, device.bridgeAdvertisementName());
+    });
+
+    test('Rouvy binds IPv4-only', () {
+      core.settings.setTrainerApp(Rouvy());
+
+      expect(proxied().emulator.forceIPv4?.call(), isTrue);
+    });
+
+    test('every other trainer app keeps the trainer name with the BikeControl suffix, dual-stack', () {
+      for (final app in [Zwift(), MyWhoosh(), TrainingPeaks(), Tacx()]) {
+        core.settings.setTrainerApp(app);
+        final device = proxied();
+        expect(device.emulator.advertisementName, 'Wahoo KICKR 75B7 - BikeControl', reason: app.name);
+        expect(device.emulator.forceIPv4?.call() ?? false, isFalse, reason: app.name);
+      }
+    });
+
+    test('the Zwift unlock does not rename a proxied trainer', () {
+      core.settings.setTrainerApp(MyWhoosh());
+      zwiftUnlockInProgress.value = true;
+
+      expect(proxied().emulator.advertisementName, 'Wahoo KICKR 75B7 - BikeControl');
+    });
+
+    test('the name follows the trainer app as it changes', () {
+      final device = proxied();
+
+      core.settings.setTrainerApp(MyWhoosh());
+      expect(device.emulator.advertisementName, 'Wahoo KICKR 75B7 - BikeControl');
+
+      core.settings.setTrainerApp(Rouvy());
+      expect(device.emulator.advertisementName, 'Wahoo KICKR 75B7 - Bridge');
+    });
+  });
+
   group('serial number', () {
     const deviceId = 'E4:3B:1C:73:D3:01';
     String serialOf(ProxyDevice device) => String.fromCharCodes(device.trainerMdnsTxt()['serial-number']!);

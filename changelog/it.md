@@ -1,3 +1,31 @@
+### 8.2.0 (13-12-2026)
+**Features**:
+- (Base) Esplora il controller in 3D. Tocca un pulsante per vedere o modificare la sua azione per la pressione singola, doppia o prolungata. Con Pro puoi assegnare azioni diverse ai tre tipi di pressione sullo stesso pulsante.
+- (Base) Filtra per lato o trova i pulsanti non assegnati. Tocca il segno più per assegnare un’azione.
+- (Base) Su Zwift Ride, tocca l’impugnatura sinistra o destra per vedere le palette e i pulsanti del cambio.
+- (Base) Scegli da 1 a 4 rapporti per pressione, per ogni pulsante e tipo di pressione.
+- (Pro) In modalità ERG, il numero di marce per pressione determina quanti livelli cambi alla volta.
+- (Pro) Sui Tacx NEO puoi sentire il fondo stradale in Zwift e TrainingPeaks Virtual.
+- (Pro) Registra due fonti di potenza, frequenza cardiaca o cadenza, incluso il rullo. Confrontale dopo la pedalata nei grafici o nel file FIT. Se scegli la seconda come principale, le fonti si scambiano.
+
+**Improvements**:
+- (Base) Nella scheda della pedalata, passa il puntatore su un pulsante dell’elenco per ingrandirlo. Le schede larghe raggruppano i pulsanti per lato.
+- (Base) Le impostazioni del controller ora si trovano sotto l’elenco dei pulsanti.
+- (Base) Zwift Ride e Play vibrano quando cambi rapporto o raggiungi il limite. Puoi assegnare le azioni di un rullo già connesso anche quando è spento.
+
+**Fixes**:
+- (Base) Il ripristino ora chiede conferma e riporta la mappatura attiva dei pulsanti ai valori predefiniti.
+- (Base) Zwift Click V2 e Ride V2 si riconnettono più facilmente a ROUVY. Per il Click sinistro basta la connessione locale. Zwift può sbloccare il Click anche se si connette in ritardo.
+- (Pro) Il rilevamento del rullo è più affidabile tramite hotspot e passando dal Wi-Fi a un’app solo Bluetooth.
+- (Base) ROUVY si riconnette anche dopo un avvio senza rete.
+- (Pro) Zwift riceve la potenza da un misuratore separato. BikeControl riconosce il Magene P515 e offre la frequenza cardiaca solo se è disponibile una fonte.
+- (Base) KICKR CLIMB mantiene la pendenza quando cambi rapporto. Il pulsante della frequenza cardiaca di HEADWIND funziona anche con una fascia associata al ventilatore.
+- (Pro) TrainingPeaks Virtual mostra il rapporto corretto dopo il riavvio. L’indicatore del rapporto segue il rullo quando si riconnette.
+- (Base) I tasti multimediali mantengono le azioni dopo il riavvio.
+- (Base) Su Android la configurazione SRAM riprova se il Bluetooth è occupato.
+- (Pro) Salute di Apple si mette in pausa in background quando non serve più la frequenza cardiaca.
+- (Pro) Le zone non coprono più i valori nei riquadri piccoli.
+
 ### 8.1.0 (06-12-2026)
 **Features**:
 - (Pro) ERG in % della FTP: in Cambio virtuale › ERG imposti e regoli l'obiettivo ERG come quota della tua FTP invece che in watt, 1, 2, 5 o 10 % per pressione. Anche i pulsanti "Rullo: imposta obiettivo ERG" possono salvare una percentuale.
@@ -6,6 +34,8 @@
 - (Base) Windows, Mac e Linux: le app di allenamento nel browser come Grimpa, in esecuzione sullo stesso computer di BikeControl, ora trovano BikeControl come controller grazie alla nuova estensione del browser di BikeControl (Chrome, Edge, Brave e Opera, e Safari su Mac). Con Pro trovano anche il rullo virtuale di BikeControl per il cambio virtuale.
 - (Pro) Nuova azione dei tasti "Rullo: imposta obiettivo ERG": una pressione porta ERG direttamente ai watt salvati con quel tasto, ad es. per uno sprint. Ogni tasto mantiene i propri watt.
 - (Base) Assistente di aiuto: chiedigli nel Centro assistenza e ricevi subito risposte sulla configurazione di BikeControl, dei tuoi controller, del tuo rullo e della tua app di allenamento, in base alla tua configurazione attuale. Se non può aiutarti, subentra il supporto con la tua domanda già compilata.
+
+[Scopri BikeControl 8.1 sul blog](https://bikecontrol.app/blog/bikecontrol-8-1-browser-extension-help-assistant/)
 
 ### 8.0.0 (30-11-2026)
 **Features**:
@@ -19,6 +49,8 @@
 **Fixes**:
 - (Base) Windows: una fascia cardio o un orologio associato a Windows ora si collega a BikeControl.
 - (Base) Zwift Click V2 solo con il controller destro: B scala di nuovo. Prima ogni pressione falliva con «non connesso» quando BikeControl raggiungeva l'app di allenamento tramite la tastiera.
+
+[Scopri BikeControl 8.0 sul blog](https://bikecontrol.app/blog/bikecontrol-8-0-gear-display-presets-strava/)
 
 ### 7.7.0 (24-11-2026)
 **Features**:
@@ -91,6 +123,8 @@
 - Shimano Di2: la configurazione dei canali si interrompe correttamente quando un comando non accetta l'impostazione.
 - Windows e macOS: «Acquisisci screenshot» ora ti permette di scegliere la cartella (partendo da Immagini) invece di salvare accanto all'app, e segnala quando uno screenshot non può essere salvato.
 
+[Scopri BikeControl 7.6 sul blog](https://bikecontrol.app/blog/bikecontrol-7-6-button-editor-more-controllers/)
+
 ### 7.5.0 (09-11-2026)
 **Features**:
 - BikeControl è ora disponibile su Linux (.deb e AppImage).
@@ -110,6 +144,8 @@
 - L'overlay di Windows si apre con l'opacità e la posizione salvate.
 - I misuratori di potenza su pedivella Shimano vengono riconosciuti come misuratori di potenza.
 
+[Scopri BikeControl 7.5 sul blog](https://bikecontrol.app/blog/bikecontrol-7-5-power-lock-linux-apps/)
+
 ### 7.4.0 (29-10-2026)
 **Features**:
 - Catena sul rullo: imposta la corona e il pignone su cui si trova la tua catena reale, e ogni rapporto virtuale si sente come il suo equivalente reale.
@@ -123,6 +159,8 @@
 - Un controller che scolleghi «per questa sessione» resta scollegato.
 - I misuratori di potenza Magene PES-P vengono riconosciuti.
 
+[Scopri BikeControl 7.4 sul blog](https://bikecontrol.app/blog/bikecontrol-7-4-customizability-fun-apps/)
+
 ### 7.3.0 (19-10-2026)
 **Features**:
 - Shimano Di2: integrazione molto migliore. Le leve funzionano subito come pulsanti BikeControl, senza assegnare prima i canali D-Fly nell'app E-Tube. La Di2 torna a cambiare normalmente appena BikeControl si disconnette, e nessuna impostazione della Di2 viene modificata.
@@ -133,3 +171,5 @@
 - I gamepad continuano a funzionare mentre l'app di allenamento è in primo piano (Android, macOS, Windows).
 - Cambio virtuale migliore sui rulli che applicano i rapporti senza confermarli (famiglia KICKR, Tacx Neo).
 - I rulli Van Rysel vengono ora rilevati.
+
+[Scopri BikeControl 7.3 sul blog](https://bikecontrol.app/blog/bikecontrol-7-3-di2-biketerra-steering/)

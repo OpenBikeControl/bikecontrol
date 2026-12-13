@@ -1,4 +1,5 @@
-8.1.0
-Neu: Hilfe-Assistent – sofort Antworten zu deinem Setup, direkt im Hilfe-Center
-Neu: Tastenaktion „Trainer: ERG-Ziel setzen“ – ein Druck, direkt auf deine Watt (Pro)
-Neu: ERG in % der FTP, manuelles ERG bis 2000 W und eine große Fahrdaten-Ansicht (Pro)
+8.2.0
+(Base) Erkunde deinen Controller in 3D. Tippe auf eine Taste, um ihre Aktion für einfachen Klick, Doppelklick oder langes Drücken anzusehen oder zu ändern.
+(Base) Wähle für jede Taste und Druckart, ob du 1 bis 4 Gänge auf einmal schaltest.
+(Pro) Auf Tacx NEO spürst du in Zwift und TrainingPeaks Virtual den Straßenbelag.
+(Pro) Vergleiche nach der Fahrt Leistung, Herzfrequenz oder Trittfrequenz aus zwei Quellen.

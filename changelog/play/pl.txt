@@ -1,4 +1,5 @@
-8.1.0
-Nowość: Asystent pomocy – natychmiastowe odpowiedzi o Twojej konfiguracji, w Centrum pomocy
-Nowość: akcja przycisku „Trenażer: ustaw cel ERG” – jedno naciśnięcie, od razu Twoje waty (Pro)
-Nowość: ERG w % FTP, ręczny ERG do 2000 W i duży widok danych jazdy (Pro)
+8.2.0
+(Base) Obejrzyj kontroler w 3D. Dotknij przycisku, aby zobaczyć lub zmienić działanie dla pojedynczego kliknięcia, podwójnego kliknięcia lub przytrzymania.
+(Base) Wybierz od 1 do 4 biegów na naciśnięcie dla każdego przycisku i rodzaju naciśnięcia.
+(Pro) Na trenażerach Tacx NEO poczujesz nawierzchnię drogi w Zwift i TrainingPeaks Virtual.
+(Pro) Porównaj moc, tętno lub kadencję z dwóch źródeł po jeździe.

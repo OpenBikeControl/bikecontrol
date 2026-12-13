@@ -17,6 +17,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:bike_control/services/feedback_submission_service.dart' show prepareSupportChatClaimBeforeSignIn;
 
 /// True on platforms where Google Sign-In can hand back a native ID token
 /// directly (matches [LoginPage]'s existing native-vs-browser-redirect
@@ -106,7 +107,10 @@ bool isSignInCancellation(Object error) =>
 /// Signs in with [provider] on [client]: the native Google / Apple sheet
 /// where the platform has one (an ID token Supabase verifies), else the
 /// provider's page in the browser, which returns through `bikecontrol://`.
+/// An anonymous session's support chat is kept for claiming first (see
+/// prepareSupportChatClaimBeforeSignIn), since the sign-in replaces it.
 Future<void> signInWithProvider(SupabaseClient client, OAuthProvider provider) async {
+  await prepareSupportChatClaimBeforeSignIn(client);
   if (provider == OAuthProvider.google && supportsNativeGoogleSignIn) {
     final token = await fetchGoogleIdToken();
     await client.auth.signInWithIdToken(

@@ -36,6 +36,7 @@ final class DnsSdAdvertiser: NSObject {
   private var hostProbeTimeout: DispatchWorkItem?
 
   private var services: [Int: DNSServiceRef] = [:]
+  private var requestedNames: Set<String> = []
   private var nextHandle = 1
 
   /// Set once Bonjour reports the host record or a service gone after it was
@@ -239,6 +240,7 @@ final class DnsSdAdvertiser: NSObject {
     else {
       return Self.reply(result, Self.argumentError("registerService"))
     }
+    requestedNames.insert(name)
     let txt = Self.encodeTxt(args["txt"] as? [String: Any] ?? [:])
     var ref: DNSServiceRef?
     let err = txt.withUnsafeBytes { bytes in
@@ -254,11 +256,19 @@ final class DnsSdAdvertiser: NSObject {
         UInt16(bytes.count),
         bytes.baseAddress,
         { _, _, errorCode, name, _, _, context in
-          guard errorCode != dnsNoError else { return }
-          NSLog("DnsSdAdvertiser: service \(name.map { String(cString: $0) } ?? "?") failed: \(errorCode)")
           guard let context else { return }
           // Callbacks run on `queue`, like every other access to this state.
-          Unmanaged<DnsSdAdvertiser>.fromOpaque(context).takeUnretainedValue().markLost("service lost: \(errorCode)")
+          let advertiser = Unmanaged<DnsSdAdvertiser>.fromOpaque(context).takeUnretainedValue()
+          let published = name.map { String(cString: $0) } ?? "?"
+          guard errorCode == dnsNoError else {
+            NSLog("DnsSdAdvertiser: service \(published) failed: \(errorCode)")
+            return advertiser.markLost("service lost: \(errorCode)")
+          }
+          // Bonjour appends " (2)" when the name is already taken.
+          if !advertiser.requestedNames.contains(published) {
+            NSLog("DnsSdAdvertiser: name taken, published as \(published)")
+            advertiser.sendEvent("renamed:\(published)")
+          }
         },
         Unmanaged.passUnretained(self).toOpaque()
       )

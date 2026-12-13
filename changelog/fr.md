@@ -1,3 +1,31 @@
+### 8.2.0 (13-12-2026)
+**Features**:
+- (Base) Explore ta manette en 3D. Touche un bouton pour voir ou modifier son action pour un appui simple, double ou long. Avec Pro, tu peux attribuer une action différente à chaque type d’appui sur le même bouton.
+- (Base) Filtre par côté ou trouve les boutons sans action. Touche le signe plus pour attribuer une action.
+- (Base) Sur le Zwift Ride, touche la cocotte gauche ou droite pour voir les palettes et les boutons de changement de vitesse.
+- (Base) Choisis de 1 à 4 vitesses par appui, pour chaque bouton et type d’appui.
+- (Pro) En mode ERG, le réglage des rapports par appui détermine le nombre de paliers par appui.
+- (Pro) Ressens le revêtement de la route sur les Tacx NEO dans Zwift et TrainingPeaks Virtual.
+- (Pro) Enregistre deux sources de puissance, de fréquence cardiaque ou de cadence, dont le home trainer. Compare-les après la sortie dans les graphiques ou le fichier FIT. Choisir la seconde comme source principale les intervertit.
+
+**Improvements**:
+- (Base) Dans l’onglet de sortie, survole un bouton de la liste pour zoomer dessus. Les cartes larges regroupent les boutons par côté.
+- (Base) Les réglages de la manette se trouvent désormais sous la liste des boutons.
+- (Base) Zwift Ride et Play vibrent au changement de vitesse ou en butée. Tu peux attribuer les actions d’un home trainer déjà connecté même s’il est éteint.
+
+**Fixes**:
+- (Base) Après confirmation, la réinitialisation rétablit les actions par défaut dans la configuration active.
+- (Base) Zwift Click V2 et Ride V2 se reconnectent plus facilement à ROUVY. La connexion locale suffit au Click gauche. Zwift peut déverrouiller le Click même en cas de connexion tardive.
+- (Pro) Le home trainer est mieux détecté en partage de connexion et lors du passage du Wi-Fi à une appli uniquement Bluetooth.
+- (Base) ROUVY se reconnecte après un démarrage sans réseau.
+- (Pro) Zwift reçoit la puissance d’un capteur indépendant. BikeControl reconnaît le Magene P515 et propose la fréquence cardiaque uniquement si une source est disponible.
+- (Base) KICKR CLIMB conserve la pente lors des changements de vitesse. Le bouton de fréquence cardiaque du HEADWIND fonctionne aussi avec une ceinture associée au ventilateur.
+- (Pro) TrainingPeaks Virtual affiche le bon rapport après un redémarrage. L’affichage du rapport suit le home trainer après sa reconnexion.
+- (Base) Les touches multimédias conservent leurs actions après un redémarrage.
+- (Base) Sur Android, la configuration SRAM réessaie si le Bluetooth est occupé.
+- (Pro) Apple Santé se met en pause en arrière-plan si la fréquence cardiaque n’est plus nécessaire.
+- (Pro) Les zones ne masquent plus les mesures des petites tuiles.
+
 ### 8.1.0 (06-12-2026)
 **Features**:
 - (Pro) ERG en % de la FTP : dans Changement de vitesse virtuel › ERG, réglez et ajustez la cible ERG en part de votre FTP plutôt qu'en watts, 1, 2, 5 ou 10 % par appui. Les boutons « Home-trainer : définir la cible ERG » peuvent aussi enregistrer un pourcentage.
@@ -6,6 +34,8 @@
 - (Base) Windows, Mac et Linux : les apps d'entraînement dans le navigateur comme Grimpa, qui tournent sur le même ordinateur que BikeControl, trouvent maintenant BikeControl comme manette grâce à la nouvelle extension de navigateur BikeControl (Chrome, Edge, Brave et Opera, et Safari sur Mac). Avec Pro, elles trouvent aussi le home trainer virtuel de BikeControl pour le changement de vitesses virtuel.
 - (Pro) Nouvelle action de bouton « Home-trainer : définir la cible ERG » : une pression règle ERG directement sur les watts enregistrés avec ce bouton, par ex. pour un sprint. Chaque bouton garde ses propres watts.
 - (Base) Assistant d'aide : pose-lui ta question dans le Centre d'aide et obtiens tout de suite des réponses sur la configuration de BikeControl, de tes manettes, de ton home trainer et de ton app d'entraînement, selon ta configuration actuelle. S'il ne peut pas aider, le support prend le relais avec ta question déjà remplie.
+
+[Découvrir BikeControl 8.1 sur le blog](https://bikecontrol.app/blog/bikecontrol-8-1-browser-extension-help-assistant/)
 
 ### 8.0.0 (30-11-2026)
 **Features**:
@@ -19,6 +49,8 @@
 **Fixes**:
 - (Base) Windows : une ceinture ou une montre cardio associée à Windows se connecte maintenant à BikeControl.
 - (Base) Zwift Click V2 avec seulement la manette droite : B rétrograde à nouveau. Avant, chaque appui échouait avec « non connecté » quand BikeControl atteignait l'app d'entraînement par le clavier.
+
+[Découvrir BikeControl 8.0 sur le blog](https://bikecontrol.app/blog/bikecontrol-8-0-gear-display-presets-strava/)
 
 ### 7.7.0 (24-11-2026)
 **Features**:
@@ -91,6 +123,8 @@
 - Shimano Di2 : la configuration des canaux s'arrête proprement quand une manette n'accepte pas le réglage.
 - Windows et macOS : « Faire une capture d'écran » te laisse maintenant choisir le dossier (en partant d'Images) au lieu d'enregistrer à côté de l'app, et signale quand une capture ne peut pas être enregistrée.
 
+[Découvrir BikeControl 7.6 sur le blog](https://bikecontrol.app/blog/bikecontrol-7-6-button-editor-more-controllers/)
+
 ### 7.5.0 (09-11-2026)
 **Features**:
 - BikeControl est désormais disponible sous Linux (.deb et AppImage).
@@ -110,6 +144,8 @@
 - La superposition Windows s'ouvre avec l'opacité et la position enregistrées.
 - Les capteurs de puissance pédalier Shimano sont reconnus comme capteurs de puissance.
 
+[Découvrir BikeControl 7.5 sur le blog](https://bikecontrol.app/blog/bikecontrol-7-5-power-lock-linux-apps/)
+
 ### 7.4.0 (29-10-2026)
 **Features**:
 - Chaîne sur le home trainer : indique le plateau et le pignon sur lesquels se trouve ta vraie chaîne, et chaque vitesse virtuelle se ressent comme son équivalent réel.
@@ -123,6 +159,8 @@
 - Une manette que tu déconnectes « pour cette session » reste déconnectée.
 - Les capteurs de puissance Magene PES-P sont reconnus.
 
+[Découvrir BikeControl 7.4 sur le blog](https://bikecontrol.app/blog/bikecontrol-7-4-customizability-fun-apps/)
+
 ### 7.3.0 (19-10-2026)
 **Features**:
 - Shimano Di2 : intégration bien meilleure. Les leviers fonctionnent tout de suite comme boutons BikeControl, sans attribuer d'abord des canaux D-Fly dans l'appli E-Tube. La Di2 passe de nouveau les vitesses normalement dès que BikeControl se déconnecte, et aucun réglage de la Di2 n'est modifié.
@@ -133,3 +171,5 @@
 - Les manettes continuent de fonctionner quand l'appli d'entraînement est au premier plan (Android, macOS, Windows).
 - Meilleur changement de vitesse virtuel sur les home trainers qui appliquent les vitesses sans les confirmer (famille KICKR, Tacx Neo).
 - Les home trainers Van Rysel sont désormais détectés.
+
+[Découvrir BikeControl 7.3 sur le blog](https://bikecontrol.app/blog/bikecontrol-7-3-di2-biketerra-steering/)

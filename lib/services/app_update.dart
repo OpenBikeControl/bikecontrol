@@ -13,6 +13,7 @@ import 'package:bike_control/widgets/title.dart' show packageInfoValue, isFromPl
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:version/version.dart';
 import 'package:restart_app/restart_app.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' show IconData, LucideIcons;
 import 'package:shorebird_code_push/shorebird_code_push.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
@@ -168,7 +169,42 @@ Future<void> applyAppUpdate(AppUpdate update) async {
   }
 }
 
-/// "Update to 6.4.0+3" — the label both the title bar and the wizard use.
+/// The store that [applyAppUpdate] opens for [update], or null when there is
+/// none: a patch only restarts, and some builds download a file instead.
+String? appUpdateStoreName(AppUpdate update) => switch (update.type) {
+  UpdateType.playStore => 'Google Play',
+  UpdateType.appStore => 'App Store',
+  UpdateType.windowsStore => IAPManager.instance.isOutsideStoreWindowsBuild ? null : 'Microsoft Store',
+  UpdateType.shorebird || UpdateType.linuxDownload => null,
+};
+
+/// The step a tap takes, for a button that stands alone: "Restart to update",
+/// "Update via App Store" or "Download update", plus the version if known.
+String appUpdateActionLabel(AppUpdate update) {
+  final l = AppLocalizations.current;
+  final store = appUpdateStoreName(update);
+  final action = update.isPatch
+      ? l.appUpdateRestart
+      : store != null
+      ? l.appUpdateViaStore(store)
+      : l.appUpdateDownload;
+  return update.version != null ? '$action (${update.version})' : action;
+}
+
+/// The same step in as few words as possible, for a button next to text that
+/// already announces the update: "Restart", "App Store" or "Download update".
+String appUpdateButtonLabel(AppUpdate update) => update.isPatch
+    ? AppLocalizations.current.onboardingUpdateRestart
+    : appUpdateStoreName(update) ?? AppLocalizations.current.appUpdateDownload;
+
+/// A restart, leaving for the store, or a download.
+IconData appUpdateIcon(AppUpdate update) => update.isPatch
+    ? LucideIcons.rotateCcw
+    : appUpdateStoreName(update) != null
+    ? LucideIcons.externalLink
+    : LucideIcons.download;
+
+/// "New version available: 6.4.0+3" — announces the update without the step.
 String appUpdateLabel(AppUpdate update) => update.version != null
     ? AppLocalizations.current.newVersionAvailableWithVersion(update.version.toString())
     : AppLocalizations.current.newVersionAvailable;

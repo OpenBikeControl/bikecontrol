@@ -1,6 +1,8 @@
 // The done step while it waits for the trainer app: the status reads on one
 // line beside a short app name, and the steps follow the method the rider
 // switched on — Bluetooth for MyWhoosh pairs as a steering device.
+import 'dart:io';
+
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show debugKeepsTrainerAppNamesInScreenshotMode;
 import 'package:bike_control/pages/onboarding/steps/step_done.dart';
@@ -10,6 +12,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
+import '../../helpers/serve_png.dart';
 import '../../widget_snapshot.dart';
 
 Widget _done(BuildContext c) => onboardingDoneBody(
@@ -28,8 +31,16 @@ Future<void> main() async {
   // Live binding with the real fonts: wrapping is the point, and the test
   // font's square glyphs wrap anything.
   await ensureSnapshotHarness();
-  setUpAll(() => debugKeepsTrainerAppNamesInScreenshotMode = true);
-  tearDownAll(() => debugKeepsTrainerAppNamesInScreenshotMode = false);
+  setUpAll(() {
+    debugKeepsTrainerAppNamesInScreenshotMode = true;
+    // The MyWhoosh guide shows screenshots from bikecontrol.app; serve a local
+    // pixel instead so the test needs neither the internet nor the website.
+    HttpOverrides.global = ServePng();
+  });
+  tearDownAll(() {
+    debugKeepsTrainerAppNamesInScreenshotMode = false;
+    HttpOverrides.global = null;
+  });
   tearDown(() async {
     core.bc2BluetoothEmulator.isStarted.value = false;
     await core.settings.setBc2BleEnabled(false);

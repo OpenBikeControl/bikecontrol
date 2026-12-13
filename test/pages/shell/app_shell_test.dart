@@ -205,7 +205,7 @@ Future<void> main() async {
       final minutes = core.bridgeUsageTracker.remainingToday.inMinutes;
       expect(find.descendant(of: card, matching: find.byType(VsTrialMeter)), findsOneWidget);
       expect(
-        find.descendant(of: card, matching: find.text(l10n().bridgeMinutesRemainingToday(minutes))),
+        find.descendant(of: card, matching: find.text(l10n().vsBaseMinutesLeftToday(minutes))),
         findsOneWidget,
       );
       await disposeShell(tester);

@@ -107,7 +107,7 @@ Future<OverlayShowResult> enableTrainerOverlay(ProxyDevice device) async {
   final result = await TrainerOverlayService.forCurrentPlatform().show(
     definition,
     core.settings.getOverlayFields(),
-    liveDef: device.fitnessBikeListenable,
+    liveDef: device.liveFitnessBike,
   );
   if (result.ok) await core.settings.setOverlayEnabled(true);
   return result;

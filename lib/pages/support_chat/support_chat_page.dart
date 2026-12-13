@@ -598,7 +598,10 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
                   child: SupportAccountLinkCard(
                     key: _accountLinkKey,
                     accountService: _accountService,
-                    onLinked: () => setState(() {}),
+                    // A provider sign-in claims the anonymous chat for the
+                    // account, possibly merging it into that account's own
+                    // chat, so load whatever chat the session has now.
+                    onLinked: _bootstrap,
                     // A sign-in replaces the session, so it is only safe while
                     // nothing (not even a message on its way) belongs to it.
                     hasChat: () => _chat != null || _sending || _messages.isNotEmpty || _pendingMessages.isNotEmpty,

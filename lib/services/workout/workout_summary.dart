@@ -1,6 +1,7 @@
 import 'ride_upload_record.dart';
 import 'dart:math' as math;
 
+import '../sensors/sensor_quantity.dart';
 import 'elevation_track.dart';
 import 'ride_screenshot.dart';
 import 'workout_recorder.dart' show WorkoutPause;
@@ -40,6 +41,15 @@ class RideChart {
   /// Metres climbed; null without a course.
   final double? ascentM;
 
+  /// A second power meter's power per bucket, drawn over [power] to compare
+  /// the two; empty without one.
+  final List<int?> comparePower;
+
+  /// A second heart rate sensor's and cadence sensor's reading per bucket,
+  /// drawn over [heartRate] and [cadence]; empty without one.
+  final List<int?> compareHeartRate;
+  final List<int?> compareCadence;
+
   final Map<int, int>? _powerSeconds;
   final Map<int, int>? _heartRateSeconds;
 
@@ -54,6 +64,9 @@ class RideChart {
     this.elevation = const [],
     this.grade = const [],
     this.ascentM,
+    this.comparePower = const [],
+    this.compareHeartRate = const [],
+    this.compareCadence = const [],
     Map<int, int>? powerSeconds,
     Map<int, int>? heartRateSeconds,
   }) : _powerSeconds = powerSeconds,
@@ -71,6 +84,17 @@ class RideChart {
   bool get hasCadence => cadence.any((v) => v != null && v > 0);
   bool get hasGear => gear.any((v) => v != null);
   bool get hasElevation => elevation.any((v) => v != null);
+  bool get hasComparePower => comparePower.any((v) => v != null && v > 0);
+
+  /// A second sensor's series for [quantity]; empty without one.
+  List<int?> compareSeries(SensorQuantity quantity) => switch (quantity) {
+    SensorQuantity.power => comparePower,
+    SensorQuantity.heartRate => compareHeartRate,
+    SensorQuantity.cadence => compareCadence,
+    SensorQuantity.speed => const [],
+  };
+
+  bool hasCompare(SensorQuantity quantity) => compareSeries(quantity).any((v) => v != null && v > 0);
 
   /// Seconds ridden per watt (a ride spans a few hundred distinct values).
   /// A chart saved without it falls back to its buckets.
@@ -101,6 +125,9 @@ class RideChart {
     final pSum = List<int>.filled(count, 0), pN = List<int>.filled(count, 0);
     final hSum = List<int>.filled(count, 0), hN = List<int>.filled(count, 0);
     final cSum = List<int>.filled(count, 0), cN = List<int>.filled(count, 0);
+    final p2Sum = List<int>.filled(count, 0), p2N = List<int>.filled(count, 0);
+    final h2Sum = List<int>.filled(count, 0), h2N = List<int>.filled(count, 0);
+    final c2Sum = List<int>.filled(count, 0), c2N = List<int>.filled(count, 0);
     final gears = List<Map<int, int>>.generate(count, (_) => {});
     final altitudes = ElevationTrack.altitudes(samples);
     final elevation = List<double?>.filled(count, null);
@@ -130,6 +157,18 @@ class RideChart {
         cSum[i] += c;
         cN[i]++;
       }
+      if (s.comparePowerW case final p?) {
+        p2Sum[i] += p;
+        p2N[i]++;
+      }
+      if (s.compareHeartRateBpm case final h? when h > 0) {
+        h2Sum[i] += h;
+        h2N[i]++;
+      }
+      if (s.compareCadenceRpm case final c?) {
+        c2Sum[i] += c;
+        c2N[i]++;
+      }
       if (s.gear case final g?) {
         add(gears[i], g);
         add(gearSeconds, g);
@@ -148,6 +187,8 @@ class RideChart {
     double tenth(double v) => (v * 10).round() / 10;
     final anyCadence = cN.any((n) => n > 0);
     final anyGear = gearSeconds.isNotEmpty;
+    List<int?> series(List<int> sum, List<int> n) =>
+        n.any((x) => x > 0) ? [for (var i = 0; i < count; i++) n[i] == 0 ? null : (sum[i] / n[i]).round()] : const [];
     return RideChart(
       stepSeconds: step,
       power: [for (var i = 0; i < count; i++) pN[i] == 0 ? null : (pSum[i] / pN[i]).round()],
@@ -159,6 +200,9 @@ class RideChart {
           ? const []
           : [for (var i = 0; i < count; i++) gN[i] == 0 ? null : tenth(gSum[i] / gN[i])],
       ascentM: altitudes == null ? null : tenth(ElevationTrack.climb(altitudes).ascent),
+      comparePower: series(p2Sum, p2N),
+      compareHeartRate: series(h2Sum, h2N),
+      compareCadence: series(c2Sum, c2N),
       pauses: [
         for (final p in pauses) (p.start.difference(startedAt).inSeconds, p.end.difference(startedAt).inSeconds),
       ],
@@ -183,6 +227,9 @@ class RideChart {
       if (elevation.isNotEmpty) 'elevation': elevation,
       if (grade.isNotEmpty) 'grade': grade,
       'ascent': ?ascentM,
+      if (comparePower.isNotEmpty) 'comparePower': comparePower,
+      if (compareHeartRate.isNotEmpty) 'compareHeartRate': compareHeartRate,
+      if (compareCadence.isNotEmpty) 'compareCadence': compareCadence,
       if (_powerSeconds case final p?) 'powerSeconds': counts(p),
       if (_heartRateSeconds case final h?) 'heartRateSeconds': counts(h),
     };
@@ -213,6 +260,9 @@ class RideChart {
       elevation: doubles(raw['elevation']),
       grade: doubles(raw['grade']),
       ascentM: (raw['ascent'] as num?)?.toDouble(),
+      comparePower: ints(raw['comparePower']),
+      compareHeartRate: ints(raw['compareHeartRate']),
+      compareCadence: ints(raw['compareCadence']),
       powerSeconds: counts(raw['powerSeconds']),
       heartRateSeconds: counts(raw['heartRateSeconds']),
     );
@@ -275,6 +325,10 @@ class WorkoutSummary {
   /// Screenshots BikeControl captured during the ride, oldest first.
   final List<RideScreenshot> screenshots;
 
+  /// Main readings against second sensors recorded beside them, by
+  /// quantity; empty without any.
+  final Map<SensorQuantity, SensorComparison> comparisons;
+
   WorkoutSummary({
     required this.startedAt,
     required this.activeDuration,
@@ -300,6 +354,7 @@ class WorkoutSummary {
     this.fitExported = false,
     this.uploads = const {},
     this.screenshots = const [],
+    this.comparisons = const {},
   }) : hasSpeed = hasSpeed ?? avgSpeedKph > 0,
        workKj = workKj ?? avgPowerW * activeDuration.inSeconds / 1000;
 
@@ -348,6 +403,7 @@ class WorkoutSummary {
     fitExported: fitExported ?? this.fitExported,
     uploads: uploads ?? this.uploads,
     screenshots: screenshots,
+    comparisons: comparisons,
   );
 
   Map<String, Object?> toJson() => {
@@ -377,7 +433,22 @@ class WorkoutSummary {
     'fitExported': fitExported,
     if (uploads.isNotEmpty) 'uploads': {for (final e in uploads.entries) e.key: e.value.toJson()},
     if (screenshots.isNotEmpty) 'screenshots': [for (final s in screenshots) s.toJson()],
+    if (comparisons.isNotEmpty) 'comparisons': {for (final e in comparisons.entries) e.key.name: e.value.toJson()},
   };
+
+  static Map<SensorQuantity, SensorComparison> _comparisonsFromJson(Map<String, Object?> j) {
+    final out = <SensorQuantity, SensorComparison>{};
+    // Early 8.1 builds kept only the power comparison, under its own key.
+    if (SensorComparison.fromJson(SensorQuantity.power, j['powerComparison']) case final c?) {
+      out[SensorQuantity.power] = c;
+    }
+    if (j['comparisons'] case final Map all) {
+      for (final q in comparableQuantities) {
+        if (SensorComparison.fromJson(q, all[q.name]) case final c?) out[q] = c;
+      }
+    }
+    return out;
+  }
 
   factory WorkoutSummary.fromJson(Map<String, Object?> j) => WorkoutSummary(
     startedAt: DateTime.parse(j['startedAt'] as String),
@@ -404,6 +475,7 @@ class WorkoutSummary {
     fitExported: j['fitExported'] as bool? ?? false,
     uploads: RideUploadRecord.mapFromJson(j['uploads']),
     screenshots: RideScreenshot.listFromJson(j['screenshots']),
+    comparisons: _comparisonsFromJson(j),
   );
 
   factory WorkoutSummary.fromSamples(
@@ -417,6 +489,8 @@ class WorkoutSummary {
     String? appName,
     bool autoStarted = false,
     List<RideScreenshot> screenshots = const [],
+    Map<SensorQuantity, String> compareNames = const {},
+    Map<SensorQuantity, String> compareMainNames = const {},
   }) {
     int aggregate(int? Function(WorkoutSample) pick, {bool max = false}) {
       int n = 0;
@@ -471,7 +545,122 @@ class WorkoutSummary {
       appName: appName,
       autoStarted: autoStarted,
       screenshots: screenshots,
+      comparisons: {
+        for (final q in comparableQuantities)
+          if (SensorComparison.fromSamples(samples, q, name: compareNames[q], mainName: compareMainNames[q])
+              case final c?)
+            q: c,
+      },
       chart: RideChart.build(samples, startedAt: startedAt, elapsed: end.difference(startedAt), pauses: pauses),
+    );
+  }
+}
+
+/// A main reading (the trainer's power, the strap's heart rate) against a
+/// second sensor recorded beside it (pedals, a watch). The difference is
+/// worked out only over the seconds both reported, so a sensor that joined
+/// late or dropped out does not skew it.
+class SensorComparison {
+  const SensorComparison({
+    required this.quantity,
+    required this.name,
+    this.mainName,
+    required this.avg,
+    required this.max,
+    required this.pairedSeconds,
+    required this.pairedMainAvg,
+    required this.pairedCompareAvg,
+  });
+
+  final SensorQuantity quantity;
+
+  /// The second sensor's name; null when it was not known.
+  final String? name;
+
+  /// The main sensor's name when a sensor rather than the trainer gave the
+  /// main reading; null on the trainer's own (its name is the ride's
+  /// trainer name).
+  final String? mainName;
+
+  /// The second sensor's average and peak over every second it reported,
+  /// in the quantity's unit (W, bpm, rpm).
+  final int avg;
+  final int max;
+
+  /// Seconds both the main and the second sensor reported.
+  final int pairedSeconds;
+
+  /// Both averages over those seconds only.
+  final int pairedMainAvg;
+  final int pairedCompareAvg;
+
+  /// How far the main reading is above (+) or below (−) the second sensor,
+  /// in %; null without a paired second or with the sensor at 0.
+  double? get differencePct {
+    if (pairedSeconds == 0 || pairedCompareAvg == 0) return null;
+    return (pairedMainAvg - pairedCompareAvg) / pairedCompareAvg * 100;
+  }
+
+  /// Null when no sample has a second sensor's reading of [quantity]. Heart
+  /// rate counts only readings above 0, as the ride's own average does.
+  static SensorComparison? fromSamples(
+    List<WorkoutSample> samples,
+    SensorQuantity quantity, {
+    String? name,
+    String? mainName,
+  }) {
+    final positiveOnly = quantity == SensorQuantity.heartRate;
+    var n = 0, sum = 0, peak = 0;
+    var paired = 0, mainSum = 0, compareSum = 0;
+    for (final s in samples) {
+      final v2 = s.compare(quantity);
+      if (v2 == null || (positiveOnly && v2 <= 0)) continue;
+      n++;
+      sum += v2;
+      if (v2 > peak) peak = v2;
+      final v = s.main(quantity);
+      if (v != null && !(positiveOnly && v <= 0)) {
+        paired++;
+        mainSum += v;
+        compareSum += v2;
+      }
+    }
+    if (n == 0) return null;
+    return SensorComparison(
+      quantity: quantity,
+      name: name,
+      mainName: mainName,
+      avg: (sum / n).round(),
+      max: peak,
+      pairedSeconds: paired,
+      pairedMainAvg: paired == 0 ? 0 : (mainSum / paired).round(),
+      pairedCompareAvg: paired == 0 ? 0 : (compareSum / paired).round(),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'name': ?name,
+    'mainName': ?mainName,
+    'avg': avg,
+    'max': max,
+    'pairedSeconds': pairedSeconds,
+    'pairedMainAvg': pairedMainAvg,
+    'pairedCompareAvg': pairedCompareAvg,
+  };
+
+  static SensorComparison? fromJson(SensorQuantity quantity, Object? raw) {
+    if (raw is! Map) return null;
+    // Early 8.1 builds wrote the power comparison with a W suffix.
+    int i(String key) => ((raw[key] ?? raw['${key}W']) as num?)?.toInt() ?? 0;
+    return SensorComparison(
+      quantity: quantity,
+      name: raw['name'] as String?,
+      mainName: raw['mainName'] as String?,
+      avg: i('avg'),
+      max: i('max'),
+      pairedSeconds: i('pairedSeconds'),
+      pairedMainAvg: i('pairedMainAvg'),
+      pairedCompareAvg: i('pairedCompareAvg'),
     );
   }
 }

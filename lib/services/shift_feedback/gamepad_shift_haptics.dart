@@ -3,7 +3,7 @@ import 'package:bike_control/utils/core.dart';
 import 'package:dartx/dartx.dart';
 
 /// Rumbles the gamepad whose button shifted. Other controllers are left
-/// alone: Zwift controllers buzz on the press by themselves.
+/// alone: Zwift controllers buzz from the press's outcome by themselves.
 class GamepadShiftHaptics implements ControllerShiftHaptics {
   const GamepadShiftHaptics();
 

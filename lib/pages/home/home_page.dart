@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bike_control/pages/settings/overlay_settings_page.dart' show overlaySettingsDestination;
 import 'package:bike_control/utils/trainer_connect.dart';
+import 'package:bike_control/bluetooth/devices/hid/hid_device.dart';
 import 'package:bike_control/bluetooth/devices/trainer_connection.dart';
 import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/steering_device.dart';
@@ -454,6 +455,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         // on its first press; the picture and the list only show it on a rebuild.
         final shownCount = _buttonCounts[device.uniqueId];
         if (shownCount != null && shownCount != device.availableButtons.length && mounted) setState(() {});
+      } else if (notification is BluetoothAvailabilityNotification) {
+        if (mounted && notification.isAvailable != _bluetoothReady) {
+          setState(() => _bluetoothReady = notification.isAvailable);
+        }
       } else if (notification is GestureNotification) {
         // The press resolved (single / double / long): name its action.
         final presses = _pressesFor(notification.device.uniqueId);
@@ -656,7 +661,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_refreshAdvertisedAddress(lookForAdvertisement: true));
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshAdvertisedAddress(lookForAdvertisement: true));
+      // On iOS the Bluetooth prompt sends the app to the background; until it
+      // is answered universal_ble reports "unknown", which reads as off.
+      unawaited(_refreshBluetoothState());
+    }
   }
 
   void _onPurchaseChanged() {
@@ -858,6 +868,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             clickV2NeedsLeftSide:
                 device is ZwiftClickV2RightSide &&
                 ClickLogic.keepAwakeStatus.value == ClickKeepAwakeStatus.waitingForLeftSide,
+            isMediaRemote: device is HidDevice && device.isMediaRemote,
           ),
       ],
       // The chain builder lets a trainer win over sensors, so in sensors-only
@@ -869,6 +880,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         // shownTrainerAppName), and every label on the chain reads it here.
         name: trainerApp == null ? null : shownTrainerAppName(trainerApp.name),
         selfHosted: trainerApp is BikeControl,
+        takesButtonInput: trainerApp?.receivesButtonEvents ?? true,
         hasEnabledConnection: core.logic.enabledTrainerConnections.isNotEmpty,
         isConnected: core.logic.appFacingConnections.isNotEmpty,
         // Kept for the session, not the page — see [AppConnectionLatch].

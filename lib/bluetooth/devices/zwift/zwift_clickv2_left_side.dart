@@ -79,6 +79,7 @@ class ZwiftClickV2LeftSide extends ZwiftClickV2 {
     // The device is back online, so a ClickLogic-initiated reset (if any) is
     // over — un-mute its entry and notifications again.
     ClickLogic.clearResetting(device.deviceId);
+    if (leavesHandshakeToZwift) return;
     await sendCommandBuffer(Uint8List.fromList(startCommand));
     if (!ClickV2Onboarding.unlocksWithZwift) {
       await ClickLogic.setupHandshake(services!, device.deviceId, isRight: false);

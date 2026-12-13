@@ -137,6 +137,8 @@ void main() {
     for (final app in [Zwift(), Rouvy()]) {
       testWidgets('${app.name}: shows no unlock mode', (tester) async {
         core.settings.setTrainerApp(app);
+        // Rouvy unlocks it over BikeControl's network controller endpoint.
+        await core.settings.setZwiftMdnsEmulatorEnabled(true);
         await pump(tester);
         expect(find.text(AppLocalizations.current.unlock_mode), findsNothing);
         expect(find.text('Set up again'), findsNothing);

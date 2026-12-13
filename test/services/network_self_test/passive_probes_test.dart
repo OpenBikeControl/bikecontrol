@@ -471,6 +471,14 @@ void main() {
       expect(advertisedAddressWarningKind(report), AddressWarningKind.noWifi);
     });
 
+    test('no warning when advertising on loopback: the app on this phone reaches it', () {
+      final report = AddressPickReport(chosen: InternetAddress.loopbackIPv4, candidates: iphoneOnCellular);
+      expect(advertisedAddressWarningKind(report), isNull);
+      expect(advertisedAddressWarning(report), isNull);
+      final check = advertisedAddressCheck(ctx(platform: 'ios', snapshot: _diag(addressReport: report)));
+      expect(check.verdict, NetworkVerdict.pass);
+    });
+
     test('an Android phone on rmnet is the same', () {
       final report = AddressPickReport(
         chosen: InternetAddress('100.81.4.9'),

@@ -45,26 +45,17 @@ class AccessoryActionPicker extends StatelessWidget {
     if (context.mounted) await closeDrawer(context);
   }
 
-  void _pickTrigger(BuildContext context, BuildContext buttonContext, BaseDevice controller, ControllerButton button) {
+  Future<void> _pickTrigger(
+    BuildContext context,
+    BuildContext buttonContext,
+    BaseDevice controller,
+    ControllerButton button,
+  ) async {
     final keymap = core.actionHandler.supportedApp?.keymap;
     if (keymap == null) return;
-    showDropdown<void>(
-      context: buttonContext,
-      consumeOutsideTaps: true,
-      builder: (_) => DropdownMenu(
-        children: [
-          MenuLabel(
-            child: ButtonWidget(button: button, size: 42, keymap: keymap),
-          ),
-          for (final trigger in ButtonTrigger.values)
-            MenuButton(
-              key: ValueKey('accessory-trigger-${trigger.name}'),
-              onPressed: (_) => _assign(context, controller, button, trigger),
-              child: TriggerAssignmentLabel(trigger: trigger, keymap: keymap, button: button),
-            ),
-        ],
-      ),
-    );
+    final trigger = await pickButtonTrigger(buttonContext, button, keymap);
+    if (!context.mounted || trigger == null) return;
+    await _assign(context, controller, button, trigger);
   }
 
   Widget _button(BuildContext context, BaseDevice controller, ControllerButton button) {

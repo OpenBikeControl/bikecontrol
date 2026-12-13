@@ -144,6 +144,7 @@ abstract class BluetoothDevice extends BaseDevice {
     'POWER2MAX',
     'POWRLINK', // Wahoo POWRLINK
     'PES-P', // Magene crank power meters (PES-P505, PES-P515)
+    'P515_', // Magene P515 units that advertise without the "PES-" prefix
   ];
 
   /// Whether [name] matches one of the power-meter families BikeControl

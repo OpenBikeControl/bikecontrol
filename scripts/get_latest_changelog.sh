@@ -108,6 +108,8 @@ out = []
 for line in body:
     line = re.sub(r"^- ", "• ", line)
     line = line.replace("**", "")
+    # Store descriptions are plain text. Keep the destination readable.
+    line = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r"\1 — \2", line)
     m = re.match(r"^(Features|New Features|Improvements|Fixes|Bug fixes)\s*:\s*$", line)
     if m and words:
         key = "fixes" if "fix" in m.group(1).lower() else (

@@ -89,7 +89,7 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
       final res = await _controller.show(
         widget.definition,
         _fields,
-        liveDef: widget.device.fitnessBikeListenable,
+        liveDef: widget.device.liveFitnessBike,
       );
       if (mounted) setState(() => _enabled = res.ok);
     }

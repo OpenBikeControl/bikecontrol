@@ -5,19 +5,33 @@ import 'package:flutter/material.dart' show SelectionArea;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 /// A screen inside BikeControl the assistant may link to, written in an
-/// answer as `[Devices](bikecontrol://app/devices)`. Only these: the server
-/// prompt lists the same set, and any other app link renders as plain text.
+/// answer as `[Devices](bikecontrol://app/devices)`. Only these: the app sends
+/// the set as `app_links`, the server prompt offers no others, and any other
+/// app link renders as plain text.
 enum AssistantAppLink {
   ride('ride'),
   devices('devices'),
   activity('activity'),
   settings('settings'),
   trainerConnection('trainer-connection'),
-  networkCheck('network-check');
+  networkCheck('network-check', isAction: true),
 
-  const AssistantAppLink(this.path);
+  /// The setup or unlock a connected device is waiting for: the Click V2's
+  /// unlock-mode choice, a Zwift unlock, SRAM or Di2 setup.
+  deviceSetup('device-setup', isAction: true),
+
+  /// The Click V2 explainer, where its unlock mode is chosen again.
+  clickV2Setup('click-v2-setup', isAction: true),
+  planAccount('plan-account', isAction: true),
+  setupGuide('setup-guide', isAction: true);
+
+  const AssistantAppLink(this.path, {this.isAction = false});
 
   final String path;
+
+  /// Does something rather than only showing a tab, so the answer also offers
+  /// it as a button under the text.
+  final bool isAction;
 
   static const String prefix = 'bikecontrol://app/';
 
@@ -29,6 +43,20 @@ enum AssistantAppLink {
     }
     return null;
   }
+}
+
+/// The actions an answer links to, each once and in the order they come, with
+/// the label the answer gave the first link to it.
+List<(String, AssistantAppLink)> assistantActions(String text) {
+  final actions = <(String, AssistantAppLink)>[];
+  for (final block in parseAssistantMessage(text)) {
+    for (final span in block.spans) {
+      final link = span.url == null ? null : AssistantAppLink.parse(span.url!);
+      if (link == null || !link.isAction || actions.any((a) => a.$2 == link)) continue;
+      actions.add((span.text.trim(), link));
+    }
+  }
+  return actions;
 }
 
 /// One piece of a line: plain, bold, or a link to [url].

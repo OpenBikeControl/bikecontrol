@@ -3,6 +3,8 @@ import 'package:prop/emulators/definitions/composite_ble_definition.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 import 'package:prop/emulators/definitions/proxy_bike_definition.dart';
 
+import '../sensors/sensor_quantity.dart';
+
 /// Bundles the four `ValueListenable`s that drive workout recording, regardless
 /// of whether the source is an FTMS passthrough (`FitnessBikeDefinition`) or a
 /// Zwift-protocol-only trainer (`ProxyBikeDefinition`).
@@ -34,6 +36,16 @@ class TrainerMetrics {
   /// What the rider sees as the source (the trainer's or sensor's name).
   final String? sourceName;
 
+  /// A second sensor's reading per quantity, recorded beside the main one
+  /// for comparison, and its name; null without one. Read once per sample,
+  /// so a sensor that connects mid-ride is picked up without rebinding.
+  final int? Function(SensorQuantity quantity)? compareValue;
+  final String? Function(SensorQuantity quantity)? compareName;
+
+  /// The main source's name per quantity when a sensor rather than the
+  /// trainer gives it; null on the trainer's own reading.
+  final String? Function(SensorQuantity quantity)? mainName;
+
   const TrainerMetrics({
     required this.powerW,
     required this.cadenceRpm,
@@ -45,9 +57,26 @@ class TrainerMetrics {
     this.gradePct,
     this.massKg,
     this.sourceName,
+    this.compareValue,
+    this.compareName,
+    this.mainName,
   });
 
-  TrainerMetrics named(String? name) => TrainerMetrics(
+  TrainerMetrics named(String? name) => _copy(sourceName: name);
+
+  /// These metrics with second sensors to compare with.
+  TrainerMetrics withCompare({
+    required int? Function(SensorQuantity quantity) value,
+    required String? Function(SensorQuantity quantity) name,
+    String? Function(SensorQuantity quantity)? mainName,
+  }) => _copy(compareValue: value, compareName: name, mainName: mainName);
+
+  TrainerMetrics _copy({
+    String? sourceName,
+    int? Function(SensorQuantity quantity)? compareValue,
+    String? Function(SensorQuantity quantity)? compareName,
+    String? Function(SensorQuantity quantity)? mainName,
+  }) => TrainerMetrics(
     powerW: powerW,
     cadenceRpm: cadenceRpm,
     speedKph: speedKph,
@@ -57,8 +86,41 @@ class TrainerMetrics {
     frontRing: frontRing,
     gradePct: gradePct,
     massKg: massKg,
-    sourceName: name,
+    sourceName: sourceName ?? this.sourceName,
+    compareValue: compareValue ?? this.compareValue,
+    compareName: compareName ?? this.compareName,
+    mainName: mainName ?? this.mainName,
   );
+
+  /// The trainer's own [quantity] as it reports it, before a picked sensor
+  /// replaces it; null when it reports none or [definition] is no supported
+  /// bike definition. A Zwift-protocol-only trainer is never replaced, so its
+  /// published values are its own.
+  static int? ownReading(Object? definition, SensorQuantity quantity) {
+    if (definition is CompositeBleDefinition) {
+      return ownReading(
+        definition.firstOfType<FitnessBikeDefinition>() ?? definition.firstOfType<ProxyBikeDefinition>(),
+        quantity,
+      );
+    }
+    if (definition is FitnessBikeDefinition) {
+      return switch (quantity) {
+        SensorQuantity.power => definition.trainerOwnPowerW,
+        SensorQuantity.cadence => definition.trainerOwnCadenceRpm,
+        SensorQuantity.heartRate => definition.trainerOwnHeartRateBpm,
+        SensorQuantity.speed => null,
+      };
+    }
+    if (definition is ProxyBikeDefinition) {
+      return switch (quantity) {
+        SensorQuantity.power => definition.powerW.value,
+        SensorQuantity.cadence => definition.cadenceRpm.value,
+        SensorQuantity.heartRate => definition.heartRateBpm.value,
+        SensorQuantity.speed => null,
+      };
+    }
+    return null;
+  }
 
   /// Returns null when [definition] is not a supported bike definition.
   ///

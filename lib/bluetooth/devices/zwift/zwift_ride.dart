@@ -1,6 +1,7 @@
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/firmware_support.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_device.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_haptics.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart';
 import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/utils/core.dart';
@@ -111,6 +112,13 @@ class ZwiftRide extends ZwiftDevice with ZwiftUnlock {
 
   @override
   bool get canVibrate => true;
+
+  @override
+  List<int> get shiftHapticWave => ZwiftHaptics.rideShiftWave;
+
+  /// Felt in the hand Zwift uses: harder on the right, easier on the left.
+  @override
+  ZwiftHapticSide shiftHapticSide({required bool up}) => up ? ZwiftHapticSide.right : ZwiftHapticSide.left;
 
   @override
   ControllerLayout get controllerLayout => ControllerLayout(

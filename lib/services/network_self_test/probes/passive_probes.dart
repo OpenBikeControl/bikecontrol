@@ -85,8 +85,7 @@ NetworkCheck methodListeningCheck(NetworkProbeContext ctx) {
 bool _chosenLooksUnreachable(AddressPickReport report, String chosen) {
   final chosenCandidate = report.candidates.firstOrNullWhere((c) => c.address == chosen);
   final chosenIsTunnel = DebugDiagnostics.tunnelCandidatesIn(report.candidates).any((c) => c.address == chosen);
-  final chosenIsExtraVirtual = _extraVirtualNamePattern.hasMatch(chosenCandidate?.interfaceName ?? '');
-  return (chosenCandidate?.isVirtual ?? false) || chosenIsTunnel || chosenIsExtraVirtual;
+  return (chosenCandidate?.isVirtual ?? false) || chosenIsTunnel;
 }
 
 /// Addresses no other device can ever route to: link-local 169.254/16, and the
@@ -99,21 +98,15 @@ bool _isUnreachableAddress(String address) => address.startsWith('169.254.') || 
 /// there are several, the same in every Windows language).
 final _lanPortNamePattern = RegExp(r'^(en|eth|wl|wi-?fi)', caseSensitive: false);
 
-/// Virtual adapters the address picker's own list (in prop) does not know:
-/// the iPhone's `ipsec` and the `vgate` gateway NIC some Android vendors
-/// (Oplus/OnePlus/Realme) add next to the Wi-Fi.
-final _extraVirtualNamePattern = RegExp(r'^(ipsec|vgate)', caseSensitive: false);
-
 /// The physical candidates when they are spread over more than one subnet —
 /// a second adapter that could just as well be the one the trainer app is on,
 /// so whichever the picker chose is a coin toss. Empty when the pick is
 /// unambiguous.
 ///
 /// Only real Wi-Fi/Ethernet ports count: a network the trainer app could be
-/// on is one a rider plugs into or joins. The address picker's own virtual
-/// list misses the iPhone's `ipsec` interface (192.0.0.x) and Android vendor
-/// NICs like `vgate0` (172.30.x), and each flagged the rider's real Wi-Fi
-/// address as "a VPN or hotspot address". A VPN tunnel is the VPN row's
+/// on is one a rider plugs into or joins. The address picker's virtual list
+/// cannot know every vendor's NIC, and each unknown one would flag the
+/// rider's real Wi-Fi address. A VPN tunnel is the VPN row's
 /// business, not a second LAN.
 List<AddressCandidate> _competingPhysical(AddressPickReport report) {
   final tunnels = DebugDiagnostics.tunnelCandidatesIn(report.candidates).map((c) => c.address).toSet();

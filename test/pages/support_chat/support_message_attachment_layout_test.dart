@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -9,6 +8,8 @@ import 'package:bike_control/services/support_chat_models.dart';
 import 'package:bike_control/services/support_chat_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
+
+import '../../helpers/serve_png.dart';
 
 /// Regression test: an image attachment in a support-chat bubble was painted
 /// on top of the following messages (reported on Windows, 7.2.0).
@@ -58,7 +59,7 @@ Future<void> main() async {
       );
 
   testWidgets('an image attachment grows its bubble instead of overlapping the next message', (tester) async {
-    HttpOverrides.global = _ServePng(pngBytes);
+    HttpOverrides.global = ServePng(pngBytes);
     addTearDown(() => HttpOverrides.global = null);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1000, 1400);
@@ -136,66 +137,6 @@ Future<void> main() async {
 class _FakeSupportChatService implements SupportChatService {
   @override
   Future<String> signedAttachmentUrl(String storagePath) async => 'https://storage.test/$storagePath';
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-/// Answers every request with [png] — enough of dart:io's HttpClient for
-/// `Image.network` to download and decode a real image in a widget test.
-class _ServePng extends HttpOverrides {
-  _ServePng(this.png);
-  final Uint8List png;
-
-  @override
-  HttpClient createHttpClient(SecurityContext? context) => _PngClient(png);
-}
-
-class _PngClient implements HttpClient {
-  _PngClient(this.png);
-  final Uint8List png;
-
-  @override
-  bool autoUncompress = true;
-
-  @override
-  Future<HttpClientRequest> getUrl(Uri url) async => _PngRequest(png);
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _PngRequest implements HttpClientRequest {
-  _PngRequest(this.png);
-  final Uint8List png;
-
-  @override
-  Future<HttpClientResponse> close() async => _PngResponse(png);
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _PngResponse extends Stream<List<int>> implements HttpClientResponse {
-  _PngResponse(this.png);
-  final Uint8List png;
-
-  @override
-  int get statusCode => HttpStatus.ok;
-
-  @override
-  int get contentLength => png.length;
-
-  @override
-  HttpClientResponseCompressionState get compressionState => HttpClientResponseCompressionState.notCompressed;
-
-  @override
-  StreamSubscription<List<int>> listen(
-    void Function(List<int> event)? onData, {
-    Function? onError,
-    void Function()? onDone,
-    bool? cancelOnError,
-  }) => Stream<List<int>>.value(png).listen(onData, onError: onError, onDone: onDone, cancelOnError: cancelOnError);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

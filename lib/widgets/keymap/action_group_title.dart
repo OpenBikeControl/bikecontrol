@@ -200,7 +200,13 @@ class _ActionDestinationPanelState extends State<ActionDestinationPanel> {
           ),
           if (_expanded) ...[
             Container(height: 1, color: cs.border),
-            Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 12), child: widget.child),
+            Padding(
+              // Accessory buttons start directly below the divider, without a group heading.
+              padding: widget.band.destination == ActionDestination.accessory
+                  ? const EdgeInsets.all(12)
+                  : const EdgeInsets.fromLTRB(12, 4, 12, 12),
+              child: widget.child,
+            ),
           ] else ...[
             Container(height: 1, color: cs.border),
             Padding(

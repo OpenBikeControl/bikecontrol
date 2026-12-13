@@ -1,3 +1,4 @@
+import 'package:bike_control/pages/help_assistant/assistant_entry.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
@@ -17,10 +18,14 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 ///
 /// Back goes through `Navigator.maybePop`, so a page's `PopScope` guard (an
 /// unsaved-changes prompt, say) still gets its say.
+///
+/// On a page wrapped in [AssistantScreen] the actions start with the
+/// assistant button, which opens the help assistant on that page.
 class BkPageHeader extends StatelessWidget {
   const BkPageHeader({
     super.key,
-    required this.title,
+    this.title,
+    this.titleWidget,
     this.subtitle,
     this.actions = const [],
     this.onBack,
@@ -29,12 +34,15 @@ class BkPageHeader extends StatelessWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
     this.columnWidth = BkPageColumn.defaultMaxWidth,
     this.columnGutter = 16,
-  });
+  }) : assert((title == null) != (titleWidget == null));
 
   /// The width the back arrow needs beside the column before it moves out.
   static const double _backSlot = 48;
 
-  final String title;
+  final String? title;
+
+  /// A custom heading, for example a controller's live connection status and name.
+  final Widget? titleWidget;
 
   /// Optional line under the title (a status, a sign-in state).
   final Widget? subtitle;
@@ -78,10 +86,13 @@ class BkPageHeader extends StatelessWidget {
       leading: [if (showBack && withBack) back],
       title: Semantics(
         header: true,
-        child: Text(title, style: titleStyle(context)),
+        child: titleWidget ?? Text(title!, style: titleStyle(context)),
       ),
       subtitle: subtitle,
-      trailing: actions,
+      trailing: [
+        if (AssistantScreen.maybeOf(context) != null) const AssistantButton(),
+        ...actions,
+      ],
       backgroundColor: background,
     );
     Widget bar = appBar(withBack: true);

@@ -2,6 +2,7 @@ import 'dart:ui' show SemanticsAction;
 
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/home/chain_state.dart';
+import 'package:bike_control/pages/help_assistant/assistant_mark.dart';
 import 'package:bike_control/widgets/home/ready_banner.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_skeleton.dart';
@@ -532,7 +533,11 @@ void main() async {
         onAskAssistant: asked.add,
       );
 
-      expect(find.text(l.readyBannerAskAssistant), findsOneWidget);
+      final icon = tester.getRect(find.descendant(of: ask, matching: find.byType(AssistantMark)));
+      final label = tester.getRect(find.text(l.readyBannerAskAssistant));
+      expect(label.left - icon.right, closeTo(6, 1));
+      expect(icon.center.dy, closeTo(label.center.dy, 1));
+      expect(icon.expandToInclude(label).center.dx, closeTo(tester.getCenter(ask).dx, 1));
       await tester.tap(ask);
       await tester.pump();
 

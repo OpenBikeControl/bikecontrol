@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/pages/rides/ride_comparison_page.dart';
 import 'package:bike_control/services/rides/ride_format.dart';
+import 'package:bike_control/services/sensors/sensor_quantity.dart';
 import 'package:bike_control/services/workout/past_workout.dart';
 import 'package:bike_control/services/workout/workout_summary.dart';
 import 'package:bike_control/main.dart' show navigatorKey, recordError;
@@ -149,6 +151,23 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                   child: BkGroupedHeader(l10n.ridesValues),
                 ),
                 RideStatGrid(summary: summary),
+                for (final q in comparableQuantities)
+                  if (summary.comparisons[q] case final comparison?) ...[
+                    const Gap(24),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(BkGroupedSection.inset, 0, BkGroupedSection.inset, 6),
+                      child: BkGroupedHeader(comparisonTitle(q, l10n)),
+                    ),
+                    RideSensorComparison(
+                      comparison: comparison,
+                      mainName: comparisonMainName(comparison, summary, l10n),
+                      onOpen: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => RideComparisonPage(ride: _ride, quantity: q),
+                        ),
+                      ),
+                    ),
+                  ],
                 if (summary.chart case final chart?
                     when chart.hasPower ||
                         chart.hasHeartRate ||
@@ -177,6 +196,18 @@ class _RideDetailsPageState extends State<RideDetailsPage> {
                       style: context.typography.caption.copyWith(color: cs.mutedForeground),
                     ),
                   ),
+                  for (final q in comparableQuantities)
+                    if (chart.hasCompare(q))
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(BkGroupedSection.inset, 2, BkGroupedSection.inset, 0),
+                        child: Text(
+                          l10n.ridesChartCompareLegend(
+                            comparisonQuantityName(q, l10n),
+                            summary.comparisons[q]?.name ?? l10n.ridesComparisonSecond,
+                          ),
+                          style: context.typography.caption.copyWith(color: cs.mutedForeground),
+                        ),
+                      ),
                   if (chart.hasGear) ...[const Gap(24), RideGearTime(chart: chart)],
                   _zones(context, l10n, chart),
                 ],

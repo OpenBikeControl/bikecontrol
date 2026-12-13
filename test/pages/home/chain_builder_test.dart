@@ -29,6 +29,7 @@ ControllerInput controller({
   bool sramCanRestore = false,
   bool needsUnlockModeChoice = false,
   bool clickV2NeedsLeftSide = false,
+  bool isMediaRemote = false,
 }) {
   return ControllerInput(
     deviceId: deviceId,
@@ -46,6 +47,7 @@ ControllerInput controller({
     sramCanRestore: sramCanRestore,
     needsUnlockModeChoice: needsUnlockModeChoice,
     clickV2NeedsLeftSide: clickV2NeedsLeftSide,
+    isMediaRemote: isMediaRemote,
   );
 }
 
@@ -216,6 +218,53 @@ void main() {
       final lost = controller(deviceId: 'click', presence: DevicePresence.lost);
       final banner = deriveBanner(buildChain(ChainInputs(controllers: [lost, play], app: _readyApp)));
       expect(banner.kind, ChainBannerKind.broken);
+    });
+  });
+
+  // Media keys show up as a controller of their own, also when a controller
+  // paired in the system's Bluetooth sends them. A rider whose controller is
+  // mapped and ready read "Map your buttons" for it as something left to do.
+  group('a media remote with nothing mapped', () {
+    final remote = controller(
+      deviceId: 'HID Device',
+      name: 'Bluetooth Media Remote',
+      hasMappedButtons: false,
+      requiresBluetooth: false,
+      isMediaRemote: true,
+    );
+    final click = controller(deviceId: 'click', name: 'Zwift Click');
+
+    test('beside a mapped controller: Ready, and no step left', () {
+      final banner = deriveBanner(buildChain(ChainInputs(controllers: [click, remote], app: _readyApp)));
+      expect(banner.kind, ChainBannerKind.ready);
+      expect(banner.stepsLeft, 0);
+    });
+
+    test('beside a mapped controller: mapping it stays on its card as an offer', () {
+      final chain = buildChain(ChainInputs(controllers: [click, remote], app: _readyApp));
+      final link = chain.firstWhere((l) => l.id == 'controller:HID Device');
+      final mapping = link.steps.firstWhere((s) => s.id == SetupStepId.controllerButtonsMapped);
+      expect(mapping.done, isFalse);
+      expect(mapping.optional, isTrue);
+      expect(link.status, LinkStatus.ready);
+    });
+
+    test('alone, mapping it is still the step', () {
+      final banner = deriveBanner(buildChain(ChainInputs(controllers: [remote], app: _readyApp)));
+      expect(banner.kind, ChainBannerKind.pending);
+      expect(banner.outstandingLinkIds, ['controller:HID Device']);
+    });
+
+    test('beside a controller with nothing mapped either, it still counts', () {
+      final unmapped = controller(deviceId: 'click', name: 'Zwift Click', hasMappedButtons: false);
+      final banner = deriveBanner(buildChain(ChainInputs(controllers: [unmapped, remote], app: _readyApp)));
+      expect(banner.outstandingLinkIds, contains('controller:HID Device'));
+    });
+
+    test('any other controller with nothing mapped still counts beside a mapped one', () {
+      final unmapped = controller(deviceId: 'play', name: 'Zwift Play', hasMappedButtons: false);
+      final banner = deriveBanner(buildChain(ChainInputs(controllers: [click, unmapped], app: _readyApp)));
+      expect(banner.outstandingLinkIds, contains('controller:play'));
     });
   });
 
@@ -1784,6 +1833,43 @@ void main() {
       test('a held bridge with no app picked flags nothing — there is no app to name', () {
         final step = connectedStep(ChainInputs(controllers: [controller()], app: AppInput(trainerBridgedByApp: true)));
         expect(step.variant, SetupStepVariant.standard);
+      });
+    });
+
+    // The Wahoo app, FulGaz and Kinomap take no button input: they only read
+    // the trainer through BikeControl's bridge. There is no connection method
+    // to turn on, so a step asking for one could never be ticked and held the
+    // card on "One step missing" for good. The app
+    // picking up the bridge is the whole connection.
+    group('an app that takes no button input', () {
+      ChainLink appLink({bool trainerBridgedByApp = false, List<ControllerInput>? controllers}) => buildChain(
+        ChainInputs(
+          controllers: controllers ?? [controller()],
+          trainer: trainer(appHoldsBridge: trainerBridgedByApp),
+          app: AppInput(name: 'Wahoo App', takesButtonInput: false, trainerBridgedByApp: trainerBridgedByApp),
+        ),
+      ).byKey(ChainLinkKey.app);
+
+      test('has no connection-method step', () {
+        expect(_hasStep(appLink(), SetupStepId.appConnectionMethod), isFalse);
+      });
+
+      test('is ready once it reads the trainer through the bridge', () {
+        final link = appLink(trainerBridgedByApp: true);
+        expect(link.status, LinkStatus.ready);
+        expect(link.remainingSteps, 0);
+      });
+
+      test('is ready with the bridge held even without a controller', () {
+        final link = appLink(trainerBridgedByApp: true, controllers: const []);
+        expect(link.status, LinkStatus.ready);
+      });
+
+      test('waits for the app while the bridge is not picked up yet', () {
+        final link = appLink();
+        expect(link.status, LinkStatus.attention);
+        expect(link.activeStep!.id, SetupStepId.appConnected);
+        expect(link.activeStep!.variant, SetupStepVariant.standard);
       });
     });
   });

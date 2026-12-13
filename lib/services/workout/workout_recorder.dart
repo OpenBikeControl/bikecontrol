@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../sensors/sensor_quantity.dart';
 import 'power_speed_model.dart';
 import 'ride_screenshot.dart';
 import 'trainer_metrics.dart';
@@ -31,6 +32,11 @@ class WorkoutResult {
 
   /// Screenshots BikeControl captured during the ride, oldest first.
   final List<RideScreenshot> screenshots;
+
+  /// The second sensors recorded for comparison, and the main sensors they
+  /// were compared with when not the trainer, by quantity.
+  final Map<SensorQuantity, String> compareNames;
+  final Map<SensorQuantity, String> compareMainNames;
   WorkoutResult({
     required this.samples,
     required this.startedAt,
@@ -40,6 +46,8 @@ class WorkoutResult {
     required this.summary,
     this.gearChanges,
     this.screenshots = const [],
+    this.compareNames = const {},
+    this.compareMainNames = const {},
   });
 }
 
@@ -83,6 +91,11 @@ class WorkoutRecorder {
 
   final List<RideScreenshot> _screenshots = [];
 
+  /// The second sensors' names, from the last second each reported: they
+  /// stay with the ride after a sensor drops.
+  final Map<SensorQuantity, String> _compareNames = {};
+  final Map<SensorQuantity, String> _compareMainNames = {};
+
   DateTime? _startedAt;
   DateTime? _lastResumedAt;
   DateTime? _pausedAt;
@@ -107,6 +120,8 @@ class WorkoutRecorder {
     samples.clear();
     _pauses.clear();
     _screenshots.clear();
+    _compareNames.clear();
+    _compareMainNames.clear();
     gearChanges.value = 0;
     _hasGearSource = false;
     _bindGears(metrics);
@@ -205,7 +220,11 @@ class WorkoutRecorder {
       pauses: pauses,
       gearChanges: shifts,
       screenshots: screenshots,
+      compareNames: _compareNames,
+      compareMainNames: _compareMainNames,
     );
+    final compareNames = Map<SensorQuantity, String>.unmodifiable(_compareNames);
+    final compareMainNames = Map<SensorQuantity, String>.unmodifiable(_compareMainNames);
     _reset();
     return WorkoutResult(
       samples: captured,
@@ -216,6 +235,8 @@ class WorkoutRecorder {
       summary: summary,
       gearChanges: shifts,
       screenshots: screenshots,
+      compareNames: compareNames,
+      compareMainNames: compareMainNames,
     );
   }
 
@@ -226,6 +247,8 @@ class WorkoutRecorder {
     _pausedAt = null;
     _pauses.clear();
     _screenshots.clear();
+    _compareNames.clear();
+    _compareMainNames.clear();
     _accumulatedActive = Duration.zero;
     elapsed.value = Duration.zero;
     live.value = null;
@@ -246,6 +269,15 @@ class WorkoutRecorder {
     if (m == null) return;
     final now = nowProvider();
     final grade = m.gradePct?.call();
+    int? compare(SensorQuantity quantity) {
+      final value = m.compareValue?.call(quantity);
+      if (value != null) {
+        if (m.compareName?.call(quantity) case final name?) _compareNames[quantity] = name;
+        if (m.mainName?.call(quantity) case final name?) _compareMainNames[quantity] = name;
+      }
+      return value;
+    }
+
     final sample = WorkoutSample(
       timestamp: now,
       powerW: m.powerW.value,
@@ -255,6 +287,9 @@ class WorkoutRecorder {
       heartRateFromHealth: m.isHeartRateFromHealth?.call() ?? false,
       gear: m.gear?.value,
       gradePct: grade,
+      comparePowerW: compare(SensorQuantity.power),
+      compareHeartRateBpm: compare(SensorQuantity.heartRate),
+      compareCadenceRpm: compare(SensorQuantity.cadence),
     );
     samples.add(sample);
     elapsed.value = _accumulatedActive + now.difference(_lastResumedAt!);

@@ -12,6 +12,7 @@ import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart'
     show refreshTrainerOnBridge, zwiftUnlockInProgress;
 import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/services/shift_feedback/shift_feedback_service.dart';
 import 'package:bike_control/utils/trainer_connect.dart' show trainerConnectErrorMessage;
 import 'package:bike_control/main.dart';
 import 'package:bike_control/services/sensors/sensor_quantity.dart';
@@ -28,8 +29,10 @@ import 'package:bike_control/utils/keymap/apps/rouvy.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart'
     show SupportedApp, TrainerConnectionType, browserExtensionCarriesBridge;
 import 'package:bike_control/utils/keymap/apps/tacx.dart';
+import 'package:bike_control/utils/keymap/apps/training_peaks.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
+import 'package:bike_control/utils/keymap/keymap.dart' show KeyPair;
 import 'package:bike_control/utils/requirements/multi.dart' show Target;
 import 'package:bike_control/utils/units.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
@@ -168,12 +171,30 @@ class ProxyDevice extends BluetoothDevice {
   /// to [ftmsEmulator]'s composite while VS is active; null in proxy mode.
   final ValueNotifier<FitnessBikeDefinition?> _fbdN = ValueNotifier(null);
   FitnessBikeDefinition? get _fbd => _fbdN.value;
-  set _fbd(FitnessBikeDefinition? fbd) => _fbdN.value = fbd;
+  set _fbd(FitnessBikeDefinition? fbd) {
+    final previous = _fbdN.value;
+    _fbdN.value = fbd;
+    // Letting go only counts while this entry still holds the trainer: a
+    // dropped one can finish its teardown after its replacement is up.
+    if (fbd != null || identical(_liveFbd.value, previous)) _liveFbd.value = fbd;
+  }
+
   FitnessBikeDefinition? get fitnessBike => _fbd;
 
   /// [fitnessBike], for listeners that follow it across VS ↔ proxy switches
   /// and reconnects.
   ValueListenable<FitnessBikeDefinition?> get fitnessBikeListenable => _fbdN;
+
+  /// [fitnessBike] of whichever entry currently holds this physical trainer,
+  /// for listeners that outlive this object (the gear overlay). A trainer that
+  /// drops on its own is taken off the device list and rediscovered as a new
+  /// [ProxyDevice] ([Connection.disconnect]), so [fitnessBikeListenable] goes
+  /// null then and stays null.
+  ValueListenable<FitnessBikeDefinition?> get liveFitnessBike => _liveFbd;
+
+  /// Shared per trainer, the same match [Connection.twinOf] makes.
+  static final Map<String, ValueNotifier<FitnessBikeDefinition?>> _liveFbdByTrainer = {};
+  late final ValueNotifier<FitnessBikeDefinition?> _liveFbd = _liveFbdByTrainer[twinKey] ??= ValueNotifier(null);
 
   /// The rider's active shifting config for this trainer. Without a saved one
   /// it carries the mode the definition runs ([_seedFitnessBikeDefinition]
@@ -254,6 +275,8 @@ class ProxyDevice extends BluetoothDevice {
   void _initEmulator() {
     _proxyEmulator.shouldAdvertise = () => !_isBridgeTrialOver;
     _proxyEmulator.deviceName = () => scanResult.name;
+    _proxyEmulator.advertisementNameOverride = _proxyAdvertisementName;
+    _proxyEmulator.forceIPv4 = rouvyNeedsIPv4;
     _rebindEmulatorState();
     // The wrappers outlive emulator swaps and reconnects, so these listeners
     // are added once, for the device's lifetime.
@@ -375,7 +398,24 @@ class ProxyDevice extends BluetoothDevice {
   /// can't use — and it stays there until the trainer is reconnected. The
   /// composite is only mutated here; the shared emulator's re-advertise is
   /// driven by the caller.
+  ///
+  /// A WiFi transport (bridge or Proxy) the new app can't find moves to the
+  /// mode a fresh connect would pick ([savedRetrofitMode]): Virtual Shifting
+  /// over Bluetooth, or WiFi again on a same-device setup. Otherwise a bridge
+  /// started for a WiFi app keeps advertising only over WiFi after the switch
+  /// to a Bluetooth-only one (FulGaz, Biketerra), which never sees it.
   Future<void> onTrainerAppChanged() async {
+    final current = _retrofitModeN.value;
+    final usable = savedRetrofitMode;
+    if (current != RetrofitMode.bluetooth &&
+        usable != current &&
+        !appTakesTrainerOverWifi(core.settings.getTrainerApp())) {
+      if (emulator.isStarted.value) {
+        await switchRetrofitMode(usable);
+      } else {
+        setRetrofitMode(usable);
+      }
+    }
     if (_retrofitModeN.value == RetrofitMode.proxy) {
       await restartProxyEmulator();
       return;
@@ -488,12 +528,14 @@ class ProxyDevice extends BluetoothDevice {
   /// connected with the budget already gone, and the app won't find it.
   void _announceBridgeTrialOver({required bool midRide}) {
     final copy = VsTrialCopy.current(AppLocalizations.current);
-    final title = copy.overTitle;
-    final body = midRide ? copy.overMidRideBody : copy.alreadyOverBody;
     core.connection.signalNotification(
-      AlertNotification(LogLevel.LOGLEVEL_WARNING, '$title — $body'),
+      vsTrialOverAlert(copy, midRide: midRide, appName: core.settings.getTrainerApp()?.name),
     );
-    _showTrialNotification(id: 1340, title: title, body: body);
+    _showTrialNotification(
+      id: 1340,
+      title: copy.overTitle,
+      body: midRide ? copy.overMidRideBody : copy.alreadyOverBody,
+    );
   }
 
   void _showTrialNotification({required int id, required String title, required String body}) {
@@ -582,10 +624,18 @@ class ProxyDevice extends BluetoothDevice {
     return app is Rouvy || app is Zwift;
   }
 
+  /// A Tacx NEO ("Tacx Neo 2T 12345", "Tacx Neo 3M", …), the trainer line with
+  /// road feel.
+  @visibleForTesting
+  static bool isTacxNeo(String? name) => RegExp(r'^\s*(tacx\s+)?neo\b', caseSensitive: false).hasMatch(name ?? '');
+
   void _wireGears(FitnessBikeDefinition def) {
     def.reportGearToApp = () => reportsGearToApp;
     // Zwift reads the gear page of a GET reply bare, Rouvy wrapped.
     def.gearIndexPageUnwrapped = () => core.settings.isInitialized && core.settings.getTrainerApp() is Zwift;
+    def.offerRoadFeel = () => core.settings.isInitialized && core.settings.getTrainerApp() is TrainingPeaks;
+    def.zwiftRoadFeel = () =>
+        core.settings.isInitialized && core.settings.getTrainerApp() is Zwift && isTacxNeo(scanResult.name);
     // Read for every rider: it only asks, and it is what tells a rider whose
     // shifter is connected to the trainer why BikeControl cannot reach it.
     def.readTrainerOwnGear = () => true;
@@ -658,6 +708,14 @@ class ProxyDevice extends BluetoothDevice {
     _ when zwiftUnlockInProgress.value => zwiftAdvertisementNameFor(scanResult.name),
     _ => null,
   };
+
+  /// The name the Proxy-mode emulator advertises under: Rouvy's, so a rider
+  /// switching the trainer between Virtual Shifting and Proxy keeps the
+  /// trainer Rouvy paired (and Rouvy doesn't take it for a BikeControl
+  /// device). The Zwift name stays with the bridge: a proxied trainer keeps
+  /// its device serial ([_bridgeSerialNumber]), so it keeps its usual name.
+  String? _proxyAdvertisementName() =>
+      core.settings.getTrainerApp() is Rouvy ? rouvyAdvertisementNameFor(scanResult.name) : null;
 
   /// Whether the bridge currently advertises the Zwift identity: Zwift is the
   /// trainer app, or a controller is being unlocked through Zwift (not for
@@ -1467,16 +1525,39 @@ class ProxyDevice extends BluetoothDevice {
   /// baseline or manual-range boundary) is Ignored — handled internally, shows
   /// what happened, never forwarded to the app — and never yanks a >500 W
   /// game-set target down.
-  ActionResult _stepErg(FitnessBikeDefinition def, AppLocalizations l10n, ControllerButton button, {required bool up}) {
-    final next = def.stepManualErgPower(up: up);
-    _reportShift(button, up: up, didChange: next != null);
+  /// A Shift Up/Down's gears per press, from its stored [value] (none is one).
+  static int _gears(int? value) => (value ?? 1).clamp(1, KeyPair.gearsPerPressOptions.last);
+
+  /// Moves [gears] gears in one go: a single resistance change, clamped to
+  /// the drivetrain's range. Whether the gear changed.
+  static bool _shift(FitnessBikeDefinition def, {required bool up, required int gears, required bool keepErg}) {
+    if (gears == 1) return up ? def.shiftUp(keepErg: keepErg) : def.shiftDown(keepErg: keepErg);
+    return def.setTargetGear(def.currentGear.value + (up ? gears : -gears), keepErg: keepErg);
+  }
+
+  /// Steps the manual ERG target [steps] times, as many as a multi-gear
+  /// shift moves.
+  ActionResult _stepErg(
+    FitnessBikeDefinition def,
+    AppLocalizations l10n,
+    ControllerButton button, {
+    required bool up,
+    int steps = 1,
+  }) {
+    int? next;
+    for (var i = 0; i < steps; i++) {
+      final stepped = def.stepManualErgPower(up: up);
+      if (stepped == null) break;
+      next = stepped;
+    }
+    final cue = _reportShift(button, up: up, didChange: next != null);
     if (next != null) {
-      return Success(_ergTargetText(def, l10n, next), button: button);
+      return Success(_ergTargetText(def, l10n, next), button: button, shiftCue: cue);
     }
     final current = def.ergTargetPower.value;
     return current == null
-        ? Ignored(l10n.trainerErgTargetGameControlled, button: button)
-        : Ignored(_ergTargetText(def, l10n, current), button: button);
+        ? Ignored(l10n.trainerErgTargetGameControlled, button: button, shiftCue: cue)
+        : Ignored(_ergTargetText(def, l10n, current), button: button, shiftCue: cue);
   }
 
   /// "ERG target: 213 W", or "ERG target: 85 % (213 W)" in % FTP.
@@ -1489,13 +1570,15 @@ class ProxyDevice extends BluetoothDevice {
   /// that knows whether the drivetrain actually moved — the result type
   /// doesn't (a successful VS shift is `Ignored`), so the outcome is reported
   /// explicitly rather than derived by the caller.
-  void _reportShift(ControllerButton button, {required bool up, required bool didChange}) {
+  ShiftCue _reportShift(ControllerButton button, {required bool up, required bool didChange}) {
     final source = button.sourceDeviceId;
     unawaited(
       didChange
           ? core.shiftFeedback.shifted(up: up, sourceDeviceId: source)
           : core.shiftFeedback.atLimit(sourceDeviceId: source),
     );
+    if (!didChange) return ShiftCue.limit;
+    return up ? ShiftCue.up : ShiftCue.down;
   }
 
   /// The "Zone mode" button: back to SIM while Zone mode holds a limit,
@@ -1534,26 +1617,30 @@ class ProxyDevice extends BluetoothDevice {
         // on the hold.
         final zoneHolds = core.zoneMode.status.value.enforcing;
         if (def.trainerMode.value == TrainerMode.ergMode && !zoneHolds) {
-          return _stepErg(def, l10n, button, up: true);
+          return _stepErg(def, l10n, button, up: true, steps: _gears(value));
         } else {
-          final didChange = def.shiftUp(keepErg: zoneHolds);
-          _reportShift(button, up: true, didChange: didChange);
-          if (!didChange && def.trainerGearsInEffect.value) return Ignored(l10n.trainerShiftsByItself, button: button);
+          final didChange = _shift(def, up: true, gears: _gears(value), keepErg: zoneHolds);
+          final cue = _reportShift(button, up: true, didChange: didChange);
+          if (!didChange && def.trainerGearsInEffect.value) {
+            return Ignored(l10n.trainerShiftsByItself, button: button, shiftCue: cue);
+          }
           return didChange
-              ? Ignored(l10n.trainerShiftedUp(def.currentGear.value), button: button)
-              : Ignored(l10n.trainerAlreadyHighestGear, button: button);
+              ? Ignored(l10n.trainerShiftedUp(def.currentGear.value), button: button, shiftCue: cue)
+              : Ignored(l10n.trainerAlreadyHighestGear, button: button, shiftCue: cue);
         }
       case InGameAction.shiftDown:
         final zoneHolds = core.zoneMode.status.value.enforcing;
         if (def.trainerMode.value == TrainerMode.ergMode && !zoneHolds) {
-          return _stepErg(def, l10n, button, up: false);
+          return _stepErg(def, l10n, button, up: false, steps: _gears(value));
         } else {
-          final didChange = def.shiftDown(keepErg: zoneHolds);
-          _reportShift(button, up: false, didChange: didChange);
-          if (!didChange && def.trainerGearsInEffect.value) return Ignored(l10n.trainerShiftsByItself, button: button);
+          final didChange = _shift(def, up: false, gears: _gears(value), keepErg: zoneHolds);
+          final cue = _reportShift(button, up: false, didChange: didChange);
+          if (!didChange && def.trainerGearsInEffect.value) {
+            return Ignored(l10n.trainerShiftsByItself, button: button, shiftCue: cue);
+          }
           return didChange
-              ? Ignored(l10n.trainerShiftedDown(def.currentGear.value), button: button)
-              : Ignored(l10n.trainerAlreadyLowestGear, button: button);
+              ? Ignored(l10n.trainerShiftedDown(def.currentGear.value), button: button, shiftCue: cue)
+              : Ignored(l10n.trainerAlreadyLowestGear, button: button, shiftCue: cue);
         }
       case InGameAction.trainerSwitchMode when core.zoneMode.status.value.enforcing:
         // The ERG is Zone mode's: hand it back like Back to SIM does.
@@ -1590,10 +1677,10 @@ class ProxyDevice extends BluetoothDevice {
         }
         final previous = def.ergTargetPower.value;
         final target = def.setManualErgTarget(value);
-        if (previous != null && previous != target) {
-          _reportShift(button, up: target > previous, didChange: true);
-        }
-        return Success(_ergTargetText(def, l10n, target), button: button);
+        final cue = previous != null && previous != target
+            ? _reportShift(button, up: target > previous, didChange: true)
+            : null;
+        return Success(_ergTargetText(def, l10n, target), button: button, shiftCue: cue);
       case InGameAction.ergSetTargetPct when core.zoneMode.status.value.enforcing:
         return Ignored(l10n.zoneHoldsTarget, button: button);
       case InGameAction.ergSetTargetPct:
@@ -1606,10 +1693,10 @@ class ProxyDevice extends BluetoothDevice {
         final previousW = def.ergTargetPower.value;
         final targetW = def.setManualErgTargetPercent(value);
         if (targetW == null) return Ignored(l10n.ergPresetNeedsFtp, button: button);
-        if (previousW != null && previousW != targetW) {
-          _reportShift(button, up: targetW > previousW, didChange: true);
-        }
-        return Success(l10n.trainerErgTargetPercent(value, targetW), button: button);
+        final cue = previousW != null && previousW != targetW
+            ? _reportShift(button, up: targetW > previousW, didChange: true)
+            : null;
+        return Success(l10n.trainerErgTargetPercent(value, targetW), button: button, shiftCue: cue);
       case InGameAction.trainerIntensityUp:
         def.adjustIntensity(0.05);
         return Success(l10n.trainerIntensityIncreased, button: button);

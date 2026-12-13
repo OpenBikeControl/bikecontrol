@@ -1,7 +1,7 @@
 name: bike_control
 description: "BikeControl - Control your virtual riding"
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
-version: 8.1.0+176
+version: 8.2.0+177
 
 environment:
   sdk: ^3.9.0
@@ -228,6 +228,17 @@ flutter:
     - assets/saddleout.png
     - assets/biketerra.png
     - assets/contours/
+    - assets/models/key.mesh.gz
+    - assets/models/onelap.mesh.gz
+    - assets/models/shifters.mesh.gz
+    - assets/models/di2.mesh.gz
+    - assets/models/sram_axs.mesh.gz
+    - assets/models/cycplus_bc2.mesh.gz
+    - assets/models/thinkrider_vs200.mesh.gz
+    - assets/models/zwift_click_v1.mesh.gz
+    - assets/models/zwift_click_v2.mesh.gz
+    - assets/models/zwift_play.mesh.gz
+    - assets/models/zwift_ride.mesh.gz
     - assets/brand/
     - icon.png
     - openbikecontrol.png

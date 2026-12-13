@@ -14,6 +14,36 @@ inputs:
 runs:
   using: "composite"
   steps:
+    # subosito/flutter-action unpacks the Windows SDK zip with `unzip`, which
+    # the windows-2025-vs2026 image dropped (20261207.335). Only bites on a
+    # Flutter cache miss (e.g. a new stable). Shim it with the image's 7-Zip.
+    - name: Provide unzip on Windows
+      if: runner.os == 'Windows'
+      shell: bash
+      run: |
+        if command -v unzip >/dev/null 2>&1; then exit 0; fi
+        shim_dir="$RUNNER_TEMP/unzip-shim"
+        mkdir -p "$shim_dir"
+        cat > "$shim_dir/unzip" <<'EOF'
+        #!/usr/bin/env bash
+        # Minimal `unzip [-q] [-o] ARCHIVE -d DEST` for flutter-action.
+        set -euo pipefail
+        archive=""; dest="."
+        while [ $# -gt 0 ]; do
+          case "$1" in
+            -q|-o) ;;
+            -d) dest="$2"; shift ;;
+            *) archive="$1" ;;
+          esac
+          shift
+        done
+        sz=7z
+        command -v 7z >/dev/null 2>&1 || sz="/c/Program Files/7-Zip/7z.exe"
+        "$sz" x -y -bso0 -bsp0 -o"$dest" "$archive"
+        EOF
+        chmod +x "$shim_dir/unzip"
+        echo "$shim_dir" >> "$GITHUB_PATH"
+
     - name: Set Up Flutter
       uses: subosito/flutter-action@v2
       with:

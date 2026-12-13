@@ -15,6 +15,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:bike_control/bluetooth/devices/hid/hid_device.dart';
+import 'package:bike_control/bluetooth/emulation/emulated_ble_platform.dart';
+import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
@@ -213,6 +215,7 @@ Future<void> main() async {
   _bannerStepTests();
   _droppedAppTests();
   _asleepControllerTests();
+  _bluetoothStateTests();
 }
 
 // ── The banner lists the outstanding steps ───────────────────────────────
@@ -2181,3 +2184,60 @@ final _plainLan = <NetworkInterface>[
 final _vpnOnly = <NetworkInterface>[
   _FakeNetworkInterface('utun3', ['10.5.0.2']),
 ];
+
+// ── "Turn on Bluetooth" follows the radio ─────────────────────────────────
+//
+// Home read the Bluetooth state once, when it opened. On iOS that is often
+// before the rider has answered the Bluetooth prompt, and universal_ble
+// reports "unknown" until then — so "Turn on Bluetooth" stayed on the banner
+// for the whole session while the controller connected and shifted.
+
+void _bluetoothStateTests() {
+  group('the Bluetooth step', () {
+    late AppLocalizations l;
+    late FakeUniversalBlePlatform ble;
+
+    setUp(() {
+      l = AppLocalizations.current;
+      ble = FakeUniversalBlePlatform()..availability = AvailabilityState.unknown;
+      UniversalBle.setInstance(ble);
+      final wasScreenshotMode = screenshotMode;
+      screenshotMode = false;
+      addTearDown(() {
+        screenshotMode = wasScreenshotMode;
+        UniversalBle.setInstance(FakeUniversalBlePlatform());
+      });
+    });
+
+    Finder bluetoothStep() =>
+        find.descendant(of: find.byType(ReadyBanner), matching: find.text(l.chainStepBluetoothReadyPending));
+
+    testWidgets('clears when Bluetooth comes on after Home opened', (tester) async {
+      await _pumpHome(tester);
+      expect(bluetoothStep(), findsOneWidget);
+
+      ble.availability = AvailabilityState.poweredOn;
+      core.connection.signalNotification(BluetoothAvailabilityNotification(true));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(bluetoothStep(), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('is read again when the rider comes back to the app', (tester) async {
+      await _pumpHome(tester);
+      expect(bluetoothStep(), findsOneWidget);
+
+      // Answering the system prompt sends the app to the background and back.
+      ble.availability = AvailabilityState.poweredOn;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(bluetoothStep(), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+}

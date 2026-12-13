@@ -196,6 +196,18 @@ void main() {
       expect(BluetoothDevice.fromScanResult(scan), isA<BlePowerDevice>());
     });
 
+    // Some P515 units advertise without the "PES-" prefix ("P515_29728",
+    // support chat c325bc7d) and were offered only as a smart trainer.
+    test('a Magene P515 advertising without the PES- prefix resolves to BlePowerDevice', () {
+      final scan = BleDevice(
+        deviceId: 'pm-magene-bare',
+        name: 'P515_29728',
+        services: [BleSensorSource.cyclingPowerServiceUuid],
+      );
+
+      expect(BluetoothDevice.fromScanResult(scan), isA<BlePowerDevice>());
+    });
+
     // A brand this codebase used to hide entirely until the rider opted in
     // (Favero Assioma, Quarq, PowerCrank) is now just another known power
     // meter — nothing hides it any more.

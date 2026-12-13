@@ -176,13 +176,20 @@ def push_release_notes(platform)
 
   Dir.mktmpdir("release_notes") do |tmp|
     # deliver only updates the fields it finds files for, so a metadata tree with
-    # just release_notes.txt per locale touches the "What's New" and nothing else.
+    # just release_notes.txt (+ promotional_text.txt) per locale touches those
+    # and nothing else. Promotional text is a per-version field: a freshly
+    # created version starts with it empty, so carry it over from the listing
+    # texts in prop/store_metadata/ios/<locale>/promotional_text.txt.
     listing_locales.each do |locale|
       notes = read_notes.call(locale.split("-").first.downcase)
       notes = fallback if notes.empty?
       dir = File.join(tmp, locale)
       FileUtils.mkdir_p(dir)
       File.write(File.join(dir, "release_notes.txt"), notes)
+      promo = File.join(METADATA, locale, "promotional_text.txt")
+      if File.exist?(promo) && !File.read(promo).strip.empty?
+        FileUtils.cp(promo, File.join(dir, "promotional_text.txt"))
+      end
     end
     # app_version + the default (create/update) version handling makes deliver
     # target — and create if needed — the editable version for this release,

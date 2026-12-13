@@ -3,6 +3,9 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:app_links/app_links.dart';
+import 'package:bike_control/services/help_assistant_service.dart' show HelpAssistantConversation;
+import 'package:bike_control/services/feedback_submission_service.dart';
+import 'package:bike_control/utils/developer_account.dart';
 import 'package:bike_control/utils/erg_power_stepping.dart';
 import 'package:bike_control/utils/debug_hooks.dart';
 import 'package:bike_control/bluetooth/emulation/emulated_ble_platform.dart';
@@ -945,7 +948,24 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
     core.rides.addRideSavedListener((ride) => unawaited(core.activitySync.onRideSaved(ride)));
     unawaited(core.activitySync.refresh());
     _authSubscription = core.supabase.auth.onAuthStateChange.listen(
-      (_) => unawaited(core.activitySync.refresh()),
+      (state) {
+        unawaited(core.activitySync.refresh());
+        // A support-chat sign-in that lands after the chat page closed, or on
+        // a cold start, still moves the anonymous chat to the account. A
+        // no-op unless the support chat's account card left a claim pending.
+        unawaited(
+          FeedbackSubmissionService().claimChatIfPending().then<void>(
+            (_) {},
+            onError: (Object _) {
+              // Already recorded by claimChatIfPending; retried on the next event.
+            },
+          ),
+        );
+        // The developer account keeps every log line of the last minutes.
+        core.connection.setFullLogCapture(isDeveloperAccount(state.session?.user.id));
+        // The next person to sign in on this device doesn't see the chat.
+        HelpAssistantConversation.shared.onAuthChange(state.event);
+      },
       onError: (Object e, StackTrace s) => recordError(e, s, context: 'ActivitySync.auth'),
     );
     WindowsProtocolHandler().registerForOutsideStoreBuild('bikecontrol');
@@ -1010,6 +1030,7 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
       unawaited(core.helpAssistantAvailability.refresh());
     }
     NetworkRecovery.instance.onLifecycleState(state);
+    core.connection.onLifecycleState(state);
     // The process can outlive this engine on Android (foreground service);
     // release the server ports so the next launch gets them back.
     if (!kIsWeb && Platform.isAndroid) unawaited(stopNetworkServersOnLifecycleChange(state));

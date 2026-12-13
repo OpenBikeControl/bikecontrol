@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/services/rides/ride_format.dart';
+import 'package:bike_control/services/sensors/sensor_quantity.dart';
 import 'package:bike_control/services/workout/workout_summary.dart';
+import 'package:bike_control/widgets/ui/colors.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -57,6 +59,7 @@ class _RideChartViewState extends State<RideChartView> {
       cadence: cs.foreground.withValues(alpha: 0.7),
       grid: cs.border,
       ink: cs.foreground,
+      compare: bkCompareColor(context),
       muted: cs.mutedForeground,
       card: cs.card,
       label: ui(typography.xSmall.copyWith(fontWeight: FontWeight.w600, color: cs.foreground)),
@@ -123,8 +126,11 @@ class _RideChartViewState extends State<RideChartView> {
     final cs = Theme.of(context).colorScheme;
     int? at(List<int?> values) => i < values.length ? values[i] : null;
     final p = at(chart.power);
+    final p2 = at(chart.comparePower);
     final h = at(chart.heartRate);
+    final h2 = at(chart.compareHeartRate);
     final c = at(chart.cadence);
+    final c2 = at(chart.compareCadence);
     final gear = at(chart.gear);
     final elevation = i < chart.elevation.length ? chart.elevation[i] : null;
     final grade = i < chart.grade.length ? chart.grade[i] : null;
@@ -136,7 +142,7 @@ class _RideChartViewState extends State<RideChartView> {
     );
     final muted = context.typography.xSmall.copyWith(color: cs.mutedForeground);
     Widget key(Color c) => Container(width: 8, height: 2, margin: const EdgeInsets.only(right: 5), color: c);
-    final paused = p == null && h == null && c == null;
+    final paused = p == null && h == null && c == null && p2 == null && h2 == null && c2 == null;
     return Positioned(
       left: math.min(math.max(0, x + 10), g.left + g.width - 96),
       top: 0,
@@ -163,6 +169,16 @@ class _RideChartViewState extends State<RideChartView> {
                     Text(' W', style: muted),
                   ],
                 ),
+              if (p2 != null)
+                Row(
+                  key: const ValueKey('ride-chart-tooltip-compare-power'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    key(bkCompareColor(context)),
+                    Text('$p2', style: bold),
+                    Text(' W', style: muted),
+                  ],
+                ),
               if (h != null)
                 Row(
                   mainAxisSize: MainAxisSize.min,
@@ -172,12 +188,32 @@ class _RideChartViewState extends State<RideChartView> {
                     Text(' bpm', style: muted),
                   ],
                 ),
+              if (h2 != null && h2 > 0)
+                Row(
+                  key: const ValueKey('ride-chart-tooltip-compare-heartRate'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    key(bkCompareColor(context)),
+                    Text('$h2', style: bold),
+                    Text(' bpm', style: muted),
+                  ],
+                ),
               if (c != null && g.cadenceTop != null)
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     key(cs.foreground.withValues(alpha: 0.7)),
                     Text('$c', style: bold),
+                    Text(' rpm', style: muted),
+                  ],
+                ),
+              if (c2 != null && g.cadenceTop != null)
+                Row(
+                  key: const ValueKey('ride-chart-tooltip-compare-cadence'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    key(bkCompareColor(context)),
+                    Text('$c2', style: bold),
                     Text(' rpm', style: muted),
                   ],
                 ),
@@ -220,6 +256,7 @@ class _ChartStyle {
     required this.cadence,
     required this.grid,
     required this.ink,
+    required this.compare,
     required this.muted,
     required this.card,
     required this.label,
@@ -227,7 +264,7 @@ class _ChartStyle {
     required this.tick,
   });
 
-  final Color accent, heart, cadence, grid, ink, muted, card;
+  final Color accent, heart, cadence, grid, ink, compare, muted, card;
   final TextStyle label, unit, tick;
 }
 
@@ -332,15 +369,17 @@ class _Geometry {
     final altPad = math.max(0.0, 20 - (altHi - altLo)) / 2;
     final elevationMin = ((altLo - altPad) / 10).floor() * 10.0;
     final elevationMax = math.max(elevationMin + 20, ((altHi + altPad) / 10).ceil() * 10.0);
-    final peak = chart.power.whereType<int>().fold<int>(0, math.max);
+    // The second meter shares the power strip's scale.
+    final peak = [...chart.power, if (!compact) ...chart.comparePower].whereType<int>().fold<int>(0, math.max);
     final powerMax = compact ? math.max(peak * 1.05, 100.0) : (math.max(peak, 100) / 100).ceil() * 100.0;
-    final hrs = chart.heartRate.whereType<int>().where((v) => v > 0);
+    final hrs = [...chart.heartRate, if (!compact) ...chart.compareHeartRate].whereType<int>().where((v) => v > 0);
     final hrLo = hrs.isEmpty ? 60 : hrs.reduce(math.min);
     final hrHi = hrs.isEmpty ? 180 : hrs.reduce(math.max);
     final heartMin = compact ? hrLo - 5.0 : ((hrLo - 5) / 20).floor() * 20.0;
     final heartMax = compact ? hrHi + 5.0 : math.max(heartMin + 40, ((hrHi + 5) / 20).ceil() * 20.0);
     // Cadence from 0, so coasting reads as the drop it is.
-    final cadenceMax = (math.max(chart.cadence.whereType<int>().fold<int>(0, math.max), 60) / 30).ceil() * 30.0;
+    final cadencePeak = [...chart.cadence, ...chart.compareCadence].whereType<int>().fold<int>(0, math.max);
+    final cadenceMax = (math.max(cadencePeak, 60) / 30).ceil() * 30.0;
     final gears = chart.gear.whereType<int>();
     final gearLo = gears.isEmpty ? 1 : gears.reduce(math.min);
     final gearHi = gears.isEmpty ? 1 : gears.reduce(math.max);
@@ -515,6 +554,18 @@ class _RideChartPainter extends CustomPainter {
         }
       }
       _series(canvas, chart.power, y, baseline: pTop + pH, color: style.accent, fill: true);
+      // A second power meter: a thin orange line over the main power.
+      if (!compact && chart.hasComparePower) {
+        _series(
+          canvas,
+          chart.comparePower,
+          y,
+          baseline: pTop + pH,
+          color: style.compare,
+          fill: false,
+          width: 1.1,
+        );
+      }
       if (!compact && avgPower > 0) {
         final ay = y(avgPower);
         final dash = Paint()
@@ -549,6 +600,17 @@ class _RideChartPainter extends CustomPainter {
         }
       }
       _series(canvas, chart.heartRate, y, baseline: hTop + hH, color: style.heart, fill: false);
+      if (!compact && chart.hasCompare(SensorQuantity.heartRate)) {
+        _series(
+          canvas,
+          chart.compareHeartRate,
+          y,
+          baseline: hTop + hH,
+          color: style.compare,
+          fill: false,
+          width: 1.1,
+        );
+      }
       _text(
         canvas,
         labels.heart,
@@ -566,6 +628,17 @@ class _RideChartPainter extends CustomPainter {
         _text(canvas, '${v.round()}', style.tick, Offset(g.left - 6, y(v) + 5), align: TextAlign.right);
       }
       _series(canvas, chart.cadence, y, baseline: cTop + cH, color: style.cadence, fill: false);
+      if (chart.hasCompare(SensorQuantity.cadence)) {
+        _series(
+          canvas,
+          chart.compareCadence,
+          y,
+          baseline: cTop + cH,
+          color: style.compare,
+          fill: false,
+          width: 1.1,
+        );
+      }
       _text(
         canvas,
         labels.cadence,
@@ -761,6 +834,7 @@ class _RideChartPainter extends CustomPainter {
     required double baseline,
     required Color color,
     required bool fill,
+    double width = 1.75,
   }) {
     final g = geometry;
     final line = Path();
@@ -806,7 +880,7 @@ class _RideChartPainter extends CustomPainter {
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.75
+        ..strokeWidth = width
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round,
     );

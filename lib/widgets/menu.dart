@@ -1,3 +1,5 @@
+import 'package:bike_control/services/sensors/pedalling_simulation.dart';
+import 'package:bike_control/utils/developer_account.dart';
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
 import 'dart:async';
 import 'dart:ffi' show Abi;
@@ -12,6 +14,7 @@ import 'package:bike_control/pages/paywall.dart';
 import 'package:bike_control/services/network_self_test/network_self_test_store.dart';
 import 'package:bike_control/services/telemetry_snapshot.dart';
 import 'package:bike_control/services/trainer_self_test/self_test_result.dart';
+import 'package:bike_control/services/trainer_simulation/trainer_simulation.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/gear_readout.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
@@ -264,8 +267,33 @@ String describeControllers(Iterable<BaseDevice> devices) => devices
     })
     .join(', ');
 
-/// Developer tools, in debug builds only. The rider-facing entries that
-/// used to share this menu live in Settings.
+/// Whether the developer tools show: always in debug builds, and in release
+/// builds only for the developer account (see [isDeveloperAccount]), so they
+/// can be reached on a store build without a debug install.
+@visibleForTesting
+bool debugMenuEnabled({required bool debugBuild, required String? userId}) => debugBuild || isDeveloperAccount(userId);
+
+/// The signed-in account's Supabase user id, or null when signed out or Supabase never
+/// initialised (tests, a build without it).
+String? _signedInUserId() {
+  try {
+    return core.supabase.auth.currentUser?.id;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Sign-in changes, so the ⋮ appears and goes with the developer account.
+Stream<Object?> _authChanges() {
+  try {
+    return core.supabase.auth.onAuthStateChange;
+  } catch (_) {
+    return const Stream.empty();
+  }
+}
+
+/// Developer tools, in debug builds and for the developer account. The
+/// rider-facing entries that used to share this menu live in Settings.
 class DebugMenuButton extends StatelessWidget {
   const DebugMenuButton({super.key});
 
@@ -273,8 +301,8 @@ class DebugMenuButton extends StatelessWidget {
   Widget build(BuildContext context) => const SectionMenuButton();
 }
 
-/// A top bar's one ⋮: the section's own [items] first, then, in debug builds,
-/// the developer tools under a divider. Renders nothing when both are empty,
+/// A top bar's one ⋮: the section's own [items] first, then, in debug builds
+/// (or for the developer account), the developer tools under a divider. Renders nothing when both are empty,
 /// so a top bar never shows two ⋮ side by side.
 class SectionMenuButton extends StatelessWidget {
   const SectionMenuButton({super.key, this.items});
@@ -284,7 +312,16 @@ class SectionMenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (items == null && !kDebugMode) return const SizedBox.shrink();
+    if (kDebugMode) return _button(context, showDebug: true);
+    return StreamBuilder<Object?>(
+      stream: _authChanges(),
+      builder: (context, _) =>
+          _button(context, showDebug: debugMenuEnabled(debugBuild: false, userId: _signedInUserId())),
+    );
+  }
+
+  Widget _button(BuildContext context, {required bool showDebug}) {
+    if (items == null && !showDebug) return const SizedBox.shrink();
     return BkIconButton.menu(
       label: context.i18n.a11yMoreOptions,
       tooltip: false,
@@ -294,12 +331,21 @@ class SectionMenuButton extends StatelessWidget {
         builder: (c) => DropdownMenu(
           children: [
             ...?items?.call(context),
-            if (items != null && kDebugMode) const MenuDivider(),
-            if (kDebugMode) ..._debugItems(context),
+            if (items != null && showDebug) const MenuDivider(),
+            if (showDebug) ..._debugItems(context),
           ],
         ),
       ),
     );
+  }
+
+  String _trainerSimulationLabel() {
+    final sim = core.trainerSimulation;
+    if (!sim.isRunning.value) return 'Start trainer simulation';
+    final grade = sim.grade.value;
+    final left = TrainerSimulation.duration.inSeconds - sim.elapsedSeconds.value;
+    final remaining = '${left ~/ 60}:${(left % 60).toString().padLeft(2, '0')} left';
+    return 'Stop trainer simulation (${grade == null ? 'no trainer' : '${(grade / 100).toStringAsFixed(1)}%'} · $remaining)';
   }
 
   List<MenuItem> _debugItems(BuildContext context) => [
@@ -317,10 +363,24 @@ class SectionMenuButton extends StatelessWidget {
       child: const Text('Emulate device'),
     ),
     MenuButton(
-      child: Text(
-        core.pedallingSimulation.isRunning.value ? 'Stop pedalling simulation' : 'Start pedalling simulation',
-      ),
-      onPressed: (c) => core.pedallingSimulation.toggle(),
+      subMenu: [
+        for (final pace in PedallingPace.values)
+          MenuButton(
+            enabled: !core.pedallingSimulation.isRunning.value || core.pedallingSimulation.pace != pace,
+            onPressed: (c) => core.pedallingSimulation.start(pace),
+            child: Text(pace.label),
+          ),
+        if (core.pedallingSimulation.isRunning.value)
+          MenuButton(
+            onPressed: (c) => core.pedallingSimulation.stop(),
+            child: const Text('Stop'),
+          ),
+      ],
+      child: const Text('Pedalling simulation'),
+    ),
+    MenuButton(
+      child: Text(_trainerSimulationLabel()),
+      onPressed: (c) => core.trainerSimulation.toggle(),
     ),
     MenuButton(
       child: Text(context.i18n.reset),

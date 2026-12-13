@@ -141,8 +141,11 @@ void main() {
     ).listSync().whereType<File>().where((f) => !f.path.endsWith('README.md'))) {
       final translated = parseChangelog(file.readAsStringSync());
       expect(translated, isNotEmpty, reason: file.path);
+      Iterable<String> blogLinks(ChangelogRelease release) =>
+          RegExp(r'https://bikecontrol\.app/blog/[^)\s]+').allMatches(release.notes.join(' ')).map((m) => m[0]!);
       for (final r in translated) {
         expect(english[r.version], isNotNull, reason: '${file.path}: ${r.version} is not in CHANGELOG.md');
+        expect(blogLinks(r), blogLinks(english[r.version]!), reason: '${file.path}: ${r.version} blog links');
         expect(r.date, english[r.version]!.date, reason: '${file.path}: ${r.version}');
         expect(
           r.sections.map((s) => s.kind).toList(),
@@ -151,6 +154,12 @@ void main() {
         );
       }
     }
+  });
+
+  test('Apple builds keep release links with platform names in the URL', () {
+    final releases = parseChangelog(File('CHANGELOG.md').readAsStringSync());
+    final release = withoutOtherPlatforms(releases).singleWhere((r) => r.version == '7.5.0');
+    expect(release.notes.join(), contains('https://bikecontrol.app/blog/bikecontrol-7-5-power-lock-linux-apps/'));
   });
 
   test('Apple builds leave out entries about other platforms, and a group left empty', () {
@@ -171,6 +180,15 @@ void main() {
     final apple = withoutOtherPlatforms(releases);
     expect(apple.map((r) => r.version), ['2.0.0']);
     expect(apple.single.sections.single.entries.single.children, ['Shift feedback.']);
+  });
+
+  test('the app version matches the latest release notes', () {
+    final latest = parseChangelog(File('CHANGELOG.md').readAsStringSync()).first.version;
+    final version = RegExp(
+      r'^version: (\d+\.\d+\.\d+)\+',
+      multiLine: true,
+    ).firstMatch(File('pubspec.yaml').readAsStringSync());
+    expect(version?.group(1), latest);
   });
 
   test('the short Play texts are for the newest release and fit Play\'s 500 characters', () {

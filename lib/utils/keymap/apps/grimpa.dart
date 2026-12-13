@@ -48,6 +48,9 @@ class Grimpa extends SupportedApp {
     0x40, // Camera View
   ].map((id) => OpenBikeProtocolParser.BUTTON_NAMES[id]!).toList();
 
+  @override
+  bool get runsInBrowser => true;
+
   Grimpa()
     : super(
         name: 'Grimpa',

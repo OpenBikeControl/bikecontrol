@@ -26,7 +26,7 @@ class OverlayShowResult {
   };
 }
 
-/// The trainer's current [FitnessBikeDefinition] (`ProxyDevice.fitnessBikeListenable`).
+/// The trainer's current [FitnessBikeDefinition] (`ProxyDevice.liveFitnessBike`).
 /// The trainer builds a fresh definition on every (re)connect, so a
 /// controller can't stay on the def it was shown with: it follows this, for
 /// both what it displays and what its buttons shift. Null while no trainer is

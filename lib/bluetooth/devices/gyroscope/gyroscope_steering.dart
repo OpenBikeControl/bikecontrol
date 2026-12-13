@@ -9,6 +9,8 @@ import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/widgets/controller/controller_layout.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
+import 'package:prop/prop.dart' show LogLevel;
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -107,6 +109,7 @@ class GyroscopeSteering extends BaseDevice implements SteeringDevice, Recalibrat
       _handleGyroscopeEvent,
       onError: (error) {
         actionStreamInternal.add(LogNotification('Gyroscope error: $error'));
+        if (error is PlatformException && error.code == _noSensorCode) _turnOffWithoutGyroscope();
       },
     );
     _accelerometerSubscription = accelerometerEventStream(samplingPeriod: samplingPeriod).listen(
@@ -126,6 +129,20 @@ class GyroscopeSteering extends BaseDevice implements SteeringDevice, Recalibrat
     actionStreamInternal.add(
       LogNotification('Started gyroscope and accelerometer streams${useMagnetometer ? " and magnetometer" : ""}'),
     );
+  }
+
+  /// sensors_plus' error on an Android device that lacks the sensor it was
+  /// asked for. It comes instead of samples, after the stream was listened to.
+  static const String _noSensorCode = 'NO_SENSOR';
+
+  /// Without a gyroscope there is nothing to steer with and calibration would
+  /// never finish, so phone steering switches itself off and says why.
+  void _turnOffWithoutGyroscope() {
+    core.settings.setPhoneSteeringEnabled(false);
+    core.connection.signalNotification(
+      AlertNotification(LogLevel.LOGLEVEL_WARNING, AppLocalizations.current.phoneSteeringNoGyroscope),
+    );
+    core.connection.toggleGyroscopeSteering(false);
   }
 
   Future<void> _stopSensorStreams() async {

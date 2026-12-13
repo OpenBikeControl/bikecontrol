@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:fit_tool/fit_tool.dart';
 
+import '../sensors/sensor_quantity.dart';
+import 'fit_writer.dart';
 import 'workout_recorder.dart';
 import 'workout_sample.dart';
 import 'workout_summary.dart';
@@ -29,6 +31,12 @@ class FitFileReader {
         final ms = message.timestamp;
         if (ms == null) continue;
         final speed = message.speed;
+        int? compare(SensorQuantity q) =>
+            (message
+                        .getDeveloperField(FitFileWriter.compareDeveloperIndex, FitFileWriter.compareFields[q]!.number)
+                        ?.getValue()
+                    as num?)
+                ?.toInt();
         samples.add(
           WorkoutSample(
             timestamp: at(ms),
@@ -38,6 +46,9 @@ class FitFileReader {
             heartRateBpm: message.heartRate,
             gear: gear,
             gradePct: message.grade,
+            comparePowerW: compare(SensorQuantity.power),
+            compareHeartRateBpm: compare(SensorQuantity.heartRate),
+            compareCadenceRpm: compare(SensorQuantity.cadence),
           ),
         );
       } else if (message is EventMessage && message.event == Event.rearGearChange) {
@@ -73,6 +84,14 @@ class FitFileReader {
       pauses: pauses,
       summary: summary,
       gearChanges: summary.gearChanges,
+      compareNames: {
+        for (final e in summary.comparisons.entries)
+          if (e.value.name case final name?) e.key: name,
+      },
+      compareMainNames: {
+        for (final e in summary.comparisons.entries)
+          if (e.value.mainName case final name?) e.key: name,
+      },
     );
   }
 }

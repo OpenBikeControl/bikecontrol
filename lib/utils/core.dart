@@ -15,6 +15,7 @@ import 'package:bike_control/bluetooth/devices/trainer_connection.dart';
 import 'package:bike_control/bluetooth/devices/zwift/ftms_mdns_emulator.dart';
 import 'package:bike_control/bluetooth/devices/zwift/rouvy_mdns_emulator.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_emulator.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart' show ftmsEmulator;
 import 'package:bike_control/bluetooth/emulation/emulation_manager.dart';
 import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/bluetooth/remote_keyboard_pairing.dart';
@@ -23,6 +24,7 @@ import 'package:bike_control/bluetooth/remote_pairing.dart';
 import 'package:bike_control/utils/demo_mode.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/services/feedback_prompt_service.dart';
+import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/services/help_assistant_availability.dart';
 import 'package:bike_control/services/help_assistant_outcome_tracker.dart';
 import 'package:bike_control/services/help_assistant_service.dart';
@@ -41,7 +43,9 @@ import 'package:bike_control/services/shift_feedback/shift_feedback_service.dart
 import 'package:bike_control/services/shift_feedback/shift_haptics.dart';
 import 'package:bike_control/services/shift_feedback/sound_players/shift_sound_player_factory.dart';
 import 'package:bike_control/services/sensors/pedalling_simulation.dart';
+import 'package:bike_control/services/trainer_simulation/trainer_simulation.dart';
 import 'package:bike_control/services/sensors/sensor_hub.dart';
+import 'package:bike_control/services/sensors/sensor_quantity.dart';
 import 'package:bike_control/services/shifting_configs_controller.dart';
 import 'package:bike_control/services/workout/trainer_metrics.dart';
 import 'package:bike_control/services/workout/workout_recorder.dart';
@@ -68,6 +72,7 @@ import 'package:bike_control/utils/auth/fresh_access_token.dart';
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 import 'package:prop/prop.dart';
 import 'package:prop/services/bridge_usage_tracker.dart';
 import 'package:prop/utils/network_address.dart' show AdvertisedAddressPicker;
@@ -169,16 +174,15 @@ class Core {
   );
 
   /// Keeps TrainingPeaks Virtual's gear readout in step with [obcBridgeGear].
-  /// Paused while the bridged trainer app sends no wind.
   late final obcShiftMirror = ObcShiftMirror(
     sinks: () => logic.connectedTrainerConnections.whereType<GearStateSink>(),
     position: obcBridgeGear,
-    layout: obcBridgeGear.layout,
-    mirrorsTo: (app) =>
-        app.appId == 'trainingpeaks-virtual' &&
-        !connection.proxyDevices
-            .where((p) => p.isConnected)
-            .any((p) => p.fitnessBike?.appSendsNoWind.value ?? false),
+    neutralGear: () => obcBridgeGear.neutralGear,
+    pedalling: obcBridgeGear.pedalling,
+    paused: obcBridgeGear.appShiftsPaused,
+    load: () => settings.getTpvGear(),
+    save: (gear) => unawaited(settings.setTpvGear(gear)),
+    mirrorsTo: (app) => app.appId == 'trainingpeaks-virtual',
   );
   late final remotePairing = RemotePairing();
   late final remoteKeyboardPairing = RemoteKeyboardPairing();
@@ -187,6 +191,19 @@ class Core {
 
   /// Debug-only fake power/cadence/heart rate, started from the debug menu.
   late final pedallingSimulation = PedallingSimulation(sensors);
+
+  /// Debug-only trainer app stand-in: rides a hilly route by sending FTMS
+  /// grades to the bridged trainer (and so to an incline device), started
+  /// from the debug menu.
+  late final trainerSimulation = TrainerSimulation(
+    write: (bytes) {
+      final fbd = ftmsEmulator.fitnessBike;
+      if (fbd == null) return false;
+      fbd.onWriteRequest(FitnessBikeDefinition.FITNESS_MACHINE_CONTROL_POINT_UUID, bytes);
+      return true;
+    },
+    trainerAppConnected: () => logic.connectedNonLocalTrainerConnections.isNotEmpty,
+  );
 
   late final mediaKeyHandler = MediaKeyHandler();
 
@@ -282,8 +299,33 @@ class Core {
 
   /// What a ride records from: the first connected trainer BikeControl
   /// bridges, else an external power or cadence sensor. A heart-rate strap
-  /// alone is not a ride.
-  TrainerMetrics? rideSource() {
+  /// alone is not a ride. A second power meter picked for comparison rides
+  /// along beside the main power.
+  TrainerMetrics? rideSource() => _rideSource()?.withCompare(
+    value: sensors.compareValue,
+    name: sensors.compareName,
+    mainName: sensors.mainName,
+  );
+
+  /// The first connected trainer BikeControl bridges, as [_rideSource] picks
+  /// it: its name and its own reading per quantity, before a picked sensor
+  /// replaces it. What the hub compares a main sensor with.
+  ({String name, int? Function(SensorQuantity quantity) reading})? bridgedTrainer() {
+    for (final device in connection.proxyDevices) {
+      if (!device.isConnected) continue;
+      final active = device.emulator.activeDefinition;
+      final definition = TrainerMetrics.fromDefinition(active) != null
+          ? active
+          : TrainerMetrics.fromDefinition(device.fitnessBike) != null
+          ? device.fitnessBike
+          : null;
+      if (definition == null) continue;
+      return (name: device.toString(), reading: (q) => TrainerMetrics.ownReading(definition, q));
+    }
+    return null;
+  }
+
+  TrainerMetrics? _rideSource() {
     for (final device in connection.proxyDevices) {
       if (!device.isConnected) continue;
       final metrics =
@@ -303,6 +345,9 @@ class Core {
   /// The server's on/off switch for the help assistant; entry points hide
   /// while it is off. Started from main.
   late final helpAssistantAvailability = HelpAssistantAvailability();
+
+  /// The screen on top, for the help assistant opened from it.
+  late final assistantScreens = AssistantScreenRegistry();
 
   late final helpAssistantOutcomes = HelpAssistantOutcomeTracker(
     prefs: settings.prefs,
@@ -356,10 +401,9 @@ class Permissions {
   /// still find their controller — every scan gate reads this, not the full
   /// list. Informational rows (a PC without a Bluetooth adapter) don't block
   /// either: Wi-Fi trainers and gamepads are found without Bluetooth.
-  static List<PlatformRequirement> blockingScan(List<PlatformRequirement> missing) =>
-      missing
-          .where((r) => r is! NotificationRequirement && r is! BluetoothAdvertiseRequirement && !r.isInformational)
-          .toList();
+  static List<PlatformRequirement> blockingScan(List<PlatformRequirement> missing) => missing
+      .where((r) => r is! NotificationRequirement && r is! BluetoothAdvertiseRequirement && !r.isInformational)
+      .toList();
 
   /// Permissions to ask for before *scanning for Bluetooth devices*.
   ///
@@ -515,14 +559,10 @@ class CoreLogic {
 
   /// A browser trainer app (Grimpa) on this computer can't see this
   /// computer's own Bluetooth peripheral; the BikeControl browser extension
-  /// carries OpenBikeControl to it over loopback instead. Desktop only: that
-  /// is where browser extensions exist.
+  /// carries OpenBikeControl to it over loopback instead.
   bool get showObpBrowserExtension {
     final app = core.settings.getTrainerApp();
-    return app != null &&
-        app.supports(AppConnectionMethod.obpBle) &&
-        core.settings.getLastTarget() == Target.thisDevice &&
-        (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux);
+    return app != null && browserExtensionReaches(app);
   }
 
   /// BC2 is a Bluetooth peripheral the trainer app pairs with, so the app
@@ -837,15 +877,19 @@ class CoreLogic {
     final localNetworkOk = !hasNetworkMethodEnabled || await localNetworkRequirements().allGranted;
 
     if (isZwiftMdnsEnabled && localNetworkOk) {
-      if (core.settings.getTrainerApp() is Rouvy && !core.rouvyMdnsEmulator.isStarted.value) {
-        core.rouvyMdnsEmulator.startServer().catchError((e, s) async {
-          if (await waitForNetworkIfOffline()) return;
-          recordError(e, s, context: 'Rouvy mDNS Emulator');
-          core.settings.setZwiftMdnsEmulatorEnabled(false);
-          core.connection.signalNotification(
-            AlertNotification(LogLevel.LOGLEVEL_WARNING, 'Failed to start Rouvy mDNS Emulator: $e'),
-          );
-        });
+      if (core.settings.getTrainerApp() is Rouvy) {
+        // Never the Zwift one: it puts the Zwift controller on the trainer
+        // bridge, where Rouvy must not see it.
+        if (!core.rouvyMdnsEmulator.isStarted.value) {
+          core.rouvyMdnsEmulator.startServer().catchError((e, s) async {
+            if (await waitForNetworkIfOffline()) return;
+            recordError(e, s, context: 'Rouvy mDNS Emulator');
+            core.settings.setZwiftMdnsEmulatorEnabled(false);
+            core.connection.signalNotification(
+              AlertNotification(LogLevel.LOGLEVEL_WARNING, 'Failed to start Rouvy mDNS Emulator: $e'),
+            );
+          });
+        }
       } else if (!core.zwiftMdnsEmulator.isStarted.value) {
         core.zwiftMdnsEmulator.startServer().catchError((e, s) async {
           if (await waitForNetworkIfOffline()) return;

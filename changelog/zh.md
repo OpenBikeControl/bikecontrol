@@ -1,3 +1,31 @@
+### 8.2.0 (13-12-2026)
+**Features**:
+- (Base) 在 3D 视图中查看控制器。轻点按键即可查看或更改单击、双击或长按对应的操作。使用 Pro 可为同一按键的三种按压方式分别分配不同操作。
+- (Base) 按左右侧筛选，或查找未分配的按键。轻点加号即可分配操作。
+- (Base) 使用 Zwift Ride 时，轻点左侧或右侧手变头即可查看拨片和换挡按键。
+- (Base) 每个按键的不同按压方式均可单独设置每次切换 1 至 4 个挡位。
+- (Pro) 在 ERG 模式下，每次按下的换挡数决定功率调整的步数。
+- (Pro) 使用 Tacx NEO 骑行台时，可在 Zwift 和 TrainingPeaks Virtual 中感受路面变化。
+- (Pro) 同时记录两个来源的功率、心率或踏频，其中一个可以是骑行台。骑行后可通过图表或 FIT 文件对比数据。将第二个来源设为主来源即可互换两者。
+
+**Improvements**:
+- (Base) 在“骑行”标签页中，将鼠标悬停在列表中的按键上即可放大查看。较宽的卡片会按左右侧分组显示按键。
+- (Base) 控制器设置现已移至按键列表下方。
+- (Base) Zwift Ride 和 Play 会在换挡或达到挡位极限时振动。即使之前连接过的骑行台已关机，也可分配其操作。
+
+**Fixes**:
+- (Base) 恢复默认设置时会先请求确认，然后重置当前按键映射。
+- (Base) Zwift Click V2 和 Ride V2 与 ROUVY 的重新连接更稳定。左侧 Click 仅用本地连接即可工作。即使 Zwift 较晚连接，也能解锁 Click。
+- (Pro) 使用手机热点或从 Wi-Fi 切换到仅支持蓝牙的应用时，更容易发现骑行台。
+- (Base) 启动时没有网络，恢复网络后 ROUVY 也能连接。
+- (Pro) Zwift 能收到独立功率计的数据。BikeControl 可识别 Magene P515，且仅在有心率来源时提供心率服务。
+- (Base) 换挡时 KICKR CLIMB 会保持路面坡度。心率带直接与风扇配对时，HEADWIND 心率按键也能使用。
+- (Pro) 重启后 TrainingPeaks Virtual 会显示正确挡位。骑行台重新连接后，挡位浮窗会继续更新。
+- (Base) 重启后媒体键的操作仍然有效。
+- (Base) 在 Android 上设置 SRAM 时，如果蓝牙繁忙，应用会自动重试。
+- (Pro) 不再需要心率时，Apple 健康会在后台暂停。
+- (Pro) 小卡片上的区间标签不再遮挡读数。
+
 ### 8.1.0 (06-12-2026)
 **Features**:
 - (Pro) ERG 按 FTP 百分比：在虚拟换挡 › ERG 中，可按 FTP 百分比而非瓦数设定和调整 ERG 目标，每次按 1、2、5 或 10 %。"骑行台：设定 ERG 目标"按钮也可保存百分比。
@@ -6,6 +34,8 @@
 - (Base) Windows、Mac 和 Linux：与 BikeControl 在同一台电脑上运行的浏览器训练应用（如 Grimpa），现在可以通过全新的 BikeControl 浏览器扩展（Chrome、Edge、Brave 和 Opera，Mac 上还支持 Safari）找到 BikeControl 控制器。使用 Pro 时，它们还能找到 BikeControl 的虚拟骑行台，用于虚拟变速。
 - (Pro) 新按键动作“骑行台：设定 ERG 目标”：按一下，ERG 直接设为你为该按键保存的功率，例如用于冲刺。每个按键保存各自的功率。
 - (Base) 帮助助手：在帮助中心提问，即可根据你当前的设置，立即获得关于设置 BikeControl、控制器、骑行台和训练应用的解答。如果它帮不上忙，客服会接手，你的问题已自动填好。
+
+[在博客上了解 BikeControl 8.1](https://bikecontrol.app/blog/bikecontrol-8-1-browser-extension-help-assistant/)
 
 ### 8.0.0 (30-11-2026)
 **Features**:
@@ -19,6 +49,8 @@
 **Fixes**:
 - (Base) Windows：与 Windows 配对的心率带或手表现在可以连接到 BikeControl。
 - (Base) 只使用右侧 Zwift Click V2 控制器时：B 键又能降挡了。之前当 BikeControl 通过键盘连接训练应用时，每次按下都会提示“未连接”。
+
+[在博客上了解 BikeControl 8.0](https://bikecontrol.app/blog/bikecontrol-8-0-gear-display-presets-strava/)
 
 ### 7.7.0 (24-11-2026)
 **Features**:
@@ -91,6 +123,8 @@
 - Shimano Di2：当拨杆不接受设置时，通道设置会正常结束。
 - Windows 和 macOS：“截屏”现在可以自行选择文件夹（默认从“图片”开始），不再保存在应用旁边；截图无法保存时也会提示。
 
+[在博客上了解 BikeControl 7.6](https://bikecontrol.app/blog/bikecontrol-7-6-button-editor-more-controllers/)
+
 ### 7.5.0 (09-11-2026)
 **Features**:
 - BikeControl 现已支持 Linux（.deb 和 AppImage）。
@@ -110,6 +144,8 @@
 - Windows 浮窗会以你保存的透明度和位置打开。
 - Shimano 曲柄功率计被正确识别为功率计。
 
+[在博客上了解 BikeControl 7.5](https://bikecontrol.app/blog/bikecontrol-7-5-power-lock-linux-apps/)
+
 ### 7.4.0 (29-10-2026)
 **Features**:
 - 骑行台上的链条：设置你真实链条所在的牙盘和飞轮，每个虚拟挡位都会像对应的真实挡位一样。
@@ -123,6 +159,8 @@
 - “仅本次”断开的控制器会保持断开。
 - 可识别 Magene PES-P 功率计。
 
+[在博客上了解 BikeControl 7.4](https://bikecontrol.app/blog/bikecontrol-7-4-customizability-fun-apps/)
+
 ### 7.3.0 (19-10-2026)
 **Features**:
 - Shimano Di2：集成大幅改进。拨杆可立即作为 BikeControl 按键使用，无需先在 E-Tube 应用中分配 D-Fly 通道。BikeControl 断开后 Di2 恢复正常变速，且不会更改任何 Di2 设置。
@@ -133,3 +171,5 @@
 - 训练应用处于前台时手柄仍可正常使用（Android、macOS、Windows）。
 - 在不确认挡位就直接应用的骑行台上（KICKR 系列、Tacx Neo）改进了虚拟变速。
 - 现在可以检测到 Van Rysel 骑行台。
+
+[在博客上了解 BikeControl 7.3](https://bikecontrol.app/blog/bikecontrol-7-3-di2-biketerra-steering/)

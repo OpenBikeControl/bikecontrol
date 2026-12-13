@@ -8,6 +8,10 @@ same releases translated, in the same format:
   (machine markers: the app shows its own translated headings, and the store
   notes translate them, see `scripts/get_latest_changelog.sh`).
 
+When a release has a post on the [BikeControl blog](https://bikecontrol.app/blog/),
+include its direct Markdown link as a separate paragraph after the lists.
+Translate the link label in each changelog and keep the published URL.
+
 A release missing here falls back to English, in the app and in the store
 notes (the release build warns when the newest release has no translation).
 Languages: de, es, fr, it, pl (stores + app), zh (app only).

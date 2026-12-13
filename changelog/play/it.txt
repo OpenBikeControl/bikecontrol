@@ -1,4 +1,5 @@
-8.1.0
-Novità: Assistente di aiuto – risposte immediate sulla tua configurazione, nel Centro assistenza
-Novità: azione dei tasti "Rullo: imposta obiettivo ERG" – una pressione, subito ai tuoi watt (Pro)
-Novità: ERG in % della FTP, ERG manuale fino a 2000 W e una grande vista dei dati di uscita (Pro)
+8.2.0
+(Base) Esplora il controller in 3D. Tocca un pulsante per vedere o modificare la sua azione per la pressione singola, doppia o prolungata.
+(Base) Scegli da 1 a 4 rapporti per pressione, per ogni pulsante e tipo di pressione.
+(Pro) Sui Tacx NEO puoi sentire il fondo stradale in Zwift e TrainingPeaks Virtual.
+(Pro) Confronta potenza, frequenza cardiaca o cadenza da due fonti dopo la pedalata.

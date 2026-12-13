@@ -7,6 +7,7 @@ import 'package:bike_control/utils/actions/base_actions.dart' show StubActions;
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/keymap/apps/bike_control.dart';
+import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/utils/requirements/multi.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,7 +48,7 @@ void main() {
 
   tearDown(() => debugHostPlatformOverride = null);
 
-  Future<void> pumpEditor(WidgetTester tester, Locale locale) async {
+  Future<void> pumpEditor(WidgetTester tester, Locale locale, {KeyPair? keyPair}) async {
     await AppLocalizations.load(locale);
     tester.view.physicalSize = const Size(400, 3000);
     tester.view.devicePixelRatio = 1;
@@ -66,7 +67,7 @@ void main() {
           alignment: Alignment.topLeft,
           child: ButtonEditPage(
             device: ZwiftRide(BleDevice(name: 'Zwift Ride', deviceId: 'trainer-label-ride')),
-            keyPair: KeyPair(buttons: [ZwiftButtons.y], physicalKey: null, logicalKey: null),
+            keyPair: keyPair ?? KeyPair(buttons: [ZwiftButtons.y], physicalKey: null, logicalKey: null),
             keymap: BikeControl().keymap,
             trigger: ButtonTrigger.singleClick,
             onUpdate: () {},
@@ -87,5 +88,24 @@ void main() {
     await pumpEditor(tester, const Locale('de'));
     expect(find.text('Trainer: Gang hoch / ERG hoch'), findsOneWidget);
     expect(find.text('Trainer: Gang runter / ERG runter'), findsOneWidget);
+  });
+
+  testWidgets('a chosen shift offers gears per press and stores the choice', (tester) async {
+    final keyPair = KeyPair(buttons: [ZwiftButtons.y], physicalKey: null, logicalKey: null);
+    await pumpEditor(tester, const Locale('en'), keyPair: keyPair);
+    expect(find.text('per press'), findsNothing);
+
+    await tester.tap(find.text('Trainer: Gear Up / ERG up'));
+    await tester.pump();
+    expect(keyPair.inGameAction, InGameAction.shiftUp);
+    expect(find.text('per press'), findsOneWidget);
+
+    await tester.tap(find.text('2×'));
+    await tester.pump();
+    expect(keyPair.gearsPerPress, 2);
+
+    await tester.tap(find.text('1×'));
+    await tester.pump();
+    expect(keyPair.inGameActionValue, isNull);
   });
 }

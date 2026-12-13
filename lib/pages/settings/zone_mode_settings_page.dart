@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/pages/help_assistant/assistant_entry.dart';
+import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/pages/home/home_page.dart' show chainProxy;
 import 'package:bike_control/services/rides/ride_zones.dart';
 import 'package:bike_control/services/zone_mode/zone_mode_config.dart';
@@ -44,7 +46,15 @@ class ZoneModeSettingsPage extends StatelessWidget {
   final bool? proxyOnly;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AssistantScreen(
+    screen: _assistantScreen,
+    child: Builder(builder: _buildPage),
+  );
+
+  AssistantScreenContext _assistantScreen(BuildContext context) =>
+      AssistantScreenContext(id: AssistantScreenId.zoneMode, name: AppLocalizations.of(context).zoneModeTitle);
+
+  Widget _buildPage(BuildContext context) {
     final l = AppLocalizations.of(context);
     final cs = Theme.of(context).colorScheme;
     final zone = controller ?? core.zoneMode;

@@ -64,7 +64,13 @@ class ControllerInput {
     this.sramCanRestore = false,
     this.needsUnlockModeChoice = false,
     this.clickV2NeedsLeftSide = false,
+    this.isMediaRemote = false,
   });
+
+  /// The media keys BikeControl hears from the system, shown as a controller
+  /// of their own. A controller paired in the system's Bluetooth can send
+  /// them too, so this one often isn't a device the rider set out to use.
+  final bool isMediaRemote;
 
   final String deviceId;
   final String name;
@@ -262,6 +268,7 @@ class AppInput {
   const AppInput({
     this.name,
     this.selfHosted = false,
+    this.takesButtonInput = true,
     this.hasEnabledConnection = false,
     this.isConnected = false,
     this.wasConnectedThisSession = false,
@@ -285,6 +292,12 @@ class AppInput {
   /// method reaches it" is meaningless — both connection steps are satisfied
   /// by definition.
   final bool selfHosted;
+
+  /// Whether the app takes BikeControl's buttons at all. The Wahoo app,
+  /// FulGaz and Kinomap do not: they only read the trainer through the
+  /// bridge, so there is no connection method to turn on, and the app having
+  /// picked up the bridge is its whole connection.
+  final bool takesButtonInput;
 
   final bool hasEnabledConnection;
   final bool isConnected;

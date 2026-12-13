@@ -1,4 +1,5 @@
-8.1.0
-Nouveau : Assistant d'aide – des réponses immédiates sur ta configuration, dans le Centre d'aide
-Nouveau : action de bouton « Home-trainer : définir la cible ERG » – une pression, directement à tes watts (Pro)
-Nouveau : ERG en % de la FTP, ERG manuel jusqu'à 2000 W et une grande vue des données de sortie (Pro)
+8.2.0
+(Base) Explore ta manette en 3D. Touche un bouton pour voir ou modifier son action pour un appui simple, double ou long.
+(Base) Choisis de 1 à 4 vitesses par appui, pour chaque bouton et type d’appui.
+(Pro) Ressens le revêtement de la route sur les Tacx NEO dans Zwift et TrainingPeaks Virtual.
+(Pro) Compare la puissance, la fréquence cardiaque ou la cadence de deux sources après la sortie.

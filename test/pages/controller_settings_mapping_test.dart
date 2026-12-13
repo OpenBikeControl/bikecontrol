@@ -14,6 +14,7 @@ import 'package:bike_control/pages/controller_settings.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/apps/custom_app.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
+import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/widgets/keymap/mapping.dart';
@@ -229,7 +230,7 @@ Future<void> main() async {
       if (kp == null || kp.hasNoAction) continue;
       final row = find.byKey(ValueKey('mapping-row-${b.name}'));
       final summary = paragraphIn(tester, row, actionOf(b));
-      final text = tester.getRect(find.byWidgetPredicate((w) => w is RichText && identical(w.text, summary.text)));
+      final text = summary.localToGlobal(Offset.zero) & summary.size;
       // The inset, the chevron and its gap are all that follow the value.
       expect(tester.getRect(row).right - text.right, lessThan(44), reason: b.name);
     }
@@ -383,6 +384,68 @@ Future<void> main() async {
     });
   });
 
+  testWidgets('restore confirms and saves just this controller in the active custom profile', (tester) async {
+    final app = CustomApp(profileName: 'Race setup');
+    await core.settings.setCustomKeymapOrigin(app.name, 'Zwift');
+    final left = ZwiftButtons.navigationLeft;
+    final other = ZwiftButtons.shiftDownLeft;
+    app.keymap.keyPairs.add(
+      KeyPair(
+        buttons: [left, other],
+        physicalKey: null,
+        logicalKey: null,
+        trigger: ButtonTrigger.doubleClick,
+        inGameAction: InGameAction.uturn,
+      ),
+    );
+    core.actionHandler.init(app);
+    await core.settings.setKeyMap(app);
+    final before = app.encodeKeymap();
+    final trainer = core.settings.getTrainerApp()!;
+    final original = trainer.keymap.keyPairs.map((pair) => pair.encode()).toList();
+    final l = await pump(tester, const Size(390, 844), locale: const Locale('de'));
+
+    Future<void> choose(String action) async {
+      final reset = find.widgetWithText(BkGroupedRow, l.resetToDefaults);
+      await tester.ensureVisible(reset);
+      await tester.tap(reset);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: find.byType(AlertDialog), matching: find.textContaining(shownKeymapName(app.name))),
+        findsOneWidget,
+      );
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(action)));
+      await tester.pumpAndSettle();
+    }
+
+    await choose(l.cancel);
+    expect(app.encodeKeymap(), before);
+    expect(core.settings.getCustomAppKeymap(app.name), before);
+    await choose(l.reset);
+    expect(core.actionHandler.supportedApp, same(app));
+    expect(trainer.keymap.keyPairs.map((pair) => pair.encode()), original);
+    for (final profile in [app, core.settings.getKeyMap()!]) {
+      expect(profile.name, app.name);
+      expect(
+        profile.keymap.getKeyPairs(left).map((pair) => pair.encode()),
+        Zwift().keymap.getKeyPairs(left).map((pair) => pair.encode()),
+      );
+      expect(profile.keymap.getKeyPair(other, trigger: ButtonTrigger.doubleClick)?.inGameAction, InGameAction.uturn);
+    }
+  });
+
+  test('restore uses fresh built-in defaults and respects a different button source', () {
+    final app = Zwift();
+    final left = ZwiftButtons.navigationLeft;
+    final remote = left.copyWith(sourceDeviceId: 'other');
+    app.keymap.getKeyPair(left)!.inGameAction = InGameAction.uturn;
+    app.keymap.getOrCreateKeyPair(remote, trigger: ButtonTrigger.singleClick).inGameAction = InGameAction.shiftUp;
+    app.keymap.resetForDevice(device, template: app.defaultTemplate());
+    expect(app.keymap.getKeyPair(left)!.inGameAction, InGameAction.navigateLeft);
+    expect(app.keymap.getKeyPair(remote)!.inGameAction, InGameAction.shiftUp);
+    expect(CustomApp(profileName: 'Scratch').defaultTemplate(), isA<MyWhoosh>());
+  });
+
   group('vibration on shift', () {
     ZwiftPlay vibratingController() =>
         ZwiftPlay(
@@ -420,7 +483,7 @@ Future<void> main() async {
       // Read as its title and on/off.
       expect(
         tester.getSemantics(toggle),
-        containsSemantics(label: l.enableVibrationFeedback, hasToggledState: true, isToggled: true),
+        isSemantics(label: l.enableVibrationFeedback, hasToggledState: true, isToggled: true),
       );
 
       await tester.ensureVisible(row);

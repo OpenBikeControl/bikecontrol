@@ -1,3 +1,4 @@
+import 'package:bike_control/services/sensors/sensor_quantity.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -21,7 +22,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Locale, Offset;
 import 'package:path/path.dart' as path;
 import 'package:path_provider_windows/path_provider_windows.dart';
+import 'package:prop/mdns/service_advertiser.dart' show RecoverableAdvertiser;
 import 'package:prop/prop.dart' hide Set;
+import 'package:prop/utils/network_address.dart' show AdvertisedAddressPicker;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_windows/shared_preferences_windows.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -66,6 +69,7 @@ class Settings {
         recordError(e, s, context: 'Init.bleDeviceIdMigration');
       }
       propPrefs.initialize(prefs);
+      AdvertisedAddressPicker.loopbackFallback = advertiseOnLoopback;
       trainerAppListenable.value = getTrainerApp();
       final localeOverride = getLocaleOverride();
       localeListenable.value = localeOverride == null ? null : Locale(localeOverride);
@@ -259,6 +263,11 @@ class Settings {
   int getHeadwindFullHeartRate() => prefs.getInt('headwind_full_heart_rate') ?? 170;
   Future<void> setHeadwindFullHeartRate(int bpm) => prefs.setInt('headwind_full_heart_rate', bpm);
 
+  /// The gear TrainingPeaks Virtual was last shifted to by BikeControl, which
+  /// it keeps between rides. 0 is what a new TrainingPeaks Virtual starts in.
+  int getTpvGear() => prefs.getInt('tpv_gear') ?? 0;
+  Future<void> setTpvGear(int gear) => prefs.setInt('tpv_gear', gear);
+
   bool getNeedHelpCardDismissed() {
     return prefs.getBool('need_help_card_dismissed') ?? false;
   }
@@ -345,6 +354,22 @@ class Settings {
       return;
     }
     await prefs.setString(_sensorSelectionKey(quantityName), sourceId);
+  }
+
+  /// e.g. `compare_power_source`.
+  static String _compareSourceKey(SensorQuantity quantity) => 'compare_${quantity.name}_source';
+
+  /// The second sensor recorded beside [quantity]'s main one for
+  /// comparison, or null for none.
+  String? getCompareSource(SensorQuantity quantity) =>
+      canonicalBleDeviceIdOrNull(prefs.getString(_compareSourceKey(quantity)));
+
+  Future<void> setCompareSource(SensorQuantity quantity, String? sourceId) async {
+    if (sourceId == null) {
+      await prefs.remove(_compareSourceKey(quantity));
+      return;
+    }
+    await prefs.setString(_compareSourceKey(quantity), sourceId);
   }
 
   static const _sensorsTransportKey = 'sensors_transport';
@@ -581,7 +606,21 @@ class Settings {
     await prefs.setString('last_target', target.name);
     initializeActions(target.connectionType);
     IAPManager.instance.setAttributes();
+    if (_isIOS) {
+      // The advertised address may depend on the target.
+      unawaited(
+        RecoverableAdvertiser.recoverInstance().catchError(
+          (Object e, StackTrace s) => recordError(e, s, context: 'Settings.setLastTarget'),
+        ),
+      );
+    }
   }
+
+  bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  /// Whether BikeControl advertises on 127.0.0.1 while there is no Wi-Fi: the
+  /// trainer app is on this same iPhone or iPad, so it needs no network.
+  bool advertiseOnLoopback() => _isIOS && getLastTarget() == Target.thisDevice;
 
   Future<void> setLastSeenVersion(String version) async {
     await prefs.setString('last_seen_version', version);

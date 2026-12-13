@@ -109,7 +109,9 @@ void main() {
       expect(left.requiresZwiftUnlock, isFalse);
     });
 
-    test('neither does anything while Zwift or Rouvy unlocks it', () {
+    test('neither does anything while Zwift or Rouvy unlocks it', () async {
+      // Rouvy unlocks it over BikeControl's network controller endpoint.
+      await core.settings.setZwiftMdnsEmulatorEnabled(true);
       final ride = _ride('1.3.0');
       final click = ZwiftClickV2(BleDevice(deviceId: 'c2', name: 'Zwift Click'));
       for (final app in [Zwift(), Rouvy()]) {

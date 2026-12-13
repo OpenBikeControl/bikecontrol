@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:prop/emulators/ble_definition.dart';
+import 'package:prop/emulators/definitions/trainer_own_gear.dart';
 import 'package:prop/transports/ble_trainer_transport.dart';
 import 'package:prop/transports/trainer_transport.dart';
 import 'package:universal_ble/universal_ble.dart';
@@ -19,6 +20,27 @@ import 'package:universal_ble/universal_ble.dart';
 /// - Pushes synthetic `ZWIFT_ASYNC` (LEB128) and `INDOOR_BIKE_DATA`
 ///   notifications to the connected client at 1 Hz.
 class FitnessBikeDefinition extends BleDefinition {
+  bool Function()? offerRoadFeel, zwiftRoadFeel, reportGearToApp, gearIndexPageUnwrapped;
+  bool Function()? readTrainerOwnGear, useTrainerOwnGears, resetTrainerOwnGear;
+  int? get trainerOwnPowerW => null;
+  int? get trainerOwnCadenceRpm => null;
+  int? get trainerOwnHeartRateBpm => null;
+  bool get hasTrainerOwnGearSource => false;
+  bool get hasTrainerOwnGearService => false;
+  bool get trainerShiftsByItself => false;
+  bool get trainerShifterConnected => false;
+  bool get isManualErg => false;
+  String? get trainerOwnGearSummary => null;
+  String? get foreignControlSummary => null;
+  final foreignControllerSuspected = ValueNotifier(false);
+  final appSendsNoWind = ValueNotifier(false);
+  final trainerGearsInEffect = ValueNotifier(false);
+  final trainerOwnShifter = ValueNotifier<({String name})?>(null);
+  final trainerOwnGear = ValueNotifier<TrainerOwnGear?>(null);
+  TrainerOwnGear? get shownTrainerOwnGear => null;
+  void reportTrainerOwnGear(TrainerOwnGear? gear) {}
+  void syncTrainerOwnGear() {}
+
   final BleDevice connectedDevice;
   final List<BleService> connectedDeviceServices;
   final ValueNotifier<String> data;
@@ -200,15 +222,16 @@ class FitnessBikeDefinition extends BleDefinition {
 
   void setManualErgPower(param0) {}
 
-  bool shiftUp() {
+  bool shiftUp({bool keepErg = false}) {
     return false;
   }
 
-  bool shiftDown() {
+  bool shiftDown({bool keepErg = false}) {
     return false;
   }
 
-  void exitErgMode() {}
+  bool get resumesVirtualShiftingAfterErg => false;
+  void exitErgMode({bool toVirtualShifting = false}) {}
 
   void adjustIntensity(double d) {}
 
@@ -224,7 +247,7 @@ class FitnessBikeDefinition extends BleDefinition {
 
   void resetGearRatios() {}
 
-  void setTargetGear(int i) {}
+  bool setTargetGear(int i, {bool keepErg = false}) => false;
 
   // FAKE placeholder UUID.
   static const String FEC_BLE_SERVICE_UUID = '00000000-0000-0000-0000-0000000000c0';
@@ -333,7 +356,7 @@ class FitnessBikeDefinition extends BleDefinition {
 
   void restoreControlState(TrainerControlSnapshot snapshot) {}
 
-  bool toggleFrontChainring() {
+  bool toggleFrontChainring({bool keepErg = false}) {
     if (!_frontShiftEnabled) return false;
     _frontRingN.value = _frontRingN.value == FrontRing.small ? FrontRing.large : FrontRing.small;
     return true;

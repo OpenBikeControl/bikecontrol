@@ -354,6 +354,18 @@ class WahooKickrHeadwind extends BluetoothDevice with Accessory {
     _currentMode = HeadwindMode.heartRate;
   }
 
+  /// What the controller's heart-rate button does: follow the heart rate
+  /// when BikeControl has one, else hand the fan to its own heart-rate mode.
+  /// A strap paired only to the fan never reaches BikeControl, and following
+  /// without a reading would leave the fan where it is.
+  Future<void> heartRateModeFromButton() async {
+    if (heartRateProvider() != null) {
+      await setFollowHeartRate(true);
+    } else {
+      await setHeartRateMode();
+    }
+  }
+
   /// Runs a Headwind button on every connected fan, so a rider with two
   /// Headwinds moves both with one press. The first fan works the new speed
   /// out from its own; the others are set to that same speed, which also
@@ -369,7 +381,7 @@ class WahooKickrHeadwind extends BluetoothDevice with Accessory {
     for (final fan in fans.skip(1)) {
       try {
         if (keyPair.inGameAction == InGameAction.headwindHeartRateMode) {
-          await fan.setFollowHeartRate(true);
+          await fan.heartRateModeFromButton();
         } else {
           await fan.setSpeed(leader.speed.value);
         }
@@ -424,7 +436,7 @@ class WahooKickrHeadwind extends BluetoothDevice with Accessory {
           button: keyPair.buttons.firstOrNull,
         );
       } else if (keyPair.inGameAction == InGameAction.headwindHeartRateMode) {
-        await setFollowHeartRate(true);
+        await heartRateModeFromButton();
         return Success(
           'Headwind set to Heart Rate mode',
           button: keyPair.buttons.firstOrNull,

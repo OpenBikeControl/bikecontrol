@@ -48,6 +48,9 @@ class HealthKitSensorSource extends SensorSource {
   @override
   ValueListenable<SensorReading?> readingFor(SensorQuantity quantity) => _reading;
 
+  /// Whether the native session/query has been asked to run.
+  bool get isRunning => _subscription != null;
+
   Future<HealthKitAuthorization> authorize() => _channel.authorize();
 
   @override
@@ -80,12 +83,13 @@ class HealthKitSensorSource extends SensorSource {
     final subscription = _subscription;
     if (subscription == null) return;
     _subscription = null;
-    await subscription.cancel();
-    await _channel.stop();
     // Cleared rather than left to be served stale past the TTL — same
     // contract as `Connection._unregisterSensorSource` relies on.
     _reading.value = null;
     _mode.value = null;
+    // Both leave before the first await: a start() right behind this must
+    // reach the native side after the stop, or the stop ends its session.
+    await Future.wait([subscription.cancel(), _channel.stop()]);
   }
 
   void _onEvent(HealthKitEvent event) {

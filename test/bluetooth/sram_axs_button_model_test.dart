@@ -19,6 +19,21 @@ void main() {
   // tests (e.g. test/shimano_di2_test.dart) we don't need `core.settings.init()`.
   core.actionHandler = StubActions();
 
+  test('road shifters report the names used by the 3D guide', () {
+    final device = _device();
+    for (final (type, side) in [(0, 'Left'), (1, 'Right')]) {
+      for (final (model, expected) in [
+        (1034, ['SRAM $side Shifter']),
+        (1083, ['SRAM $side Shifter', 'SRAM $side – Bonus']),
+        (1004, ['SRAM $side Shifter', 'SRAM $side – Aux Top', 'SRAM $side – Aux Bottom']),
+      ]) {
+        final info = SramDeviceInfo(serial: type + 1, model: model, deviceType: type);
+        final names = [for (var i = 0; i < expected.length; i++) device.buttonNameFor(info, info.serial, 1 << i)];
+        expect(names, expected, reason: '$model $side');
+      }
+    }
+  });
+
   test('names a decoded paddle press by shifter, in first-seen order', () {
     final d = _device();
     // First unique serial → "Shifter A"; paddle mask (1) → "Paddle".

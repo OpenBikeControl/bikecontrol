@@ -1,3 +1,5 @@
+import '../sensors/sensor_quantity.dart';
+
 /// One 1 Hz record of trainer telemetry. Fields are nullable because the
 /// trainer may not report all metrics (e.g. no HR strap paired).
 class WorkoutSample {
@@ -19,6 +21,13 @@ class WorkoutSample {
   /// none (ERG, or a trainer BikeControl doesn't simulate for).
   final double? gradePct;
 
+  /// Second sensors' readings, recorded beside [powerW], [heartRateBpm] and
+  /// [cadenceRpm] to compare the two (trainer vs. pedals, strap vs. watch);
+  /// null without one.
+  final int? comparePowerW;
+  final int? compareHeartRateBpm;
+  final int? compareCadenceRpm;
+
   const WorkoutSample({
     required this.timestamp,
     this.powerW,
@@ -28,5 +37,24 @@ class WorkoutSample {
     this.heartRateFromHealth = false,
     this.gear,
     this.gradePct,
+    this.comparePowerW,
+    this.compareHeartRateBpm,
+    this.compareCadenceRpm,
   });
+
+  /// The main reading of a comparable [quantity].
+  int? main(SensorQuantity quantity) => switch (quantity) {
+    SensorQuantity.power => powerW,
+    SensorQuantity.heartRate => heartRateBpm,
+    SensorQuantity.cadence => cadenceRpm,
+    SensorQuantity.speed => speedKph?.round(),
+  };
+
+  /// The second sensor's reading of [quantity]; null for speed.
+  int? compare(SensorQuantity quantity) => switch (quantity) {
+    SensorQuantity.power => comparePowerW,
+    SensorQuantity.heartRate => compareHeartRateBpm,
+    SensorQuantity.cadence => compareCadenceRpm,
+    SensorQuantity.speed => null,
+  };
 }
