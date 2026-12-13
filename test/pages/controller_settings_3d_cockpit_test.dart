@@ -138,6 +138,26 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.byKey(const ValueKey('mapping-detail-shiftUpLeft')), findsOneWidget);
+
+    final keymap = core.actionHandler.supportedApp!.keymap;
+    keymap.reset();
+    await tester.pumpAndSettle();
+    final filter = find.text('Unassigned (20)');
+    await tester.ensureVisible(filter);
+    await tester.tap(filter);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(sideRow);
+    await tester.tap(sideRow);
+    await tester.pumpAndSettle();
+    keymap.getOrCreateKeyPair(ZwiftButtons.y, trigger: ButtonTrigger.doubleClick).inGameAction = InGameAction.uturn;
+    await tester.pumpAndSettle();
+    expect(find.text('Unassigned (19)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mapping-row-y')), findsNothing);
+    expect(sideRow, findsOneWidget);
+    await tester.ensureVisible(find.text('All (20)'));
+    await tester.tap(find.text('All (20)'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mapping-row-y')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   BleDevice scan() => BleDevice(deviceId: 'guide-test', name: 'Controller');

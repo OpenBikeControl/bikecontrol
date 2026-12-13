@@ -26,7 +26,7 @@ import 'package:bike_control/widgets/ui/openbikecontrol_logo.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
-enum _HoodFilter { all, left, right }
+enum _ButtonFilter { all, left, right, unassigned }
 
 /// Option D experimental button-mapping experience for controllers with a
 /// supported 3D model.
@@ -58,7 +58,7 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
   final _viewKey = GlobalKey();
   Controller3DModel? _model;
   bool _failed = false;
-  _HoodFilter _filter = _HoodFilter.all;
+  _ButtonFilter _filter = _ButtonFilter.all;
   StreamSubscription<BaseNotification>? _actionSub;
   StreamSubscription<void>? _keymapSub;
   Keymap? _listenedKeymap;
@@ -75,15 +75,23 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
       final picked = pressSelection(data, keymap);
       if (picked != null && data is GestureNotification && data.device.uniqueId == widget.device.uniqueId) {
         widget.selection.select(data.device, picked.button, trigger: picked.trigger);
-        _revealButton(picked.button);
+        _revealButton(picked.button, keymap);
       }
     });
   }
 
-  void _revealButton(ControllerButton button) {
+  void _includeButton(ControllerButton button, Keymap keymap) {
+    if (_filter == _ButtonFilter.unassigned) {
+      if (keymap.hasAnyMappedAction(button)) _filter = _ButtonFilter.all;
+    } else if (_filter != _ButtonFilter.all) {
+      _filter = _sideOf(button) == 'right' ? _ButtonFilter.right : _ButtonFilter.left;
+    }
+  }
+
+  void _revealButton(ControllerButton button, Keymap keymap) {
     setState(() {
       _focusRequest++;
-      if (_filter != _HoodFilter.all) _filter = _sideOf(button) == 'right' ? _HoodFilter.right : _HoodFilter.left;
+      _includeButton(button, keymap);
     });
     final view = _viewKey.currentContext;
     if (view != null) {
@@ -296,9 +304,9 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
     );
   }
 
-  Widget _buildFilterPills(BuildContext context, int leftCount, int rightCount) {
+  Widget _buildFilterPills(BuildContext context, int leftCount, int rightCount, int unassignedCount) {
     final cs = Theme.of(context).colorScheme;
-    Widget pill(_HoodFilter f, String label) {
+    Widget pill(_ButtonFilter f, String label) {
       final active = _filter == f;
       return BkTappable(
         onPressed: () => setState(() => _filter = f),
@@ -325,9 +333,12 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
       spacing: 6,
       runSpacing: 6,
       children: [
-        pill(_HoodFilter.all, 'All (${leftCount + rightCount})'),
-        pill(_HoodFilter.left, '${_title('left')} ($leftCount)'),
-        pill(_HoodFilter.right, '${_title('right')} ($rightCount)'),
+        pill(_ButtonFilter.all, 'All (${leftCount + rightCount})'),
+        if (leftCount > 0 && rightCount > 0) ...[
+          pill(_ButtonFilter.left, '${_title('left')} ($leftCount)'),
+          pill(_ButtonFilter.right, '${_title('right')} ($rightCount)'),
+        ],
+        pill(_ButtonFilter.unassigned, 'Unassigned ($unassignedCount)'),
       ],
     );
   }
@@ -343,26 +354,32 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
     final buttons = mappingButtonsOf(widget.device);
     final leftCount = buttons.where((b) => _sideOf(b) == 'left').length;
     final rightCount = buttons.length - leftCount;
-    final paired = leftCount > 0 && rightCount > 0;
+    final unassigned = buttons.where((b) => !keymap.hasAnyMappedAction(b)).toList();
+    final filters = _buildFilterPills(context, leftCount, rightCount, unassigned.length);
+    final visibleButtons = switch (_filter) {
+      _ButtonFilter.all => buttons,
+      _ButtonFilter.unassigned => unassigned,
+      _ButtonFilter.left || _ButtonFilter.right => buttons.where((b) => _sideOf(b) == _filter.name).toList(),
+    };
     final model = _model;
     final height = widget.wide
         ? (MediaQuery.sizeOf(context).height * .55).clamp(420.0, 640.0)
         : (MediaQuery.sizeOf(context).height * .64).clamp(480.0, 620.0);
-    final list = KeymapExplanation(
-      keymap: keymap,
-      filterDevice: widget.device,
-      selection: widget.selection,
-      onUpdate: widget.onChanged,
-      master: widget.wide,
-      modelButtons: !paired || _filter == _HoodFilter.all
-          ? buttons
-          : buttons.where((b) => _sideOf(b) == _filter.name).toList(),
-      onModelPick: (button) {
-        widget.selection.select(widget.device, button);
-        // Phone rows expand in place. Keep their triggers in view.
-        if (widget.wide) _revealButton(button);
-      },
-    );
+    final list = visibleButtons.isEmpty
+        ? Text('All buttons are assigned.', style: context.typography.small)
+        : KeymapExplanation(
+            keymap: keymap,
+            filterDevice: widget.device,
+            selection: widget.selection,
+            onUpdate: widget.onChanged,
+            master: widget.wide,
+            modelButtons: visibleButtons,
+            onModelPick: (button) {
+              widget.selection.select(widget.device, button);
+              // Phone rows expand in place. Keep their triggers in view.
+              if (widget.wide) _revealButton(button, keymap);
+            },
+          );
     final modelView = model == null
         ? SizedBox(
             height: height,
@@ -382,9 +399,7 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
               final active = mappingActiveTriggers(keymap, button);
               final trig = active.isNotEmpty ? active.first : ButtonTrigger.singleClick;
               widget.selection.select(widget.device, button, trigger: trig);
-              if (_filter != _HoodFilter.all) {
-                setState(() => _filter = _sideOf(button) == 'right' ? _HoodFilter.right : _HoodFilter.left);
-              }
+              setState(() => _includeButton(button, keymap));
             },
           );
 
@@ -417,7 +432,7 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
         children: [
           _buildProfileBar(context),
           viewport,
-          if (paired) _buildFilterPills(context, leftCount, rightCount),
+          filters,
           list,
         ],
       );
@@ -438,7 +453,7 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 10,
                 children: [
-                  if (paired) _buildFilterPills(context, leftCount, rightCount),
+                  filters,
                   list,
                 ],
               ),
