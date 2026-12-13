@@ -3,6 +3,7 @@
 // button's name, and the action alone reads whole at the row's end.
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_play.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_ride.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_left_side.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show OtherLocalizationsDelegate;
@@ -30,6 +31,7 @@ Future<void> main() async {
     WidgetTester tester, {
     KeyPair? extra,
     bool singleClick = false,
+    bool ride = false,
     double width = 390,
     double topPadding = 0,
   }) async {
@@ -55,7 +57,9 @@ Future<void> main() async {
         ?extra,
       ],
     );
-    final device = singleClick
+    final device = ride
+        ? ZwiftRide(BleDevice(name: "Zwift Ride", deviceId: "ride"))
+        : singleClick
         ? ZwiftClickV2LeftSide(BleDevice(name: 'Click', deviceId: 'click'))
         : ZwiftPlay(
             BleDevice(name: 'Zwift Play', deviceId: 'list'),
@@ -95,6 +99,33 @@ Future<void> main() async {
 
   setUpAll(() async {
     await Controller3DModel.load(Controller3DRegistry.play);
+  });
+
+  testWidgets('Ride groups actions and idle buttons by physical hood when space permits', (tester) async {
+    await pump(
+      tester,
+      ride: true,
+      width: 530,
+      extra: KeyPair(
+        buttons: [ZwiftButtons.a],
+        physicalKey: null,
+        logicalKey: null,
+        inGameAction: InGameAction.shiftDown,
+      ),
+    );
+    Rect row(String name) => tester.getRect(find.byKey(ValueKey('ride-button-row-$name')));
+    expect(find.text('Links'), findsOneWidget);
+    expect(find.text('Rechts'), findsOneWidget);
+    expect(row('navigationRight').top, row('a').top);
+    expect(row('navigationRight').right, lessThan(row('a').left));
+    expect(row('navigationRight-doubleClick').left, row('navigationRight').left);
+    expect(row('navigationUp').left, lessThan(265));
+    expect(row('b').left, greaterThan(265));
+    tester.view.physicalSize = const Size(390, 1400);
+    await tester.pump();
+    expect(find.text('Links'), findsNothing);
+    expect(row('navigationRight').left, row('a').left);
+    expect(row('navigationRight').bottom, lessThanOrEqualTo(row('a').top));
   });
 
   testWidgets('popup follows each row, idle glyph and projected control on desktop', (tester) async {

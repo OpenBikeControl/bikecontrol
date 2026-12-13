@@ -2768,6 +2768,8 @@
   "rideControllerLocked": "Zablokowany",
   "rideEditButtons": "Edytuj przyciski",
   "rideTapButtonHint": "Stuknij przycisk, aby zmienić jego działanie.",
+  "rideButtonsLeft": "Lewa",
+  "rideButtonsRight": "Prawa",
   "rideClickButtonHint": "Kliknij przycisk, aby zmienić jego działanie.",
   "rideChange": "Zmień",
   "rideNoControllerTitle": "Brak połączonego kontrolera",

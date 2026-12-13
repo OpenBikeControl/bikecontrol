@@ -4,6 +4,7 @@ import 'package:bike_control/bluetooth/devices/steering_device.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_left_side.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_right_side.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_play.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_ride.dart';
 import 'package:bike_control/bluetooth/incline/manual_incline_device.dart';
 import 'package:bike_control/pages/trainer_connection_settings.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
@@ -790,9 +791,45 @@ class _ButtonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final buttons = device.availableButtons.distinctBy((b) => b.name).toList();
+    final controller = device;
+    if (controller is! ZwiftRide) return _list(context, buttons);
+    // Use physical positions. Both navigation arrows are on the left hood.
+    final positions = controller.controllerLayout.positions;
+    if (!buttons.every(positions.containsKey)) return _list(context, buttons);
+    final left = buttons.where((b) => positions[b]!.dx < .5).toSet();
+    if (left.isEmpty || left.length == buttons.length) return _list(context, buttons);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final labelWidth = MediaQuery.textScalerOf(context).scale(14) * 12;
+        final split = constraints.maxWidth >= 2 * (44 + labelWidth) + 16;
+        return _list(context, buttons, left: split ? left : null);
+      },
+    );
+  }
+
+  Widget _list(BuildContext context, List<ControllerButton> buttons, {Set<ControllerButton>? left}) {
     final cs = Theme.of(context).colorScheme;
     final typography = context.typography;
-    final buttons = device.availableButtons.distinctBy((b) => b.name).toList();
+    Widget columns(Widget first, Widget second) => Row(
+      textDirection: TextDirection.ltr,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: first),
+        const Gap(16),
+        Expanded(child: second),
+      ],
+    );
+    Widget heading(String title) => Padding(
+      padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
+      child: Semantics(
+        header: true,
+        child: Text(
+          title,
+          style: typography.xSmall.copyWith(color: cs.mutedForeground, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
     final activeOf = {for (final b in buttons) b: mappingActiveTriggers(keymap, b)};
     KeyPair? pairOf(ControllerButton button, ButtonTrigger trigger) => keymap.getKeyPair(button, trigger: trigger);
     // An action no connection method that's on can carry: a dash on its line
@@ -808,7 +845,10 @@ class _ButtonList extends StatelessWidget {
       keyed.add(button.name) ? 'ride-button-row-${button.name}' : 'ride-button-row-${button.name}-${trigger.name}',
     );
 
-    final children = <Widget>[if (anyWaits) _WaitsNote(onUpdate: onUpdate)];
+    final children = <Widget>[
+      if (anyWaits) _WaitsNote(onUpdate: onUpdate),
+      if (left != null) columns(heading(context.i18n.rideButtonsLeft), heading(context.i18n.rideButtonsRight)),
+    ];
     for (final trigger in ButtonTrigger.values) {
       final group = buttons.where((b) => activeOf[b]!.contains(trigger)).toList();
       if (group.isEmpty) continue;
@@ -828,81 +868,99 @@ class _ButtonList extends StatelessWidget {
           ),
         );
       }
-      for (final button in group) {
+      Widget row(ControllerButton button) {
         final pair = pairOf(button, trigger);
         final label = pair == null || pair.waitsForConnectionMethod || pair.doesNothingInTrainerApp
             ? null
             : pair.actionLabel;
         final action = (label == null || label.isEmpty) ? '–' : label;
-        children.add(
-          Builder(
-            key: keyFor(button, trigger),
-            builder: (context) => BkTappable(
-              onPressed: () => _edit(context, button),
-              // The name is not shown — the glyph says which button — but spoken.
-              label: context.i18n.a11yEditButtonMapping(
-                trigger == ButtonTrigger.singleClick ? button.plainName : '${button.plainName}, ${trigger.title}',
-              ),
-              excludeChildSemantics: true,
-              borderRadius: BorderRadius.circular(8),
-              // The cards' hover and pressed washes: the line opens its
-              // assignment, and nothing else said it could be tapped.
-              wash: true,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 32),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-                  child: Row(
-                    children: [
-                      ButtonWidget(button: button, size: 22),
-                      const Gap(10),
-                      Expanded(
-                        child: Text(action, style: typography.small.copyWith(color: cs.foreground, height: 1.35)),
-                      ),
-                    ],
-                  ),
+        return Builder(
+          key: keyFor(button, trigger),
+          builder: (context) => BkTappable(
+            onPressed: () => _edit(context, button),
+            // The name is not shown — the glyph says which button — but spoken.
+            label: context.i18n.a11yEditButtonMapping(
+              trigger == ButtonTrigger.singleClick ? button.plainName : '${button.plainName}, ${trigger.title}',
+            ),
+            excludeChildSemantics: true,
+            borderRadius: BorderRadius.circular(8),
+            // The cards' hover and pressed washes: the line opens its
+            // assignment, and nothing else said it could be tapped.
+            wash: true,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 32),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                child: Row(
+                  children: [
+                    ButtonWidget(button: button, size: 22),
+                    const Gap(10),
+                    Expanded(
+                      child: Text(action, style: typography.small.copyWith(color: cs.foreground, height: 1.35)),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
         );
       }
+
+      if (left == null) {
+        children.addAll(group.map(row));
+      } else {
+        Widget side(bool isLeft) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: group.where((button) => left.contains(button) == isLeft).map(row).toList(),
+        );
+        children.add(columns(side(true), side(false)));
+      }
     }
     if (idle.isNotEmpty) {
+      final label = Padding(
+        padding: const EdgeInsetsDirectional.only(end: 4),
+        child: Text(
+          context.i18n.noActionAssigned,
+          style: typography.xSmall.copyWith(color: cs.mutedForeground),
+        ),
+      );
+      Widget glyphs(Iterable<ControllerButton> group) => Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 2,
+        runSpacing: 2,
+        children: [
+          if (left == null) label,
+          for (final button in group)
+            Builder(
+              key: ValueKey('ride-button-row-${button.name}'),
+              builder: (context) => BkTappable(
+                onPressed: () => _edit(context, button),
+                label: context.i18n.a11yEditButtonMapping(button.plainName),
+                excludeChildSemantics: true,
+                borderRadius: BorderRadius.circular(999),
+                wash: true,
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  // Quieter than the ones that do something.
+                  child: Opacity(opacity: 0.7, child: ButtonWidget(button: button, size: 22)),
+                ),
+              ),
+            ),
+        ],
+      );
       children.add(
         Padding(
           key: const ValueKey('ride-button-list-idle'),
           padding: EdgeInsets.fromLTRB(6, children.isEmpty ? 0 : 8, 6, 0),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 2,
-            runSpacing: 2,
-            children: [
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: 4),
-                child: Text(
-                  context.i18n.noActionAssigned,
-                  style: typography.xSmall.copyWith(color: cs.mutedForeground),
+          child: left == null
+              ? glyphs(idle)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    label,
+                    columns(glyphs(idle.where(left.contains)), glyphs(idle.where((b) => !left.contains(b)))),
+                  ],
                 ),
-              ),
-              for (final button in idle)
-                Builder(
-                  key: ValueKey('ride-button-row-${button.name}'),
-                  builder: (context) => BkTappable(
-                    onPressed: () => _edit(context, button),
-                    label: context.i18n.a11yEditButtonMapping(button.plainName),
-                    excludeChildSemantics: true,
-                    borderRadius: BorderRadius.circular(999),
-                    wash: true,
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      // Quieter than the ones that do something.
-                      child: Opacity(opacity: 0.7, child: ButtonWidget(button: button, size: 22)),
-                    ),
-                  ),
-                ),
-            ],
-          ),
         ),
       );
     }

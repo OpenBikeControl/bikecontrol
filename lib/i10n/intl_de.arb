@@ -2768,6 +2768,8 @@
   "rideControllerLocked": "Gesperrt",
   "rideEditButtons": "Tasten bearbeiten",
   "rideTapButtonHint": "Tippe auf eine Taste, um ihre Aktion zu ändern.",
+  "rideButtonsLeft": "Links",
+  "rideButtonsRight": "Rechts",
   "rideClickButtonHint": "Klicke auf eine Taste, um ihre Aktion zu ändern.",
   "rideChange": "Ändern",
   "rideNoControllerTitle": "Kein Controller verbunden",

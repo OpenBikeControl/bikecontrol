@@ -3252,6 +3252,8 @@
   "@rideEditButtons": {"description": "Ride tab: link next to 'Your buttons' that opens the controller's button mapping."},
   "rideTapButtonHint": "Tap a button to change what it does.",
   "@rideTapButtonHint": {"description": "Ride tab: hint above the controller picture on touch devices."},
+  "rideButtonsLeft": "Left",
+  "rideButtonsRight": "Right",
   "rideClickButtonHint": "Click a button to change what it does.",
   "@rideClickButtonHint": {"description": "Ride tab: hint above the controller picture on desktop."},
   "rideChange": "Change",

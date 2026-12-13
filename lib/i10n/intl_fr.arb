@@ -2768,6 +2768,8 @@
   "rideControllerLocked": "Verrouillé",
   "rideEditButtons": "Modifier les boutons",
   "rideTapButtonHint": "Touche un bouton pour changer son action.",
+  "rideButtonsLeft": "Gauche",
+  "rideButtonsRight": "Droite",
   "rideClickButtonHint": "Clique sur un bouton pour changer son action.",
   "rideChange": "Modifier",
   "rideNoControllerTitle": "Aucune manette connectée",

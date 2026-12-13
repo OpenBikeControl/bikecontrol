@@ -3600,6 +3600,8 @@
   "@rideTapButtonHint": {
     "description": "Ride tab: hint above the controller picture on touch devices."
   },
+  "rideButtonsLeft": "左侧",
+  "rideButtonsRight": "右侧",
   "rideClickButtonHint": "单击一个按键以更改它的作用。",
   "@rideClickButtonHint": {
     "description": "Ride tab: hint above the controller picture on desktop."
