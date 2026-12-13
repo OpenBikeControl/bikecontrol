@@ -54,7 +54,7 @@ class Cockpit3DMappingView extends StatefulWidget {
 }
 
 class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
-  int _focusRequest = 0;
+  var _cameraRequest = (id: 0, mode: Controller3DViewMode.overview);
   final _viewKey = GlobalKey();
   Controller3DModel? _model;
   bool _failed = false;
@@ -88,11 +88,24 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
     }
   }
 
-  void _revealButton(ControllerButton button, Keymap keymap) {
+  void _selectFilter(_ButtonFilter filter) {
+    final mode = switch (filter) {
+      _ButtonFilter.left => Controller3DViewMode.leftHood,
+      _ButtonFilter.right => Controller3DViewMode.rightHood,
+      _ButtonFilter.all || _ButtonFilter.unassigned => Controller3DViewMode.overview,
+    };
     setState(() {
-      _focusRequest++;
+      _filter = filter;
+      _cameraRequest = (id: _cameraRequest.id + 1, mode: mode);
+    });
+  }
+
+  void _revealButton(ControllerButton button, Keymap keymap, {bool scroll = true}) {
+    setState(() {
+      _cameraRequest = (id: _cameraRequest.id + 1, mode: Controller3DViewMode.focusedButton);
       _includeButton(button, keymap);
     });
+    if (!scroll) return;
     final view = _viewKey.currentContext;
     if (view != null) {
       Scrollable.ensureVisible(
@@ -309,7 +322,7 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
     Widget pill(_ButtonFilter f, String label) {
       final active = _filter == f;
       return BkTappable(
-        onPressed: () => setState(() => _filter = f),
+        onPressed: () => _selectFilter(f),
         borderRadius: BorderRadius.circular(999),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -377,7 +390,7 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
             onModelPick: (button) {
               widget.selection.select(widget.device, button);
               // Phone rows expand in place. Keep their triggers in view.
-              if (widget.wide) _revealButton(button, keymap);
+              _revealButton(button, keymap, scroll: widget.wide);
             },
           );
     final modelView = model == null
@@ -391,9 +404,10 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
             model: model,
             availableButtons: widget.device.availableButtons,
             keymap: keymap,
-            selectedButton: widget.selection.button,
+            selectedButton: visibleButtons.contains(widget.selection.button) ? widget.selection.button : null,
+            unassignedIds: _filter == _ButtonFilter.unassigned ? {for (final b in unassigned) b.name} : null,
             height: height,
-            focusRequest: _focusRequest,
+            cameraRequest: _cameraRequest,
             onEditTrigger: _openTriggerEditor,
             onButtonSelected: (button) {
               final active = mappingActiveTriggers(keymap, button);

@@ -167,6 +167,10 @@ class _Fill {
 class ControllerInkScene {
   final ControllerCameraFrame frame;
   final ControllerInkPalette palette;
+  final bool highlightingUnassigned;
+  Color get highlightColor => highlightingUnassigned
+      ? (palette == ControllerInkPalette.dark ? const Color(0xFF49E5CD) : const Color(0xFF007D72))
+      : palette.accent;
   final List<_Fill> _fills = [];
   final Path outline = Path();
   final Path seams = Path();
@@ -179,7 +183,16 @@ class ControllerInkScene {
   final int _bh;
   final double _scale;
 
-  ControllerInkScene._(this.frame, this.palette, this._depth, this._ids, this._bw, this._bh, this._scale);
+  ControllerInkScene._(
+    this.frame,
+    this.palette,
+    this.highlightingUnassigned,
+    this._depth,
+    this._ids,
+    this._bw,
+    this._bh,
+    this._scale,
+  );
 
   /// Approximate stroke widths, in logical pixels.
   static const outerWidth = 1.7;
@@ -250,6 +263,7 @@ class ControllerInkScene {
     required Size size,
     Rect? framing,
     required String? selectedButtonId,
+    Set<String>? unassignedIds,
     required bool isDark,
   }) {
     // Fit the camera to the unobstructed area, but rasterize the entire
@@ -266,13 +280,25 @@ class ControllerInkScene {
     final ink = _ModelInk.of(model);
     final parts = model.parts;
     // A single physical paddle reports two directions.
-    final selectedPart = selectedButtonId?.replaceFirst('Outward', 'Inward');
+    final highlighted = {
+      for (final id in unassignedIds ?? {if (selectedButtonId != null) selectedButtonId})
+        id.replaceFirst('Outward', 'Inward'),
+    };
 
     // Depth and part buffers, a little finer than logical pixels.
     final scale = math.min(1.5, math.sqrt(480000 / math.max(1.0, size.width * size.height)));
     final bw = math.max(1, (size.width * scale).ceil());
     final bh = math.max(1, (size.height * scale).ceil());
-    final scene = ControllerInkScene._(frame, palette, Float32List(bw * bh), Uint16List(bw * bh), bw, bh, scale);
+    final scene = ControllerInkScene._(
+      frame,
+      palette,
+      unassignedIds != null,
+      Float32List(bw * bh),
+      Uint16List(bw * bh),
+      bw,
+      bh,
+      scale,
+    );
 
     // Project, find the faces turned to the eye, and rasterize them.
     final px = <Float32List>[], py = <Float32List>[], pz = <Float32List>[];
@@ -324,8 +350,8 @@ class ControllerInkScene {
       front.add(f);
     }
 
-    scene._buildFills(model, ink, selectedPart, px, py, pz, front);
-    scene._drawContours(parts, selectedPart);
+    scene._buildFills(model, ink, highlighted, px, py, pz, front);
+    scene._drawContours(parts, highlighted);
     return scene;
   }
 
@@ -336,17 +362,17 @@ class ControllerInkScene {
   void _buildFills(
     Controller3DModel model,
     _ModelInk ink,
-    String? selectedPart,
+    Set<String> highlighted,
     List<Float32List> px,
     List<Float32List> py,
     List<Float32List> pz,
     List<Uint8List> front,
   ) {
     final parts = model.parts;
-    final paper = palette.paper, pen = palette.pen, accent = palette.accent;
+    final paper = palette.paper, pen = palette.pen, accent = highlightColor;
     final colors = List<Color?>.filled(parts.length, null);
     for (var p = 0; p < parts.length; p++) {
-      final selected = selectedPart != null && parts[p].buttonId == selectedPart;
+      final selected = highlighted.contains(parts[p].buttonId);
       final tint = ink.tints[p];
       var sheet = paper;
       var ink0 = pen;
@@ -445,8 +471,8 @@ class ControllerInkScene {
   /// Follow boundaries in the visible part map, as in the WebGL preview.
   /// Only a change of part or a real jump in depth should produce ink.
   /// This includes the edge of a recessed key without intersecting meshes.
-  void _drawContours(List<Mesh3DPart> parts, String? selected) {
-    final active = [false, for (final p in parts) selected != null && p.buttonId == selected];
+  void _drawContours(List<Mesh3DPart> parts, Set<String> highlighted) {
+    final active = [false, for (final p in parts) highlighted.contains(p.buttonId)];
     final stride = _bw + 1;
     final graphs = List.generate(4, (_) => <int, int>{});
     void edge(int a, int b, int start, int delta) {
@@ -618,13 +644,24 @@ class ControllerInkPainter extends CustomPainter {
         ..strokeWidth = ControllerInkScene.innerWidth,
     );
     canvas.drawPath(s.outline, stroke..strokeWidth = ControllerInkScene.outerWidth);
+    if (s.highlightingUnassigned) {
+      // Separate the filter outline from colored keycaps and dark bezels.
+      stroke
+        ..color = s.palette.paper
+        ..strokeWidth = 5;
+      canvas.drawPath(s.focusSeams, stroke);
+      canvas.drawPath(s.focusOutline, stroke);
+    }
     canvas.drawPath(
       s.focusSeams,
       stroke
-        ..color = s.palette.accent
-        ..strokeWidth = ControllerInkScene.innerWidth + .45,
+        ..color = s.highlightColor
+        ..strokeWidth = s.highlightingUnassigned ? 2.5 : ControllerInkScene.innerWidth + .45,
     );
-    canvas.drawPath(s.focusOutline, stroke..strokeWidth = ControllerInkScene.outerWidth + .2);
+    canvas.drawPath(
+      s.focusOutline,
+      stroke..strokeWidth = s.highlightingUnassigned ? 2.5 : ControllerInkScene.outerWidth + .2,
+    );
   }
 
   @override

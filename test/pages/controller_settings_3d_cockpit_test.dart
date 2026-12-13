@@ -402,6 +402,74 @@ void main() {
     expect(reset.hitTestable(), findsOneWidget);
   });
 
+  testWidgets('Play filters fly to each pod and highlight only buttons without actions', (tester) async {
+    tester.view.physicalSize = const Size(744, 960);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final device = ZwiftPlayFw2(scan())..isConnected = true;
+    final keymap = core.actionHandler.supportedApp!.keymap;
+    keymap.reset();
+    for (final button in device.availableButtons) {
+      if (button.name == 'navigationLeft' || button.name == 'y') continue;
+      keymap.getOrCreateKeyPair(button, trigger: ButtonTrigger.singleClick).inGameAction = InGameAction.shiftUp;
+    }
+    await tester.runAsync(() => Controller3DRegistry.loadFor(device));
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: BkTheme.build(Brightness.light),
+        localizationsDelegates: [
+          ...ShadcnLocalizations.localizationsDelegates,
+          const OtherLocalizationsDelegate(),
+          AppLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.delegate.supportedLocales,
+        home: BkComponentThemes(child: ControllerSettingsPage(device: device)),
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    final viewport = find.byType(Controller3DViewport);
+    final model = tester.widget<Controller3DViewport>(viewport).model;
+    final canvas = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ControllerInkPainter);
+    ControllerInkScene scene() => (tester.widget<CustomPaint>(canvas).painter! as ControllerInkPainter).scene;
+    Future<void> tapFilter(String label, CameraPose expected) async {
+      final pill = find.text(label);
+      await tester.ensureVisible(pill);
+      await tester.tap(pill);
+      await tester.pumpAndSettle();
+      expect((scene().frame.eye - expected.eye).length, lessThan(.001), reason: label);
+    }
+
+    await tapFilter('Left pod (8)', model.hoodCameras['left']!);
+    final row = find.byKey(const ValueKey('mapping-row-navigationLeft'));
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect((scene().frame.eye - model.hoodCameras['left']!.eye).length, greaterThan(.1));
+    await tapFilter('Left pod (8)', model.hoodCameras['left']!);
+    await tapFilter('Right pod (8)', model.hoodCameras['right']!);
+    expect(tester.widget<Controller3DViewport>(viewport).selectedButton, isNull);
+    await tapFilter('Unassigned (2)', model.overviewCamera);
+    expect(tester.widget<Controller3DViewport>(viewport).unassignedIds, {'navigationLeft', 'y'});
+    expect(scene().highlightingUnassigned, isTrue);
+    expect(scene().focusSeams.getBounds().width, greaterThan(100));
+    expect(scene().tintOf(model, 'y'), ZwiftButtons.y.color);
+    keymap.getOrCreateKeyPair(ZwiftButtons.y, trigger: ButtonTrigger.doubleClick).inGameAction = InGameAction.uturn;
+    keymap.signalUpdate();
+    await tester.pumpAndSettle();
+    expect(tester.widget<Controller3DViewport>(viewport).unassignedIds, {'navigationLeft'});
+    expect(scene().focusSeams.getBounds().width, lessThan(100));
+    keymap.getOrCreateKeyPair(ZwiftButtons.navigationLeft, trigger: ButtonTrigger.singleClick).inGameAction =
+        InGameAction.shiftDown;
+    keymap.signalUpdate();
+    await tester.pumpAndSettle();
+    expect(find.text('Unassigned (0)'), findsOneWidget);
+    expect(scene().focusSeams.getBounds().isEmpty, isTrue);
+    expect(scene().focusOutline.getBounds().isEmpty, isTrue);
+    await tapFilter('All (16)', model.overviewCamera);
+    expect(scene().highlightingUnassigned, isFalse);
+  });
+
   testWidgets('focused Play grip fits beside or above the assignment card', (tester) async {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

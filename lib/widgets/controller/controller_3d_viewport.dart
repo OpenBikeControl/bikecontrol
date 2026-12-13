@@ -7,6 +7,7 @@ import 'package:bike_control/widgets/controller/controller_assignment_card.dart'
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_tappable.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 /// Camera framing mode for [Controller3DViewport].
@@ -32,7 +33,9 @@ class Controller3DViewport extends StatefulWidget {
   final ControllerButton? selectedButton;
   final ValueChanged<ControllerButton> onButtonSelected;
   final double height;
-  final int focusRequest;
+  // The sequence distinguishes repeated taps on the same filter after orbiting.
+  final ({int id, Controller3DViewMode mode}) cameraRequest;
+  final Set<String>? unassignedIds;
   final void Function(ControllerButton, ButtonTrigger)? onEditTrigger;
 
   const Controller3DViewport({
@@ -43,7 +46,8 @@ class Controller3DViewport extends StatefulWidget {
     required this.selectedButton,
     required this.onButtonSelected,
     this.height = 290,
-    this.focusRequest = 0,
+    this.cameraRequest = const (id: 0, mode: Controller3DViewMode.overview),
+    this.unassignedIds,
     this.onEditTrigger,
   });
 
@@ -79,7 +83,8 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
       duration: const Duration(milliseconds: 650),
     );
 
-    _currentPose = widget.model.overviewCamera;
+    _mode = widget.cameraRequest.mode;
+    _currentPose = _presetPose(_mode);
   }
 
   @override
@@ -88,17 +93,20 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     if (oldWidget.model != widget.model) {
       _cameraAnim.stop();
       _hovered = null;
-      _currentPose = widget.model.overviewCamera;
-      _mode = Controller3DViewMode.overview;
+      _mode = widget.cameraRequest.mode;
+      _currentPose = _presetPose(_mode);
       _userDragged = false;
       return;
     }
-    // When the rider picks a different button (from list, diagram, or physical
-    // press on the bike), smoothly orbit & zoom straight onto that button!
-    if ((oldWidget.selectedButton?.name != widget.selectedButton?.name ||
-            oldWidget.focusRequest != widget.focusRequest) &&
-        widget.selectedButton != null) {
-      _focusButton(widget.selectedButton!.name);
+    if (widget.cameraRequest != oldWidget.cameraRequest) {
+      _setPreset(widget.cameraRequest.mode);
+    } else if (oldWidget.selectedButton?.name != widget.selectedButton?.name) {
+      if (widget.selectedButton != null) {
+        _focusButton(widget.selectedButton!.name);
+      } else if (widget.unassignedIds != null && _mode == Controller3DViewMode.focusedButton) {
+        // The newly assigned button just left the filtered list.
+        _setPreset(Controller3DViewMode.overview);
+      }
     }
   }
 
@@ -148,18 +156,23 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     _animateTo(anchor.camera.copyWith(dist: distance), Controller3DViewMode.focusedButton);
   }
 
-  void _setPreset(Controller3DViewMode mode) {
+  CameraPose _presetPose(Controller3DViewMode mode) {
     final model = widget.model;
-    switch (mode) {
-      case Controller3DViewMode.overview:
-        _animateTo(model.overviewCamera, mode);
-      case Controller3DViewMode.leftHood:
-        _animateTo(model.hoodCameras['left'] ?? model.overviewCamera, mode);
-      case Controller3DViewMode.rightHood:
-        _animateTo(model.hoodCameras['right'] ?? model.overviewCamera, mode);
-      case Controller3DViewMode.focusedButton:
-        final sel = widget.selectedButton?.name;
-        if (sel != null) _focusButton(sel);
+    return switch (mode) {
+      Controller3DViewMode.leftHood => model.hoodCameras['left'] ?? model.overviewCamera,
+      Controller3DViewMode.rightHood => model.hoodCameras['right'] ?? model.overviewCamera,
+      Controller3DViewMode.overview => model.overviewCamera,
+      Controller3DViewMode.focusedButton =>
+        model.buttonsById[widget.selectedButton?.name]?.camera ?? model.overviewCamera,
+    };
+  }
+
+  void _setPreset(Controller3DViewMode mode) {
+    if (mode == Controller3DViewMode.focusedButton) {
+      final sel = widget.selectedButton?.name;
+      if (sel != null) _focusButton(sel);
+    } else {
+      _animateTo(_presetPose(mode), mode);
     }
   }
 
@@ -217,19 +230,22 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
   /// The last drawn frame; rebuilt only when what it shows changes.
   ControllerInkScene? _scene;
   Object? _sceneKey;
+  Set<String>? _sceneUnassigned;
 
   ControllerInkScene _sceneFor(Size size, Rect framing, String? selectedId, bool dark) {
     final key = (widget.model, _currentPose, size, framing, selectedId, dark);
     final cached = _scene;
-    if (cached != null && _sceneKey == key) return cached;
+    if (cached != null && _sceneKey == key && setEquals(_sceneUnassigned, widget.unassignedIds)) return cached;
     cached?.dispose();
     _sceneKey = key;
+    _sceneUnassigned = widget.unassignedIds;
     return _scene = ControllerInkScene.build(
       model: widget.model,
       pose: _currentPose!,
       size: size,
       framing: framing,
       selectedButtonId: selectedId,
+      unassignedIds: widget.unassignedIds,
       isDark: dark,
     );
   }
