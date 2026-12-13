@@ -81,7 +81,7 @@ Future<void> main() async {
     // The disclaimer banner has its own test; the rest start with it closed.
     SharedPreferences.setMockInitialValues({HelpAssistantPage.disclaimerDismissedKey: true});
     core.settings.prefs = await SharedPreferences.getInstance();
-    HelpAssistantConversation.shared.clear();
+    HelpAssistantConversation.debugResetShared();
   });
 
   Future<void> pump(WidgetTester tester, Widget page) async {
@@ -609,6 +609,31 @@ Future<void> main() async {
       await ask(tester, 'New question');
       expect(service.calls.last.map((t) => t.text), ['New question']);
       expect(service.conversationIdsAsked.last, isNot(service.conversationIdsAsked.first));
+    });
+    testWidgets('a chat whose last message is over a week old is gone when the assistant opens', (tester) async {
+      var now = DateTime(2026, 12, 1);
+      final conversation = HelpAssistantConversation.load(() => core.settings.prefs, now: () => now)
+        ..addTurn(const HelpAssistantTurn.rider('Old question'))
+        ..addTurn(const HelpAssistantTurn.assistant('Old answer'))
+        ..changed();
+      now = DateTime(2026, 12, 9);
+      await pump(tester, HelpAssistantPage(service: _FakeService(), conversation: conversation));
+      await tester.pumpAndSettle();
+      expect(find.text('Old answer'), findsNothing);
+      expect(find.text(l.helpAssistantExample1), findsOneWidget);
+    });
+
+    testWidgets('a rating is kept across a restart', (tester) async {
+      final service = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'Answer', suggestSupport: false, turnId: 't-1'));
+      await pump(tester, HelpAssistantPage(service: service));
+      await ask(tester, 'Question');
+      await tester.tap(find.byKey(const ValueKey('help-assistant-rate-down-t-1')));
+      await tester.pumpAndSettle();
+
+      final restored = HelpAssistantConversation.load(() => core.settings.prefs);
+      expect(restored.turns.map((t) => t.text), ['Question', 'Answer']);
+      expect(restored.feedback[1]?.rating, HelpAssistantRating.down);
     });
   });
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -15,6 +16,7 @@ import 'package:bike_control/widgets/menu.dart' show debugText;
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// One message in a help assistant conversation.
@@ -38,11 +40,39 @@ class HelpAssistantAnswerFeedback {
   HelpAssistantAnswerFeedback(this.turnId);
 }
 
-/// The conversation with the assistant, kept for the app run: closing the
-/// assistant and opening it again, from any screen, goes on with it until
-/// the rider starts a new chat. The side panel and the page share it.
+/// The conversation with the assistant, kept on this device for a week after
+/// its last message, across restarts: closing the assistant and opening it
+/// again, from any screen, goes on with it until the rider starts a new chat
+/// or signs out. The side panel and the page share it.
 class HelpAssistantConversation extends ChangeNotifier {
-  static final HelpAssistantConversation shared = HelpAssistantConversation();
+  /// Where the saved copy lives in the app's preferences.
+  static const String storageKey = 'help_assistant_conversation';
+
+  /// How long after its last message a conversation is kept.
+  static const Duration keptFor = Duration(days: 7);
+
+  static HelpAssistantConversation? _shared;
+
+  /// The app's conversation, read from storage on first use.
+  static HelpAssistantConversation get shared => _shared ??= HelpAssistantConversation.load(() => core.settings.prefs);
+
+  /// Forgets [shared], so the next use reads storage again. Tests only.
+  @visibleForTesting
+  static void debugResetShared() => _shared = null;
+
+  /// A conversation that is not saved anywhere.
+  HelpAssistantConversation() : _prefs = null, _now = DateTime.now;
+
+  /// The saved conversation, or an empty one when there is none, it is older
+  /// than [keptFor], or it can't be read.
+  HelpAssistantConversation.load(SharedPreferences Function() prefs, {DateTime Function()? now})
+    : _prefs = prefs,
+      _now = now ?? DateTime.now {
+    _restore();
+  }
+
+  final SharedPreferences Function()? _prefs;
+  final DateTime Function() _now;
 
   String _id = _uuidV4();
 
@@ -55,23 +85,135 @@ class HelpAssistantConversation extends ChangeNotifier {
   /// have none and can't be rated.
   final Map<int, HelpAssistantAnswerFeedback> feedback = {};
 
-  /// A question is on its way.
+  /// When the last message was added.
+  DateTime? lastMessageAt;
+
+  /// A question is on its way. Never saved: after a restart it isn't.
   bool sending = false;
   bool suggestSupport = false;
   bool escalated = false;
 
-  /// Tells the open assistant something changed.
-  void changed() => notifyListeners();
+  void addTurn(HelpAssistantTurn turn) {
+    turns.add(turn);
+    lastMessageAt = _now();
+  }
 
-  /// A new chat: nothing said yet, under a new id.
+  /// Saves it and tells the open assistant something changed.
+  void changed() {
+    _save();
+    notifyListeners();
+  }
+
+  /// Called when the assistant opens: a conversation whose last message is
+  /// older than [keptFor] is gone.
+  void dropIfExpired() {
+    if (_expired) clear();
+  }
+
+  /// Sign-out clears it, so the next person on this device doesn't see it.
+  void onAuthChange(AuthChangeEvent event) {
+    if (event == AuthChangeEvent.signedOut) clear();
+  }
+
+  /// A new chat: nothing said yet, under a new id, and no saved copy.
   void clear() {
+    _reset();
+    _removeSaved();
+    notifyListeners();
+  }
+
+  bool get _expired {
+    final last = lastMessageAt;
+    return last != null && _now().difference(last) > keptFor;
+  }
+
+  void _reset() {
     _id = _uuidV4();
     turns.clear();
     feedback.clear();
+    lastMessageAt = null;
     sending = false;
     suggestSupport = false;
     escalated = false;
-    notifyListeners();
+  }
+
+  void _removeSaved() {
+    final prefs = _prefs?.call();
+    if (prefs == null) return;
+    unawaited(
+      prefs.remove(storageKey).then<void>(
+        (_) {},
+        onError: (Object e, StackTrace s) => recordError(e, s, context: 'HelpAssistantConversation.remove'),
+      ),
+    );
+  }
+
+  void _save() {
+    final prefs = _prefs?.call();
+    if (prefs == null) return;
+    if (turns.isEmpty) return _removeSaved();
+    final data = {
+      'id': _id,
+      'last_message_at': lastMessageAt?.toIso8601String(),
+      'turns': [for (final t in turns) t.toJson()],
+      'feedback': {
+        for (final MapEntry(:key, :value) in feedback.entries)
+          '$key': {
+            'turn_id': value.turnId,
+            'rating': value.rating?.name,
+            'reasons': [for (final r in value.reasons) r.name],
+          },
+      },
+      'suggest_support': suggestSupport,
+      'escalated': escalated,
+    };
+    unawaited(
+      prefs.setString(storageKey, jsonEncode(data)).then<void>(
+        (_) {},
+        onError: (Object e, StackTrace s) => recordError(e, s, context: 'HelpAssistantConversation.save'),
+      ),
+    );
+  }
+
+  void _restore() {
+    final raw = _prefs?.call().getString(storageKey);
+    if (raw == null) return;
+    try {
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      lastMessageAt = DateTime.tryParse(data['last_message_at'] as String? ?? '');
+      if (lastMessageAt == null || _expired) {
+        _reset();
+        _removeSaved();
+        return;
+      }
+      _id = data['id'] as String;
+      for (final t in data['turns'] as List) {
+        final turn = t as Map<String, dynamic>;
+        final text = turn['content'] as String;
+        turns.add(turn['role'] == 'user' ? HelpAssistantTurn.rider(text) : HelpAssistantTurn.assistant(text));
+      }
+      // A question that was still on its way when the app closed got no
+      // answer: it's not part of the conversation.
+      while (turns.isNotEmpty && turns.last.fromRider) {
+        turns.removeLast();
+      }
+      for (final MapEntry(:key, :value) in (data['feedback'] as Map<String, dynamic>).entries) {
+        final index = int.parse(key);
+        if (index >= turns.length) continue;
+        final f = value as Map<String, dynamic>;
+        final rating = f['rating'] as String?;
+        feedback[index] = HelpAssistantAnswerFeedback(f['turn_id'] as String)
+          ..rating = rating == null ? null : HelpAssistantRating.values.byName(rating)
+          ..reasons.addAll([for (final r in f['reasons'] as List) HelpAssistantReason.values.byName(r as String)]);
+      }
+      suggestSupport = data['suggest_support'] as bool? ?? false;
+      escalated = data['escalated'] as bool? ?? false;
+    } catch (e, s) {
+      // A copy that can't be read costs the rider the old chat, nothing more.
+      recordError(e, s, context: 'HelpAssistantConversation.restore');
+      _reset();
+      _removeSaved();
+    }
   }
 }
 

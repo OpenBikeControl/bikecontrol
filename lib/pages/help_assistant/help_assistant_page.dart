@@ -55,8 +55,8 @@ class HelpAssistantPage extends StatefulWidget {
   /// Shown as a side panel: a close button instead of back.
   final VoidCallback? onClose;
 
-  /// The conversation to show and go on with; the one kept for the app run
-  /// by default.
+  /// The conversation to show and go on with; the one kept on this device by
+  /// default.
   final HelpAssistantConversation? conversation;
 
   /// Test-only injection point.
@@ -106,7 +106,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
   late AssistantScreenContext? _screen = widget.screen;
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scroll = ScrollController();
-  /// Kept for the app run, so the assistant opens on the conversation so far.
+  /// Kept for a week, so the assistant opens on the conversation so far.
   late final HelpAssistantConversation _conversation = widget.conversation ?? HelpAssistantConversation.shared;
   List<HelpAssistantTurn> get _turns => _conversation.turns;
   Map<int, HelpAssistantAnswerFeedback> get _feedback => _conversation.feedback;
@@ -128,6 +128,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     super.initState();
     _controller.text = widget.initialQuestion ?? '';
     if (widget.screen != null) _service.screen = widget.screen;
+    _conversation.dropIfExpired();
     _service.conversationId = _conversation.id;
     _conversation.addListener(_onConversationChanged);
     if (_turns.isNotEmpty) _scrollToEnd();
@@ -180,7 +181,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     if (text.isEmpty || _sending) return;
     final conversation = _conversation;
     final id = conversation.id;
-    conversation.turns.add(HelpAssistantTurn.rider(text));
+    conversation.addTurn(HelpAssistantTurn.rider(text));
     conversation.sending = true;
     setState(() {
       _controller.clear();
@@ -196,7 +197,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
       if (!stillOn()) return;
       final turnId = reply.turnId;
       if (turnId != null) conversation.feedback[conversation.turns.length] = HelpAssistantAnswerFeedback(turnId);
-      conversation.turns.add(HelpAssistantTurn.assistant(reply.text));
+      conversation.addTurn(HelpAssistantTurn.assistant(reply.text));
       conversation.suggestSupport = reply.suggestSupport;
     } on HelpAssistantUnavailableException {
       core.helpAssistantAvailability.markUnavailable();
@@ -247,6 +248,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
       feedback.rating = rating;
       feedback.reasons.clear();
     });
+    _conversation.changed();
     unawaited(_service.rate(feedback.turnId, rating));
     if (rating == HelpAssistantRating.down) _scrollToEnd();
   }
@@ -255,6 +257,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     setState(() {
       if (!feedback.reasons.remove(reason)) feedback.reasons.add(reason);
     });
+    _conversation.changed();
     unawaited(_service.rate(feedback.turnId, HelpAssistantRating.down, reasons: Set.of(feedback.reasons)));
   }
 
@@ -271,6 +274,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
   void _contactSupport() {
     if (!_conversation.escalated) {
       _conversation.escalated = true;
+      _conversation.changed();
       unawaited(_service.reportEscalation());
     }
     // A question that was never answered (the send failed, the assistant is
