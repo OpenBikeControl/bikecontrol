@@ -1,5 +1,5 @@
 8.2.0
 Obejrzyj kontroler w 3D. Dotknij przycisku, aby zobaczyć lub zmienić działania dla pojedynczego i podwójnego kliknięcia oraz przytrzymania.
-Filtruj według strony lub znajdź nieprzypisane przyciski. Dotknij znaku plus, aby przypisać działanie.
-W Zwift Ride dotknij lewej lub prawej klamkomanetki, aby zobaczyć łopatki i przyciski zmiany biegów.
-Po potwierdzeniu resetowania aktywny układ przycisków wraca do ustawień domyślnych.
+Wybierz od 1 do 4 biegów na naciśnięcie dla każdego przycisku i rodzaju naciśnięcia. W trybie ERG to ustawienie określa liczbę kroków.
+(Pro) Na trenażerach Tacx NEO poczujesz nawierzchnię drogi w Zwift i TrainingPeaks Virtual.
+(Pro) Porównaj moc, tętno lub kadencję z dwóch źródeł po jeździe.

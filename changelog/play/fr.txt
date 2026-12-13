@@ -1,5 +1,5 @@
 8.2.0
 Explore ta manette en 3D. Touche un bouton pour voir ou modifier les actions associées à un appui simple, double ou long.
-Filtre par côté ou trouve les boutons sans action. Touche le signe plus pour attribuer une action.
-Sur le Zwift Ride, touche la cocotte gauche ou droite pour voir les palettes et les boutons de changement de vitesse.
-Après confirmation, la réinitialisation rétablit les actions par défaut dans la configuration active.
+Choisis de 1 à 4 vitesses par appui, pour chaque bouton et type d’appui. En mode ERG, ce réglage détermine le nombre de paliers.
+(Pro) Ressens le revêtement de la route sur les Tacx NEO dans Zwift et TrainingPeaks Virtual.
+(Pro) Compare la puissance, la fréquence cardiaque ou la cadence de deux sources après la sortie.

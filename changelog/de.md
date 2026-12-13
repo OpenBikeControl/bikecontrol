@@ -3,13 +3,31 @@
 - Erkunde deinen Controller in 3D. Tippe auf eine Taste, um die Aktionen für einfachen Klick, Doppelklick und langes Drücken anzusehen oder zu ändern.
 - Filtere nach Seite oder finde unbelegte Tasten. Tippe auf ein Pluszeichen, um eine Aktion zuzuweisen.
 - Tippe beim Zwift Ride links oder rechts auf den Griff, um die Paddles und Schalttasten zu sehen.
+- Wähle für jede Taste und Druckart, ob du 1 bis 4 Gänge auf einmal schaltest. Im ERG-Modus gilt die gleiche Anzahl für die Leistungsstufen.
+- (Pro) Auf Tacx NEO spürst du in Zwift und TrainingPeaks Virtual den Straßenbelag.
+- (Pro) Zeichne Leistung, Herzfrequenz oder Trittfrequenz aus zwei Quellen auf, auch vom Trainer. Vergleiche beide nach der Fahrt in Diagrammen oder in der FIT-Datei. Wählst du die zweite Quelle als Hauptquelle, tauschen beide die Rollen.
 
 **Improvements**:
 - Unter „Fahren“ zoomt die Ansicht auf die Taste, über die du den Mauszeiger in der Liste bewegst. Breite Karten gruppieren die Tasten nach Seite.
 - Die Controller-Einstellungen findest du jetzt unter der Tastenliste.
+- Öffne den Hilfeassistenten auf weiteren Seiten und springe über Tasten in den Antworten direkt zu den Einstellungen. Chats bleiben sieben Tage auf diesem Gerät und werden beim Abmelden gelöscht.
+- Zwift Ride und Play vibrieren beim Gangwechsel und am Ende des Schaltbereichs. Aktionen eines bereits verbundenen Trainers kannst du auch bei ausgeschaltetem Trainer zuweisen.
+- Sind deine täglichen Minuten für virtuelle Schaltung aufgebraucht, kannst du die Steuerung an die Trainings-App zurückgeben.
+- Die Einrichtung überspringt unnötige Verbindungsschritte und bietet die Browser-Erweiterung nur für Browser-Apps an. Die Update-Taste zeigt, was als Nächstes passiert.
 
 **Fixes**:
 - Das Zurücksetzen stellt nach deiner Bestätigung die Standardbelegung für die aktive Tastenzuordnung wieder her.
+- Zwift Click V2 und Ride V2 verbinden sich zuverlässiger mit ROUVY. Der linke Click funktioniert auch rein lokal. Zwift kann den Click auch bei später Verbindung entsperren.
+- Trainings-Apps finden den Trainer zuverlässiger über Handy-Hotspots und beim Wechsel von WLAN zu einer reinen Bluetooth-App. ROUVY verbindet sich auch nach einem Start ohne Netzwerk.
+- Zwift empfängt die Leistung eines separaten Leistungsmessers. BikeControl erkennt Magene P515 und bietet Herzfrequenz nur mit einer Datenquelle an.
+- KICKR CLIMB behält beim Schalten die Steigung bei. Die Herzfrequenztaste des HEADWIND funktioniert auch mit einem direkt am Ventilator gekoppelten Brustgurt.
+- TrainingPeaks Virtual zeigt nach einem Neustart den richtigen Gang an. Die Ganganzeige folgt dem Trainer nach dem Wiederverbinden.
+- Medientasten behalten ihre Belegung nach einem Neustart.
+- Bei der SRAM-Einrichtung unter Android wird die Verbindung erneut versucht, wenn Bluetooth belegt ist.
+- Bei der Anmeldung wird dein Tarif aktualisiert und dein Supportchat bleibt erhalten. Auf dem iPad steht für Anmeldecodes die vollständige Tastatur bereit.
+- Ohne Gyroskop beendet die Smartphone-Lenkung die Kalibrierung. Beim Zurückkehren zur App wird der Bluetooth-Status aktualisiert.
+- Apple Health pausiert im Hintergrund, wenn keine Herzfrequenz benötigt wird.
+- Zonenangaben verdecken auf kleinen Kacheln keine Messwerte mehr.
 
 ### 8.1.0 (06-12-2026)
 **Features**:

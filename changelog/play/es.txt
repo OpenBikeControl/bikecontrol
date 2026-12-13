@@ -1,5 +1,5 @@
 8.2.0
 Explora tu mando en 3D. Toca un botón para ver o cambiar las acciones de pulsación simple, doble y larga.
-Filtra por lado o busca botones sin asignar. Toca el signo más para asignar una acción.
-En Zwift Ride, toca la maneta izquierda o derecha para ver las levas y los botones de cambio.
-Ahora se pide confirmación antes de restaurar los valores predeterminados en la asignación de botones activa.
+Elige entre 1 y 4 marchas por pulsación para cada botón y tipo de pulsación. En modo ERG se aplica el mismo número de pasos.
+(Pro) Siente el firme de la carretera en rodillos Tacx NEO con Zwift y TrainingPeaks Virtual.
+(Pro) Compara potencia, frecuencia cardíaca o cadencia de dos fuentes tras la sesión.

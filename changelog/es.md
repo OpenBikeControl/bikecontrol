@@ -3,13 +3,31 @@
 - Explora tu mando en 3D. Toca un botón para ver o cambiar las acciones de pulsación simple, doble y larga.
 - Filtra por lado o busca botones sin asignar. Toca el signo más para asignar una acción.
 - En Zwift Ride, toca la maneta izquierda o derecha para ver las levas y los botones de cambio.
+- Elige entre 1 y 4 marchas por pulsación para cada botón y tipo de pulsación. En modo ERG se aplica el mismo número de pasos.
+- (Pro) Siente el firme de la carretera en rodillos Tacx NEO con Zwift y TrainingPeaks Virtual.
+- (Pro) Graba dos fuentes de potencia, frecuencia cardíaca o cadencia, incluido el rodillo. Compáralas después en los gráficos o en el archivo FIT. Al elegir la segunda como principal, se intercambian.
 
 **Improvements**:
 - En la pestaña de pedaleo, pasa el cursor sobre un botón de la lista para verlo de cerca. Las tarjetas anchas agrupan los botones por lado.
 - Los ajustes del mando ahora están debajo de la lista de botones.
+- Abre el asistente de ayuda desde más pantallas y ve a los ajustes con los botones de sus respuestas. Los chats se guardan siete días en este dispositivo y se borran al cerrar sesión.
+- Zwift Ride y Play vibran al cambiar de marcha o llegar al límite. Puedes asignar acciones de un rodillo ya conectado aunque esté apagado.
+- Cuando se agoten tus minutos diarios de cambio virtual, puedes devolver el control a la app de entrenamiento.
+- La configuración omite conexiones innecesarias y solo ofrece la extensión para apps de navegador. El botón de actualización indica el siguiente paso.
 
 **Fixes**:
 - Ahora se pide confirmación antes de restaurar los valores predeterminados en la asignación de botones activa.
+- Zwift Click V2 y Ride V2 se reconectan mejor a ROUVY. Al Click izquierdo le basta la conexión local. Zwift puede desbloquear el Click aunque se conecte tarde.
+- Es más fácil detectar el rodillo con un punto de acceso móvil y al pasar de una app wifi a otra que solo usa Bluetooth. ROUVY se reconecta tras iniciar sin red.
+- Zwift recibe la potencia de un potenciómetro independiente. BikeControl reconoce el Magene P515 y solo ofrece frecuencia cardíaca si hay una fuente.
+- KICKR CLIMB mantiene la pendiente al cambiar de marcha. El botón de frecuencia cardíaca del HEADWIND también funciona con una banda vinculada al ventilador.
+- TrainingPeaks Virtual muestra la marcha correcta tras reiniciar. El indicador de marcha sigue al rodillo cuando se reconecta.
+- Las teclas multimedia conservan sus acciones tras reiniciar.
+- En Android se reintenta la conexión de SRAM si Bluetooth está ocupado.
+- Al iniciar sesión se actualiza tu plan y conservas el chat de soporte. En iPad puedes usar el teclado completo para los códigos de acceso.
+- La dirección con el móvil deja de calibrarse si no hay giroscopio. El estado del Bluetooth se actualiza al volver a la app.
+- Salud de Apple se pausa en segundo plano si ya no se necesita el pulso.
+- Las zonas ya no tapan los datos en los recuadros pequeños.
 
 ### 8.1.0 (06-12-2026)
 **Features**:

@@ -1,5 +1,5 @@
 8.2.0
 Erkunde deinen Controller in 3D. Tippe auf eine Taste, um die Aktionen für einfachen Klick, Doppelklick und langes Drücken anzusehen oder zu ändern.
-Filtere nach Seite oder finde unbelegte Tasten. Tippe auf ein Pluszeichen, um eine Aktion zuzuweisen.
-Tippe beim Zwift Ride links oder rechts auf den Griff, um die Paddles und Schalttasten zu sehen.
-Das Zurücksetzen stellt nach deiner Bestätigung die Standardbelegung für die aktive Tastenzuordnung wieder her.
+Wähle für jede Taste und Druckart, ob du 1 bis 4 Gänge auf einmal schaltest. Im ERG-Modus gilt die gleiche Anzahl für die Leistungsstufen.
+(Pro) Auf Tacx NEO spürst du in Zwift und TrainingPeaks Virtual den Straßenbelag.
+(Pro) Vergleiche nach der Fahrt Leistung, Herzfrequenz oder Trittfrequenz aus zwei Quellen.

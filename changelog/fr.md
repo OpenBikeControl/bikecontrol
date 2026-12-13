@@ -3,13 +3,31 @@
 - Explore ta manette en 3D. Touche un bouton pour voir ou modifier les actions associées à un appui simple, double ou long.
 - Filtre par côté ou trouve les boutons sans action. Touche le signe plus pour attribuer une action.
 - Sur le Zwift Ride, touche la cocotte gauche ou droite pour voir les palettes et les boutons de changement de vitesse.
+- Choisis de 1 à 4 vitesses par appui, pour chaque bouton et type d’appui. En mode ERG, ce réglage détermine le nombre de paliers.
+- (Pro) Ressens le revêtement de la route sur les Tacx NEO dans Zwift et TrainingPeaks Virtual.
+- (Pro) Enregistre deux sources de puissance, de fréquence cardiaque ou de cadence, dont le home trainer. Compare-les après la sortie dans les graphiques ou le fichier FIT. Choisir la seconde comme source principale les intervertit.
 
 **Improvements**:
 - Dans l’onglet de sortie, survole un bouton de la liste pour zoomer dessus. Les cartes larges regroupent les boutons par côté.
 - Les réglages de la manette se trouvent désormais sous la liste des boutons.
+- Ouvre l’assistant depuis davantage d’écrans et accède aux réglages via les boutons de ses réponses. Les discussions restent sept jours sur cet appareil et sont effacées à la déconnexion.
+- Zwift Ride et Play vibrent au changement de vitesse ou en butée. Tu peux attribuer les actions d’un home trainer déjà connecté même s’il est éteint.
+- Une fois tes minutes quotidiennes de changement de vitesse virtuel épuisées, tu peux rendre la main à l’appli d’entraînement.
+- La configuration ignore les étapes de connexion inutiles et ne propose l’extension que pour les applis web. Le bouton de mise à jour indique la prochaine étape.
 
 **Fixes**:
 - Après confirmation, la réinitialisation rétablit les actions par défaut dans la configuration active.
+- Zwift Click V2 et Ride V2 se reconnectent plus facilement à ROUVY. La connexion locale suffit au Click gauche. Zwift peut déverrouiller le Click même en cas de connexion tardive.
+- Le home trainer est mieux détecté en partage de connexion et lors du passage du Wi-Fi à une appli uniquement Bluetooth. ROUVY se reconnecte après un démarrage sans réseau.
+- Zwift reçoit la puissance d’un capteur indépendant. BikeControl reconnaît le Magene P515 et propose la fréquence cardiaque uniquement si une source est disponible.
+- KICKR CLIMB conserve la pente lors des changements de vitesse. Le bouton de fréquence cardiaque du HEADWIND fonctionne aussi avec une ceinture associée au ventilateur.
+- TrainingPeaks Virtual affiche le bon rapport après un redémarrage. L’affichage du rapport suit le home trainer après sa reconnexion.
+- Les touches multimédias conservent leurs actions après un redémarrage.
+- Sur Android, la configuration SRAM réessaie si le Bluetooth est occupé.
+- La connexion actualise ton abonnement et conserve ta discussion avec l’assistance. Sur iPad, le clavier complet est disponible pour saisir les codes de connexion.
+- Sans gyroscope, le pilotage par téléphone cesse de se calibrer. L’état du Bluetooth est actualisé au retour dans l’appli.
+- Apple Santé se met en pause en arrière-plan si la fréquence cardiaque n’est plus nécessaire.
+- Les zones ne masquent plus les mesures des petites tuiles.
 
 ### 8.1.0 (06-12-2026)
 **Features**:

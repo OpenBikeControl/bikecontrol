@@ -3,13 +3,31 @@
 - Obejrzyj kontroler w 3D. Dotknij przycisku, aby zobaczyć lub zmienić działania dla pojedynczego i podwójnego kliknięcia oraz przytrzymania.
 - Filtruj według strony lub znajdź nieprzypisane przyciski. Dotknij znaku plus, aby przypisać działanie.
 - W Zwift Ride dotknij lewej lub prawej klamkomanetki, aby zobaczyć łopatki i przyciski zmiany biegów.
+- Wybierz od 1 do 4 biegów na naciśnięcie dla każdego przycisku i rodzaju naciśnięcia. W trybie ERG to ustawienie określa liczbę kroków.
+- (Pro) Na trenażerach Tacx NEO poczujesz nawierzchnię drogi w Zwift i TrainingPeaks Virtual.
+- (Pro) Zapisuj moc, tętno lub kadencję z dwóch źródeł, w tym z trenażera. Porównaj je po jeździe na wykresach lub w pliku FIT. Wybranie drugiego źródła jako głównego zamienia je miejscami.
 
 **Improvements**:
 - Na karcie jazdy najedź kursorem na przycisk na liście, aby go powiększyć. Na szerszych kartach przyciski są pogrupowane według strony.
 - Ustawienia kontrolera znajdziesz teraz pod listą przycisków.
+- Otwórz asystenta na kolejnych ekranach i przejdź do ustawień przyciskami w odpowiedziach. Rozmowy są przechowywane na urządzeniu przez siedem dni i usuwane po wylogowaniu.
+- Zwift Ride i Play wibrują po zmianie biegu lub osiągnięciu limitu. Możesz przypisać działania wcześniej połączonego trenażera, nawet gdy jest wyłączony.
+- Po wykorzystaniu dziennych minut wirtualnej zmiany biegów możesz oddać sterowanie aplikacji treningowej.
+- Konfiguracja pomija zbędne kroki połączenia i proponuje rozszerzenie tylko dla aplikacji w przeglądarce. Przycisk aktualizacji wskazuje następny krok.
 
 **Fixes**:
 - Po potwierdzeniu resetowania aktywny układ przycisków wraca do ustawień domyślnych.
+- Zwift Click V2 i Ride V2 sprawniej łączą się ponownie z ROUVY. Lewemu Click wystarczy połączenie lokalne. Zwift odblokuje Click nawet przy opóźnionym połączeniu.
+- Trenażer jest łatwiej wykrywany przez hotspot telefonu i po przejściu z Wi-Fi do aplikacji używającej tylko Bluetooth. ROUVY łączy się też po uruchomieniu bez sieci.
+- Zwift odbiera moc z osobnego miernika. BikeControl rozpoznaje mierniki Magene P515 i udostępnia tętno tylko po wybraniu źródła.
+- KICKR CLIMB zachowuje nachylenie przy zmianie biegu. Przycisk tętna HEADWIND działa też z pasem sparowanym z wentylatorem.
+- TrainingPeaks Virtual pokazuje właściwy bieg po ponownym uruchomieniu. Nakładka biegów działa po ponownym połączeniu trenażera.
+- Klawisze multimedialne zachowują przypisania po restarcie.
+- Na Androidzie konfiguracja SRAM ponawia próbę, gdy Bluetooth jest zajęty.
+- Logowanie odświeża plan i zachowuje rozmowę z pomocą techniczną. Na iPadzie możesz wpisać kod logowania na pełnej klawiaturze.
+- Bez żyroskopu kalibracja sterowania telefonem zostaje przerwana. Stan Bluetooth odświeża się po powrocie do aplikacji.
+- Sesja w aplikacji Zdrowie Apple jest wstrzymywana w tle, gdy tętno nie jest już potrzebne.
+- Etykiety stref nie zasłaniają odczytów na małych kafelkach.
 
 ### 8.1.0 (06-12-2026)
 **Features**:
