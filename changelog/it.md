@@ -1,33 +1,30 @@
 ### 8.2.0 (13-12-2026)
 **Features**:
-- Esplora il controller in 3D. Tocca un pulsante per vedere o modificare le azioni associate alla pressione singola, doppia o prolungata.
-- Filtra per lato o trova i pulsanti non assegnati. Tocca il segno più per assegnare un’azione.
-- Su Zwift Ride, tocca l’impugnatura sinistra o destra per vedere le palette e i pulsanti del cambio.
-- Scegli da 1 a 4 rapporti per pressione, per ogni pulsante e tipo di pressione. In modalità ERG la stessa impostazione regola il numero di incrementi.
+- (Base) Esplora il controller in 3D. Tocca un pulsante per vedere o modificare la sua azione per la pressione singola, doppia o prolungata. Con Pro puoi assegnare azioni diverse ai tre tipi di pressione sullo stesso pulsante.
+- (Base) Filtra per lato o trova i pulsanti non assegnati. Tocca il segno più per assegnare un’azione.
+- (Base) Su Zwift Ride, tocca l’impugnatura sinistra o destra per vedere le palette e i pulsanti del cambio.
+- (Base) Scegli da 1 a 4 rapporti per pressione, per ogni pulsante e tipo di pressione.
+- (Pro) In modalità ERG, il numero di marce per pressione determina quanti livelli cambi alla volta.
 - (Pro) Sui Tacx NEO puoi sentire il fondo stradale in Zwift e TrainingPeaks Virtual.
 - (Pro) Registra due fonti di potenza, frequenza cardiaca o cadenza, incluso il rullo. Confrontale dopo la pedalata nei grafici o nel file FIT. Se scegli la seconda come principale, le fonti si scambiano.
 
 **Improvements**:
-- Nella scheda della pedalata, passa il puntatore su un pulsante dell’elenco per ingrandirlo. Le schede larghe raggruppano i pulsanti per lato.
-- Le impostazioni del controller ora si trovano sotto l’elenco dei pulsanti.
-- Apri l’assistente da più schermate e usa i pulsanti nelle risposte per andare alle impostazioni. Le chat restano sul dispositivo per sette giorni e vengono cancellate quando esci dall’account.
-- Zwift Ride e Play vibrano quando cambi rapporto o raggiungi il limite. Puoi assegnare le azioni di un rullo già connesso anche quando è spento.
-- Quando finiscono i minuti giornalieri di cambio virtuale, puoi restituire il controllo all’app di allenamento.
-- La configurazione salta i passaggi di connessione superflui e propone l’estensione solo per le app nel browser. Il pulsante di aggiornamento indica il passo successivo.
+- (Base) Nella scheda della pedalata, passa il puntatore su un pulsante dell’elenco per ingrandirlo. Le schede larghe raggruppano i pulsanti per lato.
+- (Base) Le impostazioni del controller ora si trovano sotto l’elenco dei pulsanti.
+- (Base) Zwift Ride e Play vibrano quando cambi rapporto o raggiungi il limite. Puoi assegnare le azioni di un rullo già connesso anche quando è spento.
 
 **Fixes**:
-- Il ripristino ora chiede conferma e riporta la mappatura attiva dei pulsanti ai valori predefiniti.
-- Zwift Click V2 e Ride V2 si riconnettono più facilmente a ROUVY. Per il Click sinistro basta la connessione locale. Zwift può sbloccare il Click anche se si connette in ritardo.
-- Il rilevamento del rullo è più affidabile tramite hotspot e passando dal Wi-Fi a un’app solo Bluetooth. ROUVY si riconnette anche dopo un avvio senza rete.
-- Zwift riceve la potenza da un misuratore separato. BikeControl riconosce il Magene P515 e offre la frequenza cardiaca solo se è disponibile una fonte.
-- KICKR CLIMB mantiene la pendenza quando cambi rapporto. Il pulsante della frequenza cardiaca di HEADWIND funziona anche con una fascia associata al ventilatore.
-- TrainingPeaks Virtual mostra il rapporto corretto dopo il riavvio. L’indicatore del rapporto segue il rullo quando si riconnette.
-- I tasti multimediali mantengono le azioni dopo il riavvio.
-- Su Android la configurazione SRAM riprova se il Bluetooth è occupato.
-- L’accesso aggiorna il piano e conserva la chat di assistenza. Su iPad puoi usare la tastiera completa per i codici di accesso.
-- Senza giroscopio, la sterzata tramite telefono interrompe la calibrazione. Lo stato Bluetooth si aggiorna quando torni nell’app.
-- Salute di Apple si mette in pausa in background quando non serve più la frequenza cardiaca.
-- Le zone non coprono più i valori nei riquadri piccoli.
+- (Base) Il ripristino ora chiede conferma e riporta la mappatura attiva dei pulsanti ai valori predefiniti.
+- (Base) Zwift Click V2 e Ride V2 si riconnettono più facilmente a ROUVY. Per il Click sinistro basta la connessione locale. Zwift può sbloccare il Click anche se si connette in ritardo.
+- (Pro) Il rilevamento del rullo è più affidabile tramite hotspot e passando dal Wi-Fi a un’app solo Bluetooth.
+- (Base) ROUVY si riconnette anche dopo un avvio senza rete.
+- (Pro) Zwift riceve la potenza da un misuratore separato. BikeControl riconosce il Magene P515 e offre la frequenza cardiaca solo se è disponibile una fonte.
+- (Base) KICKR CLIMB mantiene la pendenza quando cambi rapporto. Il pulsante della frequenza cardiaca di HEADWIND funziona anche con una fascia associata al ventilatore.
+- (Pro) TrainingPeaks Virtual mostra il rapporto corretto dopo il riavvio. L’indicatore del rapporto segue il rullo quando si riconnette.
+- (Base) I tasti multimediali mantengono le azioni dopo il riavvio.
+- (Base) Su Android la configurazione SRAM riprova se il Bluetooth è occupato.
+- (Pro) Salute di Apple si mette in pausa in background quando non serve più la frequenza cardiaca.
+- (Pro) Le zone non coprono più i valori nei riquadri piccoli.
 
 ### 8.1.0 (06-12-2026)
 **Features**:

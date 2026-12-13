@@ -1,33 +1,30 @@
 ### 8.2.0 (13-12-2026)
 **Features**:
-- Explore your controller in 3D. Tap a button to see or change its actions for single clicks, double clicks and long presses.
-- Filter by side or find unassigned buttons. Tap a plus sign to assign an action.
-- On Zwift Ride, tap either hood to reveal the paddles and shift buttons.
-- Choose 1 to 4 gears per press, separately for each button and press type. In ERG mode, the same setting controls the number of steps.
+- (Base) Explore your controller in 3D. Tap a button to view or change its action for a single click, double click or long press. With Pro, you can assign different actions to all three on the same button.
+- (Base) Filter by side or find unassigned buttons. Tap a plus sign to assign an action.
+- (Base) On Zwift Ride, tap either hood to reveal the paddles and shift buttons.
+- (Base) Choose 1 to 4 gears per press, separately for each button and press type.
+- (Pro) In ERG mode, the gears-per-press setting controls how many steps each press moves.
 - (Pro) Feel road surfaces on Tacx NEO trainers in Zwift and TrainingPeaks Virtual.
 - (Pro) Record two sources of power, heart rate or cadence, including the trainer. Compare them on charts after the ride or in the FIT file. Selecting the second source as primary swaps the two.
 
 **Improvements**:
-- On the Ride tab, hover over a button in the list to zoom in on it. Wider cards group the buttons by side.
-- Controller settings now sit below the button list.
-- Open the help assistant from more screens and use buttons in its replies to go straight to settings. Chats stay on this device for seven days and are cleared when you sign out.
-- Zwift Ride and Play vibrate when you change gear or reach the limit. You can also assign actions while a previously connected trainer is off.
-- When your daily virtual shifting minutes run out, you can hand control back to the trainer app.
-- Setup skips unnecessary connection steps and only offers the browser extension for browser apps. The update button tells you what happens next.
+- (Base) On the Ride tab, hover over a button in the list to zoom in on it. Wider cards group the buttons by side.
+- (Base) Controller settings now sit below the button list.
+- (Base) Zwift Ride and Play vibrate when you change gear or reach the limit. You can also assign actions while a previously connected trainer is off.
 
 **Fixes**:
-- Restoring defaults now asks for confirmation and resets the active button mapping.
-- Zwift Click V2 and Ride V2 reconnect more reliably in ROUVY. The left Click works with a local connection alone. Zwift can unlock a Click even if it connects late.
-- Trainer discovery works more reliably over phone hotspots and when switching from a Wi-Fi app to a Bluetooth-only app. ROUVY can reconnect after a start without a network.
-- Zwift receives power from a separate meter. BikeControl recognizes Magene P515 meters and avoids advertising heart rate without a source.
-- KICKR CLIMB keeps the road gradient when you shift. The HEADWIND heart rate button also works with a strap paired directly to the fan.
-- TrainingPeaks Virtual shows the correct gear after a restart. The gear overlay follows the trainer after reconnection.
-- Media key assignments survive restarts.
-- SRAM setup retries busy Bluetooth connections on Android.
-- Signing in refreshes your plan and keeps your support conversation. On iPad you can enter sign-in codes with the full keyboard.
-- Phone steering stops calibrating if there’s no gyroscope. Bluetooth status refreshes when you return to the app.
-- Apple Health pauses in the background when heart rate is no longer needed.
-- Zone labels no longer cover readings on small tiles.
+- (Base) Restoring defaults now asks for confirmation and resets the active button mapping.
+- (Base) Zwift Click V2 and Ride V2 reconnect more reliably in ROUVY. The left Click works with a local connection alone. Zwift can unlock a Click even if it connects late.
+- (Pro) Trainer discovery works more reliably over phone hotspots and when switching from a Wi-Fi app to a Bluetooth-only app.
+- (Base) ROUVY can reconnect after a start without a network.
+- (Pro) Zwift receives power from a separate meter. BikeControl recognizes Magene P515 meters and avoids advertising heart rate without a source.
+- (Base) KICKR CLIMB keeps the road gradient when you shift. The HEADWIND heart rate button also works with a strap paired directly to the fan.
+- (Pro) TrainingPeaks Virtual shows the correct gear after a restart. The gear overlay follows the trainer after reconnection.
+- (Base) Media key assignments survive restarts.
+- (Base) SRAM setup retries busy Bluetooth connections on Android.
+- (Pro) Apple Health pauses in the background when heart rate is no longer needed.
+- (Pro) Zone labels no longer cover readings on small tiles.
 
 ### 8.1.0 (06-12-2026)
 **Features**:

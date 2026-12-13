@@ -1,5 +1,5 @@
 8.2.0
-Esplora il controller in 3D. Tocca un pulsante per vedere o modificare le azioni associate alla pressione singola, doppia o prolungata.
-Scegli da 1 a 4 rapporti per pressione, per ogni pulsante e tipo di pressione. In modalità ERG la stessa impostazione regola il numero di incrementi.
+(Base) Esplora il controller in 3D. Tocca un pulsante per vedere o modificare la sua azione per la pressione singola, doppia o prolungata.
+(Base) Scegli da 1 a 4 rapporti per pressione, per ogni pulsante e tipo di pressione.
 (Pro) Sui Tacx NEO puoi sentire il fondo stradale in Zwift e TrainingPeaks Virtual.
 (Pro) Confronta potenza, frequenza cardiaca o cadenza da due fonti dopo la pedalata.

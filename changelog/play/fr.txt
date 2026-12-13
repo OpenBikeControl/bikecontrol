@@ -1,5 +1,5 @@
 8.2.0
-Explore ta manette en 3D. Touche un bouton pour voir ou modifier les actions associées à un appui simple, double ou long.
-Choisis de 1 à 4 vitesses par appui, pour chaque bouton et type d’appui. En mode ERG, ce réglage détermine le nombre de paliers.
+(Base) Explore ta manette en 3D. Touche un bouton pour voir ou modifier son action pour un appui simple, double ou long.
+(Base) Choisis de 1 à 4 vitesses par appui, pour chaque bouton et type d’appui.
 (Pro) Ressens le revêtement de la route sur les Tacx NEO dans Zwift et TrainingPeaks Virtual.
 (Pro) Compare la puissance, la fréquence cardiaque ou la cadence de deux sources après la sortie.

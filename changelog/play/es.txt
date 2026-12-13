@@ -1,5 +1,5 @@
 8.2.0
-Explora tu mando en 3D. Toca un botón para ver o cambiar las acciones de pulsación simple, doble y larga.
-Elige entre 1 y 4 marchas por pulsación para cada botón y tipo de pulsación. En modo ERG se aplica el mismo número de pasos.
+(Base) Explora tu mando en 3D. Toca un botón para ver o cambiar su acción de pulsación simple, doble o larga.
+(Base) Elige entre 1 y 4 marchas por pulsación para cada botón y tipo de pulsación.
 (Pro) Siente el firme de la carretera en rodillos Tacx NEO con Zwift y TrainingPeaks Virtual.
 (Pro) Compara potencia, frecuencia cardíaca o cadencia de dos fuentes tras la sesión.
