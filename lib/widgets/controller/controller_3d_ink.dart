@@ -190,6 +190,14 @@ class _Fill {
   _Fill(this.vertices, this.clip);
 }
 
+extension RideHood on Mesh3DPart {
+  String? get hoodPaddle => switch (name) {
+    'HoodLeft' || 'CarrierLeft' || 'Paddle seatLeft' => 'paddleLeftInward',
+    'HoodRight' || 'CarrierRight' || 'Paddle seatRight' => 'paddleRightInward',
+    _ => null,
+  };
+}
+
 /// One rendered frame of the contour drawing: flat fills plus visible ink
 /// lines, and the depth buffer that decided what is hidden.
 class ControllerInkScene {
@@ -200,7 +208,7 @@ class ControllerInkScene {
       ? (palette == ControllerInkPalette.dark ? const Color(0xFF49E5CD) : const Color(0xFF007D72))
       : palette.accent;
   final List<_Fill> _fills = [];
-  final _paddleBounds = <String, Rect>{};
+  final _controlBounds = <String, Rect>{};
   final Path outline = Path();
   final Path seams = Path();
   final Path focusOutline = Path();
@@ -249,11 +257,34 @@ class ControllerInkScene {
     return id == 0 ? null : model.parts[id - 1];
   }
 
+  // The Ride Power Up cap faces away in the paddle view, but a strip of
+  // its orange side is still exposed. Center the target on that strip.
+  Offset? powerUpCenter(Controller3DModel model, String id) {
+    final bounds = _controlBounds[id];
+    if (bounds == null) return null;
+    final center = bounds.center;
+    if (buttonAt(model, center) == id) return center;
+    // A diagonal sliver can leave the bounds' midpoint on the housing.
+    Offset? nearest;
+    var best = double.infinity;
+    for (var y = bounds.top; y < bounds.bottom; y += 1 / _scale) {
+      for (var x = bounds.left; x < bounds.right; x += 1 / _scale) {
+        final point = Offset(x, y);
+        final distance = (point - center).distanceSquared;
+        if (distance < best && buttonAt(model, point) == id) {
+          nearest = point;
+          best = distance;
+        }
+      }
+    }
+    return nearest;
+  }
+
   /// In the front view of Play, only the orange lip of the rocker shows.
   /// Anchor each direction to a visible pixel on its half of that lip.
   Offset? paddleEdge(Controller3DModel model, Button3DAnchor anchor) {
     final id = anchor.id.replaceFirst('Outward', 'Inward');
-    final bounds = _paddleBounds[id];
+    final bounds = _controlBounds[id];
     if (bounds == null || bounds.width < 4) return null;
     final right = (anchor.side == 'left') == anchor.id.endsWith('Inward');
     final x = bounds.left + bounds.width * (right ? .75 : .25);
@@ -310,6 +341,7 @@ class ControllerInkScene {
     Rect? framing,
     required String? selectedButtonId,
     String? previewButtonId,
+    String? previewHoodPaddle,
     double overviewFit = 0,
     Set<String>? unassignedIds,
     required bool isDark,
@@ -400,8 +432,13 @@ class ControllerInkScene {
       front.add(f);
     }
 
-    scene._buildFills(model, ink, highlighted, px, py, pz, front);
-    scene._drawContours(parts, highlighted);
+    final active = [
+      false, // background
+      for (final part in parts)
+        highlighted.contains(part.buttonId) || (previewHoodPaddle != null && part.hoodPaddle == previewHoodPaddle),
+    ];
+    scene._buildFills(model, ink, active, px, py, pz, front);
+    scene._drawContours(active);
     return scene;
   }
 
@@ -412,7 +449,7 @@ class ControllerInkScene {
   void _buildFills(
     Controller3DModel model,
     _ModelInk ink,
-    Set<String> highlighted,
+    List<bool> active,
     List<Float32List> px,
     List<Float32List> py,
     List<Float32List> pz,
@@ -422,7 +459,7 @@ class ControllerInkScene {
     final paper = palette.paper, pen = palette.pen, accent = highlightColor;
     final colors = List<Color?>.filled(parts.length, null);
     for (var p = 0; p < parts.length; p++) {
-      final selected = highlighted.contains(parts[p].buttonId);
+      final selected = active[p + 1];
       final tint = ink.tints[p];
       var sheet = paper;
       var ink0 = pen;
@@ -473,8 +510,11 @@ class ControllerInkScene {
       final clip = clipped ? clips[p] : null;
       if (clipped && clip == null) return;
       final id = parts[p].buttonId;
-      if (model.modelName == 'zwift_play' && clip != null && id != null && model.buttonsById[id]?.group == 'paddle') {
-        _paddleBounds[id] = clip.getBounds();
+      if (clip != null &&
+          id != null &&
+          ((model.modelName == 'zwift_play' && model.buttonsById[id]?.group == 'paddle') ||
+              (model.modelName == 'zwift_ride' && id.startsWith('powerUp')))) {
+        _controlBounds[id] = clip.getBounds();
       }
       final idx = parts[p].indices;
       final x = px[p], y = py[p], z = pz[p], f = front[p];
@@ -525,8 +565,7 @@ class ControllerInkScene {
   /// Follow boundaries in the visible part map, as in the WebGL preview.
   /// Only a change of part or a real jump in depth should produce ink.
   /// This includes the edge of a recessed key without intersecting meshes.
-  void _drawContours(List<Mesh3DPart> parts, Set<String> highlighted) {
-    final active = [false, for (final p in parts) highlighted.contains(p.buttonId)];
+  void _drawContours(List<bool> active) {
     final stride = _bw + 1;
     final graphs = List.generate(4, (_) => <int, int>{});
     void edge(int a, int b, int start, int delta) {

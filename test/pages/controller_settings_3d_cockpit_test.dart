@@ -554,6 +554,9 @@ void main() {
     addTearDown(tester.view.reset);
     final device = ZwiftRide(scan());
     final model = (await tester.runAsync(() => Controller3DRegistry.loadFor(device)))!;
+    final mouse = await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
+    await mouse.addPointer();
+    addTearDown(mouse.removePointer);
     for (final size in [const Size(1000, 540), const Size(358, 540), const Size(358, 217)]) {
       tester.view.physicalSize = size;
       final compact = size.height < 250;
@@ -594,6 +597,12 @@ void main() {
         final (x, y, _) = scene().frame.project(side == 'Left' ? -2.0 : 2.0, .46, -1.6);
         final hood = Offset(x, y);
         expect(scene().partAt(model, hood)?.name, 'Hood$side');
+        await mouse.moveTo(tester.getTopLeft(canvas) + hood);
+        await tester.pumpAndSettle();
+        expect(scene().focusOutline.getBounds().contains(hood), isTrue);
+        await mouse.moveTo(Offset.zero);
+        await tester.pumpAndSettle();
+        expect(scene().focusOutline.getBounds().contains(hood), isFalse);
         picked = null;
         await tester.tapAt(tester.getTopLeft(canvas) + hood);
         await tester.pumpAndSettle();
@@ -601,6 +610,17 @@ void main() {
         for (final id in ['shiftUp$side', 'shiftDown$side']) {
           expect(scene().buttonAt(model, button(id)), id);
         }
+        final power = 'powerUp$side';
+        final cap = scene().powerUpCenter(model, power)!;
+        expect(scene().buttonAt(model, cap), power);
+        // A slightly imprecise tap beside the narrow orange edge still counts.
+        await tester.tapAt(tester.getTopLeft(canvas) + cap + Offset(side == 'Left' ? 10 : -10, 0));
+        await tester.pumpAndSettle();
+        expect(picked?.name, power);
+        await tester.tap(find.text('Overview'));
+        await tester.pumpAndSettle();
+        await tester.tapAt(tester.getTopLeft(canvas) + hood);
+        await tester.pumpAndSettle();
         await tester.tapAt(tester.getTopLeft(canvas) + button('shiftUp$side'));
         await tester.pumpAndSettle();
         expect(picked?.name, 'shiftUp$side');

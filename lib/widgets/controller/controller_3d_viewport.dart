@@ -76,7 +76,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
   Controller3DViewMode _mode = Controller3DViewMode.overview;
   bool _userDragged = false;
   ControllerButton? _hovered;
-  bool _overHood = false;
+  String? _hoveredHood;
 
   /// Latest screen-space projected pins for hit-testing & floating labels.
   List<_ProjectedPin> _projectedPins = const [];
@@ -106,7 +106,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     if (oldWidget.model != widget.model) {
       _cameraAnim.stop();
       _hovered = null;
-      _overHood = false;
+      _hoveredHood = null;
       _mode = widget.cameraRequest.mode;
       _currentPose = _presetPose(_mode);
       _userDragged = false;
@@ -149,7 +149,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
   void _animateTo(CameraPose target, Controller3DViewMode mode) {
     final reduced = prefersReducedMotion(context);
     _hovered = null;
-    _overHood = false;
+    _hoveredHood = null;
     _mode = mode;
     _userDragged = false;
     if (reduced || _currentPose == null) {
@@ -202,7 +202,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     _cameraAnim.stop();
     setState(() {
       _hovered = null;
-      _overHood = false;
+      _hoveredHood = null;
       _userDragged = true;
       _currentPose = _currentPose!.copyWith(
         yaw: (_currentPose!.yaw - details.delta.dx * 0.48) % 360.0,
@@ -216,10 +216,16 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
       if ((badge.value - local).distance <= UnassignedBadge.radius) return _findAvailableButton(badge.key.anchor.id);
     }
     final hit = _scene?.buttonAt(widget.model, local);
+    // A direct hit on the small orange cap wins over nearby touch targets.
+    if (widget.model.modelName == 'zwift_ride' && hit != null && hit.startsWith('powerUp')) {
+      return _findAvailableButton(hit);
+    }
     _ProjectedPin? best;
     var bestDist = 28.0; // generous touch hit radius
     for (final pin in _projectedPins) {
       if (!pin.visible) continue;
+      // Expanded Power Up targets must leave the neighboring shifters and paddle usable.
+      if (hit != null && pin.anchor.id.startsWith('powerUp') && hit != pin.anchor.id) continue;
       final d = (pin.screen - local).distance;
       // Give the narrow lip some touch slop, without making the whole
       // housing a paddle. A direct hit still counts across a zoomed lip.
@@ -240,21 +246,17 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
   // and resizing. The face buttons and assignment badges take precedence.
   ControllerButton? _rideHoodAt(Offset local) {
     if (widget.model.modelName != 'zwift_ride' || _mode == Controller3DViewMode.focusedButton) return null;
-    final id = switch (_scene?.partAt(widget.model, local)?.name) {
-      'HoodLeft' || 'CarrierLeft' || 'Paddle seatLeft' => 'paddleLeftInward',
-      'HoodRight' || 'CarrierRight' || 'Paddle seatRight' => 'paddleRightInward',
-      _ => null,
-    };
+    final id = _scene?.partAt(widget.model, local)?.hoodPaddle;
     return id == null ? null : _findAvailableButton(id);
   }
 
   void _preview(Offset? local) {
     final button = local == null ? null : _buttonAt(local);
-    final overHood = button == null && local != null && _rideHoodAt(local) != null;
-    if (_hovered == button && _overHood == overHood) return;
+    final hood = button == null && local != null ? _rideHoodAt(local)?.name : null;
+    if (_hovered == button && _hoveredHood == hood) return;
     setState(() {
       _hovered = button;
-      _overHood = overHood;
+      _hoveredHood = hood;
     });
   }
 
@@ -297,7 +299,17 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
         : _mode == Controller3DViewMode.overview
         ? progress
         : 1.0 - progress;
-    final key = (widget.model, _currentPose, size, framing, selectedId, _hovered?.name, dark, overviewFit);
+    final key = (
+      widget.model,
+      _currentPose,
+      size,
+      framing,
+      selectedId,
+      _hovered?.name,
+      _hoveredHood,
+      dark,
+      overviewFit,
+    );
     final cached = _scene;
     if (cached != null && _sceneKey == key && setEquals(_sceneUnassigned, widget.unassignedIds)) return cached;
     cached?.dispose();
@@ -310,6 +322,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
       framing: framing,
       selectedButtonId: selectedId,
       previewButtonId: _hovered?.name,
+      previewHoodPaddle: _hoveredHood,
       overviewFit: overviewFit,
       unassignedIds: widget.unassignedIds,
       isDark: dark,
@@ -386,7 +399,9 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
                   children: [
                     Positioned.fill(
                       child: MouseRegion(
-                        cursor: _hovered == null && !_overHood ? SystemMouseCursors.grab : SystemMouseCursors.click,
+                        cursor: _hovered == null && _hoveredHood == null
+                            ? SystemMouseCursors.grab
+                            : SystemMouseCursors.click,
                         onHover: (event) {
                           if (!_cameraAnim.isAnimating) _preview(event.localPosition);
                         },
@@ -719,9 +734,10 @@ List<_ProjectedPin> _projectButtonPins(
     final facing = anchor.normal.dot(toEye);
     final exposed = facing > 0.08 && scene.isVisible(sx, sy, cz, slack: .03);
     final edge = !exposed && anchor.group == 'paddle' ? scene.paddleEdge(model, anchor) : null;
-    final screen = edge ?? Offset(sx, sy);
+    final powerUp = anchor.id.startsWith('powerUp') ? scene.powerUpCenter(model, anchor.id) : null;
+    final screen = powerUp ?? edge ?? Offset(sx, sy);
     final visible =
-        (exposed || edge != null) &&
+        (exposed || edge != null || powerUp != null) &&
         (Offset.zero & size).deflate(12).contains(screen) &&
         !(card?.contains(screen) ?? false);
     out.add(
