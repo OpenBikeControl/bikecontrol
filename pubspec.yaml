@@ -231,6 +231,8 @@ flutter:
     - assets/models/key.mesh.gz
     - assets/models/onelap.mesh.gz
     - assets/models/shifters.mesh.gz
+    - assets/models/di2.mesh.gz
+    - assets/models/sram_axs.mesh.gz
     - assets/models/zwift_click_v2.mesh.gz
     - assets/models/zwift_play.mesh.gz
     - assets/models/zwift_ride.mesh.gz

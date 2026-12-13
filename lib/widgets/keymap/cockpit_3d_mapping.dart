@@ -139,7 +139,7 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
     return switch (name) {
       'zwift_click_v2' => '$prefix puck',
       'zwift_play' => '$prefix pod',
-      'shifters' => '$prefix shifter',
+      'shifters' || 'di2' || 'sram_axs' => '$prefix shifter',
       _ => '$prefix hood',
     };
   }
@@ -415,7 +415,7 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
               'keypad' => 'Numbered by input order. Physical positions are unknown.',
               'zwift_ride' when widget.device.runtimeType != ZwiftRide =>
                 'Schematic handlebars. Button positions may vary.',
-              'shifters' => 'Schematic shifters. Button positions may vary.',
+              'shifters' || 'di2' || 'sram_axs' => 'Schematic shifters. Button positions may vary.',
               _ =>
                 'Independent button guide. BikeControl is not affiliated with or endorsed by ${model.modelName == 'onelap' ? 'Magene' : 'Zwift'}.',
             },

@@ -277,7 +277,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
                 final pins = _projectButtonPins(model, _currentPose!, drawing.size, selectedId, scene);
                 _projectedPins = pins;
                 final selected = pins.where((p) => p.visible && p.anchor.id == selectedId).firstOrNull;
-                final printed = model.modelName == 'keypad' || model.modelName == 'shifters';
+                final printed = const {'keypad', 'shifters', 'di2', 'sram_axs'}.contains(model.modelName);
                 return Stack(
                   children: [
                     Positioned(

@@ -7,6 +7,7 @@ import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/cycplus/cycplus_t7h.dart';
 import 'package:bike_control/bluetooth/devices/elite/elite_square.dart';
 import 'package:bike_control/bluetooth/devices/shimano/shimano_di2.dart';
+import 'package:bike_control/bluetooth/devices/sram/sram_axs.dart';
 import 'package:bike_control/bluetooth/devices/stages/stages_smart_bike.dart';
 import 'package:bike_control/bluetooth/devices/tacx/tacx_neo_bike.dart';
 import 'package:bike_control/bluetooth/devices/wahoo/wahoo_kickr_bike_shift.dart';
@@ -305,10 +306,23 @@ abstract final class Controller3DRegistry {
   static const play = 'assets/models/zwift_play.mesh.gz';
   static const oneLap = 'assets/models/onelap.mesh.gz';
   static const shifters = 'assets/models/shifters.mesh.gz';
+  static const di2 = 'assets/models/di2.mesh.gz';
+  static const sramAxs = 'assets/models/sram_axs.mesh.gz';
   static const keypad = 'assets/models/key.mesh.gz';
 
   static String? assetFor(BaseDevice device) {
     final ids = device.availableButtons.map((b) => b.name).toSet();
+    // AXS often reports just two paddles. Only infer positions for named
+    // road controls, never for serial order, wired switches or wireless Blips.
+    if (ids.isNotEmpty) {
+      if (device is SramAxs && ids.every(_axsSlots.containsKey)) return sramAxs;
+      if (device is ShimanoDi2) {
+        if (ids.every(_di2Slots.containsKey)) return di2;
+        // E-TUBE channels can be reassigned. Only BikeControl's own channel
+        // setup establishes a correspondence between channels and paddles.
+        if (ids.every(_channelSlots.containsKey) && device.isDflyChosen && device.switchBackup.length == 2) return di2;
+      }
+    }
     if (ids.length <= 3) return null;
     return switch (device) {
       ZwiftClickV2() || ZwiftClickV2RightSide() => click,
@@ -319,8 +333,7 @@ abstract final class Controller3DRegistry {
       WahooKickrBikeShift() ||
       CycplusT7h() ||
       StagesSmartBike() ||
-      TacxNeoBike() ||
-      ShimanoDi2() when ids.every(_slots.containsKey) => shifters,
+      TacxNeoBike() when ids.every(_slots.containsKey) => shifters,
       _ => keypad,
     };
   }
@@ -381,14 +394,35 @@ abstract final class Controller3DRegistry {
     'tacxRightButton': 'right6',
     'tacxRearUp': 'right7',
     'tacxRearDown': 'right8',
-    'Di2 L1 (Lever)': 'left8',
-    'Di2 L2 (Button)': 'left7',
-    'Di2 L3 (Hood)': 'left6',
-    'Di2 L4 (Satellite)': 'left1',
-    'Di2 R1 (Lever)': 'right8',
-    'Di2 R2 (Button)': 'right7',
-    'Di2 R3 (Hood)': 'right6',
-    'Di2 R4 (Satellite)': 'right1',
+  };
+
+  static const _di2Slots = {
+    'Di2 L1 (Lever)': 'leftLever',
+    'Di2 L2 (Button)': 'leftButton',
+    'Di2 L3 (Hood)': 'leftHood',
+    'Di2 L4 (Satellite)': 'leftSatellite',
+    'Di2 R1 (Lever)': 'rightLever',
+    'Di2 R2 (Button)': 'rightButton',
+    'Di2 R3 (Hood)': 'rightHood',
+    'Di2 R4 (Satellite)': 'rightSatellite',
+  };
+
+  static const _channelSlots = {
+    'D-Fly Channel 1': 'leftButton',
+    'D-Fly Channel 2': 'leftLever',
+    'D-Fly Channel 3': 'rightButton',
+    'D-Fly Channel 4': 'rightLever',
+  };
+
+  static const _axsSlots = {
+    'SRAM Left Shifter': 'leftShifter',
+    'SRAM Right Shifter': 'rightShifter',
+    'SRAM Left – Bonus': 'leftBonus',
+    'SRAM Right – Bonus': 'rightBonus',
+    'SRAM Left – Aux Top': 'leftTop',
+    'SRAM Right – Aux Top': 'rightTop',
+    'SRAM Left – Aux Bottom': 'leftBottom',
+    'SRAM Right – Aux Bottom': 'rightBottom',
   };
 
   static Future<Controller3DModel> loadFor(BaseDevice device) async {
@@ -401,6 +435,8 @@ abstract final class Controller3DRegistry {
       final id = switch (button.name) {
         'sideButtonLeft' when asset == play => 'shiftUpLeft',
         'sideButtonRight' when asset == play => 'shiftUpRight',
+        _ when asset == di2 => _di2Slots[button.name] ?? _channelSlots[button.name]!,
+        _ when asset == sramAxs => _axsSlots[button.name]!,
         _ => asset == shifters ? _slots[button.name]! : button.name,
       };
       if (!model.buttonsById.containsKey(id) || bindings.containsKey(id)) {
@@ -416,7 +452,11 @@ abstract final class Controller3DRegistry {
         Button3DAnchor(
           id: b.name,
           name: b.plainName,
-          short: asset == shifters ? b.label ?? b.initials : a.short,
+          short: switch (asset) {
+            shifters => b.label ?? b.initials,
+            di2 when _channelSlots.containsKey(b.name) => 'C${b.name.split(' ').last}',
+            _ => a.short,
+          },
           side: a.side,
           group: a.group,
           color: b.color ?? a.color,

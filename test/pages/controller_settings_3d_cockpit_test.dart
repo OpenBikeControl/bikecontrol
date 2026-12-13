@@ -7,6 +7,7 @@ import 'package:bike_control/bluetooth/devices/magene/onelap_key.dart';
 import 'package:bike_control/bluetooth/devices/muov/muov_bike.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/openbikecontrol_device.dart';
 import 'package:bike_control/bluetooth/devices/shimano/shimano_di2.dart';
+import 'package:bike_control/bluetooth/devices/sram/sram_axs.dart';
 import 'package:bike_control/bluetooth/devices/stages/stages_smart_bike.dart';
 import 'package:bike_control/bluetooth/devices/tacx/tacx_neo_bike.dart';
 import 'package:bike_control/bluetooth/devices/wahoo/wahoo_kickr_bike_pro.dart';
@@ -33,6 +34,7 @@ import 'package:bike_control/widgets/controller/controller_3d_ink.dart';
 import 'package:bike_control/widgets/controller/controller_3d_model.dart';
 import 'package:bike_control/widgets/controller/controller_3d_viewport.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
+import 'package:prop/prop.dart' show SramDeviceInfo, ShimanoShifterSwitches, ShimanoSwitchFunction;
 import 'package:prop/utils/prefs.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
@@ -178,7 +180,7 @@ void main() {
       CycplusT7h(scan()): 'shifters',
       StagesSmartBike(scan()): 'shifters',
       TacxNeoBike(scan()): 'shifters',
-      ShimanoDi2(scan())..availableButtons.addAll(ShimanoDi2Buttons.values): 'shifters',
+      ShimanoDi2(scan())..availableButtons.addAll(ShimanoDi2Buttons.values): 'di2',
       OpenBikeControlDevice(scan()): 'keypad',
       WheeltopEds(scan(), edsType: WheeltopEdsType.ox): 'keypad',
     };
@@ -205,7 +207,79 @@ void main() {
     }
   });
 
-  test('three or fewer distinct buttons stay classic', () {
+  SramAxs axs(int model, List<int> masks) {
+    final device = SramAxs(scan());
+    for (final side in [0, 1]) {
+      final info = SramDeviceInfo(serial: side + 1, model: model, deviceType: side);
+      for (final mask in masks) {
+        device.availableButtons.add(ControllerButton(device.buttonNameFor(info, info.serial, mask)));
+      }
+    }
+    return device;
+  }
+
+  test('road shifters expose only installed controls and keep each target visible', () async {
+    for (final device in <BaseDevice>[
+      ShimanoDi2(scan())..availableButtons.addAll(ShimanoDi2Buttons.values),
+      axs(1034, [1]),
+      axs(1083, [1, 2]),
+      axs(1004, [1, 2, 4]),
+    ]) {
+      final model = await Controller3DRegistry.loadFor(device);
+      expect(model.modelName, device is SramAxs ? 'sram_axs' : 'di2');
+      final installed = device.availableButtons.map((b) => b.name);
+      expect(model.buttonsById.keys, unorderedEquals(installed));
+      expect(model.parts.map((p) => p.buttonId).whereType<String>().toSet(), unorderedEquals(installed));
+      for (final a in model.buttons) {
+        expect(a.side, a.id.contains('Left') || a.id.contains('Di2 L') ? 'left' : 'right');
+        for (final pose in [model.overviewCamera, model.hoodCameras[a.side]!, a.camera]) {
+          const size = Size(350, 380);
+          final scene = ControllerInkScene.build(
+            model: model,
+            pose: pose,
+            size: size,
+            selectedButtonId: a.id,
+            isDark: false,
+          );
+          final (x, y, depth) = scene.frame.project(a.pos.x, a.pos.y, a.pos.z);
+          expect((Offset.zero & size).contains(Offset(x, y)), isTrue, reason: a.id);
+          expect((pose.eye - a.pos).normalized().dot(a.normal), greaterThan(.08), reason: a.id);
+          expect(scene.isVisible(x, y, depth, slack: .03), isTrue, reason: a.id);
+        }
+      }
+    }
+  });
+
+  test('only known positions get road shifter meshes', () async {
+    final unknown = axs(1034, [1])..availableButtons.add(const ControllerButton('SRAM Wireless Blip 1'));
+    expect(Controller3DRegistry.assetFor(unknown), isNull);
+    final single = axs(1034, [1])..availableButtons.removeLast();
+    final model = await Controller3DRegistry.loadFor(single);
+    expect(model.hoodCameras, isEmpty);
+    expect(model.parts.every((part) => part.vertices.first < 0), isTrue);
+
+    final di2 = ShimanoDi2(scan());
+    for (var i = 1; i <= 4; i++) {
+      di2.availableButtons.add(ControllerButton('D-Fly Channel $i'));
+    }
+    await core.settings.setShimanoDfly('guide-test', true);
+    expect(Controller3DRegistry.assetFor(di2), Controller3DRegistry.keypad);
+    await core.settings.setShimanoSwitchBackup('guide-test', [
+      for (final slot in [0, 1])
+        ShimanoShifterSwitches(
+          slot: slot,
+          a: slot == 0 ? ShimanoSwitchFunction.fdUp : ShimanoSwitchFunction.rdUp,
+          b: slot == 0 ? ShimanoSwitchFunction.fdDown : ShimanoSwitchFunction.rdDown,
+          c: ShimanoSwitchFunction.none,
+          s: ShimanoSwitchFunction.none,
+        ),
+    ]);
+    final channels = await Controller3DRegistry.loadFor(di2);
+    expect(channels.modelName, 'di2');
+    expect(channels.buttons.map((b) => b.short), ['C1', 'C2', 'C3', 'C4']);
+  });
+
+  test('three or fewer distinct generic buttons stay classic', () {
     final click = ZwiftClick(scan());
     expect(Controller3DRegistry.assetFor(click), isNull);
     click.availableButtons.addAll([ZwiftButtons.a, ZwiftButtons.a]);
