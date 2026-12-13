@@ -101,7 +101,7 @@ void main() {
     final assistant = tester.widget<HelpAssistantPage>(find.byType(HelpAssistantPage));
     expect(assistant.entryPoint, 'screen_trainer_details');
     expect(assistant.screen?.details, ['Trainer link: connected']);
-    expect(find.text('Page trainer_details'), findsWidgets);
+    expect(assistant.screen?.name, 'Page trainer_details');
     expect(
       find.byKey(const ValueKey('assistant-button')),
       findsNothing,

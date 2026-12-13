@@ -29,6 +29,7 @@ import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:bike_control/widgets/ui/small_progress_indicator.dart';
 import 'package:bike_control/widgets/ui/bk_page_column.dart';
 import 'package:flutter/foundation.dart' show ValueListenable, visibleForTesting;
+import 'package:flutter/gestures.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
@@ -104,6 +105,9 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
 
   /// The screen sent with the next question; null once the rider removed it.
   late AssistantScreenContext? _screen = widget.screen;
+
+  /// The app-log words in the share switch's label open "What's sent".
+  final _whatsSentTap = TapGestureRecognizer();
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scroll = ScrollController();
   /// Kept for a week, so the assistant opens on the conversation so far.
@@ -162,15 +166,11 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     });
   }
 
-  void _removeScreen() {
-    setState(() => _screen = null);
-    _service.screen = null;
-  }
-
   @override
   void dispose() {
     widget.followScreen?.removeListener(_onScreenChanged);
     _conversation.removeListener(_onConversationChanged);
+    _whatsSentTap.dispose();
     _controller.dispose();
     _scroll.dispose();
     super.dispose();
@@ -429,11 +429,6 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (_screen case final screen?)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _ScreenChip(screen: screen, onRemove: _removeScreen),
-                      ),
                     ChatBubble(
                       alignment: AxisAlignmentDirectional.start,
                       color: cs.secondary,
@@ -441,28 +436,23 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                       child: Text(_screen == null ? l10n.helpAssistantIntro : l10n.helpAssistantIntroScreen),
                     ),
                     if (_turns.isEmpty)
-                      if (_screen == null ? null : assistantSuggestionsFor(l10n, _screen!.id) case final suggestions?)
-                        _Suggestions(suggestions: suggestions, onAsk: (q) => unawaited(_send(q)))
-                      else
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final q in [
-                                l10n.helpAssistantExample1,
-                                l10n.helpAssistantExample2,
-                                l10n.helpAssistantExample3,
-                              ])
-                                Button(
-                                  style: BkPillButton.shape(const ButtonStyle.secondary(size: ButtonSize.small)),
-                                  onPressed: () => unawaited(_send(q)),
-                                  child: Text(q),
-                                ),
-                            ],
-                          ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final q
+                                in (_screen == null ? null : assistantSuggestionsFor(l10n, _screen!.id)) ??
+                                    [l10n.helpAssistantExample1, l10n.helpAssistantExample2, l10n.helpAssistantExample3])
+                              Button(
+                                style: BkPillButton.shape(const ButtonStyle.secondary(size: ButtonSize.small)),
+                                onPressed: () => unawaited(_send(q)),
+                                child: Text(q),
+                              ),
+                          ],
                         ),
+                      ),
                     for (final (i, turn) in _turns.indexed) ...[
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
@@ -607,28 +597,32 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(l10n.helpAssistantShareLog).small,
-                            // Inside the Scaffold: the sheet needs its DrawerOverlay.
-                            Builder(
-                              builder: (context) => Button.ghost(
-                                key: const ValueKey('help-assistant-whats-sent'),
-                                style: const ButtonStyle.ghost(density: ButtonDensity.compact),
-                                onPressed: () => _showWhatsSent(context),
-                                trailing: Icon(LucideIcons.chevronRight, size: 14, color: bkAccentText(context)),
-                                child: Text(
-                                  l10n.helpAssistantWhatsSent,
-                                  style: context.typography.xSmall.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color: bkAccentText(context),
+                        // Inside the Scaffold: the sheet needs its DrawerOverlay.
+                        child: Builder(
+                          builder: (context) {
+                            final (before, link, after) = splitLinkText(l10n.helpAssistantShareLogLinked);
+                            _whatsSentTap.onTap = () => _showWhatsSent(context);
+                            return Text.rich(
+                              key: const ValueKey('help-assistant-share-log-label'),
+                              TextSpan(
+                                children: [
+                                  TextSpan(text: before),
+                                  TextSpan(
+                                    text: link,
+                                    recognizer: _whatsSentTap,
+                                    mouseCursor: SystemMouseCursors.click,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      color: bkAccentText(context),
+                                      decoration: TextDecoration.underline,
+                                      decorationColor: bkAccentText(context),
+                                    ),
                                   ),
-                                ),
+                                  TextSpan(text: after),
+                                ],
                               ),
-                            ),
-                          ],
+                            ).small;
+                          },
                         ),
                       ),
                     ],
@@ -1019,88 +1013,13 @@ class _ReasonChip extends StatelessWidget {
   }
 }
 
-/// The screen the assistant was opened from, at the top of the conversation:
-/// its name, what it showed under it, and an × that stops sending it.
-class _ScreenChip extends StatelessWidget {
-  final AssistantScreenContext screen;
-  final VoidCallback onRemove;
-
-  const _ScreenChip({required this.screen, required this.onRemove});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      key: const ValueKey('help-assistant-screen-chip'),
-      padding: const EdgeInsets.fromLTRB(8, 6, 4, 6),
-      decoration: BoxDecoration(
-        color: cs.card,
-        border: Border.all(color: cs.border),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          Icon(LucideIcons.monitor, size: 16, color: bkAccentText(context)),
-          const Gap(8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(screen.name, maxLines: 1, overflow: TextOverflow.ellipsis).small,
-                if (screen.details.isNotEmpty)
-                  Text(
-                    screen.details.join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ).xSmall.muted,
-              ],
-            ),
-          ),
-          BkIconButton.ghost(
-            key: const ValueKey('help-assistant-screen-chip-remove'),
-            size: ButtonSize.small,
-            icon: const Icon(LucideIcons.x, size: 14),
-            label: context.i18n.helpAssistantScreenRemove,
-            onPressed: onRemove,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The questions that fit the screen the assistant was opened from, as
-/// outlined rows under a section label; a tap asks one.
-class _Suggestions extends StatelessWidget {
-  final List<String> suggestions;
-  final ValueChanged<String> onAsk;
-
-  const _Suggestions({required this.suggestions, required this.onAsk});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          BkGroupedHeader(context.i18n.helpAssistantSuggested),
-          const Gap(8),
-          for (final q in suggestions)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Button(
-                style: const ButtonStyle.outline().withBorderRadius(borderRadius: BorderRadius.circular(10)),
-                alignment: AlignmentDirectional.centerStart,
-                onPressed: () => onAsk(q),
-                trailing: Icon(LucideIcons.chevronRight, size: 16, color: cs.mutedForeground),
-                child: Text(q).small,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+/// Splits "before [link] after" into its three parts; without brackets the
+/// whole text is "before". Lets a translation put the link where its grammar
+/// wants it.
+@visibleForTesting
+(String, String, String) splitLinkText(String text) {
+  final open = text.indexOf('[');
+  final close = text.indexOf(']', open + 1);
+  if (open < 0 || close < 0) return (text, '', '');
+  return (text.substring(0, open), text.substring(open + 1, close), text.substring(close + 1));
 }
