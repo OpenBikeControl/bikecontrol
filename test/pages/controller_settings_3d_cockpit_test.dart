@@ -455,6 +455,15 @@ void main() {
     await tapFilter('Left pod (8)', model.hoodCameras['left']!);
     await tapFilter('Right pod (8)', model.hoodCameras['right']!);
     expect(tester.widget<Controller3DViewport>(viewport).selectedButton, isNull);
+    final badges = find.descendant(of: viewport, matching: find.byType(UnassignedBadge));
+    expect(badges, findsNothing);
+    await tapFilter('Unassigned (2)', model.overviewCamera);
+    expect(badges, findsNWidgets(2));
+    final yBadge = find.byKey(const ValueKey('unassigned-y'));
+    await tester.ensureVisible(yBadge);
+    await tester.tap(yBadge);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Controller3DViewport>(viewport).selectedButton?.name, 'y');
     await tapFilter('Unassigned (2)', model.overviewCamera);
     expect(tester.widget<Controller3DViewport>(viewport).unassignedIds, {'navigationLeft', 'y'});
     expect(scene().highlightingUnassigned, isTrue);
@@ -464,12 +473,15 @@ void main() {
     keymap.signalUpdate();
     await tester.pumpAndSettle();
     expect(tester.widget<Controller3DViewport>(viewport).unassignedIds, {'navigationLeft'});
+    expect(yBadge, findsNothing);
+    expect(badges, findsOneWidget);
     expect(scene().focusSeams.getBounds().width, lessThan(100));
     keymap.getOrCreateKeyPair(ZwiftButtons.navigationLeft, trigger: ButtonTrigger.singleClick).inGameAction =
         InGameAction.shiftDown;
     keymap.signalUpdate();
     await tester.pumpAndSettle();
     expect(find.text('Unassigned (0)'), findsOneWidget);
+    expect(badges, findsNothing);
     expect(scene().focusSeams.getBounds().isEmpty, isTrue);
     expect(scene().focusOutline.getBounds().isEmpty, isTrue);
     await tapFilter('All (16)', model.overviewCamera);

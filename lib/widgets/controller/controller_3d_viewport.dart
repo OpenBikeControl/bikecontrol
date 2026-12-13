@@ -69,6 +69,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
 
   /// Latest screen-space projected pins for hit-testing & floating labels.
   List<_ProjectedPin> _projectedPins = const [];
+  Map<_ProjectedPin, Offset> _badges = const {};
 
   @override
   void initState() {
@@ -190,6 +191,9 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
   }
 
   ControllerButton? _buttonAt(Offset local) {
+    for (final badge in _badges.entries) {
+      if ((badge.value - local).distance <= UnassignedBadge.radius) return _findAvailableButton(badge.key.anchor.id);
+    }
     _ProjectedPin? best;
     var bestDist = 28.0; // generous touch hit radius
     for (final pin in _projectedPins) {
@@ -305,6 +309,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
                   showCard ? card : null,
                 );
                 _projectedPins = pins;
+                _badges = _placeBadges(pins, widget.unassignedIds, bounds, showCard ? card : null);
                 final selected = pins.where((p) => p.visible && p.anchor.id == selectedId).firstOrNull;
                 final printed = const {'keypad', 'shifters', 'di2', 'sram_axs'}.contains(model.modelName);
                 return Stack(
@@ -328,6 +333,13 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
                               for (final pin in pins)
                                 if (printed && pin.visible && pin.facing > .3) _buildPrintedLabel(pin, scene, palette),
                               if (selected != null) _buildFocus(context, selected, palette),
+                              if (_badges.isNotEmpty) CustomPaint(size: bounds, painter: _BadgePointers(_badges)),
+                              for (final badge in _badges.entries)
+                                Positioned(
+                                  left: badge.value.dx - UnassignedBadge.radius,
+                                  top: badge.value.dy - UnassignedBadge.radius,
+                                  child: UnassignedBadge(key: ValueKey('unassigned-${badge.key.anchor.id}')),
+                                ),
                             ],
                           ),
                         ),
@@ -607,4 +619,98 @@ List<_ProjectedPin> _projectButtonPins(
     return b.depth.compareTo(a.depth);
   });
   return out;
+}
+
+/// Match the filter legend, keeping the hardware's own key colors and symbols.
+class UnassignedBadge extends StatelessWidget {
+  static const radius = 11.0;
+  static const color = Color(0xFF007D72);
+  final double size;
+
+  const UnassignedBadge({super.key, this.size = 2 * radius});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color,
+        border: Border.all(color: const Color(0xFFFFFFFF), width: size / 11),
+        boxShadow: const [BoxShadow(color: Color(0x44000000), blurRadius: 3, offset: Offset(0, 1))],
+      ),
+      child: Center(
+        child: Icon(LucideIcons.plus, size: size * .72, color: const Color(0xFFFFFFFF)),
+      ),
+    );
+  }
+}
+
+class _BadgePointers extends CustomPainter {
+  final Map<_ProjectedPin, Offset> badges;
+  const _BadgePointers(this.badges);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path();
+    for (final badge in badges.entries) {
+      final center = badge.value;
+      final delta = badge.key.screen - center;
+      final side = Offset(-delta.dy, delta.dx) * .28;
+      path.addPolygon([center + side, center + delta * .72, center - side], true);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFFFFFFFF)
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = 2,
+    );
+    canvas.drawPath(path, Paint()..color = UnassignedBadge.color);
+  }
+
+  @override
+  bool shouldRepaint(_BadgePointers old) => old.badges != badges;
+}
+
+// Keep the badge beside its key, preferring gaps between nearby legends.
+Map<_ProjectedPin, Offset> _placeBadges(List<_ProjectedPin> pins, Set<String>? ids, Size size, Rect? card) {
+  if (ids == null || ids.isEmpty) return const {};
+  const r = UnassignedBadge.radius;
+  final area = (Offset.zero & size).deflate(r);
+  final visible = pins.where((p) => p.visible).toList();
+  final badges = <_ProjectedPin, Offset>{};
+  for (final pin in visible) {
+    if (!ids.contains(pin.anchor.id)) continue;
+    var bestScore = double.negativeInfinity;
+    Offset? best;
+    for (final delta in const [
+      Offset(15, -15),
+      Offset(-15, -15),
+      Offset(15, 15),
+      Offset(-15, 15),
+      Offset(0, -21),
+      Offset(21, 0),
+      Offset(-21, 0),
+      Offset(0, 21),
+    ]) {
+      final center = pin.screen + delta;
+      if (!area.contains(center) || center.dy < 40 + r || (card?.inflate(r).contains(center) ?? false)) continue;
+      if (badges.values.any((other) => (other - center).distance < 2 * r)) continue;
+      var score = 24.0;
+      for (final other in visible) {
+        if (other == pin) continue;
+        final gap = (other.screen - center).distance;
+        if (gap < score) score = gap;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = center;
+      }
+    }
+    if (best != null) badges[pin] = best;
+  }
+  return badges;
 }

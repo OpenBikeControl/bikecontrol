@@ -331,12 +331,21 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: active ? cs.primary : cs.border),
           ),
-          child: Text(
-            label,
-            style: context.typography.xSmall.copyWith(
-              fontWeight: FontWeight.w600,
-              color: active ? cs.primaryForeground : cs.mutedForeground,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              if (f == _ButtonFilter.unassigned) const UnassignedBadge(size: 16),
+              Flexible(
+                child: Text(
+                  label,
+                  style: context.typography.xSmall.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: active ? cs.primaryForeground : cs.mutedForeground,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       );
