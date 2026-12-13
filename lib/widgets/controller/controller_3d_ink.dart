@@ -197,6 +197,7 @@ class ControllerInkScene {
       ? (palette == ControllerInkPalette.dark ? const Color(0xFF49E5CD) : const Color(0xFF007D72))
       : palette.accent;
   final List<_Fill> _fills = [];
+  final _paddleBounds = <String, Rect>{};
   final Path outline = Path();
   final Path seams = Path();
   final Path focusOutline = Path();
@@ -241,6 +242,21 @@ class ControllerInkScene {
     if (x < 0 || y < 0 || x >= _bw || y >= _bh) return null;
     final id = _ids[y * _bw + x];
     return id == 0 ? null : model.parts[id - 1].buttonId;
+  }
+
+  /// In the front view of Play, only the orange lip of the rocker shows.
+  /// Anchor each direction to a visible pixel on its half of that lip.
+  Offset? paddleEdge(Controller3DModel model, Button3DAnchor anchor) {
+    final id = anchor.id.replaceFirst('Outward', 'Inward');
+    final bounds = _paddleBounds[id];
+    if (bounds == null || bounds.width < 4) return null;
+    final right = (anchor.side == 'left') == anchor.id.endsWith('Inward');
+    final x = bounds.left + bounds.width * (right ? .75 : .25);
+    for (var y = bounds.top; y < bounds.bottom; y += 1 / _scale) {
+      final point = Offset(x, y);
+      if (buttonAt(model, point) == id) return point;
+    }
+    return null;
   }
 
   /// Whether a world point at [sx],[sy] with camera depth [cz] is not hidden
@@ -451,6 +467,10 @@ class ControllerInkScene {
       if (color == null) return;
       final clip = clipped ? clips[p] : null;
       if (clipped && clip == null) return;
+      final id = parts[p].buttonId;
+      if (model.modelName == 'zwift_play' && clip != null && id != null && model.buttonsById[id]?.group == 'paddle') {
+        _paddleBounds[id] = clip.getBounds();
+      }
       final idx = parts[p].indices;
       final x = px[p], y = py[p], z = pz[p], f = front[p];
       final positions = <double>[];

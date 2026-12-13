@@ -549,6 +549,78 @@ void main() {
     expect(trigger, findsOneWidget);
   });
 
+  testWidgets('Play overview selects both directions from each exposed paddle edge', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final device = ZwiftPlayFw2(scan());
+    final model = (await tester.runAsync(() => Controller3DRegistry.loadFor(device)))!;
+    for (final size in [const Size(710, 620), const Size(1024, 600), const Size(358, 170)]) {
+      tester.view.physicalSize = size;
+      final compact = size.height < 200;
+      ControllerButton? picked;
+      await tester.pumpWidget(
+        ShadcnApp(
+          theme: BkTheme.build(Brightness.light),
+          localizationsDelegates: [
+            ...ShadcnLocalizations.localizationsDelegates,
+            const OtherLocalizationsDelegate(),
+            AppLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.delegate.supportedLocales,
+          home: Controller3DViewport(
+            key: ValueKey(size),
+            model: model,
+            availableButtons: device.availableButtons,
+            keymap: Keymap(keyPairs: []),
+            height: size.height,
+            selectedButton: compact ? null : ZwiftButtons.navigationLeft,
+            onButtonSelected: (_, button) => picked = button,
+            onEditTrigger: compact ? null : (_, _) {},
+            previewLabel: compact ? (b) => b.name : null,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final canvas = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ControllerInkPainter);
+      final scene = (tester.widget<CustomPaint>(canvas).painter! as ControllerInkPainter).scene;
+      final bounds = tester.getRect(canvas);
+      // Find the actual orange pixels independently of the projected anchors.
+      final edges = <String, List<Offset>>{};
+      for (var y = 0.5; y < bounds.height; y++) {
+        for (var x = 0.5; x < bounds.width; x++) {
+          final point = Offset(x, y);
+          final id = scene.buttonAt(model, point);
+          if (id != null && id.startsWith('paddle')) (edges[id] ??= []).add(point);
+        }
+      }
+      expect(edges.keys, unorderedEquals(['paddleLeftInward', 'paddleRightInward']));
+      for (final entry in edges.entries) {
+        final pixels = entry.value..sort((a, b) => a.dx.compareTo(b.dx));
+        final left = entry.key == 'paddleLeftInward';
+        final housing = pixels[pixels.length ~/ 2] + const Offset(0, 24);
+        picked = null;
+        await tester.tapAt(bounds.topLeft + housing);
+        await tester.pumpAndSettle();
+        expect(picked, isNull, reason: 'housing below ${entry.key} at $size');
+        for (final inward in [true, false]) {
+          final point = pixels[(pixels.length * (left == inward ? .75 : .25)).floor()];
+          picked = null;
+          await tester.tapAt(bounds.topLeft + point);
+          await tester.pumpAndSettle();
+          expect(
+            picked?.name,
+            inward ? entry.key : entry.key.replaceFirst('Inward', 'Outward'),
+            reason: '$size $point',
+          );
+          if (!compact) {
+            await tester.tap(find.text('Overview'));
+            await tester.pumpAndSettle();
+          }
+        }
+      }
+    }
+  });
+
   testWidgets('focused Play grip fits beside or above the assignment card', (tester) async {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

@@ -211,11 +211,15 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     for (final badge in _badges.entries) {
       if ((badge.value - local).distance <= UnassignedBadge.radius) return _findAvailableButton(badge.key.anchor.id);
     }
+    final hit = _scene?.buttonAt(widget.model, local);
     _ProjectedPin? best;
     var bestDist = 28.0; // generous touch hit radius
     for (final pin in _projectedPins) {
       if (!pin.visible) continue;
       final d = (pin.screen - local).distance;
+      // Give the narrow lip some touch slop, without making the whole
+      // housing a paddle. A direct hit still counts across a zoomed lip.
+      if (pin.onEdge && d > 14 && hit != pin.anchor.id.replaceFirst('Outward', 'Inward')) continue;
       if (d < bestDist) {
         bestDist = d;
         best = pin;
@@ -224,7 +228,6 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     // Keep distinct pins on shared paddles. Beyond the minimum touch
     // radius, broad rocker faces can still be picked by their visible mesh.
     if (best != null) return _findAvailableButton(best.anchor.id);
-    final hit = _scene?.buttonAt(widget.model, local);
     if (hit == null || !_projectedPins.any((pin) => pin.visible && pin.anchor.id == hit)) return null;
     return _findAvailableButton(hit);
   }
@@ -652,6 +655,7 @@ class _ProjectedPin {
   final double depth;
   final double facing;
   final bool visible;
+  final bool onEdge;
 
   const _ProjectedPin({
     required this.anchor,
@@ -659,6 +663,7 @@ class _ProjectedPin {
     required this.depth,
     required this.facing,
     required this.visible,
+    required this.onEdge,
   });
 }
 
@@ -678,16 +683,18 @@ List<_ProjectedPin> _projectButtonPins(
     if (cz <= ControllerCameraFrame.near) continue;
     final toEye = (frame.eye - anchor.pos).normalized();
     final facing = anchor.normal.dot(toEye);
-    final inBounds = sx >= 12 && sx <= size.width - 12 && sy >= 12 && sy <= size.height - 12;
+    final exposed = facing > 0.08 && scene.isVisible(sx, sy, cz, slack: .03);
+    final edge = !exposed && anchor.group == 'paddle' ? scene.paddleEdge(model, anchor) : null;
+    final screen = edge ?? Offset(sx, sy);
     final visible =
-        inBounds &&
-        !(card?.contains(Offset(sx, sy)) ?? false) &&
-        facing > 0.08 &&
-        scene.isVisible(sx, sy, cz, slack: .03);
+        (exposed || edge != null) &&
+        (Offset.zero & size).deflate(12).contains(screen) &&
+        !(card?.contains(screen) ?? false);
     out.add(
       _ProjectedPin(
         anchor: anchor,
-        screen: Offset(sx, sy),
+        screen: screen,
+        onEdge: edge != null,
         depth: cz,
         facing: facing,
         visible: visible,
