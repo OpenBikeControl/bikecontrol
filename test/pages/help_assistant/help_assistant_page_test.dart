@@ -97,6 +97,12 @@ Future<void> main() async {
     );
   }
 
+  /// The app-log words in the share switch's label open "What's sent".
+  Future<void> openWhatsSent(WidgetTester tester) async {
+    final (_, link, _) = splitLinkText(l.helpAssistantShareLogLinked);
+    await tester.tapOnText(find.textRange.ofSubstring(link));
+  }
+
   Future<void> ask(WidgetTester tester, String text) async {
     await tester.enterText(find.byKey(const ValueKey('help-assistant-field')), text);
     await tester.tap(find.byIcon(LucideIcons.send));
@@ -220,7 +226,7 @@ Future<void> main() async {
   testWidgets('"See what\'s sent" shows the setup, the exact log and the raw payload', (tester) async {
     await pump(tester, HelpAssistantPage(service: _FakeService()));
 
-    await tester.tap(find.byKey(const ValueKey('help-assistant-whats-sent')));
+    await openWhatsSent(tester);
     await tester.pumpAndSettle();
     expect(find.text(l.helpAssistantSentTitle), findsOneWidget);
     expect(find.text('Android'), findsOneWidget);
@@ -244,7 +250,7 @@ Future<void> main() async {
     await pump(tester, HelpAssistantPage(service: service));
     await ask(tester, 'My Click is not found');
 
-    await tester.tap(find.byKey(const ValueKey('help-assistant-whats-sent')));
+    await openWhatsSent(tester);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('help-assistant-whats-sent-show-raw')));
     await tester.tap(find.byKey(const ValueKey('help-assistant-whats-sent-show-raw')));
@@ -265,7 +271,7 @@ Future<void> main() async {
     final service = _FakeService()..setup = const {'platform': 'android', 'is_pro': false};
     await pump(tester, HelpAssistantPage(service: service));
 
-    await tester.tap(find.byKey(const ValueKey('help-assistant-whats-sent')));
+    await openWhatsSent(tester);
     await tester.pumpAndSettle();
     expect(find.text(l.fullVersion), findsNothing, reason: 'the setup does not say which plan a rider without Pro has');
     expect(find.text('Pro'), findsOneWidget);
@@ -278,7 +284,7 @@ Future<void> main() async {
     await tester.tap(find.byKey(const ValueKey('help-assistant-share-log')));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('help-assistant-whats-sent')));
+    await openWhatsSent(tester);
     await tester.pumpAndSettle();
     expect(find.text(l.helpAssistantSentLogOff), findsOneWidget);
     expect(find.byKey(const ValueKey('help-assistant-whats-sent-show-log')), findsNothing);
@@ -440,37 +446,16 @@ Future<void> main() async {
       details: ['Left side: waiting for unlock', 'Battery 74%'],
     );
 
-    testWidgets('shows the screen as a chip and sends it with each question', (tester) async {
+    testWidgets('sends the screen with each question, without showing it in the chat', (tester) async {
       final service = _FakeService()
         ..replies.add(() => const HelpAssistantReply(text: 'Unlock it.', suggestSupport: false));
       await pump(tester, HelpAssistantPage(service: service, screen: clickV2));
 
-      final chip = find.byKey(const ValueKey('help-assistant-screen-chip'));
-      expect(chip, findsOneWidget);
-      expect(find.descendant(of: chip, matching: find.text('Zwift Click V2')), findsOneWidget);
-      expect(
-        find.textContaining('Left side: waiting for unlock'),
-        findsNothing,
-        reason: 'what the screen showed is sent, not shown: only the name, to keep the chat calm',
-      );
+      expect(find.text('Zwift Click V2'), findsNothing);
+      expect(find.textContaining('Left side: waiting for unlock'), findsNothing);
 
       await ask(tester, 'Why does it not work?');
       expect(service.screensAsked.single, clickV2);
-    });
-
-    testWidgets('the × removes the chip, and the screen is no longer sent', (tester) async {
-      final service = _FakeService()
-        ..replies.add(() => const HelpAssistantReply(text: 'Unlock it.', suggestSupport: false))
-        ..replies.add(() => const HelpAssistantReply(text: 'Sure.', suggestSupport: false));
-      await pump(tester, HelpAssistantPage(service: service, screen: clickV2));
-      await ask(tester, 'First');
-
-      await tester.tap(find.byKey(const ValueKey('help-assistant-screen-chip-remove')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('help-assistant-screen-chip')), findsNothing);
-
-      await ask(tester, 'Second');
-      expect(service.screensAsked, [clickV2, null]);
     });
 
     testWidgets('opened from a screen, the welcome is short: the chip already says what it sees', (tester) async {
@@ -483,11 +468,6 @@ Future<void> main() async {
       await pump(tester, HelpAssistantPage(service: _FakeService()));
       expect(find.text(l.helpAssistantIntro), findsOneWidget);
       expect(find.text(l.helpAssistantIntroScreen), findsNothing);
-    });
-
-    testWidgets('without a screen there is no chip', (tester) async {
-      await pump(tester, HelpAssistantPage(service: _FakeService()));
-      expect(find.byKey(const ValueKey('help-assistant-screen-chip')), findsNothing);
     });
 
     testWidgets('suggests questions for that screen, and a tap sends one', (tester) async {
@@ -521,7 +501,7 @@ Future<void> main() async {
       expect(find.text(l.helpAssistantExample1), findsOneWidget);
     });
 
-    testWidgets('following the screens: a new screen replaces the chip, the conversation stays', (tester) async {
+    testWidgets('following the screens: the next question carries the new screen, the conversation stays', (tester) async {
       final registry = AssistantScreenRegistry()
         ..setTab(() => const AssistantScreenContext(id: AssistantScreenId.ride, name: 'Ride'));
       final service = _FakeService()
@@ -537,8 +517,6 @@ Future<void> main() async {
         () => const AssistantScreenContext(id: AssistantScreenId.devices, name: 'Devices', details: ['2 devices']),
       );
       await tester.pumpAndSettle();
-      final chip = find.byKey(const ValueKey('help-assistant-screen-chip'));
-      expect(find.descendant(of: chip, matching: find.text('Devices')), findsOneWidget);
       expect(find.text('Answer one'), findsOneWidget, reason: 'the conversation is kept');
 
       await ask(tester, 'On Devices');
@@ -637,5 +615,11 @@ Future<void> main() async {
       expect(restored.turns.map((t) => t.text), ['Question', 'Answer']);
       expect(restored.feedback[1]?.rating, HelpAssistantRating.down);
     });
+  });
+
+  test('splitLinkText finds the bracketed link, and falls back to plain text', () {
+    expect(splitLinkText('Share my [app log], so'), ('Share my ', 'app log', ', so'));
+    expect(splitLinkText('[App-Log] teilen'), ('', 'App-Log', ' teilen'));
+    expect(splitLinkText('no link'), ('no link', '', ''));
   });
 }

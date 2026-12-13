@@ -122,14 +122,13 @@ Future<void> main() async {
     expect(panel, findsOneWidget);
     expect(tester.getSize(panel).width, 340);
     expect(tester.getSize(find.byKey(const ValueKey('shell-content'))).width, lessThan(contentWidth));
-    final chip = find.byKey(const ValueKey('help-assistant-screen-chip'));
-    expect(find.descendant(of: chip, matching: find.text(l10n().navRide)), findsOneWidget);
+    expect(core.assistantScreens.snapshot()?.name, l10n().navRide);
     expect(tester.widget<HelpAssistantPage>(find.byType(HelpAssistantPage)).entryPoint, 'screen_ride');
 
     await tester.tap(find.descendant(of: find.byType(ShellSidebar), matching: find.text(l10n().navSettings)));
     await tester.pumpAndSettle();
     expect(panel, findsOneWidget, reason: 'the panel stays open on another tab');
-    expect(find.descendant(of: chip, matching: find.text(l10n().navSettings)), findsOneWidget);
+    expect(core.assistantScreens.snapshot()?.name, l10n().navSettings);
 
     await tester.tap(find.byKey(const ValueKey('help-assistant-panel-close')));
     await tester.pumpAndSettle();

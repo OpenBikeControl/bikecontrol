@@ -29,6 +29,7 @@ import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:bike_control/widgets/ui/small_progress_indicator.dart';
 import 'package:bike_control/widgets/ui/bk_page_column.dart';
 import 'package:flutter/foundation.dart' show ValueListenable, visibleForTesting;
+import 'package:flutter/gestures.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
@@ -104,6 +105,9 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
 
   /// The screen sent with the next question; null once the rider removed it.
   late AssistantScreenContext? _screen = widget.screen;
+
+  /// The app-log words in the share switch's label open "What's sent".
+  final _whatsSentTap = TapGestureRecognizer();
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scroll = ScrollController();
   /// Kept for a week, so the assistant opens on the conversation so far.
@@ -162,15 +166,11 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     });
   }
 
-  void _removeScreen() {
-    setState(() => _screen = null);
-    _service.screen = null;
-  }
-
   @override
   void dispose() {
     widget.followScreen?.removeListener(_onScreenChanged);
     _conversation.removeListener(_onConversationChanged);
+    _whatsSentTap.dispose();
     _controller.dispose();
     _scroll.dispose();
     super.dispose();
@@ -429,14 +429,6 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (_screen case final screen?)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: _ScreenChip(screen: screen, onRemove: _removeScreen),
-                        ),
-                      ),
                     ChatBubble(
                       alignment: AxisAlignmentDirectional.start,
                       color: cs.secondary,
@@ -605,28 +597,32 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(l10n.helpAssistantShareLog).small,
-                            // Inside the Scaffold: the sheet needs its DrawerOverlay.
-                            Builder(
-                              builder: (context) => Button.ghost(
-                                key: const ValueKey('help-assistant-whats-sent'),
-                                style: const ButtonStyle.ghost(density: ButtonDensity.compact),
-                                onPressed: () => _showWhatsSent(context),
-                                trailing: Icon(LucideIcons.chevronRight, size: 14, color: bkAccentText(context)),
-                                child: Text(
-                                  l10n.helpAssistantWhatsSent,
-                                  style: context.typography.xSmall.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color: bkAccentText(context),
+                        // Inside the Scaffold: the sheet needs its DrawerOverlay.
+                        child: Builder(
+                          builder: (context) {
+                            final (before, link, after) = splitLinkText(l10n.helpAssistantShareLogLinked);
+                            _whatsSentTap.onTap = () => _showWhatsSent(context);
+                            return Text.rich(
+                              key: const ValueKey('help-assistant-share-log-label'),
+                              TextSpan(
+                                children: [
+                                  TextSpan(text: before),
+                                  TextSpan(
+                                    text: link,
+                                    recognizer: _whatsSentTap,
+                                    mouseCursor: SystemMouseCursors.click,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      color: bkAccentText(context),
+                                      decoration: TextDecoration.underline,
+                                      decorationColor: bkAccentText(context),
+                                    ),
                                   ),
-                                ),
+                                  TextSpan(text: after),
+                                ],
                               ),
-                            ),
-                          ],
+                            ).small;
+                          },
                         ),
                       ),
                     ],
@@ -1017,41 +1013,13 @@ class _ReasonChip extends StatelessWidget {
   }
 }
 
-/// The screen the assistant was opened from, as a small pill above the
-/// welcome: its name and an × that stops sending it. What the screen showed
-/// is sent too, but only "What's sent" lists it: here it would crowd the chat.
-class _ScreenChip extends StatelessWidget {
-  final AssistantScreenContext screen;
-  final VoidCallback onRemove;
-
-  const _ScreenChip({required this.screen, required this.onRemove});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      key: const ValueKey('help-assistant-screen-chip'),
-      padding: const EdgeInsetsDirectional.fromSTEB(10, 0, 0, 0),
-      decoration: BoxDecoration(
-        border: Border.all(color: cs.border),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(LucideIcons.monitor, size: 13, color: cs.mutedForeground),
-          const Gap(6),
-          Flexible(child: Text(screen.name, maxLines: 1, overflow: TextOverflow.ellipsis).xSmall.muted),
-          BkIconButton.ghost(
-            key: const ValueKey('help-assistant-screen-chip-remove'),
-            size: ButtonSize.xSmall,
-            shape: ButtonShape.circle,
-            icon: const Icon(LucideIcons.x, size: 12),
-            label: context.i18n.helpAssistantScreenRemove,
-            onPressed: onRemove,
-          ),
-        ],
-      ),
-    );
-  }
+/// Splits "before [link] after" into its three parts; without brackets the
+/// whole text is "before". Lets a translation put the link where its grammar
+/// wants it.
+@visibleForTesting
+(String, String, String) splitLinkText(String text) {
+  final open = text.indexOf('[');
+  final close = text.indexOf(']', open + 1);
+  if (open < 0 || close < 0) return (text, '', '');
+  return (text.substring(0, open), text.substring(open + 1, close), text.substring(close + 1));
 }
