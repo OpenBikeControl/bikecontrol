@@ -865,9 +865,9 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                     _keyPair.inGameAction == InGameAction.headwindSpeedCyclicInc ||
                     _keyPair.inGameAction == InGameAction.headwindSpeedCyclicDec ||
                     _keyPair.inGameAction == InGameAction.headwindHeartRateMode),
-            value: _keyPair.inGameAction != null
-                ? '${_keyPair.inGameAction} ${_keyPair.inGameActionValue ?? ""}'.trim()
-                : null,
+            value: _keyPair.inGameAction == InGameAction.headwindSpeed && _keyPair.inGameActionValue != null
+                ? context.i18n.setHeadwindSpeedTo(_keyPair.inGameActionValue!)
+                : _keyPair.inGameAction?.title,
             onPressed: () {
               showDropdown(
                 context: context,
@@ -980,9 +980,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                   InGameAction.inclineZero,
                   InGameAction.inclineAutoMode,
                 ].contains(_keyPair.inGameAction),
-            value: _keyPair.inGameAction != null
-                ? '${_keyPair.inGameAction} ${_keyPair.inGameActionValue ?? ""}'.trim()
-                : null,
+            value: _keyPair.inGameAction?.title,
             onPressed: () {
               showDropdown(
                 context: context,
