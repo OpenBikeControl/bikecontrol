@@ -187,7 +187,12 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
         best = pin;
       }
     }
-    return best == null ? null : _findAvailableButton(best.anchor.id);
+    // Keep distinct pins on shared paddles. Beyond the minimum touch
+    // radius, broad rocker faces can still be picked by their visible mesh.
+    if (best != null) return _findAvailableButton(best.anchor.id);
+    final hit = _scene?.buttonAt(widget.model, local);
+    if (hit == null || !_projectedPins.any((pin) => pin.visible && pin.anchor.id == hit)) return null;
+    return _findAvailableButton(hit);
   }
 
   void _preview(ControllerButton? button) {

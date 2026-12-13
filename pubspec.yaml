@@ -233,6 +233,9 @@ flutter:
     - assets/models/shifters.mesh.gz
     - assets/models/di2.mesh.gz
     - assets/models/sram_axs.mesh.gz
+    - assets/models/cycplus_bc2.mesh.gz
+    - assets/models/thinkrider_vs200.mesh.gz
+    - assets/models/zwift_click_v1.mesh.gz
     - assets/models/zwift_click_v2.mesh.gz
     - assets/models/zwift_play.mesh.gz
     - assets/models/zwift_ride.mesh.gz

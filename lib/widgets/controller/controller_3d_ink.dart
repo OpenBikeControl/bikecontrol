@@ -166,6 +166,16 @@ class ControllerInkScene {
   /// Depth slack for legends and textures, which are embedded in their keys.
   static const _decalSlack = 0.05;
 
+  /// Frontmost physical button at a local canvas position. Markings share
+  /// the underlying keycap's hit area because only bodies write part IDs.
+  String? buttonAt(Controller3DModel model, Offset local) {
+    final x = (local.dx * _scale).floor();
+    final y = (local.dy * _scale).floor();
+    if (x < 0 || y < 0 || x >= _bw || y >= _bh) return null;
+    final id = _ids[y * _bw + x];
+    return id == 0 ? null : model.parts[id - 1].buttonId;
+  }
+
   /// Whether a world point at [sx],[sy] with camera depth [cz] is not hidden
   /// behind a nearer surface.
   bool isVisible(double sx, double sy, double cz, {double slack = 0}) =>

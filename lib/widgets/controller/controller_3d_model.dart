@@ -4,14 +4,17 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:bike_control/bluetooth/devices/base_device.dart';
+import 'package:bike_control/bluetooth/devices/cycplus/cycplus_bc2.dart';
 import 'package:bike_control/bluetooth/devices/cycplus/cycplus_t7h.dart';
 import 'package:bike_control/bluetooth/devices/elite/elite_square.dart';
 import 'package:bike_control/bluetooth/devices/shimano/shimano_di2.dart';
 import 'package:bike_control/bluetooth/devices/sram/sram_axs.dart';
 import 'package:bike_control/bluetooth/devices/stages/stages_smart_bike.dart';
 import 'package:bike_control/bluetooth/devices/tacx/tacx_neo_bike.dart';
+import 'package:bike_control/bluetooth/devices/thinkrider/thinkrider_vs200.dart';
 import 'package:bike_control/bluetooth/devices/wahoo/wahoo_kickr_bike_shift.dart';
 import 'package:bike_control/bluetooth/devices/magene/onelap_key.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_click.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_right_side.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_play.dart';
@@ -302,6 +305,9 @@ class Controller3DModel {
 /// hierarchy shares protocols across hardware with different physical layouts.
 abstract final class Controller3DRegistry {
   static const zwiftRideMeshAsset = 'assets/models/zwift_ride.mesh.gz';
+  static const clickV1 = 'assets/models/zwift_click_v1.mesh.gz';
+  static const vs200 = 'assets/models/thinkrider_vs200.mesh.gz';
+  static const bc2 = 'assets/models/cycplus_bc2.mesh.gz';
   static const click = 'assets/models/zwift_click_v2.mesh.gz';
   static const play = 'assets/models/zwift_play.mesh.gz';
   static const oneLap = 'assets/models/onelap.mesh.gz';
@@ -312,6 +318,13 @@ abstract final class Controller3DRegistry {
 
   static String? assetFor(BaseDevice device) {
     final ids = device.availableButtons.map((b) => b.name).toSet();
+    if (ids.length == 2) {
+      if (device is ZwiftClick && ids.containsAll(['shiftUpLeft', 'shiftUpRight'])) return clickV1;
+      if (ids.containsAll(['shiftUp', 'shiftDown'])) {
+        if (device is ThinkRiderVs200) return vs200;
+        if (device is CycplusBc2) return bc2;
+      }
+    }
     // AXS often reports just two paddles. Only infer positions for named
     // road controls, never for serial order, wired switches or wireless Blips.
     if (ids.isNotEmpty) {

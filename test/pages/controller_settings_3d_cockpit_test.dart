@@ -1,8 +1,10 @@
 import 'dart:ui' as ui;
 
 import 'package:bike_control/bluetooth/devices/base_device.dart';
+import 'package:bike_control/bluetooth/devices/cycplus/cycplus_bc2.dart';
 import 'package:bike_control/bluetooth/devices/cycplus/cycplus_t7h.dart';
 import 'package:bike_control/bluetooth/devices/elite/elite_square.dart';
+import 'package:bike_control/bluetooth/devices/hid/hid_device.dart';
 import 'package:bike_control/bluetooth/devices/magene/onelap_key.dart';
 import 'package:bike_control/bluetooth/devices/muov/muov_bike.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/openbikecontrol_device.dart';
@@ -10,6 +12,7 @@ import 'package:bike_control/bluetooth/devices/shimano/shimano_di2.dart';
 import 'package:bike_control/bluetooth/devices/sram/sram_axs.dart';
 import 'package:bike_control/bluetooth/devices/stages/stages_smart_bike.dart';
 import 'package:bike_control/bluetooth/devices/tacx/tacx_neo_bike.dart';
+import 'package:bike_control/bluetooth/devices/thinkrider/thinkrider_vs200.dart';
 import 'package:bike_control/bluetooth/devices/wahoo/wahoo_kickr_bike_pro.dart';
 import 'package:bike_control/bluetooth/devices/wahoo/wahoo_kickr_bike_shift.dart';
 import 'package:bike_control/bluetooth/devices/wheeltop/wheeltop_eds.dart';
@@ -166,6 +169,9 @@ void main() {
 
   test('guides expose exactly the assignable inputs, including split pucks and Play firmware variants', () async {
     final cases = <BaseDevice, String>{
+      ZwiftClick(scan()): 'zwift_click_v1',
+      ThinkRiderVs200(scan()): 'thinkrider_vs200',
+      CycplusBc2(scan()): 'cycplus_bc2',
       ZwiftClickV2(scan()): 'zwift_click_v2',
       ZwiftClickV2LeftSide(scan()): 'zwift_click_v2',
       ZwiftClickV2RightSide(scan()): 'zwift_click_v2',
@@ -279,13 +285,62 @@ void main() {
     expect(channels.buttons.map((b) => b.short), ['C1', 'C2', 'C3', 'C4']);
   });
 
-  test('three or fewer distinct generic buttons stay classic', () {
-    final click = ZwiftClick(scan());
-    expect(Controller3DRegistry.assetFor(click), isNull);
-    click.availableButtons.addAll([ZwiftButtons.a, ZwiftButtons.a]);
-    expect(Controller3DRegistry.assetFor(click), isNull);
-    click.availableButtons.add(ZwiftButtons.b);
-    expect(Controller3DRegistry.assetFor(click), Controller3DRegistry.keypad);
+  test('Bluetooth media remotes retain the generic button threshold', () {
+    final remote = HidDevice('Bluetooth Media Remote', uniqueId: HidDevice.mediaRemoteId)
+      ..availableButtons.addAll([const ControllerButton('volumeUp'), const ControllerButton('volumeDown')]);
+    expect(Controller3DRegistry.assetFor(remote), isNull);
+    remote.availableButtons.addAll([const ControllerButton('rewind'), const ControllerButton('rewind')]);
+    expect(Controller3DRegistry.assetFor(remote), isNull);
+    remote.availableButtons.add(const ControllerButton('fastForward'));
+    expect(Controller3DRegistry.assetFor(remote), Controller3DRegistry.keypad);
+  });
+
+  testWidgets('two-button guides select the full rocker faces in the existing mapping orientation', (tester) async {
+    tester.view.physicalSize = const Size(1024, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final device in <BaseDevice>[ZwiftClick(scan()), ThinkRiderVs200(scan()), CycplusBc2(scan())]) {
+      final model = (await tester.runAsync(() => Controller3DRegistry.loadFor(device)))!;
+      expect(model.hoodCameras, isEmpty);
+      final layout = device.controllerLayout!;
+      ControllerButton? picked;
+      await tester.pumpWidget(
+        ShadcnApp(
+          theme: BkTheme.build(Brightness.light),
+          home: Center(
+            child: Controller3DViewport(
+              key: ValueKey(model.modelName),
+              model: model,
+              availableButtons: device.availableButtons,
+              keymap: Keymap(keyPairs: []),
+              height: 600,
+              selectedButton: null,
+              onButtonSelected: (button) => picked = button,
+            ),
+          ),
+        ),
+      );
+      final canvas = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ControllerInkPainter);
+      for (final button in device.availableButtons) {
+        final anchor = model.buttonsById[button.name]!;
+        expect(anchor.short, button.action == InGameAction.shiftUp ? '+' : '−');
+        final bounds = tester.getRect(canvas);
+        final pos = anchor.pos;
+        final frame = ControllerCameraFrame.fromPose(model.overviewCamera, bounds.size);
+        final (x, y, _) = frame.project(pos.x, pos.y, pos.z);
+        final expected = layout.positions.entries.singleWhere((entry) => entry.key.name == button.name).value;
+        if (expected.dx != .5) expect(x < bounds.width / 2, expected.dx < .5);
+        if (device is ZwiftClick) expect(y < bounds.height / 2, expected.dy < .5);
+        picked = null;
+        await tester.tapAt(bounds.topLeft + Offset(x + 34, y));
+        await tester.pumpAndSettle();
+        expect(picked, button, reason: model.modelName);
+        final scene = (tester.widget<CustomPaint>(canvas).painter! as ControllerInkPainter).scene;
+        expect(scene.buttonAt(model, bounds.size.center(Offset.zero)), button.name);
+        await tester.tap(find.text('Overview'));
+        await tester.pumpAndSettle();
+      }
+    }
   });
 
   testWidgets('Click V2 opens in 3D with editable assignments on a phone', (tester) async {

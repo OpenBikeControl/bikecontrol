@@ -403,6 +403,12 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
             },
           );
 
+    final brand = switch (model?.modelName) {
+      'onelap' => 'Magene',
+      'thinkrider_vs200' => 'ThinkRider',
+      'cycplus_bc2' => 'CYCPLUS',
+      _ => 'Zwift',
+    };
     final viewport = Column(
       key: _viewKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -416,8 +422,7 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
               'zwift_ride' when widget.device.runtimeType != ZwiftRide =>
                 'Schematic handlebars. Button positions may vary.',
               'shifters' || 'di2' || 'sram_axs' => 'Schematic shifters. Button positions may vary.',
-              _ =>
-                'Independent button guide. BikeControl is not affiliated with or endorsed by ${model.modelName == 'onelap' ? 'Magene' : 'Zwift'}.',
+              _ => 'Independent button guide. BikeControl is not affiliated with or endorsed by $brand.',
             },
             textAlign: TextAlign.center,
             style: context.typography.xSmall.copyWith(color: Theme.of(context).colorScheme.mutedForeground),
