@@ -1,3 +1,4 @@
+import 'package:bike_control/pages/help_assistant/assistant_entry.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
@@ -17,6 +18,9 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 ///
 /// Back goes through `Navigator.maybePop`, so a page's `PopScope` guard (an
 /// unsaved-changes prompt, say) still gets its say.
+///
+/// On a page wrapped in [AssistantScreen] the actions start with the
+/// assistant button, which opens the help assistant on that page.
 class BkPageHeader extends StatelessWidget {
   const BkPageHeader({
     super.key,
@@ -81,7 +85,10 @@ class BkPageHeader extends StatelessWidget {
         child: Text(title, style: titleStyle(context)),
       ),
       subtitle: subtitle,
-      trailing: actions,
+      trailing: [
+        if (AssistantScreen.maybeOf(context) != null) const AssistantButton(),
+        ...actions,
+      ],
       backgroundColor: background,
     );
     Widget bar = appBar(withBack: true);

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:app_links/app_links.dart';
+import 'package:bike_control/services/help_assistant_service.dart' show HelpAssistantConversation;
 import 'package:bike_control/services/feedback_submission_service.dart';
 import 'package:bike_control/utils/developer_account.dart';
 import 'package:bike_control/utils/erg_power_stepping.dart';
@@ -962,6 +963,8 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
         );
         // The developer account keeps every log line of the last minutes.
         core.connection.setFullLogCapture(isDeveloperAccount(state.session?.user.id));
+        // The next person to sign in on this device doesn't see the chat.
+        HelpAssistantConversation.shared.onAuthChange(state.event);
       },
       onError: (Object e, StackTrace s) => recordError(e, s, context: 'ActivitySync.auth'),
     );

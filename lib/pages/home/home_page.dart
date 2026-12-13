@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bike_control/pages/settings/overlay_settings_page.dart' show overlaySettingsDestination;
 import 'package:bike_control/utils/trainer_connect.dart';
+import 'package:bike_control/bluetooth/devices/hid/hid_device.dart';
 import 'package:bike_control/bluetooth/devices/trainer_connection.dart';
 import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/steering_device.dart';
@@ -867,6 +868,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             clickV2NeedsLeftSide:
                 device is ZwiftClickV2RightSide &&
                 ClickLogic.keepAwakeStatus.value == ClickKeepAwakeStatus.waitingForLeftSide,
+            isMediaRemote: device is HidDevice && device.isMediaRemote,
           ),
       ],
       // The chain builder lets a trainer win over sensors, so in sensors-only

@@ -7,7 +7,10 @@ import 'dart:io';
 
 import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/main.dart' show shownKeymapName;
+import 'package:bike_control/pages/help_assistant/assistant_entry.dart';
 import 'package:bike_control/pages/touch_area.dart';
+import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/utils/actions/android.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/actions/screenshot_folder.dart';
@@ -286,8 +289,36 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     }
   }
 
+  // Embedded, the controller page around it is the screen; in its drawer,
+  // the button being edited is.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => widget.embedded
+      ? _buildPage(context)
+      : AssistantScreen(screen: _assistantScreen, child: Builder(builder: _buildPage));
+
+  /// What the assistant gets from this drawer: the button, the trigger, what
+  /// it does now and for which trainer app, and the warnings it shows.
+  AssistantScreenContext _assistantScreen(BuildContext context) {
+    final trainerApp = core.settings.getTrainerApp();
+    final noMethod = core.logic.hasNoConnectionMethod && !_keyPair.runsInSelfHostedBikeControl;
+    return AssistantScreenContext(
+      id: AssistantScreenId.buttonEdit,
+      name: widget.steeringInput?.label ?? _keyPair.buttons.firstOrNull?.displayName ?? widget.device.toString(),
+      details: [
+        'Controller: ${widget.device}',
+        if (widget.steeringInput == null) 'Trigger: ${widget.trigger.name}',
+        _keyPair.hasNoAction ? 'No action assigned' : 'Action: ${_keyPair.actionLabel}',
+        trainerApp == null ? 'No trainer app picked' : 'Keymap: ${shownKeymapName(trainerApp.name)}',
+        if (noMethod)
+          'Warning shown: no connection method switched on'
+        else if (_keyPair.waitsForConnectionMethod)
+          'Warning shown: the action waits for a connection method',
+        if (_usesFallbackLongPressMode) 'Long press emulated: the controller has no long press of its own',
+      ],
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     _holdWarningPlaced = false;
     final showsCurrent = !widget.embedded && !_keyPair.hasNoAction && _keyPair.actionLabel.trim().isNotEmpty;
     // The drawer's fixed head: spacer, button row, trigger line, current line.
@@ -333,6 +364,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                 ],
               ),
             if (widget.steeringInput == null) Expanded(child: SizedBox()),
+            const AssistantButton(),
             BkIconButton.ghost(
               icon: Icon(LucideIcons.x),
               label: context.i18n.close,
@@ -1123,8 +1155,10 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
   /// ([ActionGroup]). An action both offer (shifting via the trainer and via
   /// the app) is one card, under the trainer: that's where the shift happens.
   List<Widget> _buildTrainerAndAppActions() {
-    final trainerDirect =
-        core.connection.proxyDevices.any((e) => e.isConnected) || core.settings.getTrainerApp() is BikeControl
+    // A known trainer counts even while it's off: buttons are often set up
+    // before the ride, and the action runs once the trainer is back.
+    final trainerKnown = core.connection.proxyDevices.isNotEmpty || core.connection.rememberedTrainer != null;
+    final trainerDirect = trainerKnown || core.settings.getTrainerApp() is BikeControl
         ? trainerActions.where((a) => a != InGameAction.ergSetTargetPct).toList()
         : const <InGameAction>[];
     final whoosh = _myWhooshLinkListed && core.settings.getMyWhooshLinkEnabled()
@@ -1168,15 +1202,18 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     ].where((a) => !trainerDirect.contains(a)).toList();
     final hints = _buildConnectionHints();
     final app = core.settings.getTrainerApp();
-    final trainer = core.connection.proxyDevices.where((e) => e.isConnected).firstOrNull;
+    final proxies = core.connection.proxyDevices;
+    final trainerName =
+        (proxies.where((e) => e.isConnected).firstOrNull ?? proxies.firstOrNull)?.name ??
+        core.connection.rememberedTrainer?.name;
     final current = displayedControllerAction(_keyPair.inGameAction);
     return [
       if (trainerDirect.isNotEmpty) ...[
         ActionDestinationBand(
           destination: ActionDestination.trainer,
           icon: LucideIcons.zap,
-          eyebrow: trainer == null ? null : context.i18n.actionDestinationTrainer,
-          title: trainer?.name ?? context.i18n.actionDestinationTrainer,
+          eyebrow: trainerName == null ? null : context.i18n.actionDestinationTrainer,
+          title: trainerName ?? context.i18n.actionDestinationTrainer,
           holdsCurrentAction: trainerDirect.contains(current),
         ),
         ...grouped(trainerDirect),

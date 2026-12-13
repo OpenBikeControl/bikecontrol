@@ -66,6 +66,10 @@ List<ChainLink> _controllerLinks(ChainInputs inputs) {
     ];
   }
 
+  // Another controller already has actions: an unmapped media remote beside
+  // it is an offer, not something standing between the rider and riding.
+  final anotherMapped = inputs.controllers.any((c) => !c.isMediaRemote && c.hasMappedButtons);
+
   final links = inputs.controllers.map((controller) {
     final inRange = _isPresent(controller.presence);
     final guidedSetupDone = controller.sramSetupDone;
@@ -106,7 +110,11 @@ List<ChainLink> _controllerLinks(ChainInputs inputs) {
             // until its paddles have been heard from, so the line would name
             // work with nothing to work on — see [ControllerInput.hasKnownButtons].
             if (controller.hasKnownButtons || controller.hasMappedButtons)
-              SetupStep(id: SetupStepId.controllerButtonsMapped, done: controller.hasMappedButtons),
+              SetupStep(
+                id: SetupStepId.controllerButtonsMapped,
+                done: controller.hasMappedButtons,
+                optional: controller.isMediaRemote && !controller.hasMappedButtons && anotherMapped,
+              ),
             SetupStep(
               id: SetupStepId.controllerInRange,
               done: inRange,

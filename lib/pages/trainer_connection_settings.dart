@@ -2,6 +2,9 @@ import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
 import 'package:bike_control/widgets/ui/bk_page_header.dart';
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/pages/help_assistant/assistant_entry.dart';
+import 'package:bike_control/pages/help_assistant/screen_facts.dart';
+import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/pages/trainer.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/apps/bike_control.dart';
@@ -45,7 +48,24 @@ class _TrainerConnectionSettingsPageState extends State<TrainerConnectionSetting
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AssistantScreen(
+    screen: _assistantScreen,
+    child: Builder(builder: _buildPage),
+  );
+
+  /// What the assistant gets from this page: whether each connection method
+  /// has the trainer app, and the missing-target warning.
+  AssistantScreenContext _assistantScreen(BuildContext context) => AssistantScreenContext(
+    id: AssistantScreenId.trainerConnection,
+    name: AppLocalizations.of(context).connectionSettings,
+    details: [
+      ...connectionMethodFacts(),
+      if (_missingTarget) 'Warning shown: no target device picked',
+      if (core.logic.hasNoConnectionMethod) 'No connection method switched on',
+    ],
+  );
+
+  Widget _buildPage(BuildContext context) {
     return PopScope(
       canPop: !_missingTarget,
       onPopInvokedWithResult: (didPop, _) async {

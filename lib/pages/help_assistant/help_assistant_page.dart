@@ -4,6 +4,7 @@ import 'dart:convert' show JsonEncoder;
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/pages/help_assistant/assistant_mark.dart';
 import 'package:bike_control/pages/help_assistant/assistant_message_text.dart';
+import 'package:bike_control/pages/help_assistant/assistant_suggestions.dart';
 import 'package:bike_control/pages/click_v2_onboarding.dart';
 import 'package:bike_control/pages/network_troubleshooting_page.dart';
 import 'package:bike_control/pages/onboarding/onboarding_page.dart';
@@ -12,6 +13,7 @@ import 'package:bike_control/pages/shell/app_shell.dart';
 import 'package:bike_control/pages/support_chat/support_chat_page.dart';
 import 'package:bike_control/pages/trainer_connection_settings.dart';
 import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/services/help_assistant_service.dart';
 import 'package:bike_control/services/telemetry_snapshot.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
@@ -26,6 +28,7 @@ import 'package:bike_control/widgets/ui/colors.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:bike_control/widgets/ui/small_progress_indicator.dart';
 import 'package:bike_control/widgets/ui/bk_page_column.dart';
+import 'package:flutter/foundation.dart' show ValueListenable, visibleForTesting;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
@@ -40,6 +43,22 @@ class HelpAssistantPage extends StatefulWidget {
   /// Put into the field, not sent: the rider reads it, edits it and sends.
   final String? initialQuestion;
 
+  /// The screen the assistant was opened from: shown as a chip the rider can
+  /// remove, and sent with each question until they do.
+  final AssistantScreenContext? screen;
+
+  /// The screen on top, for the side panel beside the shell: when it changes
+  /// (another tab), the chip follows it for the next question and the
+  /// conversation stays.
+  final ValueListenable<AssistantScreenBuilder?>? followScreen;
+
+  /// Shown as a side panel: a close button instead of back.
+  final VoidCallback? onClose;
+
+  /// The conversation to show and go on with; the one kept on this device by
+  /// default.
+  final HelpAssistantConversation? conversation;
+
   /// Test-only injection point.
   final HelpAssistantService? service;
 
@@ -52,6 +71,10 @@ class HelpAssistantPage extends StatefulWidget {
   /// Test-only: replaces going to a screen an answer links to.
   final ValueChanged<AssistantAppLink>? onOpenAppLink;
 
+  /// Test-only: builds the service when none is given.
+  @visibleForTesting
+  static HelpAssistantService Function(String entryPoint, AssistantScreenContext? screen)? debugServiceFactory;
+
   /// Remembers that the rider closed the "AI answers can be wrong" banner.
   static const String disclaimerDismissedKey = 'help_assistant_disclaimer_dismissed';
 
@@ -59,6 +82,10 @@ class HelpAssistantPage extends StatefulWidget {
     super.key,
     this.entryPoint = 'help_center',
     this.initialQuestion,
+    this.screen,
+    this.followScreen,
+    this.onClose,
+    this.conversation,
     this.service,
     this.onContactSupport,
     this.onOpenUrl,
@@ -69,32 +96,26 @@ class HelpAssistantPage extends StatefulWidget {
   State<HelpAssistantPage> createState() => _HelpAssistantPageState();
 }
 
-/// The rider's verdict on one stored answer.
-class _AnswerFeedback {
-  final String turnId;
-  HelpAssistantRating? rating;
-  final Set<HelpAssistantReason> reasons = {};
-
-  _AnswerFeedback(this.turnId);
-}
-
 class _HelpAssistantPageState extends State<HelpAssistantPage> {
-  late final HelpAssistantService _service = widget.service ?? HelpAssistantService(entryPoint: widget.entryPoint);
+  late final HelpAssistantService _service =
+      widget.service ??
+      HelpAssistantPage.debugServiceFactory?.call(widget.entryPoint, widget.screen) ??
+      HelpAssistantService(entryPoint: widget.entryPoint, screen: widget.screen);
+
+  /// The screen sent with the next question; null once the rider removed it.
+  late AssistantScreenContext? _screen = widget.screen;
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scroll = ScrollController();
-  final List<HelpAssistantTurn> _turns = [];
-  bool _sending = false;
+  /// Kept for a week, so the assistant opens on the conversation so far.
+  late final HelpAssistantConversation _conversation = widget.conversation ?? HelpAssistantConversation.shared;
+  List<HelpAssistantTurn> get _turns => _conversation.turns;
+  Map<int, HelpAssistantAnswerFeedback> get _feedback => _conversation.feedback;
+  bool get _sending => _conversation.sending;
   bool _failed = false;
 
   /// The server answered that the assistant is switched off: the question
   /// goes to Jonas instead.
   bool _switchedOff = false;
-  bool _suggestSupport = false;
-  bool _escalated = false;
-
-  /// Keyed by the answer's index in [_turns]; answers the server didn't
-  /// store have none and can't be rated.
-  final Map<int, _AnswerFeedback> _feedback = {};
 
   /// On by default: with the log the assistant can see what's going on,
   /// like support does. The rider can switch it off before asking.
@@ -106,11 +127,50 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
   void initState() {
     super.initState();
     _controller.text = widget.initialQuestion ?? '';
+    if (widget.screen != null) _service.screen = widget.screen;
+    _conversation.dropIfExpired();
+    _service.conversationId = _conversation.id;
+    _conversation.addListener(_onConversationChanged);
+    if (_turns.isNotEmpty) _scrollToEnd();
+    widget.followScreen?.addListener(_onScreenChanged);
     _service.prefetchDiagnostics();
+  }
+
+  /// Another screen came on top: it goes with the next question. Read after
+  /// the frame, as screens come and go while the tree builds.
+  void _onScreenChanged() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final screen = AssistantScreenRegistry.read(widget.followScreen?.value);
+      if (screen == null) return;
+      setState(() => _screen = screen);
+      _service.screen = screen;
+    });
+  }
+
+  void _onConversationChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Starts over: the next question opens a new conversation.
+  void _newChat() {
+    _conversation.clear();
+    _service.conversationId = _conversation.id;
+    setState(() {
+      _controller.clear();
+      _failed = false;
+    });
+  }
+
+  void _removeScreen() {
+    setState(() => _screen = null);
+    _service.screen = null;
   }
 
   @override
   void dispose() {
+    widget.followScreen?.removeListener(_onScreenChanged);
+    _conversation.removeListener(_onConversationChanged);
     _controller.dispose();
     _scroll.dispose();
     super.dispose();
@@ -119,42 +179,53 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
   Future<void> _send([String? preset]) async {
     final text = (preset ?? _controller.text).trim();
     if (text.isEmpty || _sending) return;
+    final conversation = _conversation;
+    final id = conversation.id;
+    conversation.addTurn(HelpAssistantTurn.rider(text));
+    conversation.sending = true;
     setState(() {
-      _turns.add(HelpAssistantTurn.rider(text));
       _controller.clear();
-      _sending = true;
       _failed = false;
     });
+    conversation.changed();
     _scrollToEnd();
+    // The answer goes into the conversation even when the assistant was
+    // closed meanwhile; not into a new chat started meanwhile.
+    bool stillOn() => conversation.id == id;
     try {
-      final reply = await _service.ask(List.of(_turns), shareDiagnostics: _shareLog);
-      if (!mounted) return;
-      setState(() {
-        final turnId = reply.turnId;
-        if (turnId != null) _feedback[_turns.length] = _AnswerFeedback(turnId);
-        _turns.add(HelpAssistantTurn.assistant(reply.text));
-        _suggestSupport = reply.suggestSupport;
-      });
+      final reply = await _service.ask(List.of(conversation.turns), shareDiagnostics: _shareLog);
+      if (!stillOn()) return;
+      final turnId = reply.turnId;
+      if (turnId != null) conversation.feedback[conversation.turns.length] = HelpAssistantAnswerFeedback(turnId);
+      conversation.addTurn(HelpAssistantTurn.assistant(reply.text));
+      conversation.suggestSupport = reply.suggestSupport;
     } on HelpAssistantUnavailableException {
       core.helpAssistantAvailability.markUnavailable();
-      if (!mounted) return;
-      setState(() {
-        _turns.removeLast();
-        _controller.text = text;
-        _switchedOff = true;
-      });
+      if (!stillOn()) return;
+      conversation.turns.removeLast();
+      if (mounted) {
+        setState(() {
+          _controller.text = text;
+          _switchedOff = true;
+        });
+      }
     } on HelpAssistantException {
-      if (!mounted) return;
+      if (!stillOn()) return;
       // Drop the unanswered question so the conversation still alternates;
       // it goes back into the field for a retry.
-      setState(() {
-        _turns.removeLast();
-        _controller.text = text;
-        _failed = true;
-      });
+      conversation.turns.removeLast();
+      if (mounted) {
+        setState(() {
+          _controller.text = text;
+          _failed = true;
+        });
+      }
     } finally {
-      if (mounted) setState(() => _sending = false);
-      _scrollToEnd();
+      if (stillOn()) {
+        conversation.sending = false;
+        conversation.changed();
+      }
+      if (mounted) _scrollToEnd();
     }
   }
 
@@ -171,20 +242,22 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     });
   }
 
-  void _rate(_AnswerFeedback feedback, HelpAssistantRating rating) {
+  void _rate(HelpAssistantAnswerFeedback feedback, HelpAssistantRating rating) {
     if (feedback.rating == rating) return;
     setState(() {
       feedback.rating = rating;
       feedback.reasons.clear();
     });
+    _conversation.changed();
     unawaited(_service.rate(feedback.turnId, rating));
     if (rating == HelpAssistantRating.down) _scrollToEnd();
   }
 
-  void _toggleReason(_AnswerFeedback feedback, HelpAssistantReason reason) {
+  void _toggleReason(HelpAssistantAnswerFeedback feedback, HelpAssistantReason reason) {
     setState(() {
       if (!feedback.reasons.remove(reason)) feedback.reasons.add(reason);
     });
+    _conversation.changed();
     unawaited(_service.rate(feedback.turnId, HelpAssistantRating.down, reasons: Set.of(feedback.reasons)));
   }
 
@@ -195,12 +268,13 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     if (_switchedOff) return true;
     if (_turns.isEmpty) return false;
     final latest = _feedback[_turns.length - 1];
-    return _suggestSupport || latest?.rating == HelpAssistantRating.down;
+    return _conversation.suggestSupport || latest?.rating == HelpAssistantRating.down;
   }
 
   void _contactSupport() {
-    if (!_escalated) {
-      _escalated = true;
+    if (!_conversation.escalated) {
+      _conversation.escalated = true;
+      _conversation.changed();
       unawaited(_service.reportEscalation());
     }
     // A question that was never answered (the send failed, the assistant is
@@ -317,7 +391,30 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
     final l10n = context.i18n;
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      headers: [BkPageHeader(title: l10n.helpAssistantTitle)],
+      headers: [
+        BkPageHeader(
+          title: l10n.helpAssistantTitle,
+          showBack: widget.onClose == null,
+          // The side panel is narrow: no column to line up with.
+          columnWidth: widget.onClose == null ? BkPageColumn.defaultMaxWidth : null,
+          actions: [
+            if (_turns.isNotEmpty && !_sending)
+              BkIconButton.ghost(
+                key: const ValueKey('help-assistant-new-chat'),
+                icon: const Icon(LucideIcons.squarePen, size: 20),
+                label: l10n.helpAssistantNewChat,
+                onPressed: _newChat,
+              ),
+            if (widget.onClose case final onClose?)
+              BkIconButton.ghost(
+                key: const ValueKey('help-assistant-panel-close'),
+                icon: const Icon(LucideIcons.x, size: 20),
+                label: l10n.close,
+                onPressed: onClose,
+              ),
+          ],
+        ),
+      ],
       // Wide windows: the chat keeps a readable column, like every page.
       child: BkPageColumn(
         child: Column(
@@ -332,32 +429,40 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (_screen case final screen?)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _ScreenChip(screen: screen, onRemove: _removeScreen),
+                      ),
                     ChatBubble(
                       alignment: AxisAlignmentDirectional.start,
                       color: cs.secondary,
                       widthFactor: 0.85,
-                      child: Text(l10n.helpAssistantIntro),
+                      child: Text(_screen == null ? l10n.helpAssistantIntro : l10n.helpAssistantIntroScreen),
                     ),
                     if (_turns.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final q in [
-                              l10n.helpAssistantExample1,
-                              l10n.helpAssistantExample2,
-                              l10n.helpAssistantExample3,
-                            ])
-                              Button(
-                                style: BkPillButton.shape(const ButtonStyle.secondary(size: ButtonSize.small)),
-                                onPressed: () => unawaited(_send(q)),
-                                child: Text(q),
-                              ),
-                          ],
+                      if (_screen == null ? null : assistantSuggestionsFor(l10n, _screen!.id) case final suggestions?)
+                        _Suggestions(suggestions: suggestions, onAsk: (q) => unawaited(_send(q)))
+                      else
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final q in [
+                                l10n.helpAssistantExample1,
+                                l10n.helpAssistantExample2,
+                                l10n.helpAssistantExample3,
+                              ])
+                                Button(
+                                  style: BkPillButton.shape(const ButtonStyle.secondary(size: ButtonSize.small)),
+                                  onPressed: () => unawaited(_send(q)),
+                                  child: Text(q),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
                     for (final (i, turn) in _turns.indexed) ...[
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
@@ -679,6 +784,12 @@ class _WhatsSentSheetState extends State<_WhatsSentSheet> {
       BkGroupedRow(title: l.supportDiagDevices, subtitle: list(devices)),
       // Only what is sent: whether Pro is active, nothing about other plans.
       row('Pro', setup['is_pro'] == true ? l.yes : l.no),
+      if (setup['screen'] case {'name': final String name, 'details': final List details})
+        BkGroupedRow(
+          key: const ValueKey('help-assistant-whats-sent-screen'),
+          title: l.helpAssistantSentScreen,
+          subtitle: [name, ...details].join(', '),
+        ),
     ];
   }
 
@@ -816,7 +927,7 @@ class _WhatsSentSheetState extends State<_WhatsSentSheet> {
 /// Thumbs up/down under an answer. A thumbs down opens optional reasons; any
 /// rating is acknowledged in place.
 class _AnswerFeedbackBar extends StatelessWidget {
-  final _AnswerFeedback feedback;
+  final HelpAssistantAnswerFeedback feedback;
   final ValueChanged<HelpAssistantRating> onRate;
   final ValueChanged<HelpAssistantReason> onToggleReason;
 
@@ -903,6 +1014,92 @@ class _ReasonChip extends StatelessWidget {
         ),
         onPressed: onPressed,
         child: Text(label),
+      ),
+    );
+  }
+}
+
+/// The screen the assistant was opened from, at the top of the conversation:
+/// its name, what it showed under it, and an × that stops sending it.
+class _ScreenChip extends StatelessWidget {
+  final AssistantScreenContext screen;
+  final VoidCallback onRemove;
+
+  const _ScreenChip({required this.screen, required this.onRemove});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      key: const ValueKey('help-assistant-screen-chip'),
+      padding: const EdgeInsets.fromLTRB(8, 6, 4, 6),
+      decoration: BoxDecoration(
+        color: cs.card,
+        border: Border.all(color: cs.border),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          Icon(LucideIcons.monitor, size: 16, color: bkAccentText(context)),
+          const Gap(8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(screen.name, maxLines: 1, overflow: TextOverflow.ellipsis).small,
+                if (screen.details.isNotEmpty)
+                  Text(
+                    screen.details.join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ).xSmall.muted,
+              ],
+            ),
+          ),
+          BkIconButton.ghost(
+            key: const ValueKey('help-assistant-screen-chip-remove'),
+            size: ButtonSize.small,
+            icon: const Icon(LucideIcons.x, size: 14),
+            label: context.i18n.helpAssistantScreenRemove,
+            onPressed: onRemove,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The questions that fit the screen the assistant was opened from, as
+/// outlined rows under a section label; a tap asks one.
+class _Suggestions extends StatelessWidget {
+  final List<String> suggestions;
+  final ValueChanged<String> onAsk;
+
+  const _Suggestions({required this.suggestions, required this.onAsk});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          BkGroupedHeader(context.i18n.helpAssistantSuggested),
+          const Gap(8),
+          for (final q in suggestions)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Button(
+                style: const ButtonStyle.outline().withBorderRadius(borderRadius: BorderRadius.circular(10)),
+                alignment: AlignmentDirectional.centerStart,
+                onPressed: () => onAsk(q),
+                trailing: Icon(LucideIcons.chevronRight, size: 16, color: cs.mutedForeground),
+                child: Text(q).small,
+              ),
+            ),
+        ],
       ),
     );
   }
