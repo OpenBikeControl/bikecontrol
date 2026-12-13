@@ -40,9 +40,10 @@ Future<void> main() async {
     group(brightness.name, () {
       testWidgets('phone: the mark stands beside "BikeControl" on Ride only', (tester) async {
         // Wider than a real phone needs: the test font is far wider than the
-        // app's, and at 390 it leaves the mark no room (see the small-phone
-        // test below for what happens then).
-        await pumpShell(tester, const Size(560, 844), brightness: brightness);
+        // app's, and at 390 it leaves the mark no room beside the plan badge,
+        // the assistant and (?) (see the small-phone test below for what
+        // happens then).
+        await pumpShell(tester, const Size(620, 844), brightness: brightness);
         final topBar = find.byType(ShellTopBar);
         expect(find.descendant(of: topBar, matching: find.byType(BkBrandMark)), findsOneWidget);
         final mark = tester.getRect(find.descendant(of: topBar, matching: find.byType(BkBrandMark)));

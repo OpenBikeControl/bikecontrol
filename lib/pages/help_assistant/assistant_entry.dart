@@ -6,7 +6,9 @@ import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
+import 'package:bike_control/widgets/ui/bk_tappable.dart';
 import 'package:bike_control/widgets/ui/colors.dart';
+import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 /// Tells the help assistant which screen [child] is, for as long as it is
@@ -126,6 +128,113 @@ class AssistantButton extends StatelessWidget {
           },
         );
       },
+    );
+  }
+}
+
+/// "Ask the assistant" in the wide window's sidebar, above Help: tinted with
+/// the assistant's gradient. [open] while its side panel shows.
+class AssistantSidebarItem extends StatefulWidget {
+  const AssistantSidebarItem({super.key, required this.open, required this.onPressed});
+
+  final bool open;
+  final VoidCallback onPressed;
+
+  @override
+  State<AssistantSidebarItem> createState() => _AssistantSidebarItemState();
+}
+
+class _AssistantSidebarItemState extends State<AssistantSidebarItem> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final (:start, :end, light: _) = bkAssistantGradient(context);
+    final alpha = widget.open || _hovered ? 0.2 : 0.1;
+    return ValueListenableBuilder<bool>(
+      valueListenable: core.helpAssistantAvailability.available,
+      builder: (context, available, _) {
+        if (!available) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: BkTappable(
+            key: const ValueKey('assistant-sidebar-item'),
+            onPressed: widget.onPressed,
+            label: context.i18n.helpAssistantEntryTitle,
+            selected: widget.open,
+            excludeChildSemantics: true,
+            borderRadius: BorderRadius.circular(10),
+            onHover: (hovered) => setState(() => _hovered = hovered),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [start.withValues(alpha: alpha), end.withValues(alpha: alpha)],
+                ),
+                border: Border.all(color: end.withValues(alpha: widget.open ? 0.6 : 0.35)),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  const AssistantMark(size: 18),
+                  const Gap(12),
+                  Expanded(
+                    child: Text(
+                      context.i18n.helpAssistantEntryTitle,
+                      style: context.typography.small.copyWith(color: cs.foreground, fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The help assistant beside the shell's content in a wide window, opened
+/// from the sidebar on the screen on top. The conversation stays while the
+/// rider moves between tabs; the screen it sends follows them.
+class AssistantSidePanel extends StatefulWidget {
+  const AssistantSidePanel({super.key, required this.onClose, this.registry});
+
+  static const double width = 340;
+
+  final VoidCallback onClose;
+
+  /// Test seam; the app's registry by default.
+  final AssistantScreenRegistry? registry;
+
+  @override
+  State<AssistantSidePanel> createState() => _AssistantSidePanelState();
+}
+
+class _AssistantSidePanelState extends State<AssistantSidePanel> {
+  late final AssistantScreenRegistry _registry = widget.registry ?? core.assistantScreens;
+  late final AssistantScreenContext? _openedOn = _registry.snapshot();
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      key: const ValueKey('assistant-side-panel'),
+      width: AssistantSidePanel.width,
+      decoration: BoxDecoration(
+        color: cs.background,
+        border: Border(left: BorderSide(color: cs.border, width: 0.5)),
+      ),
+      child: HelpAssistantPage(
+        entryPoint: _openedOn?.entryPoint ?? 'help_center',
+        screen: _openedOn,
+        followScreen: _registry.current,
+        onClose: widget.onClose,
+      ),
     );
   }
 }
