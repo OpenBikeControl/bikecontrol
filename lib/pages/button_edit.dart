@@ -1155,8 +1155,10 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
   /// ([ActionGroup]). An action both offer (shifting via the trainer and via
   /// the app) is one card, under the trainer: that's where the shift happens.
   List<Widget> _buildTrainerAndAppActions() {
-    final trainerDirect =
-        core.connection.proxyDevices.any((e) => e.isConnected) || core.settings.getTrainerApp() is BikeControl
+    // A known trainer counts even while it's off: buttons are often set up
+    // before the ride, and the action runs once the trainer is back.
+    final trainerKnown = core.connection.proxyDevices.isNotEmpty || core.connection.rememberedTrainer != null;
+    final trainerDirect = trainerKnown || core.settings.getTrainerApp() is BikeControl
         ? trainerActions.where((a) => a != InGameAction.ergSetTargetPct).toList()
         : const <InGameAction>[];
     final whoosh = _myWhooshLinkListed && core.settings.getMyWhooshLinkEnabled()
@@ -1200,15 +1202,18 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     ].where((a) => !trainerDirect.contains(a)).toList();
     final hints = _buildConnectionHints();
     final app = core.settings.getTrainerApp();
-    final trainer = core.connection.proxyDevices.where((e) => e.isConnected).firstOrNull;
+    final proxies = core.connection.proxyDevices;
+    final trainerName =
+        (proxies.where((e) => e.isConnected).firstOrNull ?? proxies.firstOrNull)?.name ??
+        core.connection.rememberedTrainer?.name;
     final current = displayedControllerAction(_keyPair.inGameAction);
     return [
       if (trainerDirect.isNotEmpty) ...[
         ActionDestinationBand(
           destination: ActionDestination.trainer,
           icon: LucideIcons.zap,
-          eyebrow: trainer == null ? null : context.i18n.actionDestinationTrainer,
-          title: trainer?.name ?? context.i18n.actionDestinationTrainer,
+          eyebrow: trainerName == null ? null : context.i18n.actionDestinationTrainer,
+          title: trainerName ?? context.i18n.actionDestinationTrainer,
           holdsCurrentAction: trainerDirect.contains(current),
         ),
         ...grouped(trainerDirect),
