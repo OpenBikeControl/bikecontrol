@@ -218,8 +218,8 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
   ControllerInkScene? _scene;
   Object? _sceneKey;
 
-  ControllerInkScene _sceneFor(Size size, String? selectedId, bool dark) {
-    final key = (widget.model, _currentPose, size, selectedId, dark);
+  ControllerInkScene _sceneFor(Size size, Rect framing, String? selectedId, bool dark) {
+    final key = (widget.model, _currentPose, size, framing, selectedId, dark);
     final cached = _scene;
     if (cached != null && _sceneKey == key) return cached;
     cached?.dispose();
@@ -228,6 +228,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
       model: widget.model,
       pose: _currentPose!,
       size: size,
+      framing: framing,
       selectedButtonId: selectedId,
       isDark: dark,
     );
@@ -269,7 +270,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
                   cardWidth,
                   cardHeight,
                 );
-                final drawing = !showCard
+                final framing = !showCard
                     ? Offset.zero & bounds
                     : Rect.fromLTRB(
                         vertical ? 0 : card.right + 18,
@@ -278,18 +279,21 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
                         vertical ? card.top - 12 : bounds.height - 16,
                       );
                 final selectedId = button?.name;
-                final scene = _sceneFor(drawing.size, selectedId, dark);
-                final pins = _projectButtonPins(model, _currentPose!, drawing.size, selectedId, scene);
+                final scene = _sceneFor(bounds, framing, selectedId, dark);
+                final pins = _projectButtonPins(
+                  model,
+                  _currentPose!,
+                  bounds,
+                  selectedId,
+                  scene,
+                  showCard ? card : null,
+                );
                 _projectedPins = pins;
                 final selected = pins.where((p) => p.visible && p.anchor.id == selectedId).firstOrNull;
                 final printed = const {'keypad', 'shifters', 'di2', 'sram_axs'}.contains(model.modelName);
                 return Stack(
                   children: [
-                    Positioned(
-                      left: drawing.left,
-                      top: drawing.top,
-                      width: drawing.width,
-                      height: drawing.height,
+                    Positioned.fill(
                       child: MouseRegion(
                         cursor: _hovered == null ? SystemMouseCursors.grab : SystemMouseCursors.click,
                         onHover: (event) {
@@ -303,7 +307,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
                           child: Stack(
                             children: [
                               RepaintBoundary(
-                                child: CustomPaint(size: drawing.size, painter: ControllerInkPainter(scene)),
+                                child: CustomPaint(size: bounds, painter: ControllerInkPainter(scene)),
                               ),
                               for (final pin in pins)
                                 if (printed && pin.visible && pin.facing > .3) _buildPrintedLabel(pin, scene, palette),
@@ -320,7 +324,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
                             child: CustomPaint(
                               painter: AssignmentLeader(
                                 card,
-                                selected.screen + drawing.topLeft,
+                                selected.screen,
                                 vertical,
                                 palette.accent,
                                 palette.paper,
@@ -554,6 +558,7 @@ List<_ProjectedPin> _projectButtonPins(
   Size size,
   String? selectedId,
   ControllerInkScene scene,
+  Rect? card,
 ) {
   final frame = scene.frame;
   final out = <_ProjectedPin>[];
@@ -564,7 +569,11 @@ List<_ProjectedPin> _projectButtonPins(
     final toEye = (frame.eye - anchor.pos).normalized();
     final facing = anchor.normal.dot(toEye);
     final inBounds = sx >= 12 && sx <= size.width - 12 && sy >= 12 && sy <= size.height - 12;
-    final visible = inBounds && (facing > 0.08 && scene.isVisible(sx, sy, cz, slack: .03));
+    final visible =
+        inBounds &&
+        !(card?.contains(Offset(sx, sy)) ?? false) &&
+        facing > 0.08 &&
+        scene.isVisible(sx, sy, cz, slack: .03);
     out.add(
       _ProjectedPin(
         anchor: anchor,

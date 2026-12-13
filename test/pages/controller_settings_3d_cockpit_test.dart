@@ -34,6 +34,7 @@ import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/widgets/controller/controller_3d_ink.dart';
+import 'package:bike_control/widgets/controller/controller_assignment_card.dart';
 import 'package:bike_control/widgets/controller/controller_3d_model.dart';
 import 'package:bike_control/widgets/controller/controller_3d_viewport.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
@@ -401,6 +402,56 @@ void main() {
     expect(reset.hitTestable(), findsOneWidget);
   });
 
+  testWidgets('focused Play grip fits beside or above the assignment card', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final device = ZwiftPlayFw2(scan());
+    final model = (await tester.runAsync(() => Controller3DRegistry.loadFor(device)))!;
+    for (final size in [const Size(710, 620), const Size(358, 520), const Size(1024, 600)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(
+        ShadcnApp(
+          theme: BkTheme.build(Brightness.light),
+          localizationsDelegates: [
+            ...ShadcnLocalizations.localizationsDelegates,
+            const OtherLocalizationsDelegate(),
+            AppLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.delegate.supportedLocales,
+          home: Controller3DViewport(
+            key: ValueKey(size),
+            model: model,
+            availableButtons: device.availableButtons,
+            keymap: Keymap(keyPairs: []),
+            height: size.height,
+            selectedButton: ZwiftButtons.navigationLeft,
+            onButtonSelected: (_) {},
+            onEditTrigger: (_, _) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Focus'));
+      await tester.pumpAndSettle();
+      final canvas = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ControllerInkPainter);
+      final scene = (tester.widget<CustomPaint>(canvas).painter! as ControllerInkPainter).scene;
+      final bounds = tester.getRect(canvas);
+      final card = tester.getRect(find.byType(ControllerAssignmentCard)).shift(-bounds.topLeft);
+      final target = Offset(scene.frame.cx, scene.frame.cy);
+      expect(scene.buttonAt(model, target), 'navigationLeft');
+      final bottom = scene.outline.getBounds().bottom;
+      expect(bottom, lessThan(bounds.height - 4));
+      if (size.width < 720) {
+        expect(target.dy, lessThan(card.top));
+        // At tablet width the grip continues below the card's top edge.
+        // On a phone the card fills the width, so the grip must clear it.
+        expect(bottom, size.width == 710 ? greaterThan(card.top + 50) : lessThan(card.top));
+      } else {
+        expect(target.dx, greaterThan(card.right));
+      }
+    }
+  });
+
   testWidgets('Hover previews a control, tap selects it and each assignment edits its own trigger', (tester) async {
     tester.view.physicalSize = const Size(1024, 800);
     tester.view.devicePixelRatio = 1;
@@ -445,7 +496,8 @@ void main() {
     final canvas = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ControllerInkPainter);
     final bounds = tester.getRect(canvas);
     final pos = model.buttonsById['y']!.pos;
-    final (x, y, _) = ControllerCameraFrame.fromPose(model.overviewCamera, bounds.size).project(pos.x, pos.y, pos.z);
+    final frame = (tester.widget<CustomPaint>(canvas).painter! as ControllerInkPainter).scene.frame;
+    final (x, y, _) = frame.project(pos.x, pos.y, pos.z);
     final target = bounds.topLeft + Offset(x, y);
     final mouse = await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
     await mouse.addPointer();

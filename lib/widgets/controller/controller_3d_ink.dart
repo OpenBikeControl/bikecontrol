@@ -43,7 +43,7 @@ class ControllerCameraFrame {
     required this.cy,
   });
 
-  factory ControllerCameraFrame.fromPose(CameraPose pose, Size size) {
+  factory ControllerCameraFrame.fromPose(CameraPose pose, Size size, {Offset origin = Offset.zero}) {
     final eye = pose.eye;
     final forward = (pose.target - eye).normalized();
     const worldUp = Vec3(0, 1, 0);
@@ -58,8 +58,37 @@ class ControllerCameraFrame {
       up: up,
       forward: forward,
       focal: focal,
-      cx: size.width * 0.5,
-      cy: size.height * 0.5,
+      cx: origin.dx + size.width * 0.5,
+      cy: origin.dy + size.height * 0.5,
+    );
+  }
+
+  /// Play grips extend well below the face buttons. Prefer moving the
+  /// target up, reducing zoom only if the pod is taller than the free area.
+  ControllerCameraFrame _fitPod(Controller3DModel model, String side, Rect area) {
+    var top = 0.0, bottom = 0.0;
+    for (final part in model.parts) {
+      final v = part.vertices;
+      // The opposite pod can be much closer to the camera during an orbit.
+      if ((v.first < 0) != (side == 'left')) continue;
+      for (var i = 0; i < v.length; i += 3) {
+        final (_, y, depth) = project(v[i], v[i + 1], v[i + 2]);
+        if (depth <= near) continue;
+        top = math.min(top, y - cy);
+        bottom = math.max(bottom, y - cy);
+      }
+    }
+    if (bottom == top || area.isEmpty) return this;
+    final scale = math.min(1.0, area.height / (bottom - top));
+    final center = math.max(area.top - top * scale, math.min(cy, area.bottom - bottom * scale));
+    return ControllerCameraFrame._(
+      eye: eye,
+      right: right,
+      up: up,
+      forward: forward,
+      focal: focal * scale,
+      cx: cx,
+      cy: center,
     );
   }
 
@@ -219,10 +248,20 @@ class ControllerInkScene {
     required Controller3DModel model,
     required CameraPose pose,
     required Size size,
+    Rect? framing,
     required String? selectedButtonId,
     required bool isDark,
   }) {
-    final frame = ControllerCameraFrame.fromPose(pose, size);
+    // Fit the camera to the unobstructed area, but rasterize the entire
+    // viewport so contours continue behind floating controls.
+    var frame = ControllerCameraFrame.fromPose(pose, framing?.size ?? size, origin: framing?.topLeft ?? Offset.zero);
+    final anchor = model.buttonsById[selectedButtonId];
+    if (model.modelName == 'zwift_play' && framing != null && anchor != null) {
+      // On phones the card spans almost the entire width. Larger screens
+      // have space beside the card for the ends of the grips.
+      final bottom = size.width <= 420 ? framing.bottom : size.height - 12;
+      frame = frame._fitPod(model, anchor.side, Rect.fromLTRB(0, framing.top, size.width, bottom));
+    }
     final palette = ControllerInkPalette.of(isDark);
     final ink = _ModelInk.of(model);
     final parts = model.parts;
