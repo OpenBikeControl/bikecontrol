@@ -193,7 +193,11 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
       };
     }
     final point = _visibleBeforePreview[anchor.id];
-    if (point != null) {
+    if (widget.model.modelName == 'zwift_ride' && anchor.group == 'drop') {
+      // The orange rim is tappable from above, but the cap is under the bar.
+      // Use the authored underside angle with room for the surrounding grip.
+      _fly(anchor.camera.copyWith(dist: anchor.camera.dist * 1.35), fit: 0, duration: duration);
+    } else if (point != null) {
       // Zoom the fitted projection, so resizing the card or using a smaller
       // controller doesn't change how much the preview enlarges the key.
       const center = Offset(.5, .5);

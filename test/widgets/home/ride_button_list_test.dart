@@ -165,6 +165,15 @@ Future<void> main() async {
       await hover(button.name);
       await tester.pump(const Duration(milliseconds: 320));
       expect(find.byKey(ValueKey('controller-focus-${button.name}')), findsOneWidget, reason: button.name);
+      if (button.name.startsWith('powerUp')) {
+        final model = view().model;
+        final anchor = model.buttonsById[button.name]!;
+        final (x, y, _) = scene().frame.project(anchor.pos.x, anchor.pos.y, anchor.pos.z);
+        expect(scene().buttonAt(model, Offset(x, y)), button.name);
+        expect(Offset(x, y), within(distance: 1, from: tester.getSize(canvas).center(Offset.zero)));
+        final ring = find.byKey(ValueKey('controller-focus-${button.name}'));
+        expect(scene().buttonAt(model, tester.getCenter(ring) - tester.getTopLeft(canvas)), button.name);
+      }
     }
     await mouse.moveTo(Offset.zero);
     await tester.pumpAndSettle();
