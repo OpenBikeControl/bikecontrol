@@ -24,7 +24,8 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 class BkPageHeader extends StatelessWidget {
   const BkPageHeader({
     super.key,
-    required this.title,
+    this.title,
+    this.titleWidget,
     this.subtitle,
     this.actions = const [],
     this.onBack,
@@ -33,12 +34,15 @@ class BkPageHeader extends StatelessWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
     this.columnWidth = BkPageColumn.defaultMaxWidth,
     this.columnGutter = 16,
-  });
+  }) : assert((title == null) != (titleWidget == null));
 
   /// The width the back arrow needs beside the column before it moves out.
   static const double _backSlot = 48;
 
-  final String title;
+  final String? title;
+
+  /// A custom heading, for example a controller's live connection status and name.
+  final Widget? titleWidget;
 
   /// Optional line under the title (a status, a sign-in state).
   final Widget? subtitle;
@@ -82,7 +86,7 @@ class BkPageHeader extends StatelessWidget {
       leading: [if (showBack && withBack) back],
       title: Semantics(
         header: true,
-        child: Text(title, style: titleStyle(context)),
+        child: titleWidget ?? Text(title!, style: titleStyle(context)),
       ),
       subtitle: subtitle,
       trailing: [

@@ -37,7 +37,9 @@ import 'package:bike_control/widgets/controller/controller_3d_ink.dart';
 import 'package:bike_control/widgets/controller/controller_assignment_card.dart';
 import 'package:bike_control/widgets/controller/controller_3d_model.dart';
 import 'package:bike_control/widgets/controller/controller_3d_viewport.dart';
+import 'package:bike_control/widgets/status_icon.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
+import 'package:bike_control/widgets/ui/bk_page_header.dart';
 import 'package:prop/prop.dart' show SramDeviceInfo, ShimanoShifterSwitches, ShimanoSwitchFunction;
 import 'package:prop/utils/prefs.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
@@ -127,6 +129,10 @@ void main() {
     expect(find.byKey(const ValueKey('controller-3d-viewport')), findsOneWidget);
     expect(find.textContaining('not affiliated with or endorsed by Zwift'), findsOneWidget);
     expect(find.byKey(const ValueKey('mapping-detail')), findsOneWidget);
+    final header = find.byType(BkPageHeader);
+    expect(find.descendant(of: header, matching: find.text('Zwift Ride')), findsOneWidget);
+    expect(find.descendant(of: header, matching: find.text('86%')), findsOneWidget);
+    expect(find.descendant(of: header, matching: find.text('1.2.0')), findsOneWidget);
 
     final list = find.byKey(const ValueKey('mapping-list'));
     expect(find.ancestor(of: list, matching: find.byType(SingleChildScrollView)), findsOneWidget);
@@ -406,7 +412,7 @@ void main() {
     tester.view.physicalSize = const Size(744, 960);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final device = ZwiftPlayFw2(scan())..isConnected = true;
+    final device = ZwiftPlayFw2(BleDevice(deviceId: 'play', name: 'Zwift Play'))..isConnected = true;
     final keymap = core.actionHandler.supportedApp!.keymap;
     keymap.reset();
     for (final button in device.availableButtons) {
@@ -468,6 +474,31 @@ void main() {
     expect(scene().focusOutline.getBounds().isEmpty, isTrue);
     await tapFilter('All (16)', model.overviewCamera);
     expect(scene().highlightingUnassigned, isFalse);
+
+    final header = find.byType(BkPageHeader);
+    expect(find.descendant(of: header, matching: find.text('Zwift Play')), findsOneWidget);
+    expect(find.descendant(of: header, matching: find.byType(StatusIcon)), findsOneWidget);
+    expect(find.text(AppLocalizations.current.controllerSettings), findsNothing);
+    expect(find.text('Zwift Play'), findsOneWidget);
+
+    final power = find.byKey(const ValueKey('mapping-row-onOffRight'));
+    final trigger = find.byKey(const ValueKey('mapping-trigger-onOffRight-singleClick'));
+    await tester.ensureVisible(power);
+    await tester.tap(power);
+    await tester.pumpAndSettle();
+    expect(trigger, findsOneWidget);
+    await tester.ensureVisible(power);
+    await tester.tap(power);
+    await tester.pumpAndSettle();
+    expect(trigger, findsNothing);
+    expect(tester.widget<Controller3DViewport>(viewport).selectedButton, isNull);
+    core.connection.signalChange(device);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Controller3DViewport>(viewport).selectedButton, isNull);
+    await tester.ensureVisible(power);
+    await tester.tap(power);
+    await tester.pumpAndSettle();
+    expect(trigger, findsOneWidget);
   });
 
   testWidgets('focused Play grip fits beside or above the assignment card', (tester) async {

@@ -672,7 +672,7 @@ abstract class BaseDevice {
           tag: 'device-header-$uniqueId',
           child: Row(
             spacing: 12,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: meta.isEmpty ? CrossAxisAlignment.center : CrossAxisAlignment.start,
             children: [
               StatusIcon(
                 icon: icon,
@@ -691,13 +691,26 @@ abstract class BaseDevice {
                     Row(
                       spacing: 6,
                       children: [
-                        Text(
-                          displayName(context),
-                          style: context.typography.base.copyWith(fontWeight: FontWeight.w600, letterSpacing: -0.2),
+                        Expanded(
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                displayName(context),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.typography.base.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
+                              if (badge != null) badge,
+                              if (isBeta) BetaPill(),
+                            ],
+                          ),
                         ),
-                        if (badge != null) badge,
-                        if (isBeta) BetaPill(),
-                        Expanded(child: SizedBox()),
                         if (!showFull && showSettingsIcon)
                           Icon(
                             LucideIcons.settings,

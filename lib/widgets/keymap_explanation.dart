@@ -218,6 +218,7 @@ class _KeymapExplanationState extends State<KeymapExplanation> {
       _selection.clear();
     } else {
       _selection.select(device, button);
+      widget.onModelPick?.call(button);
     }
   }
 
@@ -235,7 +236,7 @@ class _KeymapExplanationState extends State<KeymapExplanation> {
           trigger: _summaryTrigger(button),
           selected: selected,
           master: widget.master,
-          onPressed: () => widget.onModelPick != null ? widget.onModelPick!(button) : _toggle(device, button),
+          onPressed: () => _toggle(device, button),
         ),
       );
       if (!widget.master && selected) {

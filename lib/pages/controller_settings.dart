@@ -137,11 +137,9 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
           // pushed page spans the window, so the window's width decides — and
           // the header knows the column it sits over.
           final model3DAsset = Controller3DRegistry.assetFor(device);
+          final isController = device is! Accessory && device is! SteeringDevice;
           final hasMapping =
-              device is! Accessory &&
-              device is! SteeringDevice &&
-              core.actionHandler.supportedApp != null &&
-              mappingButtonsOf(device).isNotEmpty;
+              isController && core.actionHandler.supportedApp != null && mappingButtonsOf(device).isNotEmpty;
           final has3DCockpit = hasMapping && model3DAsset != null;
           final wide = hasMapping && MediaQuery.sizeOf(context).width >= Breakpoints.keymapSideBySide;
           if (wide) _selection.ensureFor(device);
@@ -152,7 +150,10 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
                     ? AppLocalizations.of(context).deviceSettings
                     : device is SteeringDevice
                     ? AppLocalizations.of(context).steeringPageTitle
-                    : AppLocalizations.of(context).controllerSettings,
+                    : null,
+                titleWidget: isController
+                    ? device.showInformation(context, showFull: true, showAdditionalInfo: false)
+                    : null,
                 columnWidth: wide ? _wideColumnWidth : BkPageColumn.defaultMaxWidth,
                 columnGutter: wide ? _wideGutter : 16,
               ),
@@ -240,15 +241,15 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
                   _buildActions(device, keymap),
                 ];
 
+                final deviceCard = _buildDeviceCard(device);
                 final head = <Widget>[
-                  // Device card
-                  _buildDeviceCard(device),
+                  if (deviceCard != null) deviceCard,
 
                   // How-to-connect guide for this controller + the selected app.
                   // Named after both products, so it is left off the
                   // anonymized store boards.
                   if (helpArticle != null && !screenshotMode) ...[
-                    const Gap(12),
+                    if (deviceCard != null) const Gap(12),
                     BkGroupedSection(
                       children: [
                         BkGroupedRow(
@@ -260,7 +261,7 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
                       ],
                     ),
                   ],
-                  const Gap(24),
+                  if (deviceCard != null || (helpArticle != null && !screenshotMode)) const Gap(24),
                 ];
 
                 if (has3DCockpit) {
@@ -339,10 +340,14 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
     );
   }
 
-  Widget _buildDeviceCard(BaseDevice device) {
+  Widget? _buildDeviceCard(BaseDevice device) {
     if (device is SteeringDevice) {
       return SteeringHeroCard(device: device, keymap: core.actionHandler.supportedApp?.keymap);
     }
+    // Only accessories still need a full card. Controller identity and
+    // connection details already appear in the page header.
+    final details = device is Accessory ? null : device.showAdditionalInformation(_sheetContext);
+    if (details != null && details.isEmpty) return null;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -350,7 +355,9 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
         color: Theme.of(context).colorScheme.card,
         borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
       ),
-      child: device.showInformation(_sheetContext, showFull: true),
+      child: details == null
+          ? device.showInformation(_sheetContext, showFull: true)
+          : Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: details),
     );
   }
 

@@ -362,7 +362,6 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
     if (app == null) return const SizedBox.shrink();
     final keymap = app.keymap;
     _listenKeymap(keymap);
-    widget.selection.ensureFor(widget.device);
 
     final buttons = mappingButtonsOf(widget.device);
     final leftCount = buttons.where((b) => _sideOf(b) == 'left').length;
@@ -388,7 +387,6 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
             master: widget.wide,
             modelButtons: visibleButtons,
             onModelPick: (button) {
-              widget.selection.select(widget.device, button);
               // Phone rows expand in place. Keep their triggers in view.
               _revealButton(button, keymap, scroll: widget.wide);
             },
