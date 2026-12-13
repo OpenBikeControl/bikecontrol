@@ -7,6 +7,7 @@ import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_play.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_ride.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_left_side.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_right_side.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show OtherLocalizationsDelegate;
 import 'package:bike_control/utils/keymap/buttons.dart';
@@ -24,8 +25,9 @@ import 'package:universal_ble/universal_ble.dart';
 import '../../helpers/text_breaks.dart';
 import '../../widget_snapshot.dart';
 
-Future<void> main() async {
-  await ensureSnapshotHarness();
+void main() {
+  // Keep the 280 ms hover animation and interrupted drag on a test clock.
+  TestWidgetsFlutterBinding.ensureInitialized();
   const left = ZwiftButtons.navigationLeft;
   const right = ZwiftButtons.navigationRight;
 
@@ -33,6 +35,7 @@ Future<void> main() async {
     WidgetTester tester, {
     KeyPair? extra,
     bool singleClick = false,
+    bool rightPod = false,
     bool ride = false,
     double width = 390,
     double topPadding = 0,
@@ -61,6 +64,8 @@ Future<void> main() async {
     );
     final device = ride
         ? ZwiftRide(BleDevice(name: "Zwift Ride", deviceId: "ride"))
+        : rightPod
+        ? ZwiftClickV2RightSide(BleDevice(name: 'Click Right', deviceId: 'right'))
         : singleClick
         ? ZwiftClickV2LeftSide(BleDevice(name: 'Click', deviceId: 'click'))
         : ZwiftPlay(
@@ -96,11 +101,18 @@ Future<void> main() async {
       ),
     );
     await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+    await tester.pump();
     return AppLocalizations.current;
   }
 
   setUpAll(() async {
+    await ensureSnapshotAppState();
+    // Resolve shared asset futures outside the per-test fake clock.
     await Controller3DModel.load(Controller3DRegistry.play);
+    await Controller3DModel.load(Controller3DRegistry.zwiftRideMeshAsset);
+    await Controller3DModel.load(Controller3DRegistry.click);
   });
 
   testWidgets('Ride groups actions and idle buttons by physical hood when space permits', (tester) async {
@@ -131,7 +143,6 @@ Future<void> main() async {
   });
 
   testWidgets('list hover previews actions and idle controls then restores the camera', (tester) async {
-    await tester.runAsync(() => Controller3DModel.load(Controller3DRegistry.zwiftRideMeshAsset));
     await pump(tester, ride: true, width: 530);
     await tester.pumpAndSettle();
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -180,6 +191,31 @@ Future<void> main() async {
     expect(view().listPreview, isNull);
     expect(scene().frame.eye.x, initial.eye.x);
     expect(scene().frame.focal, initial.focal);
+
+    await hover('navigationRight');
+    await tester.pumpAndSettle();
+    await mouse.moveTo(tester.getCenter(canvas));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    await tester.drag(canvas, const Offset(45, 0));
+    await tester.pumpAndSettle();
+    // A drag cancels the preview's zoom and fits the whole rotated model.
+    final size = tester.getSize(canvas);
+    final frame = scene().frame;
+    final bounds = (Offset.zero & size).deflate(13.9);
+    for (final part in view().model.parts) {
+      final vertices = part.vertices;
+      for (var i = 0; i < vertices.length; i += 3) {
+        final (x, y, _) = frame.project(vertices[i], vertices[i + 1], vertices[i + 2]);
+        if (!bounds.contains(Offset(x, y))) fail('Dragged overview clipped ${part.name} at ($x, $y)');
+      }
+    }
+    expect(find.text('Übersicht'), findsOneWidget);
+    await tester.tap(find.text('Übersicht'));
+    await tester.pumpAndSettle();
+    expect(scene().frame.focal, initial.focal);
+    expect(scene().frame.cx, initial.cx);
+    expect(scene().frame.cy, initial.cy);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('popup follows each row, idle glyph and projected control on desktop', (tester) async {
@@ -217,6 +253,15 @@ Future<void> main() async {
     await tester.pump();
     await checkAnchor(tester.getRect(idle), above: true);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  for (final rightPod in [false, true]) {
+    testWidgets('a single Click stays in one column on desktop (right: $rightPod)', (tester) async {
+      await pump(tester, singleClick: true, rightPod: rightPod, width: 1050);
+      expect(find.text('Links'), findsNothing);
+      expect(find.text('Rechts'), findsNothing);
+      expect(tester.getSize(find.byKey(const ValueKey('ride-button-list'))).width, greaterThan(440));
+    });
+  }
 
   for (final width in [390.0, 677.0]) {
     testWidgets('single Click at $width keeps the list readable', (tester) async {

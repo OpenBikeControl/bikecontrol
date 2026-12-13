@@ -4,10 +4,20 @@
 // roles that share it (the trainer bridge and the app's own peripherals). This
 // stub keeps the static surface so the app compiles; nothing is routed.
 
+import 'package:flutter/foundation.dart';
 import 'package:universal_ble/universal_ble.dart';
 
 class SharedPeripheral {
   SharedPeripheral._();
+
+  static final localName = ValueNotifier<String?>(null);
+  static String advertisedLocalName(String role, String ownName) => ownName;
+  static Future<List<String>> hostedOnWindows(List<String> services) async => services;
+  static void willAdvertise(String role) {}
+  static bool bluetoothWentAway(PeripheralAdvertisingState state, String? error) => false;
+  static Stream<BlePeripheralAdvertisingStateChanged> advertisingStateStream(String role) => const Stream.empty();
+  static Future<void> addSharedService(Object owner, BlePeripheralService service) async {}
+  static Future<void> removeSharedService(Object owner, String serviceUuid) async {}
 
   static void setReadHandler(String characteristicId, OnPeripheralReadRequest handler) {}
 
@@ -31,6 +41,8 @@ class SharedPeripheral {
     String role,
     Iterable<String> serviceUuids, {
     Future<void> Function()? readvertise,
+    Future<void> Function()? ensureServices,
+    String? localName,
   }) {}
 
   static void removeAdvertisedServices(String role) {}
@@ -41,7 +53,7 @@ class SharedPeripheral {
 
   static int advertisedServicesCost(List<String> services) => 0;
 
-  static List<String> fitPacket(List<String> services) => services;
+  static List<String> fitPacket(List<String> services, {bool inScanResponse = false}) => services;
 
   static Future<void> readvertiseOthers(String role) async {}
 }

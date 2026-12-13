@@ -244,6 +244,26 @@ void main() {
       });
     }
 
+    testWidgets('trainer comparison updates without a change from the pedals', (tester) async {
+      registered(meter('pedals', 'ASSIOMA DUO')..emit(SensorQuantity.power, 231));
+      IAPManager.instance.setProForTesting(enabled: true);
+      core.sensors.select(SensorQuantity.power, 'pedals');
+      trainerReports(null);
+      await pump(tester, device: kickr());
+      expect(segmentIn('compare-power', 'trainer'), findsNothing);
+      trainerReports(205);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.ensureVisible(segmentIn('compare-power', 'trainer'));
+      await tester.tap(segmentIn('compare-power', 'trainer'));
+      await tester.pumpAndSettle();
+      trainerReports(207);
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        find.descendant(of: find.byKey(powerRow), matching: find.textContaining('207', findRichText: true)),
+        findsWidgets,
+      );
+    });
+
     testWidgets('pedals as the main power offer the trainer for comparison', (tester) async {
       registered(meter('pedals', 'ASSIOMA DUO')..emit(SensorQuantity.power, 231));
       trainerReports(205);

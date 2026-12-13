@@ -831,7 +831,7 @@ class _ButtonList extends StatelessWidget {
   Widget build(BuildContext context) {
     final buttons = device.availableButtons.distinctBy((b) => b.name).toList();
     final controller = device;
-    if (controller is! ZwiftRide) return _list(context, buttons);
+    if (controller is! ZwiftRide || _singleClickPod(controller)) return _list(context, buttons);
     // Use physical positions. Both navigation arrows are on the left hood.
     final positions = controller.controllerLayout.positions;
     if (!buttons.every(positions.containsKey)) return _list(context, buttons);

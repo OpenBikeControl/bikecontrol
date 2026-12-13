@@ -41,6 +41,14 @@ void main() {
     expect(actionsRemovedByReplacing(keymap, button, ButtonTrigger.singleClick), isEmpty);
   });
 
+  test('multi-gear shifts keep their multiplier in the replacement warning', () {
+    keymap.keyPairs.single.inGameActionValue = 2;
+    expect(
+      actionsRemovedByReplacing(keymap, button, ButtonTrigger.doubleClick)[ButtonTrigger.singleClick],
+      '${InGameAction.shiftUp.title}: 2×',
+    );
+  });
+
   testWidgets('the dialog names what Replace removes', (tester) async {
     await tester.pumpWidget(
       ShadcnApp(

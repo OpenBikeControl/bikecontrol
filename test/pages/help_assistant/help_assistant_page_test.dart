@@ -9,6 +9,7 @@ import 'package:bike_control/utils/core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
 
 class _FakeService implements HelpAssistantService {
   final List<List<HelpAssistantTurn>> calls = [];
@@ -569,6 +570,20 @@ Future<void> main() async {
       await tester.pumpAndSettle();
       expect(find.text('Click not found'), findsOneWidget);
       expect(find.text('Late answer'), findsOneWidget);
+    });
+
+    testWidgets('signing out while the assistant is open changes the next conversation id', (tester) async {
+      final service = _FakeService()
+        ..replies.add(() => const HelpAssistantReply(text: 'First answer', suggestSupport: false))
+        ..replies.add(() => const HelpAssistantReply(text: 'Fresh answer', suggestSupport: false));
+      await pump(tester, HelpAssistantPage(service: service));
+      await ask(tester, 'Before sign-out');
+      HelpAssistantConversation.shared.onAuthChange(AuthChangeEvent.signedOut);
+      await tester.pumpAndSettle();
+      await ask(tester, 'After sign-out');
+      expect(service.calls.last.map((turn) => turn.text), ['After sign-out']);
+      expect(service.conversationIdsAsked.last, isNot(service.conversationIdsAsked.first));
+      expect(service.conversationIdsAsked.last, HelpAssistantConversation.shared.id);
     });
 
     testWidgets('New chat starts over with an empty conversation', (tester) async {

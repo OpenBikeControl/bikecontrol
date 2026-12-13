@@ -79,6 +79,17 @@ void main() {
 
   Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 1));
 
+  test('an app connecting mid-ride catches up without waiting for another gear change', () async {
+    tpv.connectedApp.value = null;
+    mirror.watchApps([tpv]);
+    position.value = const ObcGearPosition(flat: 13);
+    await settle();
+    expect(tpv.sent, isEmpty);
+    tpv.connectedApp.value = _app('trainingpeaks-virtual', [1, 2]);
+    await settle();
+    expect(tpv.sent, _up);
+  });
+
   test('nothing goes out for the gear the bridge starts in', () async {
     await settle();
     expect(tpv.sent, isEmpty);

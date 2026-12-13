@@ -181,12 +181,26 @@ class ObcShiftMirror {
   /// is a new session, back in the app's menus.
   AppInfo? _startedApp;
 
+  final _watchedApps = <ValueListenable<AppInfo?>>{};
+
+  /// An app can finish connecting after the first pedalling sample.
+  void watchApps(Iterable<GearStateSink> sinks) {
+    for (final sink in sinks) {
+      if (_watchedApps.add(sink.connectedApp)) sink.connectedApp.addListener(_onChange);
+    }
+    _onChange();
+  }
+
   bool _running = false;
   bool _disposed = false;
 
   void dispose() {
     _disposed = true;
     _changes.removeListener(_onChange);
+    for (final app in _watchedApps) {
+      app.removeListener(_onChange);
+    }
+    _watchedApps.clear();
   }
 
   GearStateSink? _sink() =>
@@ -320,8 +334,7 @@ class BridgeGearPosition extends ValueNotifier<ObcGearPosition?> {
 
   void _readRide() {
     final def = _def;
-    appShiftsPaused.value =
-        def != null && (def.trainerMode.value == TrainerMode.ergMode || def.appSendsNoWind.value);
+    appShiftsPaused.value = def != null && (def.trainerMode.value == TrainerMode.ergMode || def.appSendsNoWind.value);
     pedalling.value = def != null && ((def.cadenceRpm.value ?? 0) > 0 || (def.powerW.value ?? 0) > 0);
   }
 

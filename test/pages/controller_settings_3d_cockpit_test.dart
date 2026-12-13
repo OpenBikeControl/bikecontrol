@@ -40,7 +40,7 @@ import 'package:bike_control/widgets/controller/controller_3d_viewport.dart';
 import 'package:bike_control/widgets/status_icon.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_page_header.dart';
-import 'package:prop/prop.dart' show SramDeviceInfo, ShimanoShifterSwitches, ShimanoSwitchFunction;
+import 'package:prop/prop.dart' show ShimanoShifterSwitches, ShimanoSwitchFunction;
 import 'package:prop/utils/prefs.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
@@ -220,23 +220,22 @@ void main() {
     }
   });
 
-  SramAxs axs(int model, List<int> masks) {
-    final device = SramAxs(scan());
-    for (final side in [0, 1]) {
-      final info = SramDeviceInfo(serial: side + 1, model: model, deviceType: side);
-      for (final mask in masks) {
-        device.availableButtons.add(ControllerButton(device.buttonNameFor(info, info.serial, mask)));
-      }
-    }
-    return device;
-  }
+  // The model receives installed button names. The device tests cover
+  // decoding these names, which the public Bluetooth stub cannot do.
+  SramAxs axs([List<String> extra = const []]) => SramAxs(scan())
+    ..availableButtons.addAll([
+      for (final side in ['Left', 'Right']) ...[
+        ControllerButton('SRAM $side Shifter'),
+        for (final role in extra) ControllerButton('SRAM $side – $role'),
+      ],
+    ]);
 
   test('road shifters expose only installed controls and keep each target visible', () async {
     for (final device in <BaseDevice>[
       ShimanoDi2(scan())..availableButtons.addAll(ShimanoDi2Buttons.values),
-      axs(1034, [1]),
-      axs(1083, [1, 2]),
-      axs(1004, [1, 2, 4]),
+      axs(),
+      axs(['Bonus']),
+      axs(['Aux Top', 'Aux Bottom']),
     ]) {
       final model = await Controller3DRegistry.loadFor(device);
       expect(model.modelName, device is SramAxs ? 'sram_axs' : 'di2');
@@ -264,9 +263,9 @@ void main() {
   });
 
   test('only known positions get road shifter meshes', () async {
-    final unknown = axs(1034, [1])..availableButtons.add(const ControllerButton('SRAM Wireless Blip 1'));
+    final unknown = axs()..availableButtons.add(const ControllerButton('SRAM Wireless Blip 1'));
     expect(Controller3DRegistry.assetFor(unknown), isNull);
-    final single = axs(1034, [1])..availableButtons.removeLast();
+    final single = axs()..availableButtons.removeLast();
     final model = await Controller3DRegistry.loadFor(single);
     expect(model.hoodCameras, isEmpty);
     expect(model.parts.every((part) => part.vertices.first < 0), isTrue);
@@ -314,6 +313,12 @@ void main() {
       await tester.pumpWidget(
         ShadcnApp(
           theme: BkTheme.build(Brightness.light),
+          localizationsDelegates: [
+            ...ShadcnLocalizations.localizationsDelegates,
+            const OtherLocalizationsDelegate(),
+            AppLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.delegate.supportedLocales,
           home: Center(
             child: Controller3DViewport(
               key: ValueKey(model.modelName),
@@ -705,6 +710,53 @@ void main() {
     }
   });
 
+  testWidgets('the editor exposes button actions and scales the pinned card on phones', (tester) async {
+    tester.view.physicalSize = const Size(358, 520);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final device = ZwiftPlayFw2(scan());
+    final model = (await tester.runAsync(() => Controller3DRegistry.loadFor(device)))!;
+    for (final scale in [1.5, 2.0]) {
+      await tester.pumpWidget(
+        ShadcnApp(
+          theme: BkTheme.build(Brightness.light),
+          locale: const Locale('de'),
+          localizationsDelegates: [
+            ...ShadcnLocalizations.localizationsDelegates,
+            const OtherLocalizationsDelegate(),
+            AppLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.delegate.supportedLocales,
+          home: MediaQuery(
+            data: MediaQueryData(size: const Size(358, 520), textScaler: TextScaler.linear(scale)),
+            child: Controller3DViewport(
+              model: model,
+              availableButtons: device.availableButtons,
+              keymap: Keymap(keyPairs: []),
+              height: 520,
+              selectedButton: ZwiftButtons.navigationLeft,
+              onButtonSelected: (_, _) {},
+              onEditTrigger: (_, _) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Übersicht'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(AppLocalizations.current.a11yEditButtonMapping(ZwiftButtons.navigationLeft.displayName)),
+        findsWidgets,
+      );
+      for (final trigger in ButtonTrigger.values) {
+        expect(
+          tester.getSize(find.byKey(ValueKey('model-assignment-navigationLeft-${trigger.name}'))).height,
+          greaterThanOrEqualTo(44),
+        );
+      }
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('focused Play grip fits beside or above the assignment card', (tester) async {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -832,6 +884,12 @@ void main() {
       await tester.pumpWidget(
         ShadcnApp(
           theme: BkTheme.build(brightness),
+          localizationsDelegates: [
+            ...ShadcnLocalizations.localizationsDelegates,
+            const OtherLocalizationsDelegate(),
+            AppLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.delegate.supportedLocales,
           home: Center(
             child: RepaintBoundary(
               key: capture,

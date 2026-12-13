@@ -59,6 +59,32 @@ class LiveMetricsSection extends StatefulWidget {
 class _LiveMetricsSectionState extends State<LiveMetricsSection> {
   late StreamSubscription<BaseDevice> _connectionSub;
 
+  // The bridge exposes the trainer's raw values as getters. Its primary
+  // notifiers can stay silent while an external meter holds a steady value.
+  final _trainerReadings = {for (final q in SensorHub.comparable) q: ValueNotifier<int?>(null)};
+  Timer? _trainerTimer;
+
+  void _watchTrainer() {
+    _trainerTimer?.cancel();
+    if (widget.device == null) return;
+    void sample() {
+      for (final entry in _trainerReadings.entries) {
+        entry.value.value = core.sensors.selectionFor(entry.key) == null
+            ? null
+            : core.sensors.trainerReading?.call(entry.key);
+      }
+    }
+
+    sample();
+    _trainerTimer = Timer.periodic(const Duration(seconds: 1), (_) => sample());
+  }
+
+  @override
+  void didUpdateWidget(LiveMetricsSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.device != oldWidget.device) _watchTrainer();
+  }
+
   /// The exact `HealthKitSensorSource` instance [_onHealthKitModeChanged] is
   /// subscribed to — kept so [dispose] removes the listener from the SAME
   /// instance even if `core.connection.healthKitSource` gets swapped or
@@ -69,6 +95,7 @@ class _LiveMetricsSectionState extends State<LiveMetricsSection> {
   @override
   void initState() {
     super.initState();
+    _watchTrainer();
     // A source control's candidate list (registered + nearby sensors) and
     // "connecting" vs "connected" state can change independently of the
     // `ValueListenable`s the cards already bind to — e.g. a nearby strap
@@ -94,6 +121,10 @@ class _LiveMetricsSectionState extends State<LiveMetricsSection> {
 
   @override
   void dispose() {
+    _trainerTimer?.cancel();
+    for (final reading in _trainerReadings.values) {
+      reading.dispose();
+    }
     _connectionSub.cancel();
     _healthKitModeListenerSource?.mode.removeListener(_onHealthKitModeChanged);
     super.dispose();
@@ -287,7 +318,7 @@ class _LiveMetricsSectionState extends State<LiveMetricsSection> {
     required ValueListenable<int?>? trainerValue,
   }) {
     Widget slot(int? trainerReading) => ListenableBuilder(
-      listenable: core.sensors.compareSelection(quantity),
+      listenable: Listenable.merge([core.sensors.compareSelection(quantity), _trainerReadings[quantity]]),
       builder: (context, _) {
         final selectedId = core.sensors.compareSelection(quantity).value;
         final mainId = core.sensors.selectionFor(quantity);

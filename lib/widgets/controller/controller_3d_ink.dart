@@ -344,6 +344,9 @@ class ControllerInkScene {
     String? previewHoodPaddle,
     double overviewFit = 0,
     Rect? previewView,
+    bool moving = false,
+    // Only a disposed frame from the same viewport may donate its buffers.
+    ControllerInkScene? recycle,
     Set<String>? unassignedIds,
     required bool isDark,
   }) {
@@ -380,15 +383,22 @@ class ControllerInkScene {
     };
 
     // Depth and part buffers, a little finer than logical pixels.
-    final scale = math.min(1.5, math.sqrt(480000 / math.max(1.0, size.width * size.height)));
+    // Spend fewer samples during camera motion, then restore full detail
+    // for the resting frame and precise hit testing.
+    final budget = moving ? 220000 : 480000;
+    final scale = math.min(moving ? 1.0 : 1.5, math.sqrt(budget / math.max(1.0, size.width * size.height)));
     final bw = math.max(1, (size.width * scale).ceil());
     final bh = math.max(1, (size.height * scale).ceil());
+    final length = bw * bh;
+    final reuse = recycle != null && recycle._depth.length == length;
+    final depth = reuse ? (recycle._depth..fillRange(0, length, 0)) : Float32List(length);
+    final ids = reuse ? (recycle._ids..fillRange(0, length, 0)) : Uint16List(length);
     final scene = ControllerInkScene._(
       frame,
       palette,
       unassignedIds != null,
-      Float32List(bw * bh),
-      Uint16List(bw * bh),
+      depth,
+      ids,
       bw,
       bh,
       scale,

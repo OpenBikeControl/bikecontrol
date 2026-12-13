@@ -25,6 +25,9 @@ class ZwiftPlayFw2 extends ZwiftRide {
         ],
       );
 
+  @override
+  List<int> get shiftHapticWave => ZwiftHaptics.playShiftWave;
+
   /// Two separate pods: the one that was pressed vibrates.
   @override
   ZwiftHapticSide shiftHapticSide({required bool up}) => ZwiftHapticSide.both;

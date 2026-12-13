@@ -81,6 +81,9 @@ class DesktopActions extends BaseActions {
       );
     }
 
+    // BaseActions consumes the release for these discrete shifts.
+    if (keyPair.gearsPerPress > 1) isKeyUp = true;
+
     if (keyPair.screenshotPath?.trim().isNotEmpty == true) {
       if (!isKeyDown) {
         return Ignored(

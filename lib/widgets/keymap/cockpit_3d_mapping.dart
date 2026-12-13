@@ -147,13 +147,14 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
 
   String _title(String side) {
     final name = _model?.modelName;
-    if (name == 'keypad' || name == 'onelap') return 'Buttons';
-    final prefix = side == 'left' ? 'Left' : 'Right';
+    final l = context.i18n;
+    final left = side == 'left';
     return switch (name) {
-      'zwift_click_v2' => '$prefix puck',
-      'zwift_play' => '$prefix pod',
-      'shifters' || 'di2' || 'sram_axs' => '$prefix shifter',
-      _ => '$prefix hood',
+      'keypad' || 'onelap' => l.guideButtons,
+      'zwift_click_v2' => left ? l.guideLeftPuck : l.guideRightPuck,
+      'zwift_play' => left ? l.guideLeftPod : l.guideRightPod,
+      'shifters' || 'di2' || 'sram_axs' => left ? l.shimanoShifterLeft : l.shimanoShifterRight,
+      _ => left ? l.guideLeftHood : l.guideRightHood,
     };
   }
 
@@ -237,7 +238,7 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
                         children: [
                           Expanded(child: Text(a.name)),
                           if (a is CustomApp)
-                            BetaPill(text: 'CUSTOM')
+                            BetaPill(text: context.i18n.customLabel.toUpperCase())
                           else if (a.supports(AppConnectionMethod.obpBle) ||
                               a.supports(AppConnectionMethod.obpMdns) ||
                               a.supports(AppConnectionMethod.obpDirCon))
@@ -264,7 +265,7 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(child: Text(shownKeymapName(a!.name))),
-                if (a is CustomApp) BetaPill(text: 'CUSTOM'),
+                if (a is CustomApp) BetaPill(text: context.i18n.customLabel.toUpperCase()),
               ],
             ),
             placeholder: Text(context.i18n.selectKeymap),
@@ -355,12 +356,12 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
       spacing: 6,
       runSpacing: 6,
       children: [
-        pill(_ButtonFilter.all, 'All (${leftCount + rightCount})'),
+        pill(_ButtonFilter.all, '${context.i18n.guideAll} (${leftCount + rightCount})'),
         if (leftCount > 0 && rightCount > 0) ...[
           pill(_ButtonFilter.left, '${_title('left')} ($leftCount)'),
           pill(_ButtonFilter.right, '${_title('right')} ($rightCount)'),
         ],
-        pill(_ButtonFilter.unassigned, 'Unassigned ($unassignedCount)'),
+        pill(_ButtonFilter.unassigned, '${context.i18n.guideUnassigned} ($unassignedCount)'),
       ],
     );
   }
@@ -387,7 +388,7 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
         ? (MediaQuery.sizeOf(context).height * .55).clamp(420.0, 640.0)
         : (MediaQuery.sizeOf(context).height * .64).clamp(480.0, 620.0);
     final list = visibleButtons.isEmpty
-        ? Text('All buttons are assigned.', style: context.typography.small)
+        ? Text(context.i18n.guideAllAssigned, style: context.typography.small)
         : KeymapExplanation(
             keymap: keymap,
             filterDevice: widget.device,
@@ -404,7 +405,7 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
         ? SizedBox(
             height: height,
             child: Center(
-              child: _failed ? const Text('3D preview unavailable') : const Icon(LucideIcons.box, size: 32),
+              child: _failed ? Text(context.i18n.guideUnavailable) : const Icon(LucideIcons.box, size: 32),
             ),
           )
         : Controller3DViewport(
@@ -439,11 +440,10 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
         if (model != null)
           Text(
             switch (model.modelName) {
-              'keypad' => 'Numbered by input order. Physical positions are unknown.',
-              'zwift_ride' when widget.device.runtimeType != ZwiftRide =>
-                'Schematic handlebars. Button positions may vary.',
-              'shifters' || 'di2' || 'sram_axs' => 'Schematic shifters. Button positions may vary.',
-              _ => 'Independent button guide. BikeControl is not affiliated with or endorsed by $brand.',
+              'keypad' => context.i18n.guideKeypad,
+              'zwift_ride' when widget.device.runtimeType != ZwiftRide => context.i18n.guideBars,
+              'shifters' || 'di2' || 'sram_axs' => context.i18n.guideShifters,
+              _ => context.i18n.guideIndependent(brand),
             },
             textAlign: TextAlign.center,
             style: context.typography.xSmall.copyWith(color: Theme.of(context).colorScheme.mutedForeground),

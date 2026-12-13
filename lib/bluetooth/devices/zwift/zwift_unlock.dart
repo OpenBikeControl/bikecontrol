@@ -640,7 +640,8 @@ mixin ZwiftUnlock on ZwiftDevice {
     // forever — and it takes its controller input from the standalone
     // controller endpoint instead, where this controller is already served.
     final takesOver = replaced != null && ftmsEmulator.composite.children.contains(replaced);
-    if (takesOver && _clickDefBelongsOnBridge) {
+    final replacedOnBridge = takesOver && _clickDefBelongsOnBridge;
+    if (replacedOnBridge) {
       ftmsEmulator.composite.detach(replaced);
       ftmsEmulator.composite.attach(def);
     } else if (takesOver) {
@@ -658,7 +659,7 @@ mixin ZwiftUnlock on ZwiftDevice {
 
     // Zwift is still connected to the bridge as it was before. Only a new
     // connection makes it start the controller, and so get its challenge.
-    if (takesOver) {
+    if (replacedOnBridge) {
       await ftmsEmulator.restart().catchError((Object e, StackTrace s) {
         recordError(e, s, context: '$runtimeType.restartBridge');
       });

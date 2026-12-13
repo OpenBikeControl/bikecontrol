@@ -182,6 +182,15 @@ void main() {
     expect(apple.single.sections.single.entries.single.children, ['Shift feedback.']);
   });
 
+  test('the app version matches the latest release notes', () {
+    final latest = parseChangelog(File('CHANGELOG.md').readAsStringSync()).first.version;
+    final version = RegExp(
+      r'^version: (\d+\.\d+\.\d+)\+',
+      multiLine: true,
+    ).firstMatch(File('pubspec.yaml').readAsStringSync());
+    expect(version?.group(1), latest);
+  });
+
   test('the short Play texts are for the newest release and fit Play\'s 500 characters', () {
     final latest = parseChangelog(File('CHANGELOG.md').readAsStringSync()).first.version;
     for (final file in Directory('changelog/play').listSync().whereType<File>()) {

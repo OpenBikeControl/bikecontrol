@@ -88,6 +88,9 @@ class AndroidActions extends BaseActions {
       );
     }
 
+    // BaseActions consumes the release for these discrete shifts.
+    if (keyPair.gearsPerPress > 1) isKeyUp = true;
+
     if (keyPair.isSpecialKey) {
       return performMediaKey(keyPair.physicalKey!, button: keyPair.buttons.firstOrNull ?? button);
     }
@@ -153,7 +156,7 @@ class AndroidActions extends BaseActions {
           click: () => accessibilityHandler.performTouch(point.dx, point.dy, isKeyDown: true, isKeyUp: true),
         );
         await accessibilityHandler.performTouch(point.dx, point.dy, isKeyDown: isKeyDown, isKeyUp: isKeyUp);
-      } on PlatformException catch (e) {
+      } on PlatformException {
         return Error(
           "Accessibility Service not working. Follow instructions at https://dontkillmyapp.com/",
           button: keyPair.buttons.firstOrNull,

@@ -153,13 +153,13 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
   }
 
   void _onConversationChanged() {
+    _service.conversationId = _conversation.id;
     if (mounted) setState(() {});
   }
 
   /// Starts over: the next question opens a new conversation.
   void _newChat() {
     _conversation.clear();
-    _service.conversationId = _conversation.id;
     setState(() {
       _controller.clear();
       _failed = false;

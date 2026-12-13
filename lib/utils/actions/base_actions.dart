@@ -369,6 +369,12 @@ abstract class BaseActions {
     required bool isKeyUp,
     required ButtonTrigger trigger,
   }) async {
+    // A multi-gear batch consists of complete clicks. Its physical release
+    // may arrive while the first presses are still being sent.
+    if (keyPair.gearsPerPress > 1) {
+      if (!isKeyDown) return Ignored('', button: button);
+      isKeyUp = true;
+    }
     final guard = proGuard(button: button, trigger: trigger, keyPair: keyPair);
     if (guard is! NotHandled) {
       return guard;

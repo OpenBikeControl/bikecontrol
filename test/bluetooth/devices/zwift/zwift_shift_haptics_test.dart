@@ -7,6 +7,7 @@ import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_device.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_haptics.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_play.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_play_fw2.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_ride.dart';
 import 'package:bike_control/bluetooth/emulation/emulated_ble_platform.dart';
 import 'package:bike_control/services/shift_feedback/shift_feedback_service.dart';
@@ -76,6 +77,11 @@ Future<void> main() async {
     core.actionHandler = actions;
     await core.settings.setVibrationEnabled(true);
     ride = _connected(ZwiftRide(BleDevice(deviceId: 'ride', name: 'Zwift Ride')));
+  });
+
+  test('Play firmware 2 uses the Play vibration strength', () {
+    final play = ZwiftPlayFw2(BleDevice(deviceId: 'play2', name: 'Zwift Play'));
+    expect(play.shiftHapticWave, ZwiftHaptics.playShiftWave);
   });
 
   Future<void> press(ZwiftDevice device, ControllerButton button) async {
