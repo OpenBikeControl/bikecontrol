@@ -9,7 +9,6 @@ import 'package:bike_control/widgets/keymap/mapping.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
 import 'package:bike_control/widgets/ui/bk_page_header.dart';
-import 'package:bike_control/widgets/ui/bk_tappable.dart';
 import 'dart:async';
 
 import 'package:bike_control/bluetooth/devices/base_device.dart';
@@ -88,46 +87,6 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
   /// list follows it.
   final MappingSelection _selection = MappingSelection();
 
-  bool _showDeviceSettingsTab = false;
-
-  Widget _build3DModeSwitcher(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    Widget tabBtn(String label, {required bool active, required VoidCallback onTap}) => BkTappable(
-      onPressed: onTap,
-      borderRadius: BorderRadius.circular(7),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: active ? cs.card : const Color(0x00000000),
-          borderRadius: BorderRadius.circular(7),
-        ),
-        child: Text(
-          label,
-          style: context.typography.xSmall.copyWith(
-            fontWeight: FontWeight.w600,
-            color: active ? cs.foreground : cs.mutedForeground,
-          ),
-        ),
-      ),
-    );
-
-    return Container(
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(color: cs.muted, borderRadius: BorderRadius.circular(9)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          tabBtn('3D', active: !_showDeviceSettingsTab, onTap: () => setState(() => _showDeviceSettingsTab = false)),
-          tabBtn(
-            'Settings',
-            active: _showDeviceSettingsTab,
-            onTap: () => setState(() => _showDeviceSettingsTab = true),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final device = widget.device;
@@ -168,7 +127,6 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
                     : AppLocalizations.of(context).controllerSettings,
                 columnWidth: wide ? _wideColumnWidth : BkPageColumn.defaultMaxWidth,
                 columnGutter: wide ? _wideGutter : 16,
-                actions: [if (has3DCockpit) _build3DModeSwitcher(context)],
               ),
             ],
             child: Builder(
@@ -278,33 +236,30 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
                 ];
 
                 if (has3DCockpit) {
-                  if (_showDeviceSettingsTab) {
-                    return SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(wide ? _wideGutter : 16, 16, wide ? _wideGutter : 16, 24),
-                      child: BkPageColumn(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [...head, ...rest],
-                        ),
-                      ),
-                    );
-                  }
                   return SingleChildScrollView(
                     padding: EdgeInsets.fromLTRB(wide ? _wideGutter : 16, 16, wide ? _wideGutter : 16, 24),
                     child: BkPageColumn(
                       maxWidth: wide ? _wideColumnWidth : BkPageColumn.defaultMaxWidth,
-                      child: Cockpit3DMappingView(
-                        device: device,
-                        key: ValueKey((
-                          device.uniqueId,
-                          model3DAsset,
-                          device.availableButtons.map((b) => b.name).join('\u0000'),
-                        )),
-                        selection: _selection,
-                        wide: wide,
-                        onChanged: () {
-                          if (mounted) setState(() {});
-                        },
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Cockpit3DMappingView(
+                            device: device,
+                            key: ValueKey((
+                              device.uniqueId,
+                              model3DAsset,
+                              device.availableButtons.map((b) => b.name).join('\u0000'),
+                            )),
+                            selection: _selection,
+                            wide: wide,
+                            onChanged: () {
+                              if (mounted) setState(() {});
+                            },
+                          ),
+                          const Gap(24),
+                          ...head,
+                          ...rest,
+                        ],
                       ),
                     ),
                   );

@@ -359,7 +359,8 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
           : buttons.where((b) => _sideOf(b) == _filter.name).toList(),
       onModelPick: (button) {
         widget.selection.select(widget.device, button);
-        _revealButton(button);
+        // Phone rows expand in place. Keep their triggers in view.
+        if (widget.wide) _revealButton(button);
       },
     );
     final modelView = model == null
@@ -438,12 +439,7 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
                 spacing: 10,
                 children: [
                   if (paired) _buildFilterPills(context, leftCount, rightCount),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 540),
-                    child: SingleChildScrollView(
-                      child: list,
-                    ),
-                  ),
+                  list,
                 ],
               ),
             ),

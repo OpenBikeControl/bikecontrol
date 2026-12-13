@@ -122,6 +122,14 @@ void main() {
     expect(find.textContaining('not affiliated with or endorsed by Zwift'), findsOneWidget);
     expect(find.byKey(const ValueKey('mapping-detail')), findsOneWidget);
 
+    final list = find.byKey(const ValueKey('mapping-list'));
+    expect(find.ancestor(of: list, matching: find.byType(SingleChildScrollView)), findsOneWidget);
+    expect(tester.getSize(list).height, greaterThan(540));
+    expect(
+      tester.getRect(find.text(AppLocalizations.current.resetToDefaults)).top,
+      greaterThan(tester.getRect(list).bottom),
+    );
+
     // Tap a side shift button to trigger animated 3D camera orbit & zoom
     final sideRow = find.byKey(const ValueKey('mapping-row-shiftUpLeft'));
     await tester.ensureVisible(sideRow);
@@ -219,9 +227,13 @@ void main() {
     expect(find.text('Right puck (5)'), findsOneWidget);
     await tester.ensureVisible(find.text('Left puck (5)'));
     await tester.tap(find.text('Left puck (5)'));
-    await tester.pump();
+    // Measure after the side filter has finished resizing the list.
+    await tester.pumpAndSettle();
     final minus = find.byKey(const ValueKey('mapping-row-shiftUpLeft'));
     await tester.ensureVisible(minus);
+    final scroll = Scrollable.of(tester.element(minus)).position;
+    final before = scroll.pixels;
+    expect(before, greaterThan(0));
     await tester.tap(minus);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 650));
@@ -231,9 +243,13 @@ void main() {
     for (final trigger in ButtonTrigger.values) {
       expect(find.byKey(ValueKey('model-assignment-shiftUpLeft-${trigger.name}')), findsOneWidget);
     }
-    await tester.tap(find.text('Settings'));
-    await tester.pump();
-    expect(viewport, findsNothing);
+    expect(scroll.pixels, closeTo(before, 1));
+    expect(find.text('Settings'), findsNothing);
+    expect(find.text('3D'), findsNothing);
+    final reset = find.text(AppLocalizations.current.resetToDefaults);
+    expect(tester.getRect(reset).top, greaterThan(tester.getRect(find.byKey(const ValueKey('mapping-list'))).bottom));
+    await tester.ensureVisible(reset);
+    expect(reset.hitTestable(), findsOneWidget);
   });
 
   testWidgets('Hover previews a control, tap selects it and each assignment edits its own trigger', (tester) async {

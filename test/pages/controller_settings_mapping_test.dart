@@ -398,8 +398,6 @@ Future<void> main() async {
       await core.settings.setVibrationEnabled(true);
       final l = await pump(tester, const Size(390, 844), controller: play);
 
-      await tester.tap(find.text('Settings'));
-      await tester.pump();
       expect(find.byType(Checkbox), findsNothing, reason: 'no loose checkbox');
       final row = find.widgetWithText(BkGroupedRow, l.enableVibrationFeedback);
       expect(row, findsOneWidget);
@@ -434,8 +432,6 @@ Future<void> main() async {
 
     testWidgets('is not offered for a controller that cannot vibrate', (tester) async {
       final l = await pump(tester, const Size(390, 844));
-      await tester.tap(find.text('Settings'));
-      await tester.pump();
       expect(find.widgetWithText(BkGroupedRow, l.enableVibrationFeedback), findsNothing);
     });
   });
