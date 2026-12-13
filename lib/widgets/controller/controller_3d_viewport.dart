@@ -34,6 +34,9 @@ class Controller3DViewport extends StatefulWidget {
 
   /// Ride cards use an unframed overview with a short hover caption.
   final String Function(ControllerButton)? previewLabel;
+
+  /// Temporary focus from the adjacent assignment list, independent of presses.
+  final ControllerButton? listPreview;
   final int pressGeneration;
   bool get compact => previewLabel != null;
   final ControllerButton? selectedButton;
@@ -55,6 +58,7 @@ class Controller3DViewport extends StatefulWidget {
     required this.onButtonSelected,
     this.height = 290,
     this.previewLabel,
+    this.listPreview,
     this.pressGeneration = 0,
     this.cameraRequest = const (id: 0, mode: Controller3DViewMode.overview),
     this.unassignedIds,
@@ -72,6 +76,11 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
   CameraPose? _fromPose;
   CameraPose? _toPose;
   CameraPose? _currentPose;
+  CameraPose? _beforePreview;
+  Map<String, Offset> _visibleBeforePreview = const {};
+  static const _fullView = Rect.fromLTWH(0, 0, 1, 1);
+  Rect _view = _fullView, _fromView = _fullView, _toView = _fullView;
+  double _fit = 0, _fromFit = 0, _toFit = 0;
 
   Controller3DViewMode _mode = Controller3DViewMode.overview;
   bool _userDragged = false;
@@ -98,6 +107,8 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
 
     _mode = widget.cameraRequest.mode;
     _currentPose = _presetPose(_mode);
+    _fit = widget.compact && _mode == Controller3DViewMode.overview ? 1 : 0;
+    _beforePreview = null;
   }
 
   @override
@@ -105,14 +116,18 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     super.didUpdateWidget(oldWidget);
     if (oldWidget.model != widget.model) {
       _cameraAnim.stop();
+      _view = _fullView;
       _hovered = null;
       _hoveredHood = null;
       _mode = widget.cameraRequest.mode;
       _currentPose = _presetPose(_mode);
+      _fit = widget.compact && _mode == Controller3DViewMode.overview ? 1 : 0;
+      _beforePreview = null;
       _userDragged = false;
       return;
     }
     if (widget.compact) {
+      if (widget.listPreview?.name != oldWidget.listPreview?.name) _previewRow();
       if (widget.pressGeneration != oldWidget.pressGeneration && !prefersReducedMotion(context)) {
         _pulseAnim.repeat(reverse: true, count: 2);
       }
@@ -142,17 +157,69 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     if (_fromPose == null || _toPose == null) return;
     final t = Curves.easeOutCubic.transform(_cameraAnim.value);
     setState(() {
-      _currentPose = CameraPose.lerp(_fromPose!, _toPose!, t);
+      _currentPose = t == 1 ? _toPose : CameraPose.lerp(_fromPose!, _toPose!, t);
+      _fit = _fromFit + (_toFit - _fromFit) * t;
+      _view = Rect.lerp(_fromView, _toView, t)!;
+      if (t == 1 && widget.listPreview == null) _beforePreview = null;
     });
   }
 
   void _animateTo(CameraPose target, Controller3DViewMode mode) {
-    final reduced = prefersReducedMotion(context);
+    _beforePreview = null;
     _hovered = null;
     _hoveredHood = null;
     _mode = mode;
     _userDragged = false;
-    if (reduced || _currentPose == null) {
+    _fly(target, fit: widget.compact && mode == Controller3DViewMode.overview ? 1 : 0);
+  }
+
+  void _previewRow() {
+    final anchor = widget.model.buttonsById[widget.listPreview?.name];
+    const duration = Duration(milliseconds: 280);
+    if (anchor == null) {
+      final original = _beforePreview;
+      if (original == null) return;
+      _fly(original, fit: _mode == Controller3DViewMode.overview ? 1 : 0, duration: duration);
+      return;
+    }
+    // Always derive the next preview from the same view so passing over
+    // several rows in succession never compounds the zoom.
+    if (_beforePreview == null) {
+      _beforePreview = _cameraAnim.isAnimating ? _toPose : _currentPose;
+      final size = _sceneSize;
+      _visibleBeforePreview = {
+        for (final pin in _projectedPins)
+          if (pin.visible) pin.anchor.id: Offset(pin.screen.dx / size.width, pin.screen.dy / size.height),
+      };
+    }
+    final point = _visibleBeforePreview[anchor.id];
+    if (point != null) {
+      // Zoom the fitted projection, so resizing the card or using a smaller
+      // controller doesn't change how much the preview enlarges the key.
+      const center = Offset(.5, .5);
+      final view = Rect.fromCenter(center: center + (center - point) * .38, width: 1.18, height: 1.18);
+      _fly(_beforePreview!, fit: _mode == Controller3DViewMode.overview ? 1 : 0, duration: duration, view: view);
+    } else {
+      final target = anchor.camera.copyWith(dist: widget.model.overviewCamera.dist * .78);
+      _fly(target, fit: 0, duration: duration);
+    }
+  }
+
+  void _fly(
+    CameraPose target, {
+    required double fit,
+    Duration duration = const Duration(milliseconds: 560),
+    Rect view = _fullView,
+  }) {
+    _fromView = _view;
+    _toView = view;
+    _fromFit = _fit;
+    _toFit = fit;
+    _cameraAnim.duration = duration;
+    if (prefersReducedMotion(context) || _currentPose == null) {
+      if (widget.listPreview == null) _beforePreview = null;
+      _view = view;
+      _fit = fit;
       _cameraAnim.stop();
       setState(() {
         _fromPose = target;
@@ -200,6 +267,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
   void _onPanUpdate(DragUpdateDetails details) {
     if (_currentPose == null) return;
     _cameraAnim.stop();
+    _beforePreview = null;
     setState(() {
       _hovered = null;
       _hoveredHood = null;
@@ -287,18 +355,13 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
 
   /// The last drawn frame; rebuilt only when what it shows changes.
   ControllerInkScene? _scene;
+  Size _sceneSize = Size.zero;
   Object? _sceneKey;
   Set<String>? _sceneUnassigned;
 
   ControllerInkScene _sceneFor(Size size, Rect? framing, bool dark) {
-    final selectedId = widget.selectedButton?.name;
-    // Ease the compact card's whole-model framing out as the camera moves in.
-    final progress = _cameraAnim.isAnimating ? Curves.easeOutCubic.transform(_cameraAnim.value) : 1.0;
-    final overviewFit = !widget.compact
-        ? 0.0
-        : _mode == Controller3DViewMode.overview
-        ? progress
-        : 1.0 - progress;
+    final selectedId = (widget.listPreview ?? widget.selectedButton)?.name;
+    final overviewFit = _fit;
     final key = (
       widget.model,
       _currentPose,
@@ -309,10 +372,12 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
       _hoveredHood,
       dark,
       overviewFit,
+      _view,
     );
     final cached = _scene;
     if (cached != null && _sceneKey == key && setEquals(_sceneUnassigned, widget.unassignedIds)) return cached;
     cached?.dispose();
+    _sceneSize = size;
     _sceneKey = key;
     _sceneUnassigned = widget.unassignedIds;
     return _scene = ControllerInkScene.build(
@@ -324,6 +389,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
       previewButtonId: _hovered?.name,
       previewHoodPaddle: _hoveredHood,
       overviewFit: overviewFit,
+      previewView: _view == _fullView ? null : _view,
       unassignedIds: widget.unassignedIds,
       isDark: dark,
     );
@@ -351,7 +417,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final bounds = constraints.biggest;
-                final button = _hovered ?? widget.selectedButton;
+                final button = _hovered ?? widget.listPreview ?? widget.selectedButton;
                 final edit = widget.onEditTrigger;
                 final showCard = button != null && edit != null;
                 final vertical = bounds.width < 720;
@@ -588,6 +654,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
   Widget _buildFocus(BuildContext context, _ProjectedPin pin, ControllerInkPalette palette) {
     final reduced = prefersReducedMotion(context);
     return Positioned(
+      key: ValueKey('controller-focus-${pin.anchor.id}'),
       left: pin.screen.dx - 30,
       top: pin.screen.dy - 30,
       width: 60,

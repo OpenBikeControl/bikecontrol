@@ -1,6 +1,8 @@
 // Ride's list of buttons beside (or under) the pods: a button whose action
 // sits on another trigger than a single click names that trigger under the
 // button's name, and the action alone reads whole at the row's end.
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_play.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_ride.dart';
@@ -127,6 +129,49 @@ Future<void> main() async {
     expect(row('navigationRight').left, row('a').left);
     expect(row('navigationRight').bottom, lessThanOrEqualTo(row('a').top));
   });
+
+  testWidgets('list hover previews actions and idle controls then restores the camera', (tester) async {
+    await tester.runAsync(() => Controller3DModel.load(Controller3DRegistry.zwiftRideMeshAsset));
+    await pump(tester, ride: true, width: 530);
+    await tester.pumpAndSettle();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer();
+    addTearDown(mouse.removePointer);
+    final canvas = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ControllerInkPainter);
+    ControllerInkScene scene() => (tester.widget<CustomPaint>(canvas).painter! as ControllerInkPainter).scene;
+    Controller3DViewport view() => tester.widget<Controller3DViewport>(find.byType(Controller3DViewport));
+    final initial = scene().frame;
+    final pos = view().model.buttonsById['navigationRight']!.pos;
+    double scale(ControllerCameraFrame frame) => frame.focal / frame.project(pos.x, pos.y, pos.z).$3;
+    Future<void> hover(String id) async {
+      await mouse.moveTo(tester.getCenter(find.byKey(ValueKey('ride-button-row-$id'))));
+      await tester.pump();
+      expect(view().listPreview?.name, id.split('-').first);
+      expect(view().selectedButton, isNull);
+      expect(find.byType(ControllerAssignmentCard), findsNothing);
+    }
+
+    await hover('navigationRight-doubleClick');
+    await tester.pump(const Duration(milliseconds: 80));
+    final midway = scale(scene().frame);
+    await tester.pumpAndSettle();
+    expect(midway, greaterThan(scale(initial)));
+    expect(scale(scene().frame), greaterThan(midway));
+    expect(scale(scene().frame) / scale(initial), closeTo(1.18, .001));
+    await hover('paddleRightInward');
+    await tester.pumpAndSettle();
+    expect(scene().focusSeams.getBounds().isEmpty, isFalse);
+    for (final button in view().availableButtons) {
+      await hover(button.name);
+      await tester.pump(const Duration(milliseconds: 320));
+      expect(find.byKey(ValueKey('controller-focus-${button.name}')), findsOneWidget, reason: button.name);
+    }
+    await mouse.moveTo(Offset.zero);
+    await tester.pumpAndSettle();
+    expect(view().listPreview, isNull);
+    expect(scene().frame.eye.x, initial.eye.x);
+    expect(scene().frame.focal, initial.focal);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('popup follows each row, idle glyph and projected control on desktop', (tester) async {
     await pump(tester, width: 950, topPadding: 240);

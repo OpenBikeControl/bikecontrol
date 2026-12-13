@@ -109,6 +109,7 @@ Widget? controllerButtonsPicture({
   required double buttonSize,
   required VoidCallback onUpdate,
   double? maxHeight,
+  ControllerButton? listPreview,
   Widget? cornerBadge,
   bool dimmed = false,
 }) {
@@ -199,6 +200,7 @@ Widget? controllerButtonsPicture({
                         availableButtons: device.availableButtons,
                         keymap: keymap,
                         selectedButton: press.button,
+                        listPreview: listPreview,
                         pressGeneration: press.generation,
                         previewLabel: (button) {
                           final trigger = keymap == null ? null : mappingActiveTriggers(keymap, button).firstOrNull;
@@ -282,7 +284,7 @@ bool get _touchPlatform => switch (defaultTargetPlatform) {
 /// or unlocked it (see [BaseDevice.setupNeed]): a warning above the picture
 /// says so and [onSetup] leads into that setup, and the picture wears a
 /// warning badge and stays faded, since its buttons do not work yet.
-class ControllerButtonsCard extends StatelessWidget {
+class ControllerButtonsCard extends StatefulWidget {
   const ControllerButtonsCard({
     super.key,
     required this.device,
@@ -322,7 +324,9 @@ class ControllerButtonsCard extends StatelessWidget {
   static const double sideBySideMinWidth = 780;
 
   @override
-  Widget build(BuildContext context) {
+  State<ControllerButtonsCard> createState() => _ControllerButtonsCardState();
+
+  Widget _build(BuildContext context, ControllerButton? preview, void Function(ControllerButton, bool) onHover) {
     final cs = Theme.of(context).colorScheme;
     final needsSetup = setupNeed != null;
     final rawPicture = controllerButtonsPicture(
@@ -332,6 +336,7 @@ class ControllerButtonsCard extends StatelessWidget {
       buttonSize: 52 / Theme.of(context).scaling,
       onUpdate: onUpdate,
       maxHeight: wide ? 260 : null,
+      listPreview: preview,
       // On the outline itself, at full strength over the faded picture:
       // these buttons are not live yet.
       cornerBadge: needsSetup ? _SetupBadge(key: ValueKey('ride-setup-badge-${device.uniqueId}')) : null,
@@ -374,7 +379,13 @@ class ControllerButtonsCard extends StatelessWidget {
         ? LastPressStrip(device: device, keymap: keymap, presses: presses, onUpdate: onUpdate)
         : null;
     final list = canEdit && (wide || showButtonList)
-        ? _ButtonList(key: const ValueKey('ride-button-list'), device: device, keymap: keymap!, onUpdate: onUpdate)
+        ? _ButtonList(
+            key: const ValueKey('ride-button-list'),
+            onHover: onHover,
+            device: device,
+            keymap: keymap!,
+            onUpdate: onUpdate,
+          )
         : null;
 
     return Container(
@@ -533,6 +544,26 @@ class ControllerButtonsCard extends StatelessWidget {
       child: KeyedSubtree(key: ValueKey((connecting, awayLabel)), child: slot),
     );
   }
+}
+
+class _ControllerButtonsCardState extends State<ControllerButtonsCard> {
+  ControllerButton? _preview;
+
+  @override
+  void didUpdateWidget(ControllerButtonsCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.device != oldWidget.device || widget.keymap == null || !(widget.wide || widget.showButtonList)) {
+      _preview = null;
+    }
+  }
+
+  void _onHover(ControllerButton button, bool entered) {
+    if (!entered && _preview != button) return;
+    setState(() => _preview = entered ? button : null);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget._build(context, _preview, _onHover);
 }
 
 /// "Setup needed · Set up ›" or "Device is currently locked · Unlock now ›" at
@@ -775,8 +806,15 @@ class LastPressStrip extends StatelessWidget {
 /// that do nothing fold into one line of glyphs at the end. Every line, and
 /// every glyph in that last one, opens the button's assignment.
 class _ButtonList extends StatelessWidget {
-  const _ButtonList({super.key, required this.device, required this.keymap, required this.onUpdate});
+  const _ButtonList({
+    super.key,
+    required this.device,
+    required this.keymap,
+    required this.onHover,
+    required this.onUpdate,
+  });
 
+  final void Function(ControllerButton, bool) onHover;
   final BaseDevice device;
   final Keymap keymap;
   final VoidCallback onUpdate;
@@ -878,6 +916,7 @@ class _ButtonList extends StatelessWidget {
           key: keyFor(button, trigger),
           builder: (context) => BkTappable(
             onPressed: () => _edit(context, button),
+            onHover: (entered) => onHover(button, entered),
             // The name is not shown — the glyph says which button — but spoken.
             label: context.i18n.a11yEditButtonMapping(
               trigger == ButtonTrigger.singleClick ? button.plainName : '${button.plainName}, ${trigger.title}',
@@ -935,6 +974,7 @@ class _ButtonList extends StatelessWidget {
               key: ValueKey('ride-button-row-${button.name}'),
               builder: (context) => BkTappable(
                 onPressed: () => _edit(context, button),
+                onHover: (entered) => onHover(button, entered),
                 label: context.i18n.a11yEditButtonMapping(button.plainName),
                 excludeChildSemantics: true,
                 borderRadius: BorderRadius.circular(999),

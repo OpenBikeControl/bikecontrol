@@ -343,6 +343,7 @@ class ControllerInkScene {
     String? previewButtonId,
     String? previewHoodPaddle,
     double overviewFit = 0,
+    Rect? previewView,
     Set<String>? unassignedIds,
     required bool isDark,
   }) {
@@ -350,6 +351,17 @@ class ControllerInkScene {
     // viewport so contours continue behind floating controls.
     var frame = ControllerCameraFrame.fromPose(pose, framing?.size ?? size, origin: framing?.topLeft ?? Offset.zero);
     if (overviewFit > 0) frame = frame._fitOverview(model, (Offset.zero & size).deflate(14), overviewFit);
+    if (previewView != null) {
+      frame = ControllerCameraFrame._(
+        eye: frame.eye,
+        right: frame.right,
+        up: frame.up,
+        forward: frame.forward,
+        focal: frame.focal * previewView.width,
+        cx: frame.cx * previewView.width + size.width * previewView.left,
+        cy: frame.cy * previewView.height + size.height * previewView.top,
+      );
+    }
     final anchor = model.buttonsById[selectedButtonId];
     if (model.modelName == 'zwift_play' && framing != null && anchor != null) {
       // On phones the card spans almost the entire width. Larger screens
