@@ -1,0 +1,314 @@
+import 'dart:ui' as ui;
+
+import 'package:bike_control/bluetooth/devices/base_device.dart';
+import 'package:bike_control/bluetooth/devices/cycplus/cycplus_t7h.dart';
+import 'package:bike_control/bluetooth/devices/elite/elite_square.dart';
+import 'package:bike_control/bluetooth/devices/magene/onelap_key.dart';
+import 'package:bike_control/bluetooth/devices/muov/muov_bike.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/openbikecontrol_device.dart';
+import 'package:bike_control/bluetooth/devices/shimano/shimano_di2.dart';
+import 'package:bike_control/bluetooth/devices/stages/stages_smart_bike.dart';
+import 'package:bike_control/bluetooth/devices/tacx/tacx_neo_bike.dart';
+import 'package:bike_control/bluetooth/devices/wahoo/wahoo_kickr_bike_pro.dart';
+import 'package:bike_control/bluetooth/devices/wahoo/wahoo_kickr_bike_shift.dart';
+import 'package:bike_control/bluetooth/devices/wheeltop/wheeltop_eds.dart';
+import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_click.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_left_side.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_right_side.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_play.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_play_fw2.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_ride.dart';
+import 'package:bike_control/bluetooth/emulation/emulated_ble_platform.dart';
+import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/main.dart' show OtherLocalizationsDelegate;
+import 'package:bike_control/pages/controller_settings.dart';
+import 'package:bike_control/utils/actions/base_actions.dart';
+import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/keymap/apps/zwift.dart';
+import 'package:bike_control/utils/keymap/keymap.dart';
+import 'package:bike_control/widgets/controller/controller_3d_ink.dart';
+import 'package:bike_control/widgets/controller/controller_3d_model.dart';
+import 'package:bike_control/widgets/controller/controller_3d_viewport.dart';
+import 'package:bike_control/widgets/ui/app_theme.dart';
+import 'package:prop/utils/prefs.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:universal_ble/universal_ble.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    UniversalBle.setInstance(FakeUniversalBlePlatform());
+    SharedPreferences.setMockInitialValues({});
+    await Supabase.initialize(
+      url: 'http://127.0.0.1:9',
+      anonKey: 'cockpit-3d-test-anon-key', // ignore: deprecated_member_use
+      debug: false,
+      authOptions: const FlutterAuthClientOptions(
+        localStorage: EmptyLocalStorage(),
+        detectSessionInUri: false,
+        autoRefreshToken: false,
+      ),
+    );
+  });
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    core.settings.prefs = await SharedPreferences.getInstance();
+    propPrefs.initialize(await SharedPreferences.getInstance());
+    core.actionHandler = StubActions();
+    final app = Zwift();
+    core.settings.setTrainerApp(app);
+    core.settings.setKeyMap(app);
+    core.actionHandler.init(app);
+  });
+
+  test('Zwift Ride 3D mesh contains all 20 button anchors', () async {
+    final model = await Controller3DModel.load(Controller3DRegistry.zwiftRideMeshAsset);
+    expect(model.parts, hasLength(83));
+    expect(model.parts.fold<int>(0, (total, part) => total + part.triangleCount), 22568);
+    for (final part in model.parts) {
+      expect(part.normals.length, part.vertices.length);
+      expect(part.indices.length % 3, 0);
+      expect(part.normals.every((value) => value.abs() <= 1), isTrue);
+    }
+    expect(model.buttons.length, 20);
+    expect(
+      model.buttonsById.keys,
+      containsAll(['shiftUpLeft', 'shiftDownRight', 'paddleLeftOutward', 'powerUpRight', 'y']),
+    );
+    // Side buttons orbit sharply to the outer profile (>60 deg yaw)
+    expect(model.buttonsById['shiftUpLeft']!.camera.yaw.abs(), greaterThan(60));
+    expect(model.buttonsById['shiftUpRight']!.camera.yaw.abs(), greaterThan(60));
+  });
+
+  testWidgets('Zwift Ride opens Option D 3D cockpit and zooms on side & drop buttons', (tester) async {
+    tester.view.physicalSize = const Size(1120, 860);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final ride = ZwiftRide(BleDevice(deviceId: 'zwift-ride-3d', name: 'Zwift Ride'))
+      ..firmwareVersion = '1.2.0'
+      ..isConnected = true
+      ..batteryLevel = 86;
+
+    await tester.runAsync(() => Controller3DRegistry.loadFor(ride));
+    await tester.pumpWidget(
+      ShadcnApp(
+        debugShowCheckedModeBanner: false,
+        theme: BkTheme.build(Brightness.dark),
+        localizationsDelegates: [
+          ...ShadcnLocalizations.localizationsDelegates,
+          const OtherLocalizationsDelegate(),
+          AppLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.delegate.supportedLocales,
+        home: BkComponentThemes(child: ControllerSettingsPage(device: ride)),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('controller-3d-viewport')), findsOneWidget);
+    expect(find.textContaining('not affiliated with or endorsed by Zwift'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mapping-detail')), findsOneWidget);
+
+    // Tap a side shift button to trigger animated 3D camera orbit & zoom
+    final sideRow = find.byKey(const ValueKey('mapping-row-shiftUpLeft'));
+    await tester.ensureVisible(sideRow);
+    await tester.tap(sideRow);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.byKey(const ValueKey('mapping-detail-shiftUpLeft')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  BleDevice scan() => BleDevice(deviceId: 'guide-test', name: 'Controller');
+
+  test('guides expose exactly the assignable inputs, including split pucks and Play firmware variants', () async {
+    final cases = <BaseDevice, String>{
+      ZwiftClickV2(scan()): 'zwift_click_v2',
+      ZwiftClickV2LeftSide(scan()): 'zwift_click_v2',
+      ZwiftClickV2RightSide(scan()): 'zwift_click_v2',
+      ZwiftPlay(scan(), deviceType: ZwiftDeviceType.playLeft): 'zwift_play',
+      ZwiftPlay(scan(), deviceType: ZwiftDeviceType.playRight): 'zwift_play',
+      ZwiftPlayFw2(scan()): 'zwift_play',
+      OnelapKey(scan()): 'onelap',
+      EliteSquare(scan()): 'shifters',
+      WahooKickrBikeShift(scan()): 'shifters',
+      WahooKickrBikePro(scan()): 'zwift_ride',
+      MuovBike(scan()): 'zwift_ride',
+      CycplusT7h(scan()): 'shifters',
+      StagesSmartBike(scan()): 'shifters',
+      TacxNeoBike(scan()): 'shifters',
+      ShimanoDi2(scan())..availableButtons.addAll(ShimanoDi2Buttons.values): 'shifters',
+      OpenBikeControlDevice(scan()): 'keypad',
+      WheeltopEds(scan(), edsType: WheeltopEdsType.ox): 'keypad',
+    };
+    for (final entry in cases.entries) {
+      final device = entry.key;
+      final model = await Controller3DRegistry.loadFor(device);
+      expect(model.modelName, entry.value, reason: device.runtimeType.toString());
+      final names = device.availableButtons.map((b) => b.name).toSet();
+      expect(model.buttonsById.keys, unorderedEquals(names));
+      for (final anchor in model.buttons) {
+        expect((anchor.camera.target - anchor.pos).length, lessThan(.001));
+        expect((anchor.camera.eye - anchor.pos).dot(anchor.normal), greaterThan(0));
+        expect(
+          model.parts.any((p) => p.buttonId == anchor.id.replaceFirst('Outward', 'Inward')),
+          isTrue,
+          reason: anchor.id,
+        );
+      }
+      if (device is ZwiftPlay || device is ZwiftClickV2LeftSide || device is ZwiftClickV2RightSide) {
+        expect(model.hoodCameras, isEmpty);
+        final negative = model.buttons.first.side == 'left';
+        expect(model.parts.every((p) => (p.vertices.first < 0) == negative), isTrue);
+      }
+    }
+  });
+
+  test('three or fewer distinct buttons stay classic', () {
+    final click = ZwiftClick(scan());
+    expect(Controller3DRegistry.assetFor(click), isNull);
+    click.availableButtons.addAll([ZwiftButtons.a, ZwiftButtons.a]);
+    expect(Controller3DRegistry.assetFor(click), isNull);
+    click.availableButtons.add(ZwiftButtons.b);
+    expect(Controller3DRegistry.assetFor(click), Controller3DRegistry.keypad);
+  });
+
+  testWidgets('Click V2 switches between Classic and its two 3D pucks on a phone', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final device = ZwiftClickV2(scan())
+      ..firmwareVersion = '1.2.0'
+      ..isConnected = true;
+    await core.settings.setClickV2OnboardingDone(true);
+    await tester.runAsync(() => Controller3DRegistry.loadFor(device));
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: BkTheme.build(Brightness.dark),
+        localizationsDelegates: [
+          ...ShadcnLocalizations.localizationsDelegates,
+          const OtherLocalizationsDelegate(),
+          AppLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.delegate.supportedLocales,
+        home: BkComponentThemes(child: ControllerSettingsPage(device: device)),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('3D'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+    final viewport = find.byType(Controller3DViewport);
+    expect(tester.widget<Controller3DViewport>(viewport).model.buttons, hasLength(10));
+    expect(find.text('Left puck (5)'), findsOneWidget);
+    expect(find.text('Right puck (5)'), findsOneWidget);
+    await tester.ensureVisible(find.text('Left puck (5)'));
+    await tester.tap(find.text('Left puck (5)'));
+    await tester.pump();
+    final minus = find.byKey(const ValueKey('mapping-row-shiftUpLeft'));
+    await tester.ensureVisible(minus);
+    await tester.tap(minus);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 650));
+    expect(tester.widget<Controller3DViewport>(viewport).selectedButton?.name, 'shiftUpLeft');
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Classic'));
+    await tester.pump();
+    expect(viewport, findsNothing);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('Click V2 keeps its four button colors on flat ${brightness.name} paper', (tester) async {
+      final device = ZwiftClickV2(scan());
+      final model = (await tester.runAsync(() => Controller3DRegistry.loadFor(device)))!;
+      final capture = GlobalKey();
+      await tester.pumpWidget(
+        ShadcnApp(
+          theme: BkTheme.build(brightness),
+          home: Center(
+            child: RepaintBoundary(
+              key: capture,
+              child: SizedBox(
+                width: 640,
+                child: Controller3DViewport(
+                  model: model,
+                  availableButtons: device.availableButtons,
+                  keymap: Keymap(keyPairs: []),
+                  selectedButton: null,
+                  onButtonSelected: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(capture));
+      final pixels = (await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        try {
+          return (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer.asUint8List();
+        } finally {
+          image.dispose();
+        }
+      }))!;
+
+      // Sample only the drawing, excluding the camera controls and hint.
+      // Allow antialiasing and small differences between graphics backends.
+      final colors = {
+        for (final id in ['a', 'b', 'y', 'z']) id: model.buttonsById[id]!.color.toARGB32(),
+      };
+      final counts = {for (final id in colors.keys) id: 0};
+      final histogram = <int, int>{};
+      for (var y = 50; y < 240; y++) {
+        for (var x = 0; x < 640; x++) {
+          final i = (640 * y + x) * 4;
+          final r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+          if (pixels[i + 3] != 255) continue;
+          final rgb = (r << 16) | (g << 8) | b;
+          histogram[rgb] = (histogram[rgb] ?? 0) + 1;
+          if (x < 320) continue;
+          for (final entry in colors.entries) {
+            final color = entry.value;
+            if ((r - ((color >> 16) & 255)).abs() < 15 &&
+                (g - ((color >> 8) & 255)).abs() < 15 &&
+                (b - (color & 255)).abs() < 15) {
+              counts[entry.key] = counts[entry.key]! + 1;
+            }
+          }
+        }
+      }
+      final paper = histogram.entries.reduce((a, b) => a.value > b.value ? a : b);
+      expect(paper.value, greaterThan(640 * 190 * .75), reason: 'Most of the drawing should be unshaded paper');
+      expect(paper.key >> 16, brightness == Brightness.dark ? lessThan(55) : greaterThan(220));
+      final frame = ControllerCameraFrame.fromPose(model.overviewCamera, boundary.size);
+      for (final entry in counts.entries) {
+        final pos = model.buttonsById[entry.key]!.pos;
+        final (cx, cy, _) = frame.project(pos.x, pos.y, pos.z);
+        var white = 0;
+        for (var y = cy.round() - 6; y <= cy.round() + 6; y++) {
+          for (var x = cx.round() - 6; x <= cx.round() + 6; x++) {
+            final i = (640 * y + x) * 4;
+            if (pixels[i] > 240 && pixels[i + 1] > 240 && pixels[i + 2] > 240) white++;
+          }
+        }
+        expect(white, inInclusiveRange(4, 120), reason: 'Missing white letter on ${entry.key}');
+        expect(entry.value, greaterThan(100), reason: 'Expected a visible ${entry.key} key in its hardware color');
+      }
+    });
+  }
+}

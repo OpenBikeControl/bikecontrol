@@ -1,0 +1,550 @@
+import 'package:bike_control/utils/keymap/buttons.dart';
+import 'package:bike_control/utils/keymap/keymap.dart';
+import 'package:bike_control/utils/reduced_motion.dart';
+import 'package:bike_control/widgets/controller/controller_3d_ink.dart';
+import 'package:bike_control/widgets/controller/controller_3d_model.dart';
+import 'package:bike_control/widgets/keymap/mapping.dart';
+import 'package:bike_control/widgets/ui/app_theme.dart';
+import 'package:bike_control/widgets/ui/bk_tappable.dart';
+import 'package:bike_control/widgets/ui/type_scale.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
+
+/// Camera framing mode for [Controller3DViewport].
+enum Controller3DViewMode {
+  overview,
+  leftHood,
+  rightHood,
+  focusedButton,
+}
+
+/// Interactive 3D controller viewport, drawn as a clean contour illustration.
+///
+/// Renders a [Controller3DModel] as ink on flat paper (white
+/// in light theme, near-black in dark), with hidden lines removed and the
+/// hardware colors of the buttons kept. Supports drag-to-orbit inspection and
+/// smooth animated camera flights that swing around and zoom directly onto
+/// any selected button — including side shift rockers, rear steering paddles,
+/// and drop buttons.
+class Controller3DViewport extends StatefulWidget {
+  final Controller3DModel model;
+  final List<ControllerButton> availableButtons;
+  final Keymap keymap;
+  final ControllerButton? selectedButton;
+  final ValueChanged<ControllerButton> onButtonSelected;
+  final double height;
+
+  const Controller3DViewport({
+    super.key,
+    required this.model,
+    required this.availableButtons,
+    required this.keymap,
+    required this.selectedButton,
+    required this.onButtonSelected,
+    this.height = 290,
+  });
+
+  @override
+  State<Controller3DViewport> createState() => _Controller3DViewportState();
+}
+
+class _Controller3DViewportState extends State<Controller3DViewport> with TickerProviderStateMixin {
+  late final AnimationController _cameraAnim;
+  late final AnimationController _pulseAnim;
+
+  CameraPose? _fromPose;
+  CameraPose? _toPose;
+  CameraPose? _currentPose;
+
+  Controller3DViewMode _mode = Controller3DViewMode.overview;
+  bool _userDragged = false;
+
+  /// Latest screen-space projected pins for hit-testing & floating labels.
+  List<_ProjectedPin> _projectedPins = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _cameraAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 560),
+    )..addListener(_onCameraTick);
+
+    _pulseAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    )..repeat(reverse: true);
+
+    _currentPose = widget.model.overviewCamera;
+  }
+
+  @override
+  void didUpdateWidget(Controller3DViewport oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.model != widget.model) {
+      _cameraAnim.stop();
+      _currentPose = widget.model.overviewCamera;
+      _mode = Controller3DViewMode.overview;
+      _userDragged = false;
+      return;
+    }
+    // When the rider picks a different button (from list, diagram, or physical
+    // press on the bike), smoothly orbit & zoom straight onto that button!
+    if (oldWidget.selectedButton?.name != widget.selectedButton?.name && widget.selectedButton != null) {
+      _focusButton(widget.selectedButton!.name);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scene?.dispose();
+    _cameraAnim.dispose();
+    _pulseAnim.dispose();
+    super.dispose();
+  }
+
+  void _onCameraTick() {
+    if (_fromPose == null || _toPose == null) return;
+    final t = Curves.easeOutCubic.transform(_cameraAnim.value);
+    setState(() {
+      _currentPose = CameraPose.lerp(_fromPose!, _toPose!, t);
+    });
+  }
+
+  void _animateTo(CameraPose target, Controller3DViewMode mode) {
+    final reduced = prefersReducedMotion(context);
+    _mode = mode;
+    _userDragged = false;
+    if (reduced || _currentPose == null) {
+      _cameraAnim.stop();
+      setState(() {
+        _fromPose = target;
+        _toPose = target;
+        _currentPose = target;
+      });
+      return;
+    }
+    _fromPose = _currentPose;
+    _toPose = target;
+    _cameraAnim.forward(from: 0);
+  }
+
+  void _focusButton(String buttonName) {
+    final anchor = widget.model.buttonsById[buttonName];
+    if (anchor == null) return;
+    // Leave room for the full rocker and the action caption on a side view.
+    final distance = anchor.camera.dist * (anchor.group == 'paddle' ? 1.32 : 1.04);
+    _animateTo(anchor.camera.copyWith(dist: distance), Controller3DViewMode.focusedButton);
+  }
+
+  void _setPreset(Controller3DViewMode mode) {
+    final model = widget.model;
+    switch (mode) {
+      case Controller3DViewMode.overview:
+        _animateTo(model.overviewCamera, mode);
+      case Controller3DViewMode.leftHood:
+        _animateTo(model.hoodCameras['left'] ?? model.overviewCamera, mode);
+      case Controller3DViewMode.rightHood:
+        _animateTo(model.hoodCameras['right'] ?? model.overviewCamera, mode);
+      case Controller3DViewMode.focusedButton:
+        final sel = widget.selectedButton?.name;
+        if (sel != null) _focusButton(sel);
+    }
+  }
+
+  void _onPanUpdate(DragUpdateDetails details) {
+    if (_currentPose == null) return;
+    _cameraAnim.stop();
+    setState(() {
+      _userDragged = true;
+      _currentPose = _currentPose!.copyWith(
+        yaw: (_currentPose!.yaw - details.delta.dx * 0.48) % 360.0,
+        pitch: (_currentPose!.pitch + details.delta.dy * 0.38).clamp(-55.0, 84.0),
+      );
+    });
+  }
+
+  void _onTapUp(TapUpDetails details) {
+    if (_projectedPins.isEmpty) return;
+    final local = details.localPosition;
+    _ProjectedPin? best;
+    var bestDist = 28.0; // generous touch hit radius
+    for (final pin in _projectedPins) {
+      if (!pin.visible) continue;
+      final d = (pin.screen - local).distance;
+      if (d < bestDist) {
+        bestDist = d;
+        best = pin;
+      }
+    }
+    if (best == null) return;
+    final btn = _findAvailableButton(best.anchor.id);
+    if (btn != null) {
+      widget.onButtonSelected(btn);
+      _focusButton(btn.name);
+    }
+  }
+
+  ControllerButton? _findAvailableButton(String name) {
+    for (final b in widget.availableButtons) {
+      if (b.name == name) return b;
+    }
+    return null;
+  }
+
+  String? _primaryActionFor(String buttonName) {
+    final btn = _findAvailableButton(buttonName);
+    if (btn == null) return null;
+    final active = mappingActiveTriggers(widget.keymap, btn);
+    if (active.isEmpty) return null;
+    final kp = widget.keymap.getKeyPair(btn, trigger: active.first);
+    if (kp == null || kp.hasNoAction) return null;
+    return kp.toString();
+  }
+
+  /// The last drawn frame; rebuilt only when what it shows changes.
+  ControllerInkScene? _scene;
+  Object? _sceneKey;
+
+  ControllerInkScene _sceneFor(Size size, String? selectedId, bool dark) {
+    final key = (widget.model, _currentPose, size, selectedId, dark);
+    final cached = _scene;
+    if (cached != null && _sceneKey == key) return cached;
+    cached?.dispose();
+    _sceneKey = key;
+    return _scene = ControllerInkScene.build(
+      model: widget.model,
+      pose: _currentPose!,
+      size: size,
+      selectedButtonId: selectedId,
+      isDark: dark,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final palette = ControllerInkPalette.of(dark);
+    final model = widget.model;
+
+    return Container(
+      key: const ValueKey('controller-3d-viewport'),
+      height: widget.height,
+      decoration: BoxDecoration(
+        // Flat paper: the drawing carries no shading or gradients.
+        color: palette.paper,
+        borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
+        border: Border.all(color: dark ? const Color(0xFF2A303B) : const Color(0xFFE3E7EE)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          // 3D interactive canvas
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onPanUpdate: _onPanUpdate,
+              onTapUp: _onTapUp,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final size = Size(constraints.maxWidth, constraints.maxHeight);
+                  final selectedId = _mode == Controller3DViewMode.focusedButton && !_userDragged
+                      ? widget.selectedButton?.name
+                      : null;
+                  final scene = _sceneFor(size, selectedId, dark);
+                  final pins = _projectButtonPins(model, _currentPose!, size, selectedId, scene);
+                  _projectedPins = pins;
+                  final printed = model.modelName == 'keypad' || model.modelName == 'shifters';
+                  return Stack(
+                    children: [
+                      RepaintBoundary(
+                        child: CustomPaint(
+                          size: size,
+                          painter: ControllerInkPainter(scene),
+                        ),
+                      ),
+                      for (final pin in pins)
+                        if (pin.visible) ...[
+                          if (printed && pin.facing > .3) _buildPrintedLabel(pin, scene, palette),
+                          if (pin.anchor.id == selectedId) _buildFocus(context, pin, palette),
+                        ],
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+
+          // Top-left camera preset pills
+          Positioned(
+            top: 10,
+            left: 10,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 4,
+              children: [
+                _CameraPill(
+                  label: 'Overview',
+                  active: !_userDragged && _mode == Controller3DViewMode.overview,
+                  onPressed: () => _setPreset(Controller3DViewMode.overview),
+                ),
+                if (model.hoodCameras.containsKey('left'))
+                  _CameraPill(
+                    label: 'Left',
+                    active: !_userDragged && _mode == Controller3DViewMode.leftHood,
+                    onPressed: () => _setPreset(Controller3DViewMode.leftHood),
+                  ),
+                if (model.hoodCameras.containsKey('right'))
+                  _CameraPill(
+                    label: 'Right',
+                    active: !_userDragged && _mode == Controller3DViewMode.rightHood,
+                    onPressed: () => _setPreset(Controller3DViewMode.rightHood),
+                  ),
+              ],
+            ),
+          ),
+
+          // Top-right button zoom pill (when zoomed out or dragged away)
+          if (widget.selectedButton != null && (_userDragged || _mode != Controller3DViewMode.focusedButton))
+            Positioned(
+              top: 10,
+              right: 10,
+              child: _CameraPill(
+                icon: LucideIcons.focus,
+                label: 'Focus',
+                active: true,
+                onPressed: () => _setPreset(Controller3DViewMode.focusedButton),
+              ),
+            ),
+
+          // Bottom-center subtle interaction hint
+          Positioned(
+            bottom: 8,
+            left: 12,
+            right: 12,
+            child: IgnorePointer(
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: _chromeDecoration(dark, active: false),
+                  child: Text(
+                    _hintText(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.typography.xSmall.copyWith(
+                      color: dark ? const Color(0xFFB9C0CC) : const Color(0xFF5A6170),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _hintText() {
+    final selected = widget.selectedButton;
+    if (_mode == Controller3DViewMode.focusedButton && !_userDragged && selected != null) {
+      final action = _primaryActionFor(selected.name);
+      return action == null ? selected.displayName : '${selected.displayName} · $action';
+    }
+    return 'Drag to orbit 360° · Tap any button to zoom in';
+  }
+
+  /// Printed key numbers and shifter labels, inked like the drawing.
+  Widget _buildPrintedLabel(_ProjectedPin pin, ControllerInkScene scene, ControllerInkPalette palette) {
+    final tint = scene.tintOf(widget.model, pin.anchor.id);
+    final color = tint == null
+        ? palette.pen
+        : tint.computeLuminance() > .45
+        ? const Color(0xFF0E1116)
+        : const Color(0xFFFFFFFF);
+    return Positioned(
+      left: pin.screen.dx - 13,
+      top: pin.screen.dy - 9,
+      width: 26,
+      height: 18,
+      child: IgnorePointer(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            pin.anchor.short,
+            style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// A blue ring with white keylines, readable on paper and colored keys.
+  Widget _buildFocus(BuildContext context, _ProjectedPin pin, ControllerInkPalette palette) {
+    final reduced = prefersReducedMotion(context);
+    return Positioned(
+      left: pin.screen.dx - 30,
+      top: pin.screen.dy - 30,
+      width: 60,
+      height: 60,
+      child: IgnorePointer(
+        child: Center(
+          child: AnimatedBuilder(
+            animation: _pulseAnim,
+            builder: (_, _) {
+              final d = reduced ? 42.0 : 40 + 6 * Curves.easeInOut.transform(_pulseAnim.value);
+              return CustomPaint(
+                size: Size.square(d),
+                painter: _FocusRingPainter(palette.accent),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FocusRingPainter extends CustomPainter {
+  final Color accent;
+
+  _FocusRingPainter(this.accent);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2 - 1;
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..isAntiAlias = true;
+    canvas.drawCircle(
+      c,
+      r,
+      p
+        ..color = const Color(0xFFFFFFFF)
+        ..strokeWidth = 5,
+    );
+    canvas.drawCircle(
+      c,
+      r,
+      p
+        ..color = accent
+        ..strokeWidth = 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _FocusRingPainter old) => old.accent != accent;
+}
+
+BoxDecoration _chromeDecoration(bool dark, {required bool active}) => BoxDecoration(
+  color: active
+      ? (dark ? const Color(0xFF294475) : const Color(0xFFEDF3FF))
+      : (dark ? const Color(0xFF20242C) : const Color(0xFFFFFFFF)),
+  borderRadius: BorderRadius.circular(999),
+  border: Border.all(
+    color: active
+        ? (dark ? const Color(0xFF3A5A94) : const Color(0xFFCCDCFF))
+        : (dark ? const Color(0xFF343B49) : const Color(0xFFDFE3EB)),
+  ),
+);
+
+class _CameraPill extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final bool active;
+  final VoidCallback onPressed;
+
+  const _CameraPill({
+    required this.label,
+    this.icon,
+    required this.active,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = active
+        ? (dark ? const Color(0xFFFFFFFF) : const Color(0xFF174ACA))
+        : (dark ? const Color(0xFFFFFFFF) : const Color(0xFF252A34));
+    return BkTappable(
+      onPressed: onPressed,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: _chromeDecoration(dark, active: active),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            if (icon != null) Icon(icon, size: 12, color: fg),
+            Text(
+              label,
+              style: context.typography.xSmall.copyWith(
+                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                color: fg,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProjectedPin {
+  final Button3DAnchor anchor;
+  final Offset screen;
+  final double depth;
+  final double facing;
+  final bool visible;
+
+  const _ProjectedPin({
+    required this.anchor,
+    required this.screen,
+    required this.depth,
+    required this.facing,
+    required this.visible,
+  });
+}
+
+List<_ProjectedPin> _projectButtonPins(
+  Controller3DModel model,
+  CameraPose pose,
+  Size size,
+  String? selectedId,
+  ControllerInkScene scene,
+) {
+  final frame = scene.frame;
+  final out = <_ProjectedPin>[];
+  final selectedSide = selectedId != null ? model.buttonsById[selectedId]?.side : null;
+  final focusedClose = pose.dist < 3.2;
+  for (final anchor in model.buttons) {
+    // When zoomed closely onto one hood/button, hide far-side pins from the
+    // opposite hood so they never float through the foreground hood silhouette.
+    if (focusedClose && selectedSide != null && anchor.side != selectedSide) continue;
+    final p = anchor.pos;
+    final (sx, sy, cz) = frame.project(p.x, p.y, p.z);
+    if (cz <= ControllerCameraFrame.near) continue;
+    if (focusedClose && cz > pose.dist + 0.85) continue;
+    final toEye = (frame.eye - anchor.pos).normalized();
+    final facing = anchor.normal.dot(toEye);
+    final inBounds = sx >= 12 && sx <= size.width - 12 && sy >= 12 && sy <= size.height - 12;
+    final visible = inBounds && (anchor.id == selectedId || (facing > 0.08 && scene.isVisible(sx, sy, cz, slack: .03)));
+    out.add(
+      _ProjectedPin(
+        anchor: anchor,
+        screen: Offset(sx, sy),
+        depth: cz,
+        facing: facing,
+        visible: visible,
+      ),
+    );
+  }
+  // Draw far pins first, selected pin last (on top)
+  out.sort((a, b) {
+    if (a.anchor.id == selectedId) return 1;
+    if (b.anchor.id == selectedId) return -1;
+    return b.depth.compareTo(a.depth);
+  });
+  return out;
+}

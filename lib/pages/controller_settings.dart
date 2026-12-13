@@ -1,12 +1,15 @@
 import 'package:bike_control/pages/trainer_connection_settings.dart';
 import 'package:bike_control/utils/window_size.dart';
+import 'package:bike_control/widgets/controller/controller_3d_model.dart';
 import 'package:bike_control/widgets/keymap/button_detail.dart';
+import 'package:bike_control/widgets/keymap/cockpit_3d_mapping.dart';
 import 'package:bike_control/pages/button_edit.dart' show openActionPicker;
 import 'package:bike_control/widgets/controller/accessory_action_picker.dart';
 import 'package:bike_control/widgets/keymap/mapping.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
 import 'package:bike_control/widgets/ui/bk_page_header.dart';
+import 'package:bike_control/widgets/ui/bk_tappable.dart';
 import 'dart:async';
 
 import 'package:bike_control/bluetooth/devices/base_device.dart';
@@ -85,6 +88,72 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
   /// list follows it.
   final MappingSelection _selection = MappingSelection();
 
+  /// Experimental Option D 3D cockpit toggle (only active when the controller
+  /// has a 3D model in [Controller3DRegistry]).
+  // Keep the existing setup controls visible on devices newly opting into 3D.
+  late bool _use3DCockpit = Controller3DRegistry.assetFor(widget.device) == Controller3DRegistry.zwiftRideMeshAsset;
+
+  /// In Option D 3D mode, switches between the Buttons workbench and Device
+  /// settings/actions so the latter aren't buried below 20 button rows.
+  bool _showDeviceSettingsTab = false;
+
+  Widget _build3DModeSwitcher(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    Widget tabBtn(String label, {required bool active, required VoidCallback onTap}) => BkTappable(
+      onPressed: onTap,
+      borderRadius: BorderRadius.circular(7),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: active ? cs.card : const Color(0x00000000),
+          borderRadius: BorderRadius.circular(7),
+        ),
+        child: Text(
+          label,
+          style: context.typography.xSmall.copyWith(
+            fontWeight: FontWeight.w600,
+            color: active ? cs.foreground : cs.mutedForeground,
+          ),
+        ),
+      ),
+    );
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 6,
+      children: [
+        if (_use3DCockpit)
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(color: cs.muted, borderRadius: BorderRadius.circular(9)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                tabBtn(
+                  '3D',
+                  active: !_showDeviceSettingsTab,
+                  onTap: () => setState(() => _showDeviceSettingsTab = false),
+                ),
+                tabBtn(
+                  'Settings',
+                  active: _showDeviceSettingsTab,
+                  onTap: () => setState(() => _showDeviceSettingsTab = true),
+                ),
+              ],
+            ),
+          ),
+        Button.outline(
+          style: const ButtonStyle.outline(size: ButtonSize.small),
+          onPressed: () => setState(() {
+            _use3DCockpit = !_use3DCockpit;
+            _showDeviceSettingsTab = false;
+          }),
+          child: Text(_use3DCockpit ? 'Classic' : '3D'),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final device = widget.device;
@@ -106,13 +175,17 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
           // the left, the picked one's triggers and actions on the right. A
           // pushed page spans the window, so the window's width decides — and
           // the header knows the column it sits over.
+          final model3DAsset = Controller3DRegistry.assetFor(device);
+          final has3DCockpit =
+              model3DAsset != null && core.actionHandler.supportedApp != null && mappingButtonsOf(device).isNotEmpty;
+          final showing3DCockpit = has3DCockpit && _use3DCockpit;
           final wide =
               MediaQuery.sizeOf(context).width >= Breakpoints.keymapSideBySide &&
               device is! Accessory &&
               device is! SteeringDevice &&
               core.actionHandler.supportedApp != null &&
               mappingButtonsOf(device).isNotEmpty;
-          if (wide) _selection.ensureFor(device);
+          if (wide || showing3DCockpit) _selection.ensureFor(device);
           return Scaffold(
             headers: [
               BkPageHeader(
@@ -123,6 +196,7 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
                     : AppLocalizations.of(context).controllerSettings,
                 columnWidth: wide ? _wideColumnWidth : BkPageColumn.defaultMaxWidth,
                 columnGutter: wide ? _wideGutter : 16,
+                actions: [if (has3DCockpit) _build3DModeSwitcher(context)],
               ),
             ],
             child: Builder(
@@ -230,6 +304,39 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
                   ],
                   const Gap(24),
                 ];
+
+                if (showing3DCockpit) {
+                  if (_showDeviceSettingsTab) {
+                    return SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(wide ? _wideGutter : 16, 16, wide ? _wideGutter : 16, 24),
+                      child: BkPageColumn(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [...head, ...rest],
+                        ),
+                      ),
+                    );
+                  }
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(wide ? _wideGutter : 16, 16, wide ? _wideGutter : 16, 24),
+                    child: BkPageColumn(
+                      maxWidth: wide ? _wideColumnWidth : BkPageColumn.defaultMaxWidth,
+                      child: Cockpit3DMappingView(
+                        device: device,
+                        key: ValueKey((
+                          device.uniqueId,
+                          model3DAsset,
+                          device.availableButtons.map((b) => b.name).join('\u0000'),
+                        )),
+                        selection: _selection,
+                        wide: wide,
+                        onChanged: () {
+                          if (mounted) setState(() {});
+                        },
+                      ),
+                    ),
+                  );
+                }
 
                 if (!wide) {
                   return SingleChildScrollView(

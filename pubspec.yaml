@@ -228,6 +228,12 @@ flutter:
     - assets/saddleout.png
     - assets/biketerra.png
     - assets/contours/
+    - assets/models/key.mesh.gz
+    - assets/models/onelap.mesh.gz
+    - assets/models/shifters.mesh.gz
+    - assets/models/zwift_click_v2.mesh.gz
+    - assets/models/zwift_play.mesh.gz
+    - assets/models/zwift_ride.mesh.gz
     - assets/brand/
     - icon.png
     - openbikecontrol.png
