@@ -416,7 +416,7 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
             height: height,
             cameraRequest: _cameraRequest,
             onEditTrigger: _openTriggerEditor,
-            onButtonSelected: (button) {
+            onButtonSelected: (_, button) {
               final active = mappingActiveTriggers(keymap, button);
               final trig = active.isNotEmpty ? active.first : ButtonTrigger.singleClick;
               widget.selection.select(widget.device, button, trigger: trig);

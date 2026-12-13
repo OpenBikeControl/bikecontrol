@@ -9,6 +9,10 @@ import 'package:bike_control/main.dart' show OtherLocalizationsDelegate;
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/widgets/home/your_buttons.dart';
+import 'package:bike_control/widgets/controller/controller_3d_ink.dart';
+import 'package:bike_control/widgets/controller/controller_3d_model.dart';
+import 'package:bike_control/widgets/controller/controller_3d_viewport.dart';
+import 'package:bike_control/widgets/controller/controller_assignment_card.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -27,6 +31,7 @@ Future<void> main() async {
     KeyPair? extra,
     bool singleClick = false,
     double width = 390,
+    double topPadding = 0,
   }) async {
     await AppLocalizations.load(const Locale('de'));
     addTearDown(() => AppLocalizations.load(const Locale('en')));
@@ -71,6 +76,7 @@ Future<void> main() async {
         theme: BkTheme.build(Brightness.dark),
         home: Scaffold(
           child: SingleChildScrollView(
+            padding: EdgeInsets.only(top: topPadding),
             child: ControllerButtonsCard(
               device: device,
               keymap: keymap,
@@ -86,6 +92,46 @@ Future<void> main() async {
     await tester.pump();
     return AppLocalizations.current;
   }
+
+  setUpAll(() async {
+    await Controller3DModel.load(Controller3DRegistry.play);
+  });
+
+  testWidgets('popup follows each row, idle glyph and projected control on desktop', (tester) async {
+    await pump(tester, width: 950, topPadding: 240);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final popup = find.byType(ControllerAssignmentCard);
+    Future<void> checkAnchor(Rect anchor, {bool above = false}) async {
+      await tester.tapAt(anchor.center);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      final card = tester.getRect(popup);
+      final gap = above ? anchor.top - card.bottom : card.top - anchor.bottom;
+      expect(gap, inInclusiveRange(0, 10), reason: 'card $card, anchor $anchor');
+      final inset = card.width / 2 + 12;
+      expect(card.center.dx, closeTo(anchor.center.dx.clamp(inset, 950 - inset), 2));
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(popup, findsNothing);
+    }
+
+    for (final id in ['navigationRight', 'navigationRight-doubleClick', 'navigationUp']) {
+      await checkAnchor(tester.getRect(find.byKey(ValueKey('ride-button-row-$id'))));
+    }
+    final view = tester.widget<Controller3DViewport>(find.byType(Controller3DViewport));
+    final canvas = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ControllerInkPainter);
+    final scene = (tester.widget<CustomPaint>(canvas).painter! as ControllerInkPainter).scene;
+    final pos = view.model.buttonsById['navigationUp']!.pos;
+    final (x, y, _) = scene.frame.project(pos.x, pos.y, pos.z);
+    await checkAnchor(Rect.fromCenter(center: tester.getTopLeft(canvas) + Offset(x, y), width: 32, height: 32));
+
+    final idle = find.byKey(const ValueKey('ride-button-row-navigationUp'));
+    tester.view.physicalSize = Size(950, tester.getRect(idle).bottom + 30);
+    await tester.pump();
+    await checkAnchor(tester.getRect(idle), above: true);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   for (final width in [390.0, 677.0]) {
     testWidgets('single Click at $width keeps the list readable', (tester) async {

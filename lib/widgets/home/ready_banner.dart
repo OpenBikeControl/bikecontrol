@@ -435,10 +435,18 @@ class _AskAssistantLink extends StatelessWidget {
           alignment: Alignment.center,
           style: const ButtonStyle.ghost(size: ButtonSize.small),
           onPressed: onPressed,
-          leading: const AssistantMark(size: 15),
-          child: Text(
-            context.i18n.readyBannerAskAssistant,
-            style: context.typography.small.copyWith(fontWeight: FontWeight.w600, color: accent),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
+            children: [
+              const AssistantMark(size: 15),
+              Flexible(
+                child: Text(
+                  context.i18n.readyBannerAskAssistant,
+                  style: context.typography.small.copyWith(fontWeight: FontWeight.w600, color: accent),
+                ),
+              ),
+            ],
           ),
         ),
       ),

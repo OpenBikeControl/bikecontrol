@@ -37,7 +37,9 @@ class Controller3DViewport extends StatefulWidget {
   final int pressGeneration;
   bool get compact => previewLabel != null;
   final ControllerButton? selectedButton;
-  final ValueChanged<ControllerButton> onButtonSelected;
+
+  /// In a compact view the anchor is the projected button's hit area.
+  final void Function(BuildContext anchor, ControllerButton button) onButtonSelected;
   final double height;
   // The sequence distinguishes repeated taps on the same filter after orbiting.
   final ({int id, Controller3DViewMode mode}) cameraRequest;
@@ -77,6 +79,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
 
   /// Latest screen-space projected pins for hit-testing & floating labels.
   List<_ProjectedPin> _projectedPins = const [];
+  final _buttonAnchors = <String, GlobalKey>{};
   Map<_ProjectedPin, Offset> _badges = const {};
 
   @override
@@ -230,10 +233,15 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
     if (_hovered != button && mounted) setState(() => _hovered = button);
   }
 
+  void _selectButton(ControllerButton button) {
+    final anchor = _buttonAnchors[button.name]?.currentContext;
+    widget.onButtonSelected(anchor ?? context, button);
+  }
+
   void _onTapUp(TapUpDetails details) {
     final btn = _buttonAt(details.localPosition);
     if (btn != null) {
-      widget.onButtonSelected(btn);
+      _selectButton(btn);
       if (!widget.compact) _focusButton(btn.name);
     }
   }
@@ -360,7 +368,9 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
                               for (final pin in pins)
                                 if (printed && pin.visible && pin.facing > .3) _buildPrintedLabel(pin, scene, palette),
                               if (widget.compact && widget.keymap != null)
-                                for (final button in widget.availableButtons) _buttonSemantics(context, button, bounds),
+                                for (final anchor in model.buttons)
+                                  if (_findAvailableButton(anchor.id) case final button?)
+                                    _buttonSemantics(context, button, bounds),
                               if (selected != null) _buildFocus(context, selected, palette),
                               if (_badges.isNotEmpty) CustomPaint(size: bounds, painter: _BadgePointers(_badges)),
                               for (final badge in _badges.entries)
@@ -488,10 +498,11 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
       width: 32,
       height: 32,
       child: Semantics(
+        key: _buttonAnchors.putIfAbsent(button.name, GlobalKey.new),
         button: true,
         container: true,
         label: context.i18n.a11yEditButtonMapping(button.displayName),
-        onTap: () => widget.onButtonSelected(button),
+        onTap: () => _selectButton(button),
       ),
     );
   }

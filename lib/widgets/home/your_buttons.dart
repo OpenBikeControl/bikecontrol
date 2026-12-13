@@ -209,10 +209,10 @@ Widget? controllerButtonsPicture({
                             action,
                           ].join(' · ');
                         },
-                        onButtonSelected: (button) {
+                        onButtonSelected: (anchor, button) {
                           if (keymap == null) return;
                           showTriggerAssignmentPopup(
-                            context: context,
+                            context: anchor,
                             device: device,
                             button: button,
                             keymap: keymap,
@@ -739,20 +739,22 @@ class LastPressStrip extends StatelessWidget {
                 ),
               ),
               if (keymap != null)
-                BkTouchTarget(
-                  child: Button.ghost(
-                    onPressed: () => showTriggerAssignmentPopup(
-                      context: context,
-                      device: device,
-                      button: button,
-                      keymap: keymap!,
-                      onUpdate: onUpdate,
-                    ),
-                    child: Text(
-                      context.i18n.rideChange,
-                      style: context.typography.small.copyWith(
-                        color: bkAccentText(context),
-                        fontWeight: FontWeight.w600,
+                Builder(
+                  builder: (context) => BkTouchTarget(
+                    child: Button.ghost(
+                      onPressed: () => showTriggerAssignmentPopup(
+                        context: context,
+                        device: device,
+                        button: button,
+                        keymap: keymap!,
+                        onUpdate: onUpdate,
+                      ),
+                      child: Text(
+                        context.i18n.rideChange,
+                        style: context.typography.small.copyWith(
+                          color: bkAccentText(context),
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
@@ -833,30 +835,32 @@ class _ButtonList extends StatelessWidget {
             : pair.actionLabel;
         final action = (label == null || label.isEmpty) ? '–' : label;
         children.add(
-          BkTappable(
+          Builder(
             key: keyFor(button, trigger),
-            onPressed: () => _edit(context, button),
-            // The name is not shown — the glyph says which button — but spoken.
-            label: context.i18n.a11yEditButtonMapping(
-              trigger == ButtonTrigger.singleClick ? button.plainName : '${button.plainName}, ${trigger.title}',
-            ),
-            excludeChildSemantics: true,
-            borderRadius: BorderRadius.circular(8),
-            // The cards' hover and pressed washes: the line opens its
-            // assignment, and nothing else said it could be tapped.
-            wash: true,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 32),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-                child: Row(
-                  children: [
-                    ButtonWidget(button: button, size: 22),
-                    const Gap(10),
-                    Expanded(
-                      child: Text(action, style: typography.small.copyWith(color: cs.foreground, height: 1.35)),
-                    ),
-                  ],
+            builder: (context) => BkTappable(
+              onPressed: () => _edit(context, button),
+              // The name is not shown — the glyph says which button — but spoken.
+              label: context.i18n.a11yEditButtonMapping(
+                trigger == ButtonTrigger.singleClick ? button.plainName : '${button.plainName}, ${trigger.title}',
+              ),
+              excludeChildSemantics: true,
+              borderRadius: BorderRadius.circular(8),
+              // The cards' hover and pressed washes: the line opens its
+              // assignment, and nothing else said it could be tapped.
+              wash: true,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 32),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                  child: Row(
+                    children: [
+                      ButtonWidget(button: button, size: 22),
+                      const Gap(10),
+                      Expanded(
+                        child: Text(action, style: typography.small.copyWith(color: cs.foreground, height: 1.35)),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -882,17 +886,19 @@ class _ButtonList extends StatelessWidget {
                 ),
               ),
               for (final button in idle)
-                BkTappable(
+                Builder(
                   key: ValueKey('ride-button-row-${button.name}'),
-                  onPressed: () => _edit(context, button),
-                  label: context.i18n.a11yEditButtonMapping(button.plainName),
-                  excludeChildSemantics: true,
-                  borderRadius: BorderRadius.circular(999),
-                  wash: true,
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    // Quieter than the ones that do something.
-                    child: Opacity(opacity: 0.7, child: ButtonWidget(button: button, size: 22)),
+                  builder: (context) => BkTappable(
+                    onPressed: () => _edit(context, button),
+                    label: context.i18n.a11yEditButtonMapping(button.plainName),
+                    excludeChildSemantics: true,
+                    borderRadius: BorderRadius.circular(999),
+                    wash: true,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      // Quieter than the ones that do something.
+                      child: Opacity(opacity: 0.7, child: ButtonWidget(button: button, size: 22)),
+                    ),
                   ),
                 ),
             ],

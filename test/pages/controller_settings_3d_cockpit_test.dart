@@ -322,7 +322,7 @@ void main() {
               keymap: Keymap(keyPairs: []),
               height: 600,
               selectedButton: null,
-              onButtonSelected: (button) => picked = button,
+              onButtonSelected: (_, button) => picked = button,
             ),
           ),
         ),
@@ -572,7 +572,7 @@ void main() {
             keymap: Keymap(keyPairs: []),
             height: size.height,
             selectedButton: ZwiftButtons.navigationLeft,
-            onButtonSelected: (_) {},
+            onButtonSelected: (_, _) {},
             onEditTrigger: (_, _) {},
           ),
         ),
@@ -629,7 +629,7 @@ void main() {
               keymap: keymap,
               height: 480,
               selectedButton: picked,
-              onButtonSelected: (button) => update(() => picked = button),
+              onButtonSelected: (_, button) => update(() => picked = button),
               onEditTrigger: (button, trigger) {
                 expect(button.name, 'y');
                 edited.add(trigger);
@@ -686,7 +686,7 @@ void main() {
                   availableButtons: device.availableButtons,
                   keymap: Keymap(keyPairs: []),
                   selectedButton: null,
-                  onButtonSelected: (_) {},
+                  onButtonSelected: (_, _) {},
                 ),
               ),
             ),
