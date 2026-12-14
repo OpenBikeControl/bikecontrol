@@ -3509,5 +3509,9 @@
   "ridesComparisonPeaks": "Meilleurs efforts",
   "ridesComparisonPeaksCaption": "Le meilleur de chaque capteur : les deux peuvent venir de moments différents. Une coupure compte comme 0 W.",
   "ridesComparisonLoadFailed": "Impossible de lire le fichier de cette sortie.",
-  "chainStatusConnectedUnlockedUntil": "Connecté · déverrouillé jusqu'à {date}"
+  "chainStatusConnectedUnlockedUntil": "Connecté · déverrouillé jusqu'à {date}",
+  "unlock_rightSideNoUnlock": "Ce côté n'a jamais besoin d'être déverrouillé. « Déverrouiller maintenant » se trouve sur la page du contrôleur gauche.",
+  "unlock_openLeftSide": "Ouvrir le contrôleur gauche",
+  "unlock_trainerAppUnlocksClickV2": "{app} déverrouille ton Zwift Click V2 dès qu'elle est connectée à BikeControl.",
+  "rideV2TrainerAppUnlocks": "{app} déverrouille ton Zwift Ride V2 dès qu'elle est connectée à BikeControl."
 }

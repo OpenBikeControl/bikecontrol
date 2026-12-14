@@ -4685,5 +4685,9 @@
   "ridesComparisonPeaks": "最佳表现",
   "ridesComparisonPeaksCaption": "各传感器各自的最佳值，因此可能来自不同时刻。信号中断按 0 W 计算。",
   "ridesComparisonLoadFailed": "无法读取此次骑行的文件。",
-  "chainStatusConnectedUnlockedUntil": "已连接 · 已解锁至 {date}"
+  "chainStatusConnectedUnlockedUntil": "已连接 · 已解锁至 {date}",
+  "unlock_rightSideNoUnlock": "这一侧无需解锁。“立即解锁”在左侧控制器的页面上。",
+  "unlock_openLeftSide": "打开左侧控制器",
+  "unlock_trainerAppUnlocksClickV2": "{app} 连接到 BikeControl 后会自动解锁你的 Zwift Click V2。",
+  "rideV2TrainerAppUnlocks": "{app} 连接到 BikeControl 后会自动解锁你的 Zwift Ride V2。"
 }

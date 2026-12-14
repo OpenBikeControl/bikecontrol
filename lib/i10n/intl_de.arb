@@ -3509,5 +3509,9 @@
   "ridesComparisonPeaks": "Bestwerte",
   "ridesComparisonPeaksCaption": "Jeweils der eigene Bestwert, die beiden können also aus verschiedenen Momenten stammen. Ein Aussetzer zählt als 0 W.",
   "ridesComparisonLoadFailed": "Die Datei dieser Fahrt ließ sich nicht lesen.",
-  "chainStatusConnectedUnlockedUntil": "Verbunden · entsperrt bis {date}"
+  "chainStatusConnectedUnlockedUntil": "Verbunden · entsperrt bis {date}",
+  "unlock_rightSideNoUnlock": "Diese Seite muss nie entsperrt werden. „Jetzt freischalten“ findest du auf der Seite des linken Controllers.",
+  "unlock_openLeftSide": "Linken Controller öffnen",
+  "unlock_trainerAppUnlocksClickV2": "{app} entsperrt deinen Zwift Click V2, sobald die App mit BikeControl verbunden ist.",
+  "rideV2TrainerAppUnlocks": "{app} entsperrt deinen Zwift Ride V2, sobald die App mit BikeControl verbunden ist."
 }

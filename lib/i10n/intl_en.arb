@@ -4185,5 +4185,13 @@
   "ridesComparisonPeaksCaption": "Each sensor's own best, so the two can come from different moments. A dropout counts as 0 W.",
   "ridesComparisonLoadFailed": "Couldn't read this ride's file.",
   "chainStatusConnectedUnlockedUntil": "Connected · unlocked until {date}",
-  "@chainStatusConnectedUnlockedUntil": {"description": "Home: status of a Zwift controller that is connected and whose stored unlock is still valid, while it waits for a first button press to confirm it.", "placeholders": {"date": {"type": "String"}}}
+  "@chainStatusConnectedUnlockedUntil": {"description": "Home: status of a Zwift controller that is connected and whose stored unlock is still valid, while it waits for a first button press to confirm it.", "placeholders": {"date": {"type": "String"}}},
+  "unlock_rightSideNoUnlock": "This side never needs unlocking. “Unlock now” is on the left controller's page.",
+  "@unlock_rightSideNoUnlock": {"description": "Zwift Click V2 right puck page, unlock-with-Zwift mode: only the left puck is locked; points the rider to the left puck's page, where 'Unlock now' is."},
+  "unlock_openLeftSide": "Open the left controller",
+  "@unlock_openLeftSide": {"description": "Zwift Click V2 right puck page: button that opens the left puck's page."},
+  "unlock_trainerAppUnlocksClickV2": "{app} unlocks your Zwift Click V2 once it's connected to BikeControl.",
+  "@unlock_trainerAppUnlocksClickV2": {"description": "Zwift Click V2 page when the trainer app (Zwift or Rouvy) unlocks the controller itself, so there is no unlock action in BikeControl.", "placeholders": {"app": {"type": "String"}}},
+  "rideV2TrainerAppUnlocks": "{app} unlocks your Zwift Ride V2 once it's connected to BikeControl.",
+  "@rideV2TrainerAppUnlocks": {"description": "Zwift Ride V2 page when the trainer app (Zwift or Rouvy) unlocks the Ride itself, so there is no unlock action in BikeControl.", "placeholders": {"app": {"type": "String"}}}
 }
