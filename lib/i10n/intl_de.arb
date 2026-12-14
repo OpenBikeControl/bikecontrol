@@ -3514,5 +3514,10 @@
   "unlock_openLeftSide": "Linken Controller öffnen",
   "unlock_trainerAppUnlocksClickV2": "{app} entsperrt deinen Zwift Click V2, sobald die App mit BikeControl verbunden ist.",
   "rideV2TrainerAppUnlocks": "{app} entsperrt deinen Zwift Ride V2, sobald die App mit BikeControl verbunden ist.",
-  "planTrialRegisterHint": "„Dieses Gerät registrieren“ gibt es mit Pro. Pro schon gekauft? Melde dich mit dem Konto an, mit dem du es gekauft hast."
+  "planTrialRegisterHint": "„Dieses Gerät registrieren“ gibt es mit Pro. Pro schon gekauft? Melde dich mit dem Konto an, mit dem du es gekauft hast.",
+  "signalStrong": "Stark",
+  "signalGood": "Gut",
+  "signalFair": "Mittel, sendet weiter seine Daten",
+  "signalWeak": "Schwach",
+  "signalExplanation": "Bluetooth-Signal. Stark, Gut und Mittel funktionieren alle. Nur ein schwaches Signal kann abreißen: bring das Gerät näher heran."
 }

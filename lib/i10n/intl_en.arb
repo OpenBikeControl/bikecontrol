@@ -4195,5 +4195,15 @@
   "rideV2TrainerAppUnlocks": "{app} unlocks your Zwift Ride V2 once it's connected to BikeControl.",
   "@rideV2TrainerAppUnlocks": {"description": "Zwift Ride V2 page when the trainer app (Zwift or Rouvy) unlocks the Ride itself, so there is no unlock action in BikeControl.", "placeholders": {"app": {"type": "String"}}},
   "planTrialRegisterHint": "“Register this device” comes with Pro. Already bought Pro? Sign in with the account you bought it with.",
-  "@planTrialRegisterHint": {"description": "Plan & account, plan card during the trial: registering devices is Pro-only, so the 'Register this device' button isn't shown yet."}
+  "@planTrialRegisterHint": {"description": "Plan & account, plan card during the trial: registering devices is Pro-only, so the 'Register this device' button isn't shown yet."},
+  "signalStrong": "Strong",
+  "@signalStrong": {"description": "Device card: Bluetooth signal strength, best level."},
+  "signalGood": "Good",
+  "@signalGood": {"description": "Device card: Bluetooth signal strength, second level."},
+  "signalFair": "Fair, still sends its data",
+  "@signalFair": {"description": "Device card: Bluetooth signal strength, third level. Riders read 'Fair' as a problem; it isn't."},
+  "signalWeak": "Weak",
+  "@signalWeak": {"description": "Device card: Bluetooth signal strength, lowest level."},
+  "signalExplanation": "Bluetooth signal. Strong, Good and Fair all work fine. Only a weak signal can drop out: move the device closer.",
+  "@signalExplanation": {"description": "Device card: tooltip on the Bluetooth signal strength label."}
 }
