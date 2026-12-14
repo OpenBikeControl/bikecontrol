@@ -9,6 +9,7 @@ import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/keymap/apps/grimpa.dart';
+import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/requirements/multi.dart';
 import 'package:flutter/foundation.dart';
@@ -25,6 +26,7 @@ Future<void> main() async {
     core.actionHandler = StubActions();
     await core.settings.setObpBrowserEnabled(false);
     await core.settings.setObpBleEnabled(false);
+    await core.settings.setBc2BleEnabled(false);
   });
 
   Future<void> on(TargetPlatform platform, SupportedApp app, Target target) async {
@@ -57,6 +59,13 @@ Future<void> main() async {
 
     expect(activeConnectionMethods(), contains('OpenBikeControl (Bluetooth)'));
     expect(activeConnectionMethods(), isNot(contains('Browser extension')));
+  });
+
+  test('MyWhoosh on another device over Bluetooth: the BC2 shifter is the method in use', () async {
+    await on(TargetPlatform.android, MyWhoosh(), Target.otherDevice);
+    await core.settings.setBc2BleEnabled(true);
+
+    expect(activeConnectionMethods(), contains('Bluetooth (CYCPLUS BC2)'));
   });
 
   test('tells the server which app links this version opens', () async {
