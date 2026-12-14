@@ -1431,6 +1431,9 @@ class Connection {
       for (final unlockable in bluetoothDevices.whereType<ZwiftUnlock>()) {
         unlockable.onTrainerAppChanged();
       }
+      // A controller whose link dropped is away: whether it would belong on
+      // the bridge for the new app is decided again when it comes back.
+      releaseParkedClickDefs();
       unawaited(ftmsEmulator.restart());
     });
 

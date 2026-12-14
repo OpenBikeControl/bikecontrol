@@ -84,6 +84,9 @@ void main() {
   test('disconnecting the Click stops the shared bridge when only a lingering SensorDefinition is left', () async {
     UniversalBle.setInstance(FakeUniversalBlePlatform());
     final click = ZwiftClickV2(BleDevice(deviceId: 'click-v2', name: 'Zwift Click'));
+    // Disconnected on purpose, while still connected: a dropped link would
+    // keep the definition on the bridge for a while instead.
+    click.isConnected = true;
     final clickDef = _clickDefinition();
     click.debugSetClickDef(clickDef);
     final sensorDef = SensorDefinition();
