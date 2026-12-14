@@ -2283,6 +2283,8 @@
   "sensorAwaitingFirstReading": "In attesa della prima lettura…",
   "sensorDroppedOut": "Segnale perso — in uso il trainer.",
   "sensorConnectFailed": "Connessione non riuscita",
+  "sensorBatteryLowTitle": "Batteria del sensore scarica",
+  "sensorBatteryLow": "La batteria di {name} è al {level}%. Ricaricala o sostituiscila presto.",
   "sensorDisconnectFailed": "Disconnessione non riuscita",
   "sensorSourceHealthKitSubtitle": "AirPods Pro 3 o Apple Watch.",
   "sensorSourceHealthKitPassiveSubtitle": "Richiede un allenamento in corso in Fitness su questo iPhone.",

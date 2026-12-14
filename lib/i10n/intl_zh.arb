@@ -2660,6 +2660,8 @@
   "sensorAwaitingFirstReading": "正在等待首次读数…",
   "sensorDroppedOut": "信号丢失 — 改用骑行台。",
   "sensorConnectFailed": "无法连接",
+  "sensorBatteryLowTitle": "传感器电量低",
+  "sensorBatteryLow": "{name} 的电量为 {level}%。请尽快充电或更换电池。",
   "sensorDisconnectFailed": "无法断开",
   "sensorSourceHealthKitSubtitle": "AirPods Pro 3 或 Apple Watch。",
   "sensorSourceHealthKitPassiveSubtitle": "需要在此 iPhone 的「健身」中正在进行训练。",

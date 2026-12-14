@@ -88,6 +88,7 @@ import 'package:bike_control/pages/onboarding/onboarding_trigger.dart';
 import 'requirements/local_network.dart';
 import 'requirements/multi.dart';
 import 'requirements/platform.dart';
+import 'package:bike_control/services/sensors/sensor_battery_alerts.dart';
 
 final core = Core();
 
@@ -188,6 +189,10 @@ class Core {
   late final remoteKeyboardPairing = RemoteKeyboardPairing();
   late final emulation = EmulationManager();
   late final sensors = SensorHub();
+
+  /// Warns once when a power meter, strap or cadence sensor runs low.
+  /// Reassignable so tests can record instead of notifying.
+  late SensorBatteryAlerts sensorBatteryAlerts = SensorBatteryAlerts(notify: showSensorBatteryLow);
 
   /// Debug-only fake power/cadence/heart rate, started from the debug menu.
   late final pedallingSimulation = PedallingSimulation(sensors);

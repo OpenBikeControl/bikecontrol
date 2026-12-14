@@ -640,16 +640,22 @@ abstract class BluetoothDevice extends BaseDevice {
       // dropped before handleServices and reconnected in a loop.
       try {
         final batteryData = await readUpstream(batteryService!.uuid, batteryCharacteristic.uuid);
-        if (batteryData.isNotEmpty) {
-          batteryLevel = batteryData.first;
-          core.connection.signalChange(this);
-        }
+        if (batteryData.isNotEmpty) updateBatteryLevel(batteryData.first);
       } catch (e, s) {
         recordError(e, s, context: 'BluetoothDevice.connect battery level ${device.name ?? device.deviceId}');
       }
     }
 
     await handleServices(services!);
+  }
+
+  /// Stores a battery reading from the standard Battery Level
+  /// characteristic and tells the UI. `BleSensorDevice` also checks it for a
+  /// low-battery alert.
+  @protected
+  void updateBatteryLevel(int level) {
+    batteryLevel = level;
+    core.connection.signalChange(this);
   }
 
   Future<void> handleServices(List<BleService> services);

@@ -2283,6 +2283,8 @@
   "sensorAwaitingFirstReading": "Czekam na pierwszy odczyt…",
   "sensorDroppedOut": "Utracono sygnał — używany jest trenażer.",
   "sensorConnectFailed": "Nie udało się połączyć",
+  "sensorBatteryLowTitle": "Niski poziom baterii czujnika",
+  "sensorBatteryLow": "Bateria {name} ma {level}%. Wkrótce ją naładuj lub wymień.",
   "sensorDisconnectFailed": "Nie udało się rozłączyć",
   "sensorSourceHealthKitSubtitle": "AirPods Pro 3 lub Apple Watch.",
   "sensorSourceHealthKitPassiveSubtitle": "Wymaga trwającego treningu w aplikacji Fitness na tym iPhonie.",

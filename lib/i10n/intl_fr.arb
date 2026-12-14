@@ -2283,6 +2283,8 @@
   "sensorAwaitingFirstReading": "En attente de la première mesure…",
   "sensorDroppedOut": "Signal perdu — home trainer utilisé.",
   "sensorConnectFailed": "Connexion impossible",
+  "sensorBatteryLowTitle": "Batterie du capteur faible",
+  "sensorBatteryLow": "La batterie de {name} est à {level} %. Recharge-la ou remplace-la bientôt.",
   "sensorDisconnectFailed": "Déconnexion impossible",
   "sensorSourceHealthKitSubtitle": "AirPods Pro 3 ou Apple Watch.",
   "sensorSourceHealthKitPassiveSubtitle": "Nécessite un entraînement en cours dans Fitness sur cet iPhone.",
