@@ -1792,6 +1792,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   ],
                 ),
               ),
+            // A controller is here: the card that offered the on-screen
+            // buttons is gone, so they stay reachable as one quiet link.
+            if (manualLabel != null && shown.isNotEmpty && !shown.every((d) => awayLabel(d) != null))
+              Align(
+                key: const ValueKey('ride-trainer-controls-slot'),
+                alignment: AlignmentDirectional.centerStart,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Button.ghost(
+                    key: const ValueKey('ride-trainer-controls'),
+                    style: const ButtonStyle.ghost(size: ButtonSize.small),
+                    leading: const Icon(LucideIcons.monitor, size: 14),
+                    onPressed: () => context.push(const ButtonSimulator()),
+                    child: Text(l.simulateButtons),
+                  ),
+                ),
+              ),
           ],
         ),
       ],
