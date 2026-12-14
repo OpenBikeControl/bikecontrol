@@ -3508,5 +3508,6 @@
   "@ridesComparisonByValueCaption": {"placeholders": {"quantity": {"type": "String"}}},
   "ridesComparisonPeaks": "Migliori sforzi",
   "ridesComparisonPeaksCaption": "Il migliore di ciascun sensore, quindi possono venire da momenti diversi. Un'interruzione conta come 0 W.",
-  "ridesComparisonLoadFailed": "Impossibile leggere il file di questa uscita."
+  "ridesComparisonLoadFailed": "Impossibile leggere il file di questa uscita.",
+  "chainStatusConnectedUnlockedUntil": "Connesso · sbloccato fino a {date}"
 }

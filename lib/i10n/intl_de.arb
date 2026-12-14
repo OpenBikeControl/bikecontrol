@@ -3508,5 +3508,6 @@
   "@ridesComparisonByValueCaption": {"placeholders": {"quantity": {"type": "String"}}},
   "ridesComparisonPeaks": "Bestwerte",
   "ridesComparisonPeaksCaption": "Jeweils der eigene Bestwert, die beiden können also aus verschiedenen Momenten stammen. Ein Aussetzer zählt als 0 W.",
-  "ridesComparisonLoadFailed": "Die Datei dieser Fahrt ließ sich nicht lesen."
+  "ridesComparisonLoadFailed": "Die Datei dieser Fahrt ließ sich nicht lesen.",
+  "chainStatusConnectedUnlockedUntil": "Verbunden · entsperrt bis {date}"
 }

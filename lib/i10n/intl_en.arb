@@ -4183,5 +4183,7 @@
   "@ridesComparisonByValueCaption": {"placeholders": {"quantity": {"type": "String"}}},
   "ridesComparisonPeaks": "Best efforts",
   "ridesComparisonPeaksCaption": "Each sensor's own best, so the two can come from different moments. A dropout counts as 0 W.",
-  "ridesComparisonLoadFailed": "Couldn't read this ride's file."
+  "ridesComparisonLoadFailed": "Couldn't read this ride's file.",
+  "chainStatusConnectedUnlockedUntil": "Connected · unlocked until {date}",
+  "@chainStatusConnectedUnlockedUntil": {"description": "Home: status of a Zwift controller that is connected and whose stored unlock is still valid, while it waits for a first button press to confirm it.", "placeholders": {"date": {"type": "String"}}}
 }

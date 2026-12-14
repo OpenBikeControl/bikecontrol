@@ -3508,5 +3508,6 @@
   "@ridesComparisonByValueCaption": {"placeholders": {"quantity": {"type": "String"}}},
   "ridesComparisonPeaks": "Meilleurs efforts",
   "ridesComparisonPeaksCaption": "Le meilleur de chaque capteur : les deux peuvent venir de moments différents. Une coupure compte comme 0 W.",
-  "ridesComparisonLoadFailed": "Impossible de lire le fichier de cette sortie."
+  "ridesComparisonLoadFailed": "Impossible de lire le fichier de cette sortie.",
+  "chainStatusConnectedUnlockedUntil": "Connecté · déverrouillé jusqu'à {date}"
 }

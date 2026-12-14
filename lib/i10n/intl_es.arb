@@ -3508,5 +3508,6 @@
   "@ridesComparisonByValueCaption": {"placeholders": {"quantity": {"type": "String"}}},
   "ridesComparisonPeaks": "Mejores esfuerzos",
   "ridesComparisonPeaksCaption": "El mejor de cada sensor, así que pueden ser de momentos distintos. Una caída de señal cuenta como 0 W.",
-  "ridesComparisonLoadFailed": "No se pudo leer el archivo de esta salida."
+  "ridesComparisonLoadFailed": "No se pudo leer el archivo de esta salida.",
+  "chainStatusConnectedUnlockedUntil": "Conectado · desbloqueado hasta {date}"
 }

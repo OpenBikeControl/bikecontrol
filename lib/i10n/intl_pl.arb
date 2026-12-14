@@ -3508,5 +3508,6 @@
   "@ridesComparisonByValueCaption": {"placeholders": {"quantity": {"type": "String"}}},
   "ridesComparisonPeaks": "Najlepsze wyniki",
   "ridesComparisonPeaksCaption": "Najlepszy wynik każdego czujnika osobno, więc mogą pochodzić z różnych momentów. Zanik sygnału liczy się jako 0 W.",
-  "ridesComparisonLoadFailed": "Nie udało się odczytać pliku tej jazdy."
+  "ridesComparisonLoadFailed": "Nie udało się odczytać pliku tej jazdy.",
+  "chainStatusConnectedUnlockedUntil": "Połączono · odblokowany do {date}"
 }

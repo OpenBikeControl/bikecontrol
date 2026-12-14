@@ -4684,5 +4684,6 @@
   "@ridesComparisonByValueCaption": {"placeholders": {"quantity": {"type": "String"}}},
   "ridesComparisonPeaks": "最佳表现",
   "ridesComparisonPeaksCaption": "各传感器各自的最佳值，因此可能来自不同时刻。信号中断按 0 W 计算。",
-  "ridesComparisonLoadFailed": "无法读取此次骑行的文件。"
+  "ridesComparisonLoadFailed": "无法读取此次骑行的文件。",
+  "chainStatusConnectedUnlockedUntil": "已连接 · 已解锁至 {date}"
 }
