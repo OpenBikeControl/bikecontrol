@@ -1165,6 +1165,8 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     final zwift = _zwiftEmulatorListed && _zwiftEmulatorEnabled
         ? appControllerActions(core.zwiftEmulator.supportedActions)
         : const <InGameAction>[];
+    // MyWhoosh on another device over Bluetooth, BikeControl as its BC2 shifter.
+    final bc2 = core.logic.isBc2BleEnabled ? core.bc2BluetoothEmulator.supportedActions : const <InGameAction>[];
     final obpButtons = core.logic.showObpActions
         ? core.logic.obpSupportedButtons.where((b) => b.action != null).toList()
         : const <ControllerButton>[];
@@ -1173,7 +1175,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     // The cards that got a "not well supported by MyWhoosh" mark.
     final marked = <InGameAction>{};
     Widget card(InGameAction action) {
-      for (final source in [trainerDirect, whoosh, zwift]) {
+      for (final source in [trainerDirect, whoosh, zwift, bc2]) {
         if (source.contains(action)) return _trainerConnectionAction(action, source);
       }
       final button = obpButtons.firstWhere((b) => b.action == action);
@@ -1196,6 +1198,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     final appActions = [
       ...whoosh,
       ...zwift,
+      ...bc2,
       ...obpButtons.map((b) => b.action!),
     ].where((a) => !trainerDirect.contains(a)).toList();
     final hints = _buildConnectionHints();
