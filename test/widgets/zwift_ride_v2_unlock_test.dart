@@ -75,6 +75,22 @@ void main() {
       expect(find.text(AppLocalizations.current.unlockAgain), findsOneWidget);
     });
 
+    // Zwift and Rouvy unlock it themselves, so there is no unlock action —
+    // riders searched the card for one and found nothing.
+    for (final app in [Zwift(), Rouvy()]) {
+      testWidgets('with ${app.name}: says the app unlocks it', (tester) async {
+        core.settings.setTrainerApp(app);
+        await core.settings.setZwiftMdnsEmulatorEnabled(true);
+        addTearDown(() => core.settings.setTrainerApp(MyWhoosh()));
+        final ride = _rideV2();
+        await tester.pumpWidget(_host((context) => Column(children: ride.showAdditionalInformation(context))));
+        await tester.pump();
+
+        expect(find.text(AppLocalizations.current.rideV2TrainerAppUnlocks(app.name)), findsOneWidget);
+        expect(find.byType(ZwiftRideV2UnlockSection), findsNothing);
+      });
+    }
+
     testWidgets('a Ride V1 shows no unlock section at all', (tester) async {
       final ride = _rideV2()..firmwareVersion = '1.2.0';
       await tester.pumpWidget(_host((context) => Column(children: ride.showAdditionalInformation(context))));

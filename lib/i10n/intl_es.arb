@@ -3508,5 +3508,16 @@
   "@ridesComparisonByValueCaption": {"placeholders": {"quantity": {"type": "String"}}},
   "ridesComparisonPeaks": "Mejores esfuerzos",
   "ridesComparisonPeaksCaption": "El mejor de cada sensor, así que pueden ser de momentos distintos. Una caída de señal cuenta como 0 W.",
-  "ridesComparisonLoadFailed": "No se pudo leer el archivo de esta salida."
+  "ridesComparisonLoadFailed": "No se pudo leer el archivo de esta salida.",
+  "chainStatusConnectedUnlockedUntil": "Conectado · desbloqueado hasta {date}",
+  "unlock_rightSideNoUnlock": "Este lado nunca necesita desbloquearse. «Desbloquear ahora» está en la página del controlador izquierdo.",
+  "unlock_openLeftSide": "Abrir el controlador izquierdo",
+  "unlock_trainerAppUnlocksClickV2": "{app} desbloquea tu Zwift Click V2 en cuanto se conecta a BikeControl.",
+  "rideV2TrainerAppUnlocks": "{app} desbloquea tu Zwift Ride V2 en cuanto se conecta a BikeControl.",
+  "planTrialRegisterHint": "«Registrar este dispositivo» viene con Pro. ¿Ya compraste Pro? Inicia sesión con la cuenta con la que lo compraste.",
+  "signalStrong": "Fuerte",
+  "signalGood": "Buena",
+  "signalFair": "Aceptable, sigue enviando sus datos",
+  "signalWeak": "Débil",
+  "signalExplanation": "Señal Bluetooth. Fuerte, Buena y Aceptable funcionan bien. Solo una señal débil puede cortarse: acerca el dispositivo."
 }

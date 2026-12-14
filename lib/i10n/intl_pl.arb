@@ -3508,5 +3508,16 @@
   "@ridesComparisonByValueCaption": {"placeholders": {"quantity": {"type": "String"}}},
   "ridesComparisonPeaks": "Najlepsze wyniki",
   "ridesComparisonPeaksCaption": "Najlepszy wynik każdego czujnika osobno, więc mogą pochodzić z różnych momentów. Zanik sygnału liczy się jako 0 W.",
-  "ridesComparisonLoadFailed": "Nie udało się odczytać pliku tej jazdy."
+  "ridesComparisonLoadFailed": "Nie udało się odczytać pliku tej jazdy.",
+  "chainStatusConnectedUnlockedUntil": "Połączono · odblokowany do {date}",
+  "unlock_rightSideNoUnlock": "Ta strona nigdy nie wymaga odblokowania. „Odblokuj teraz” znajdziesz na stronie lewego kontrolera.",
+  "unlock_openLeftSide": "Otwórz lewy kontroler",
+  "unlock_trainerAppUnlocksClickV2": "{app} odblokowuje Twój Zwift Click V2, gdy tylko połączy się z BikeControl.",
+  "rideV2TrainerAppUnlocks": "{app} odblokowuje Twój Zwift Ride V2, gdy tylko połączy się z BikeControl.",
+  "planTrialRegisterHint": "„Zarejestruj to urządzenie” jest dostępne z Pro. Masz już Pro? Zaloguj się na konto, na którym je kupiono.",
+  "signalStrong": "Silny",
+  "signalGood": "Dobry",
+  "signalFair": "Średni, nadal wysyła dane",
+  "signalWeak": "Słaby",
+  "signalExplanation": "Sygnał Bluetooth. Silny, Dobry i Średni działają bez problemu. Tylko słaby sygnał może się zrywać: przysuń urządzenie bliżej."
 }

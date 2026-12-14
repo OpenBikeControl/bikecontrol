@@ -139,7 +139,7 @@ class ZwiftClickV2RightSide extends ZwiftRide {
       // The unlock mode is one setting covering both pucks, so the way back
       // into the explainer belongs on either card — a rider looking at the
       // right side shouldn't have to find the left one to change it.
-      const UnlockToggle(children: []),
+      const UnlockToggle(onRightSide: true, children: []),
       if (isConnected && !screenshotMode) const ClickV2KeepAwakeWarning(),
       // Not with Zwift or Rouvy: they unlock the left side, so both work.
       if (hasLiveLeftSide && !ClickV2Onboarding.trainerAppUnlocks) ...[

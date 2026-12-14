@@ -106,6 +106,11 @@ class ZwiftRide extends ZwiftDevice with ZwiftUnlock {
 
   @override
   List<Widget> showAdditionalInformation(BuildContext context) {
+    // Zwift and Rouvy unlock it themselves, so there is no unlock action
+    // here — riders still look for one, so say who does it.
+    if (isRideV2 && !screenshotMode && trainerAppUnlocksZwiftControllers()) {
+      return [const ZwiftRideV2TrainerAppUnlocksNote(), ...super.showAdditionalInformation(context)];
+    }
     if (!requiresZwiftUnlock || screenshotMode) return super.showAdditionalInformation(context);
     return [ZwiftRideV2UnlockSection(device: this)];
   }

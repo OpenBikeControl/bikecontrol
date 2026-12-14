@@ -33,6 +33,7 @@ class AccountSection extends StatefulWidget {
     required this.onSignOut,
     required this.onSignedIn,
     required this.note,
+    this.onDeleteAccount,
   });
 
   final SupabaseClient client;
@@ -40,6 +41,10 @@ class AccountSection extends StatefulWidget {
   final Future<void> Function(OAuthProvider provider) signInWith;
   final Future<void> Function() onSignOut;
   final VoidCallback onSignedIn;
+
+  /// Deletes the signed-in account and all its data, after asking. Null hides
+  /// the row.
+  final Future<void> Function(BuildContext context)? onDeleteAccount;
 
   /// What signing in is for, here: the line above the buttons.
   final String note;
@@ -318,6 +323,13 @@ class _AccountSectionState extends State<AccountSection> {
                   if (mounted) setState(() => _signingOut = false);
                 },
         ),
+        if (widget.onDeleteAccount != null)
+          BkGroupedRow(
+            key: const ValueKey('plan-delete-account'),
+            title: l10n.supportDeleteAccount,
+            titleColor: BkStatusColors.of(context).danger,
+            onPressed: () => widget.onDeleteAccount!(context),
+          ),
       ],
     );
   }

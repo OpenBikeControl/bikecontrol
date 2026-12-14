@@ -47,6 +47,10 @@ import 'package:bike_control/widgets/ui/bk_status_dot.dart';
 import 'package:bike_control/widgets/home/ready_banner.dart';
 import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_ride.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart' show zwiftUnlockProofWindow;
+import 'package:intl/intl.dart' show DateFormat;
+import 'package:prop/prop.dart' show propPrefs;
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 import 'package:prop/emulators/dircon_emulator.dart';
 import 'package:prop/utils/network_address.dart';
@@ -216,6 +220,7 @@ Future<void> main() async {
   _droppedAppTests();
   _asleepControllerTests();
   _bluetoothStateTests();
+  _unlockExpiryTests();
 }
 
 // ── The banner lists the outstanding steps ───────────────────────────────
@@ -2237,6 +2242,38 @@ void _bluetoothStateTests() {
       await tester.pump(const Duration(seconds: 1));
 
       expect(bluetoothStep(), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+}
+
+// ── The unlock deadline stays next to "Connected" ─────────────────────────
+//
+// A Ride V2 whose stored unlock is still valid, but that has not sent a press
+// since it connected, drops from "Unlocked until …" to "Connected" while it
+// waits for that press. Riders read it as the unlock having ended.
+
+void _unlockExpiryTests() {
+  group('a Ride V2 waiting for its first press', () {
+    testWidgets('keeps the unlock deadline in its status', (tester) async {
+      final wasScreenshotMode = screenshotMode;
+      screenshotMode = false;
+      addTearDown(() => screenshotMode = wasScreenshotMode);
+      final ride = ZwiftRide(BleDevice(deviceId: 'expiry-ride', name: 'Zwift Ride'))
+        ..firmwareVersion = '1.3.0'
+        ..isConnected = true;
+      final unlockedAt = DateTime.now().subtract(const Duration(hours: 2));
+      propPrefs.setZwiftClickV2LastUnlock(ride.scanResult.deviceId, unlockedAt, keyPrefix: ride.unlockKeyPrefix);
+      ride.debugStartUnlockProof(DateTime.now().subtract(zwiftUnlockProofWindow * 2));
+      expect(ride.unlockAwaitsPress, isTrue);
+      core.connection.devices.add(ride);
+
+      await _pumpHome(tester);
+
+      final until = DateFormat('EEEE, HH:mm').format(unlockedAt.add(const Duration(days: 1)));
+      final row = find.byWidgetPredicate((w) => w is ChainLinkRow && w.link.deviceId == ride.uniqueId);
+      expect(row, findsOneWidget);
+      expect(tester.widget<ChainLinkRow>(row).statusLabel, contains(until));
       await tester.pumpWidget(const SizedBox());
     });
   });
