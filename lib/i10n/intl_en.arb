@@ -2550,6 +2550,14 @@
   "sensorAwaitingFirstReading": "Waiting for first reading…",
   "sensorDroppedOut": "Signal lost — using trainer.",
   "sensorConnectFailed": "Couldn't connect",
+  "sensorBatteryLowTitle": "Sensor battery low",
+  "sensorBatteryLow": "{name} battery is at {level}%. Charge or replace it soon.",
+  "@sensorBatteryLow": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "level": {"type": "int"}
+    }
+  },
   "sensorDisconnectFailed": "Couldn't disconnect",
   "sensorSourceHealthKitSubtitle": "AirPods Pro 3 or Apple Watch.",
   "sensorSourceHealthKitPassiveSubtitle": "Needs a workout running in Fitness on this iPhone.",

@@ -2283,6 +2283,8 @@
   "sensorAwaitingFirstReading": "Esperando la primera lectura…",
   "sensorDroppedOut": "Señal perdida — usando el rodillo.",
   "sensorConnectFailed": "No se pudo conectar",
+  "sensorBatteryLowTitle": "Batería del sensor baja",
+  "sensorBatteryLow": "La batería de {name} está al {level} %. Cárgala o cámbiala pronto.",
   "sensorDisconnectFailed": "No se pudo desconectar",
   "sensorSourceHealthKitSubtitle": "AirPods Pro 3 o Apple Watch.",
   "sensorSourceHealthKitPassiveSubtitle": "Necesita un entrenamiento en marcha en Fitness en este iPhone.",

@@ -47,7 +47,7 @@ void main() {
       final device = _cadenceDevice();
 
       await device.processCharacteristic(
-        '00002a19-0000-1000-8000-00805f9b34fb', // battery level
+        '00002a29-0000-1000-8000-00805f9b34fb', // manufacturer name
         Uint8List.fromList([0x00, 99]),
       );
 
@@ -113,7 +113,7 @@ void main() {
       final device = _powerDevice();
 
       await device.processCharacteristic(
-        '00002a19-0000-1000-8000-00805f9b34fb', // battery level
+        '00002a29-0000-1000-8000-00805f9b34fb', // manufacturer name
         Uint8List.fromList([0x00, 99]),
       );
 
