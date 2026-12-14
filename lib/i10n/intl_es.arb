@@ -3513,5 +3513,6 @@
   "unlock_rightSideNoUnlock": "Este lado nunca necesita desbloquearse. «Desbloquear ahora» está en la página del controlador izquierdo.",
   "unlock_openLeftSide": "Abrir el controlador izquierdo",
   "unlock_trainerAppUnlocksClickV2": "{app} desbloquea tu Zwift Click V2 en cuanto se conecta a BikeControl.",
-  "rideV2TrainerAppUnlocks": "{app} desbloquea tu Zwift Ride V2 en cuanto se conecta a BikeControl."
+  "rideV2TrainerAppUnlocks": "{app} desbloquea tu Zwift Ride V2 en cuanto se conecta a BikeControl.",
+  "planTrialRegisterHint": "«Registrar este dispositivo» viene con Pro. ¿Ya compraste Pro? Inicia sesión con la cuenta con la que lo compraste."
 }

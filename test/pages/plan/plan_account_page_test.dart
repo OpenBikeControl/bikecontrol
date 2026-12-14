@@ -268,6 +268,14 @@ Future<void> main() async {
       expect(find.byKey(const ValueKey('paywall-base-card')), findsOneWidget);
     });
 
+    // Registered devices are Pro-only, so the trial shows no "Register this
+    // device" — riders looked for it there and found nothing.
+    testWidgets('on the trial: says registering the device comes with Pro', (tester) async {
+      IAPManager.instance.isPurchased.value = false;
+      await pumpPage(tester);
+      expect(inKey('plan-summary', find.text(l.planTrialRegisterHint)), findsOneWidget);
+    });
+
     testWidgets('names the picked trainer app on the shifting line, like the paywall', (tester) async {
       final wasScreenshotMode = screenshotMode;
       addTearDown(() {

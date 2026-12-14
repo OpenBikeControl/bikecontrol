@@ -4689,5 +4689,6 @@
   "unlock_rightSideNoUnlock": "这一侧无需解锁。“立即解锁”在左侧控制器的页面上。",
   "unlock_openLeftSide": "打开左侧控制器",
   "unlock_trainerAppUnlocksClickV2": "{app} 连接到 BikeControl 后会自动解锁你的 Zwift Click V2。",
-  "rideV2TrainerAppUnlocks": "{app} 连接到 BikeControl 后会自动解锁你的 Zwift Ride V2。"
+  "rideV2TrainerAppUnlocks": "{app} 连接到 BikeControl 后会自动解锁你的 Zwift Ride V2。",
+  "planTrialRegisterHint": "“注册此设备”是 Pro 的功能。已经购买了 Pro？请用购买时的账户登录。"
 }

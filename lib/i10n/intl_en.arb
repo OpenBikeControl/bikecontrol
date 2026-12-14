@@ -4193,5 +4193,7 @@
   "unlock_trainerAppUnlocksClickV2": "{app} unlocks your Zwift Click V2 once it's connected to BikeControl.",
   "@unlock_trainerAppUnlocksClickV2": {"description": "Zwift Click V2 page when the trainer app (Zwift or Rouvy) unlocks the controller itself, so there is no unlock action in BikeControl.", "placeholders": {"app": {"type": "String"}}},
   "rideV2TrainerAppUnlocks": "{app} unlocks your Zwift Ride V2 once it's connected to BikeControl.",
-  "@rideV2TrainerAppUnlocks": {"description": "Zwift Ride V2 page when the trainer app (Zwift or Rouvy) unlocks the Ride itself, so there is no unlock action in BikeControl.", "placeholders": {"app": {"type": "String"}}}
+  "@rideV2TrainerAppUnlocks": {"description": "Zwift Ride V2 page when the trainer app (Zwift or Rouvy) unlocks the Ride itself, so there is no unlock action in BikeControl.", "placeholders": {"app": {"type": "String"}}},
+  "planTrialRegisterHint": "“Register this device” comes with Pro. Already bought Pro? Sign in with the account you bought it with.",
+  "@planTrialRegisterHint": {"description": "Plan & account, plan card during the trial: registering devices is Pro-only, so the 'Register this device' button isn't shown yet."}
 }
