@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/services/overlay/ios_pip_controller.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/services/overlay/trainer_overlay_controller.dart';
@@ -51,6 +53,14 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
   late Set<OverlayField> _fields;
   late double _opacity;
   late double _scale;
+
+  /// Saves the slider values a moment after the last change. shadcn's Slider
+  /// can't be trusted to report the release ([Slider.onChangeEnd] fires on
+  /// tap-down with the value under the finger and is skipped when the drag
+  /// ends on the value it already has), so what is shown is what gets kept.
+  Timer? _saveScale;
+  Timer? _saveOpacity;
+  static const _saveDelay = Duration(milliseconds: 300);
   bool _androidPermissionGranted = false;
   bool _pipCapable = false;
   bool _pipAutoDefault = false;
@@ -67,6 +77,7 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
     _opacity = core.settings.getOverlayOpacity();
     _scale = core.settings.getOverlayScale();
     _controller.isShowing.addListener(_syncFromController);
+    core.settings.overlayScaleListenable.addListener(_syncScale);
     _refreshAndroidPermission();
     _pipPref = core.settings.getOverlayUsePip();
     _loadPipCapability();
@@ -109,7 +120,21 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
   @override
   void dispose() {
     _controller.isShowing.removeListener(_syncFromController);
+    core.settings.overlayScaleListenable.removeListener(_syncScale);
+    // Keep a change still waiting for its save.
+    if (_saveScale?.isActive ?? false) _persistScale();
+    if (_saveOpacity?.isActive ?? false) _persistOpacity();
+    _saveScale?.cancel();
+    _saveOpacity?.cancel();
     super.dispose();
+  }
+
+  /// A size kept elsewhere (the desktop grip or window frame, the Android
+  /// pinch) moves the slider too.
+  void _syncScale() {
+    if (!mounted) return;
+    final v = core.settings.overlayScaleListenable.value;
+    if (v != _scale) setState(() => _scale = v);
   }
 
   void _syncFromController() {
@@ -140,28 +165,37 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
   }
 
   /// Live-preview as the user drags: update the on-screen % and fade the
-  /// overlay window in real time. Persistence happens once on release
-  /// ([_commitOpacity]) to avoid a disk write per drag tick.
+  /// overlay window in real time, saved once the slider settles.
   void _previewOpacity(double v) {
     setState(() => _opacity = v);
     _controller.updateOpacity(v);
+    _saveOpacity?.cancel();
+    _saveOpacity = Timer(_saveDelay, _persistOpacity);
   }
 
-  Future<void> _commitOpacity(double v) async {
-    await core.settings.setOverlayOpacity(v);
+  Future<void> _persistOpacity() async {
+    try {
+      await core.settings.setOverlayOpacity(_opacity);
+    } catch (e, s) {
+      recordError(e, s, context: 'overlay.settings.opacity.save');
+    }
   }
 
   /// Same pattern as opacity: the open overlay follows the drag, the size is
-  /// written once on release.
+  /// saved once the slider settles.
   void _previewScale(double v) {
     setState(() => _scale = v);
     _controller.updateScale(v);
+    _saveScale?.cancel();
+    _saveScale = Timer(_saveDelay, _persistScale);
   }
 
-  Future<void> _commitScale(double v) async {
-    setState(() => _scale = v);
-    _controller.updateScale(v);
-    await core.settings.setOverlayScale(v);
+  Future<void> _persistScale() async {
+    try {
+      await core.settings.setOverlayScale(_scale);
+    } catch (e, s) {
+      recordError(e, s, context: 'overlay.settings.scale.save');
+    }
   }
 
   Future<void> _toggleField(OverlayField f, bool on) async {
@@ -204,10 +238,9 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
             value: _scale,
             min: Settings.minOverlayScale,
             max: Settings.maxOverlayScale,
-            // 5% steps across the 75–250% range.
-            divisions: 35,
+            // shadcn rounds the value itself to 1/divisions: 5% steps.
+            divisions: 20,
             onChanged: _previewScale,
-            onChangeEnd: _commitScale,
           ),
         ),
       if (isDesktop && _enabled)
@@ -219,10 +252,9 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
             value: _opacity,
             min: Settings.minOverlayOpacity,
             max: 1.0,
-            // 5% steps across the 20–100% range.
-            divisions: 16,
+            // shadcn rounds the value itself to 1/divisions: 5% steps.
+            divisions: 20,
             onChanged: _previewOpacity,
-            onChangeEnd: _commitOpacity,
           ),
         ),
       if (isAndroid && !_androidPermissionGranted) _androidPermissionRow(l10n),
@@ -296,7 +328,6 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
     required double max,
     required int divisions,
     required ValueChanged<double> onChanged,
-    required ValueChanged<double> onChangeEnd,
   }) {
     final cs = Theme.of(context).colorScheme;
     return Row(
@@ -309,7 +340,6 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
             max: max,
             divisions: divisions,
             onChanged: (v) => onChanged(v.value),
-            onChangeEnd: (v) => onChangeEnd(v.value),
           ),
         ),
         const Gap(12),

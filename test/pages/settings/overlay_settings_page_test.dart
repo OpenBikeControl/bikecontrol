@@ -165,6 +165,8 @@ Future<void> main() async {
       expect(percent('100%'), findsOneWidget);
       await tester.drag(slider, const Offset(120, 0));
       await tester.pump();
+      // Saved once the slider settles.
+      await tester.pump(const Duration(seconds: 1));
 
       expect(overlay.scales, isNotEmpty, reason: 'previewed on the open overlay while dragging');
       expect(overlay.scales.last, greaterThan(1.0));
@@ -172,4 +174,60 @@ Future<void> main() async {
       expect(percent('${(overlay.scales.last * 100).round()}%'), findsOneWidget);
     });
   }
+
+  // Found on Windows: shadcn's Slider reports the value under the finger on
+  // tap-down and skips onChangeEnd when the drag ends on the value it already
+  // has, so the size kept was often not the one shown. And its divisions round
+  // the absolute value, so the steps must divide 1.0.
+  testWidgets('the size slider keeps the size it shows, in 5% steps', (tester) async {
+    debugHostPlatformOverride = TargetPlatform.macOS;
+    addTearDown(() => debugHostPlatformOverride = null);
+    await core.settings.setOverlayScale(1.0);
+    final (:proxy, :definition) = attachLiveTrainer();
+    await _pump(tester, OverlaySettingsPage(device: proxy, definition: definition));
+    await tester.tap(_switchFor(l.overlayEnabled));
+    await tester.pump();
+    await tester.pump();
+
+    final slider = find.byKey(const ValueKey('overlay-size-slider'));
+    await tester.ensureVisible(slider);
+    await tester.pump();
+    for (final dx in [37.0, -80.0, 150.0]) {
+      final g = await tester.startGesture(tester.getCenter(slider));
+      await tester.pump();
+      for (var i = 0; i < 5; i++) {
+        await g.moveBy(Offset(dx / 5, 0));
+        await tester.pump();
+      }
+      await g.up();
+      await tester.pump(const Duration(seconds: 1));
+
+      final shown = overlay.scales.last;
+      expect(((shown * 100).round() % 5), 0, reason: '5% steps, got $shown');
+      expect(core.settings.getOverlayScale(), closeTo(shown, 1e-9), reason: 'kept what the overlay shows');
+    }
+  });
+
+  testWidgets('the size slider follows a size set on the overlay itself', (tester) async {
+    debugHostPlatformOverride = TargetPlatform.macOS;
+    addTearDown(() => debugHostPlatformOverride = null);
+    await core.settings.setOverlayScale(1.0);
+    final (:proxy, :definition) = attachLiveTrainer();
+    await _pump(tester, OverlaySettingsPage(device: proxy, definition: definition));
+    await tester.tap(_switchFor(l.overlayEnabled));
+    await tester.pump();
+    await tester.pump();
+    final slider = find.byKey(const ValueKey('overlay-size-slider'));
+    await tester.ensureVisible(slider);
+    await tester.pump();
+
+    // The grip / window frame / pinch path saves the size through settings.
+    await core.settings.setOverlayScale(1.7);
+    await tester.pump();
+
+    expect(
+      find.descendant(of: find.ancestor(of: slider, matching: find.byType(Row)).first, matching: find.text('170%')),
+      findsOneWidget,
+    );
+  });
 }

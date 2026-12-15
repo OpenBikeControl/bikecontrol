@@ -1464,8 +1464,15 @@ class Settings {
 
   double getOverlayScale() => clampOverlayScale(prefs.getDouble('overlay_scale') ?? 1.0);
 
+  /// Fires with every size [setOverlayScale] keeps, whichever way the rider
+  /// set it (the settings slider, the desktop grip or window frame, the
+  /// Android pinch), so the settings slider can follow.
+  final ValueNotifier<double> overlayScaleListenable = ValueNotifier<double>(1.0);
+
   Future<void> setOverlayScale(double value) async {
-    await prefs.setDouble('overlay_scale', clampOverlayScale(value));
+    final v = clampOverlayScale(value);
+    await prefs.setDouble('overlay_scale', v);
+    overlayScaleListenable.value = v;
   }
 
   Future<void> setShowExperimental(bool value) async {
