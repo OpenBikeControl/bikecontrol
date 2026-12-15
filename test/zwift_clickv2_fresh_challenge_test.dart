@@ -84,6 +84,41 @@ Future<void> main() async {
     await IntegrationEnv.waitFor(() => rideOns(peripheral).isNotEmpty, description: 'RideOn after giving up');
   });
 
+  // MyWhoosh talks the Zwift protocol to a bridged trainer, so its RideOn
+  // reaches the controller's definition on the same bridge. MyWhoosh never
+  // unlocks a controller: reconnecting for a fresh challenge then only hands
+  // the controller's start to a Zwift that is not there (support chat
+  // ca79585c: the Ride V2 dropped 5 s after MyWhoosh connected and its
+  // presses went nowhere from then on).
+  test('no reconnect for a spent challenge while nothing is there to unlock it', () async {
+    core.settings.setTrainerApp(MyWhoosh());
+    final (click, peripheral) = await connect();
+    final spent = click.clickDef!;
+    final attempts = peripheral.connectAttempts;
+
+    expect(spent.onChallengeSpent!(), isFalse);
+    await Future<void>.delayed(zwiftReconnectPause + const Duration(milliseconds: 400));
+
+    expect(peripheral.connectAttempts, attempts);
+    expect(click.isConnected, isTrue);
+    expect(click.clickDef, same(spent));
+    expect(click.leavesHandshakeToZwift, isFalse);
+  });
+
+  test('with Zwift selected a spent challenge still connects the controller again', () async {
+    core.settings.setTrainerApp(Zwift());
+    final (click, peripheral) = await connect();
+    final spent = click.clickDef!;
+    final attempts = peripheral.connectAttempts;
+
+    expect(spent.onChallengeSpent!(), isTrue);
+    await IntegrationEnv.waitFor(
+      () => click.isConnected && !identical(click.clickDef, spent),
+      description: 'controller connected again',
+    );
+    expect(peripheral.connectAttempts, greaterThan(attempts));
+  });
+
   test('a challenge does not outlive the connection it came on', () async {
     core.settings.setTrainerApp(MyWhoosh());
     zwiftUnlockInProgress.value = true;
