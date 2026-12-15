@@ -256,10 +256,27 @@ public class OverlayService extends Service implements View.OnTouchListener {
             params.width = (width == -1999 || width == -1) ? -1 : dpToPx(width);
             params.height = (height != 1999 || height != -1) ? dpToPx(height) : height;
             WindowSetup.enableDrag = enableDrag;
+            keepOnScreen(params);
             windowManager.updateViewLayout(flutterView, params);
             result.success(true);
         } else {
             result.success(false);
+        }
+    }
+
+    /// BikeControl: a window that grows (the rider's overlay size) keeps its
+    /// old offset, which can push it past the screen's edge. Pull it back for
+    /// the centred gravity BikeControl uses.
+    private void keepOnScreen(WindowManager.LayoutParams params) {
+        if (params.gravity != Gravity.CENTER) return;
+        windowManager.getDefaultDisplay().getSize(szWindow);
+        if (params.width > 0) {
+            int maxX = Math.max(0, (szWindow.x - params.width) / 2);
+            params.x = Math.max(-maxX, Math.min(maxX, params.x));
+        }
+        if (params.height > 0) {
+            int maxY = Math.max(0, (szWindow.y - params.height) / 2);
+            params.y = Math.max(-maxY, Math.min(maxY, params.y));
         }
     }
 

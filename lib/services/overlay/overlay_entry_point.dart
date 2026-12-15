@@ -46,6 +46,12 @@ class _OverlayAppState extends State<_OverlayApp> {
   /// The scale when the current pinch began, while one is under way.
   double? _pinchStart;
 
+  /// The card's width at 100%, from the last size the window was fitted to.
+  /// Measured inside the overlay's own theme, which [_fitScreen] can't reach
+  /// from here; the default type is narrower, and capping with it let a pinch
+  /// push the window past the screen's edge.
+  double? _baseWidth;
+
   @override
   void initState() {
     super.initState();
@@ -98,8 +104,9 @@ class _OverlayAppState extends State<_OverlayApp> {
       drag: false,
       textScaler: TextScaler.linear(dispatcher.textScaleFactor),
     );
-    if (base.width <= 0) return clamped;
-    final room = (screen.shortestSide - androidOverlayMargin) / base.width;
+    final baseWidth = _baseWidth ?? base.width;
+    if (baseWidth <= 0) return clamped;
+    final room = (screen.shortestSide - androidOverlayMargin) / baseWidth;
     return clamped > room ? (room < kMinOverlayScale ? kMinOverlayScale : room) : clamped;
   }
 
@@ -139,7 +146,10 @@ class _OverlayAppState extends State<_OverlayApp> {
           scale: _scale,
           // The window follows the card, so it has no empty room beside it
           // when fields are off. resizeOverlay takes dp (showOverlay px).
-          onSize: (size) => unawaited(resizeAndroidOverlayWindow(size)),
+          onSize: (size) {
+            _baseWidth = size.width / _scale;
+            unawaited(resizeAndroidOverlayWindow(size));
+          },
           child: Center(
             child: GestureDetector(
               onScaleStart: _onScaleStart,
