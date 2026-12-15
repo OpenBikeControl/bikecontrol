@@ -7,6 +7,7 @@ import 'package:bike_control/bluetooth/devices/gyroscope/gyroscope_steering.dart
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obp_mdns_backend.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.dart';
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
+import 'package:bike_control/services/overlay/overlay_scale.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/services/settings_sync_service.dart';
 import 'package:bike_control/utils/ble_device_ids.dart';
@@ -1454,6 +1455,17 @@ class Settings {
       'overlay_opacity',
       value.clamp(minOverlayOpacity, 1.0),
     );
+  }
+
+  /// The overlay's size (see [kMinOverlayScale]): the whole card and its
+  /// window grow by it. `1.0`, the size the overlay always had, is the default.
+  static const double minOverlayScale = kMinOverlayScale;
+  static const double maxOverlayScale = kMaxOverlayScale;
+
+  double getOverlayScale() => clampOverlayScale(prefs.getDouble('overlay_scale') ?? 1.0);
+
+  Future<void> setOverlayScale(double value) async {
+    await prefs.setDouble('overlay_scale', clampOverlayScale(value));
   }
 
   Future<void> setShowExperimental(bool value) async {
