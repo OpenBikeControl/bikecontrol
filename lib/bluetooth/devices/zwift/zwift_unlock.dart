@@ -326,8 +326,16 @@ mixin ZwiftUnlock on ZwiftDevice {
 
   /// Zwift wants to unlock the controller, but its challenge went out before
   /// Zwift was there (see [ZwiftClickDefinition.onChallengeSpent]).
+  ///
+  /// Only when a Zwift may be the one asking: the selected app unlocks Zwift
+  /// controllers, or an unlock page is waiting for Zwift. MyWhoosh speaks the
+  /// Zwift protocol to a bridged trainer too, and its RideOn reaches this
+  /// definition on the same bridge, but it never unlocks a controller: the
+  /// reconnect would only leave the controller's start to a Zwift that is not
+  /// there (support chat ca79585c).
   bool _onChallengeSpent() {
     if (!isConnected || _restartingForChallenge || _pressProvesUnlock) return false;
+    if (!trainerAppUnlocksZwiftControllers() && !zwiftUnlockInProgress.value) return false;
     final now = DateTime.now();
     final last = _lastChallengeRestart;
     // Long enough for Zwift to come back to the bridge and unlock it.
