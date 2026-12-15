@@ -6,6 +6,7 @@ import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/services/overlay/overlay_primary_control.dart';
 import 'package:bike_control/services/overlay/desktop_overlay_window.dart';
 import 'package:bike_control/services/overlay/overlay_definition_binding.dart';
+import 'package:bike_control/services/overlay/overlay_scale.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/services/overlay/trainer_overlay_controller.dart';
 import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
@@ -96,6 +97,23 @@ class DesktopOverlayController implements TrainerOverlayController {
   }
 
   @override
+  void updateScale(double scale) {
+    // As with opacity: the size the overlay opens with travels in `argsJson`.
+    if (!_showing.value) return;
+    final id = _overlayWindowId;
+    () async {
+      try {
+        await MultiWindowNative.notifyAllWindows(kOverlayScaleMethod, {
+          if (id != null) 'windowId': id,
+          'scale': clampOverlayScale(scale),
+        });
+      } catch (e, s) {
+        recordError(e, s, context: 'overlay.controller.updateScale');
+      }
+    }();
+  }
+
+  @override
   Future<void> reassert() async {
     // The desktop sub-window handles fullscreen elevation natively (statusBar
     // level + fullScreenAuxiliary in MainFlutterWindow), so there is no
@@ -114,10 +132,11 @@ class DesktopOverlayController implements TrainerOverlayController {
     _registerListeners();
 
     final saved = core.settings.getOverlayPosition();
-    final argsJson = jsonEncode({
-      if (saved != null) ...{'x': saved.dx, 'y': saved.dy},
-      'opacity': core.settings.getOverlayOpacity(),
-    });
+    final argsJson = encodeOverlayLaunchArgs(
+      position: saved,
+      opacity: core.settings.getOverlayOpacity(),
+      scale: core.settings.getOverlayScale(),
+    );
 
     try {
       // Args layout matches the multi_window_native convention:
@@ -236,6 +255,21 @@ class DesktopOverlayController implements TrainerOverlayController {
           );
         } catch (e, s) {
           recordError(e, s, context: 'overlay.controller.positionChanged');
+        }
+      }),
+    ));
+
+    // The rider resized the overlay window itself (its corner or frame):
+    // keep the size for the next show and for the settings slider.
+    _listenerIds.add((
+      method: kOverlayScaleChangedMethod,
+      id: MultiWindowNative.registerListener(kOverlayScaleChangedMethod, (call) async {
+        try {
+          final m = _asMap(call.arguments);
+          final scale = (m['scale'] as num?)?.toDouble();
+          if (scale != null) await core.settings.setOverlayScale(scale);
+        } catch (e, s) {
+          recordError(e, s, context: 'overlay.controller.scaleChanged');
         }
       }),
     ));
