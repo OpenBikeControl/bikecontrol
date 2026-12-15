@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
+import 'package:prop/prop.dart' show Logger;
 import 'package:universal_ble/universal_ble.dart';
 
 import '../../devices/tacx/tacx_neo_bike.dart';
@@ -104,5 +106,32 @@ final tacxNeoBikeProfile = EmulationProfile(
       button('Left button', left: true),
       button('Right button', left: false),
     ];
+  },
+);
+
+/// A Tacx NEO 2T: the FTMS trainer GATT plus the Tacx Trainer Service with
+/// road feel. Logs every road feel command it is given.
+FakePeripheral buildTacxNeo2T({String deviceId = 'emulated:tacx-neo-2t', String name = 'Tacx Neo 2T 12345'}) {
+  final peripheral = buildFtmsTrainer(deviceId: deviceId, name: name);
+  peripheral.services.add(
+    BleService(FitnessBikeDefinition.TACX_TRAINER_SERVICE_UUID, [
+      bleChar(TacxNeoBikeConstants.FEATURES_UUID, [CharacteristicProperty.read]),
+      bleChar(FitnessBikeDefinition.TACX_ROAD_FEEL_UUID, [CharacteristicProperty.write, CharacteristicProperty.indicate]),
+    ]),
+  );
+  peripheral.readValues[TacxNeoBikeConstants.FEATURES_UUID] = Uint8List.fromList([0x41, 0x00]);
+  return peripheral;
+}
+
+final tacxNeo2TProfile = EmulationProfile(
+  name: 'Tacx NEO 2T (trainer with road feel)',
+  category: EmulationCategory.accessory,
+  build: buildTacxNeo2T,
+  onRegistered: (ble, peripheral) {
+    peripheral.onWrite = (service, characteristic, value) {
+      if (characteristic.toLowerCase() != FitnessBikeDefinition.TACX_ROAD_FEEL_UUID || value.isEmpty) return;
+      Logger.info('Emulated NEO 2T: road feel ${value.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ')}');
+      ble.notify(peripheral.deviceId, FitnessBikeDefinition.TACX_ROAD_FEEL_UUID, [0x20, value[0], 0x01]);
+    };
   },
 );

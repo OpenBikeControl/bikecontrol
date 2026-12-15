@@ -2,6 +2,7 @@ import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
+import 'package:bike_control/utils/keymap/apps/tacx.dart';
 import 'package:bike_control/utils/keymap/apps/training_peaks.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:flutter/foundation.dart';
@@ -66,4 +67,28 @@ void main() {
       }
     });
   }
+
+  test('the Tacx Trainer Service is presented to Tacx Training only', () async {
+    SharedPreferences.setMockInitialValues({});
+    core.settings.prefs = await SharedPreferences.getInstance();
+    await core.shiftingConfigs.init();
+    core.actionHandler = StubActions();
+    final device = ProxyDevice(BleDevice(deviceId: 'x', name: 'Tacx Neo 2T 1234'));
+    final def = FitnessBikeDefinition(
+      connectedDevice: device.scanResult,
+      connectedDeviceServices: const [],
+      data: ValueNotifier<String>(''),
+    );
+    addTearDown(def.dispose);
+    device.debugWireGears(def);
+
+    core.settings.setTrainerApp(Tacx());
+    expect(def.offerTacxTrainerService!(), isTrue);
+    expect(def.offerRoadFeel!(), isFalse);
+
+    for (final app in [Rouvy(), Zwift(), TrainingPeaks()]) {
+      core.settings.setTrainerApp(app);
+      expect(def.offerTacxTrainerService!(), isFalse, reason: app.name);
+    }
+  });
 }
