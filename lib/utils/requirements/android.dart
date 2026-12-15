@@ -311,9 +311,16 @@ class NotificationRequirement extends PlatformRequirement {
   @visibleForTesting
   static void Function(int code) exitProcess = exit;
 
-  /// The last step of [closeAndQuit]. Flutter ignores SystemNavigator.pop()
-  /// on iOS, so the row there tore everything down and then left the app
-  /// open; the rider explicitly asked to quit, so end the process.
+  /// The last step of [closeAndQuit]. The rider explicitly asked to quit, so
+  /// the process ends.
+  ///
+  /// Flutter ignores SystemNavigator.pop() on iOS, so the row there tore
+  /// everything down and then left the app open. On Android 12+ a pop only
+  /// moves the root activity's task to the back: engine and isolate survive
+  /// with the connection stopped and the Bluetooth callback cleared, so
+  /// reopening the app resumed that state and never scanned again (support
+  /// 01e473ca). The pop still goes first there, so the process ends with its
+  /// task already in the background.
   @visibleForTesting
   static Future<void> leaveApp() async {
     if (HostPlatform.isIOS) {
@@ -321,6 +328,7 @@ class NotificationRequirement extends PlatformRequirement {
       return;
     }
     await SystemNavigator.pop();
+    if (HostPlatform.isAndroid) exitProcess(0);
   }
 
   static Future<void> _quitStep(String name, Future<void> Function() step) async {
