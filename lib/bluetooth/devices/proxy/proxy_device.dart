@@ -634,6 +634,7 @@ class ProxyDevice extends BluetoothDevice {
     // Zwift reads the gear page of a GET reply bare, Rouvy wrapped.
     def.gearIndexPageUnwrapped = () => core.settings.isInitialized && core.settings.getTrainerApp() is Zwift;
     def.offerRoadFeel = () => core.settings.isInitialized && core.settings.getTrainerApp() is TrainingPeaks;
+    def.offerTacxTrainerService = () => core.settings.isInitialized && core.settings.getTrainerApp() is Tacx;
     def.zwiftRoadFeel = () =>
         core.settings.isInitialized && core.settings.getTrainerApp() is Zwift && isTacxNeo(scanResult.name);
     // Read for every rider: it only asks, and it is what tells a rider whose

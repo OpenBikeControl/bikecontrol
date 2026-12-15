@@ -22,6 +22,7 @@ List<EmulationProfile> get allEmulationProfiles => [
       wahooKickrBikeProfile,
       stagesSmartBikeProfile,
       tacxNeoBikeProfile,
+      tacxNeo2TProfile,
       muovBikeProfile,
       cycplusBc2Profile,
       thinkRiderVs200Profile,
