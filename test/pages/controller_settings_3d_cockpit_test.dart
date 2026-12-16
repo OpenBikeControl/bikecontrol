@@ -177,7 +177,14 @@ void main() {
     tester.view.physicalSize = const Size(500, 3000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    final puck = ZwiftClickV2RightSide(BleDevice(deviceId: 'rename-me', name: 'Zwift Click'))..isConnected = true;
+    ZwiftClickV2RightSide device(String id) =>
+        ZwiftClickV2RightSide(BleDevice(deviceId: id, name: 'Zwift Click'))
+          ..claimButtons()
+          ..isConnected = true;
+    final other = device('first-puck');
+    final puck = device('rename-me');
+    core.connection.devices.addAll([other, puck]);
+    addTearDown(core.connection.devices.clear);
     await tester.runAsync(() => Controller3DRegistry.loadFor(puck));
     await tester.pumpWidget(
       ShadcnApp(
@@ -206,6 +213,9 @@ void main() {
     await rename('ZCV2-A');
     expect(find.descendant(of: header, matching: find.text('ZCV2-A')), findsOneWidget);
     expect(core.settings.getDeviceName('rename-me'), 'ZCV2-A');
+
+    // The page names the controller once, in its header, not on every button.
+    expect(find.textContaining('(ZCV2-A)'), findsNothing);
 
     await rename('');
     expect(find.descendant(of: header, matching: find.text('ZCV2-A')), findsNothing);
