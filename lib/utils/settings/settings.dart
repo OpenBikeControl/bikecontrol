@@ -257,6 +257,10 @@ class Settings {
   int getHeadwindFullPowerWatts() => prefs.getInt('headwind_full_power_watts') ?? 300;
   Future<void> setHeadwindFullPowerWatts(int watts) => prefs.setInt('headwind_full_power_watts', watts);
 
+  /// How far one Headwind speed up/down button press moves the fan, in percent.
+  int getHeadwindButtonStep() => prefs.getInt('headwind_button_step') ?? 25;
+  Future<void> setHeadwindButtonStep(int percent) => prefs.setInt('headwind_button_step', percent);
+
   /// The heart-rate ramp of a heart-rate-following Headwind.
   int getHeadwindStartHeartRate() => prefs.getInt('headwind_start_heart_rate') ?? 100;
   Future<void> setHeadwindStartHeartRate(int bpm) => prefs.setInt('headwind_start_heart_rate', bpm);
@@ -1147,9 +1151,8 @@ class Settings {
   /// ran offline. Until it's pushed, the local copy wins over the account's.
   bool getSramCloudDirty(String serial) => prefs.getBool('sram_cloud_dirty_$serial') ?? false;
 
-  Future<void> setSramCloudDirty(String serial, bool dirty) async => dirty
-      ? prefs.setBool('sram_cloud_dirty_$serial', true)
-      : prefs.remove('sram_cloud_dirty_$serial');
+  Future<void> setSramCloudDirty(String serial, bool dirty) async =>
+      dirty ? prefs.setBool('sram_cloud_dirty_$serial', true) : prefs.remove('sram_cloud_dirty_$serial');
 
   bool getSramShiftingDisabled(String serial) => prefs.getBool('sram_disabled_$serial') ?? false;
 

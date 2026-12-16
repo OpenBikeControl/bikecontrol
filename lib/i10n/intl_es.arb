@@ -3200,6 +3200,8 @@
   "headwindStateOff": "Apagado",
   "headwindStateHeartRate": "Frecuencia cardíaca",
   "headwindStateSpeed": "Sigue la velocidad",
+  "headwindButtonStep": "Paso por botón",
+  "headwindButtonStepNote": "Cuánto cambia el ventilador con cada pulsación de subir o bajar velocidad en un mando.",
   "headwindFullPowerAt": "Velocidad máxima a",
   "headwindStatePower": "{speed}% según potencia",
   "headwindStateFollowHeartRate": "{speed}% según frecuencia cardíaca",
