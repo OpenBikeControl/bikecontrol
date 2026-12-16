@@ -558,8 +558,9 @@ mixin ZwiftUnlock on ZwiftDevice {
 
   /// Rouvy's answer to the relayed challenge (`ff 04 …`): written to the
   /// controller as the bridge writes Zwift's. The long form unlocks it — the
-  /// same rule [ZwiftClickDefinition] applies to Zwift's answer — and the
-  /// controller is then started as on a connect while unlocked.
+  /// same rule [ZwiftClickDefinition] applies to Zwift's answer. The controller
+  /// is already started (BikeControl ran RideOn for Rouvy before the challenge
+  /// went out), so its live session is unlocked in place and the presses flow.
   void _onRouvyUnlockReply(Uint8List reply) {
     _forwardRouvyUnlockReply(reply).catchError((Object e, StackTrace s) {
       recordError(e, s, context: '$runtimeType.rouvyUnlockReply');
@@ -575,7 +576,7 @@ mixin ZwiftUnlock on ZwiftDevice {
     propPrefs.setZwiftClickV2LastUnlock(scanResult.deviceId, DateTime.now(), keyPrefix: unlockKeyPrefix);
     propPrefs.setNotSureIfUnlocked(scanResult.deviceId, false, keyPrefix: unlockKeyPrefix);
     core.rouvyMdnsEmulator.clearUnlockChallenge(_onRouvyUnlockReply);
-    await sendRideOn();
+    // No RideOn here: it would restart the controller and lock it again.
   }
 
   /// Whether the controller was successfully unlocked within the last 24

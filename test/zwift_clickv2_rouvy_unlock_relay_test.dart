@@ -102,8 +102,8 @@ void main() {
       expect(click.isPersistedUnlocked, isTrue);
       // Unlocked: nothing left for a later Rouvy connection to answer.
       expect(core.rouvyMdnsEmulator.clickEmulator.pendingChallenge, isNull);
-      // And the Click is started, as on a connect while unlocked.
-      expect(writesToClick().skip(1), anyElement(equals(ZwiftConstants.RIDE_ON)));
+      // No RideOn after the answer: it would lock the Click again.
+      expect(writesToClick(), [_longReply]);
     });
 
     test("a short reply is forwarded but doesn't count as unlocked", () async {
