@@ -86,7 +86,11 @@ class BkPageHeader extends StatelessWidget {
       leading: [if (showBack && withBack) back],
       title: Semantics(
         header: true,
-        child: titleWidget ?? Text(title!, style: titleStyle(context)),
+        // Capped: actions that leave the title no width would otherwise wrap
+        // it a letter per line and fill the screen with the header.
+        child:
+            titleWidget ??
+            Text(title!, style: titleStyle(context), maxLines: 2, overflow: TextOverflow.ellipsis),
       ),
       subtitle: subtitle,
       trailing: [

@@ -114,6 +114,29 @@ void main() {
     expect(style.fontSize, Theme.of(context).typography.xLarge.fontSize);
   });
 
+  // With enlarged text on an iPhone 12 the actions left the title a few
+  // pixels: it wrapped one letter per line and the header filled the screen.
+  testWidgets('a title squeezed by its actions never grows the header down the page', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.35;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpPushed(
+      tester,
+      Scaffold(
+        headers: [
+          BkPageHeader(
+            title: 'Virtuelles Schalten',
+            actions: [const SizedBox(width: 44), Button.ghost(onPressed: () {}, child: const Text('Reset it'))],
+          ),
+        ],
+        child: const SizedBox(),
+      ),
+    );
+    expect(tester.getSize(find.byType(BkPageHeader)).height, lessThan(120));
+  });
+
   group('in a wide window', () {
     Future<void> pumpWide(WidgetTester tester, BkPageHeader header) async {
       tester.view.physicalSize = const Size(1280, 800);
