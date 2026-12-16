@@ -3200,6 +3200,8 @@
   "headwindStateOff": "Aus",
   "headwindStateHeartRate": "Herzfrequenz",
   "headwindStateSpeed": "Folgt der Geschwindigkeit",
+  "headwindButtonStep": "Tastenschritt",
+  "headwindButtonStepNote": "Wie weit ein Druck auf „schneller“ oder „langsamer“ am Controller den Lüfter verstellt.",
   "headwindFullPowerAt": "Volle Stufe bei",
   "headwindStatePower": "{speed}% nach Leistung",
   "headwindStateFollowHeartRate": "{speed}% nach Herzfrequenz",

@@ -3200,6 +3200,8 @@
   "headwindStateOff": "Wyłączony",
   "headwindStateHeartRate": "Tętno",
   "headwindStateSpeed": "Podąża za prędkością",
+  "headwindButtonStep": "Krok przycisku",
+  "headwindButtonStepNote": "O ile jedno naciśnięcie przycisku szybciej lub wolniej na kontrolerze zmienia prędkość wentylatora.",
   "headwindFullPowerAt": "Pełna prędkość przy",
   "headwindStatePower": "{speed}% wg mocy",
   "headwindStateFollowHeartRate": "{speed}% wg tętna",

@@ -4382,6 +4382,8 @@
   "headwindStateOff": "关闭",
   "headwindStateHeartRate": "心率",
   "headwindStateSpeed": "跟随速度",
+  "headwindButtonStep": "按键步长",
+  "headwindButtonStepNote": "控制器上每按一次加速或减速，风扇速度改变多少。",
   "headwindFullPowerAt": "全速功率",
   "headwindStatePower": "按功率 {speed}%",
   "headwindStateFollowHeartRate": "按心率 {speed}%",

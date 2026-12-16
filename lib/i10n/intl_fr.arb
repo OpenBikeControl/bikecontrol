@@ -3200,6 +3200,8 @@
   "headwindStateOff": "Éteint",
   "headwindStateHeartRate": "Fréquence cardiaque",
   "headwindStateSpeed": "Suit la vitesse",
+  "headwindButtonStep": "Pas par bouton",
+  "headwindButtonStepNote": "De combien une pression sur plus vite ou moins vite d’une manette change la vitesse du ventilateur.",
   "headwindFullPowerAt": "Pleine vitesse à",
   "headwindStatePower": "{speed}% selon la puissance",
   "headwindStateFollowHeartRate": "{speed}% selon la fréquence cardiaque",

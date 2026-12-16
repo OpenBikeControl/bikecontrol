@@ -3200,6 +3200,8 @@
   "headwindStateOff": "Spento",
   "headwindStateHeartRate": "Frequenza cardiaca",
   "headwindStateSpeed": "Segue la velocità",
+  "headwindButtonStep": "Passo pulsante",
+  "headwindButtonStepNote": "Di quanto cambia la ventola a ogni pressione di aumenta o diminuisci velocità sul controller.",
   "headwindFullPowerAt": "Velocità massima a",
   "headwindStatePower": "{speed}% dalla potenza",
   "headwindStateFollowHeartRate": "{speed}% dalla frequenza cardiaca",
