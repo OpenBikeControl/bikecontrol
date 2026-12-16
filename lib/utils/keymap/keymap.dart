@@ -141,7 +141,10 @@ class Keymap {
     }
     final offered = template?.offeredInGameActions;
     for (final button in buttons) {
-      final defaults = template?.keymap.getKeyPairs(button);
+      final defaults = switch (template?.keymap.getKeyPairs(button)) {
+        [] when device.startsWithPlainMapping => template!.keymap.getKeyPairs(button.copyWith(sourceDeviceId: null)),
+        final pairs => pairs,
+      };
       if (defaults == null || defaults.isEmpty) {
         restored.add(_defaultKeyPair(button, offered, template?.keymap));
       } else {
@@ -205,8 +208,25 @@ class Keymap {
     final offered = trainer?.offeredInGameActions;
     for (final button in newButtons) {
       if (_adoptLegacyMapping(button, offered)) continue;
+      if (_copyPlainMapping(button)) continue;
       addKeyPair(_defaultKeyPair(button, offered, trainer?.keymap));
     }
+  }
+
+  /// A further controller of a kind whose first one has buttons without a
+  /// device id (a second right Click V2) starts with that one's mapping.
+  bool _copyPlainMapping(ControllerButton button) {
+    if (button.sourceDeviceId == null) return false;
+    final connection = core.connection;
+    final device = [...connection.devices, ...connection.offlineControllers].firstOrNullWhere(
+      (d) => d.uniqueId == button.sourceDeviceId,
+    );
+    if (device == null || !device.startsWithPlainMapping) return false;
+    final pairs = getKeyPairs(button.copyWith(sourceDeviceId: null));
+    for (final pair in pairs) {
+      addKeyPair(pair.forButtons([button]));
+    }
+    return pairs.isNotEmpty;
   }
 
   /// What a start gives a button the mapping knows nothing about: the

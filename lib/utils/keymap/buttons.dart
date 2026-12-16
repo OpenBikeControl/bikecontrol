@@ -289,13 +289,16 @@ class ControllerButton {
   /// The name alone, for where its controller is already named (its own card).
   String get plainName => name.splitByUpperCase();
 
-  /// The name, and the end of its controller's id when another controller
+  /// The name, and the name given to its controller or the end of its id when another controller
   /// the app knows (connected or remembered) has a button of the same name —
   /// two Cycplus remotes each have a "Shift Up". With one, the id is noise.
   String get displayName {
     if (sourceDeviceId == null || !_nameSharedWithAnotherController) {
       return name.splitByUpperCase();
     }
+
+    final given = core.settings.getDeviceName(sourceDeviceId!);
+    if (given != null) return '${name.splitByUpperCase()} ($given)';
 
     final shortenedId = sourceDeviceId!.length <= _deviceIdSuffixLength
         ? sourceDeviceId!

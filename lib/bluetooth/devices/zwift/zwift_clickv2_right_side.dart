@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_left_side.dart';
@@ -31,7 +33,28 @@ class ZwiftClickV2RightSide extends ZwiftRide {
           ZwiftButtons.z,
           ZwiftButtons.shiftUpRight,
         ],
-      );
+      ) {
+    if (core.settings.getClickV2PlainButtonsId() != null) claimButtons();
+  }
+
+  @override
+  bool get startsWithPlainMapping => true;
+
+  /// Lets two right pucks be mapped separately: the first one ever connected
+  /// keeps the plain buttons, so its mapping stays as it was; any other gets
+  /// buttons that carry its id.
+  void claimButtons() {
+    final owner = core.settings.getClickV2PlainButtonsId();
+    if (owner == null) {
+      unawaited(core.settings.setClickV2PlainButtonsId(uniqueId));
+      return;
+    }
+    if (owner == uniqueId) return;
+    final own = availableButtons.map((b) => b.copyWith(sourceDeviceId: uniqueId)).toList();
+    availableButtons
+      ..clear()
+      ..addAll(own);
+  }
 
   @override
   String get latestFirmwareVersion => '1.2.0';
@@ -76,6 +99,7 @@ class ZwiftClickV2RightSide extends ZwiftRide {
     // Mirrors ProxyDevice: stay listed and keep the queue's listener wiring,
     // but open no transport and run no handshake while onboarding is pending.
     if (!shouldAutoConnect) return;
+    claimButtons();
     await super.connect();
   }
 
@@ -103,12 +127,18 @@ class ZwiftClickV2RightSide extends ZwiftRide {
     return "Zwift Click V2 (right)";
   }
 
-  /// See [ZwiftClickV2LeftSide.displayName]. This side doesn't extend
+  /// See [ZwiftClickV2LeftSide.defaultDisplayName]. This side doesn't extend
   /// [ZwiftClickV2], so the unsuffixed name is spelled out rather than taken
   /// from `super.toString()` (which would yield the advertised BLE name).
   @override
-  String displayName(BuildContext context) =>
+  String defaultDisplayName(BuildContext context) =>
       context.i18n.deviceSideRight(screenshotControllerNamesAnonymised ? 'Controller' : 'Zwift Click V2');
+
+  @override
+  List<ControllerButton> processClickNotification(Uint8List message) => [
+    for (final pressed in super.processClickNotification(message))
+      availableButtons.firstWhere((b) => b.name == pressed.name, orElse: () => pressed),
+  ];
 
   @override
   Future<void> setupHandshake() async {
@@ -123,9 +153,9 @@ class ZwiftClickV2RightSide extends ZwiftRide {
 
   @override
   Future<void> disconnect() async {
-    // Drops the remembered handle and the "connect the left side" prompt with
-    // it — there is no longer a right puck for the rider to fix.
-    ClickLogic.forgetKeepAwake();
+    // Drops this puck's handle only: another right puck stays awake. With the
+    // last one, the "connect the left side" prompt goes too.
+    ClickLogic.forgetKeepAwake(device.deviceId);
     await super.disconnect();
   }
 
@@ -197,12 +227,28 @@ class ZwiftClickV2RightSide extends ZwiftRide {
     final keymap = core.actionHandler.supportedApp?.keymap;
     if (keymap == null) return;
 
-    keymap.getOrCreateKeyPair(ZwiftButtons.shiftUpRight, trigger: ButtonTrigger.singleClick).inGameAction =
-        InGameAction.shiftUp;
+    // The plain buttons, and those of any further right puck.
+    final ids = <String?>{
+      null,
+      for (final d in [...core.connection.devices, ...core.connection.offlineControllers])
+        if (d is ZwiftClickV2RightSide) d.availableButtons.first.sourceDeviceId,
+    };
+    for (final id in ids) {
+      keymap
+              .getOrCreateKeyPair(
+                ZwiftButtons.shiftUpRight.copyWith(sourceDeviceId: id),
+                trigger: ButtonTrigger.singleClick,
+              )
+              .inGameAction =
+          InGameAction.shiftUp;
 
-    final shiftDown = keymap.getOrCreateKeyPair(ZwiftButtons.b, trigger: ButtonTrigger.singleClick);
-    shiftDown.inGameAction = InGameAction.shiftDown;
-    _copyShiftDownFallback([keymap, ?template?.keymap], into: shiftDown);
+      final shiftDown = keymap.getOrCreateKeyPair(
+        ZwiftButtons.b.copyWith(sourceDeviceId: id),
+        trigger: ButtonTrigger.singleClick,
+      );
+      shiftDown.inGameAction = InGameAction.shiftDown;
+      _copyShiftDownFallback([keymap, ?template?.keymap], into: shiftDown);
+    }
 
     keymap.signalUpdate();
 

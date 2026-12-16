@@ -11,6 +11,7 @@ import 'package:bike_control/widgets/controller/accessory_action_picker.dart';
 import 'package:bike_control/widgets/keymap/mapping.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
+import 'package:bike_control/widgets/ui/bk_input_dialog.dart';
 import 'package:bike_control/widgets/ui/bk_page_header.dart';
 import 'dart:async';
 
@@ -561,6 +562,14 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
     return BkGroupedSection(
       dividerIndent: BkGroupedSection.inset + BkIconTile.defaultSize + BkGroupedRow.gap,
       children: [
+        // Tells two controllers of the same kind apart.
+        if (device is BluetoothDevice)
+          BkGroupedRow(
+            key: const ValueKey('controller-rename'),
+            icon: LucideIcons.pencil,
+            title: AppLocalizations.of(context).rename,
+            onPressed: () => _rename(device),
+          ),
         // The controller's own buzz on every shift, for the ones that can.
         if ((device is ZwiftDevice && device.canVibrate) || (device is GamepadDevice && device.canRumble))
           BkGroupedRow(
@@ -659,6 +668,22 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
     );
   }
 
+  Future<void> _rename(BaseDevice device) async {
+    final l = AppLocalizations.of(context);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (c) => _RenameDialog(
+        title: l.rename,
+        initial: device.customName ?? '',
+        placeholder: device.defaultDisplayName(context),
+      ),
+    );
+    if (name == null) return;
+    await core.settings.setDeviceName(device.uniqueId, name);
+    core.connection.signalChange(device);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _toggleVibration() async {
     await core.settings.setVibrationEnabled(!core.settings.getVibrationEnabled());
     if (mounted) setState(() {});
@@ -687,6 +712,49 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
       trailing: isLoading ? SmallProgressIndicator() : trailing,
       chevron: trailing == null && !isLoading,
       onPressed: onTap,
+    );
+  }
+}
+
+/// Asks for a controller's name; left empty, it goes back to its own.
+class _RenameDialog extends StatefulWidget {
+  const _RenameDialog({required this.title, required this.initial, required this.placeholder});
+
+  final String title;
+  final String initial;
+  final String placeholder;
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.of(context).pop(_controller.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return BkInputDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: 30,
+        placeholder: Text(widget.placeholder),
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        Button.outline(onPressed: () => Navigator.of(context).pop(), child: Text(l.cancel)),
+        Button.primary(onPressed: _submit, child: Text(l.ok)),
+      ],
     );
   }
 }

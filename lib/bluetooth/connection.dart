@@ -1445,7 +1445,7 @@ class Connection {
         _actionStreams.add(
           AlertNotification(
             LogLevel.LOGLEVEL_INFO,
-            AppLocalizations.current.deviceIsRestarting(device.toString()),
+            AppLocalizations.current.deviceIsRestarting(device.shownName),
             replaceKey: AlertNotification.deviceKey(device.uniqueId),
           ),
         );
@@ -2215,7 +2215,7 @@ class Connection {
               _actionStreams.add(
                 AlertNotification(
                   LogLevel.LOGLEVEL_WARNING,
-                  AppLocalizations.current.unableToConnectToDeviceTimeout(device.toString()),
+                  AppLocalizations.current.unableToConnectToDeviceTimeout(device.shownName),
                   replaceKey: AlertNotification.deviceKey(device.uniqueId),
                 ),
               );
@@ -2227,7 +2227,7 @@ class Connection {
                 AlertNotification(
                   LogLevel.LOGLEVEL_ERROR,
                   AppLocalizations.current.connectionFailed(
-                    device.toString(),
+                    device.shownName,
                     connectErrorReason(
                       AppLocalizations.current,
                       e,
@@ -2351,7 +2351,7 @@ class Connection {
 
     final guidance = device.connectionGuidance;
     final message = [
-      AppLocalizations.current.connectionGaveUpAfterAttempts(device.toString()),
+      AppLocalizations.current.connectionGaveUpAfterAttempts(device.shownName),
       if (guidance != null) guidance,
     ].join('\n');
     if (_backoffAlerted.add(id)) {
@@ -2536,7 +2536,7 @@ class Connection {
           _actionStreams.add(
             AlertNotification(
               state ? LogLevel.LOGLEVEL_INFO : LogLevel.LOGLEVEL_WARNING,
-              '${device.toString()} ${state ? AppLocalizations.current.connected.decapitalize() : AppLocalizations.current.disconnected.decapitalize()}',
+              '${device.shownName} ${state ? AppLocalizations.current.connected.decapitalize() : AppLocalizations.current.disconnected.decapitalize()}',
               replaceKey: AlertNotification.deviceKey(device.uniqueId),
             ),
           );
@@ -2547,7 +2547,7 @@ class Connection {
           core.flutterLocalNotificationsPlugin.show(
             id: 1338,
             title:
-                '${device.toString()} ${state ? AppLocalizations.current.connected.decapitalize() : AppLocalizations.current.disconnected.decapitalize()}',
+                '${device.shownName} ${state ? AppLocalizations.current.connected.decapitalize() : AppLocalizations.current.disconnected.decapitalize()}',
             body: !state ? AppLocalizations.current.tryingToConnectAgain : null,
             notificationDetails: NotificationDetails(
               android: AndroidNotificationDetails('Connection', 'Connection Status'),

@@ -172,6 +172,47 @@ void main() {
     expect(find.byKey(const ValueKey('mapping-row-y')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a controller can be renamed, and gets its own name back when cleared', (tester) async {
+    tester.view.physicalSize = const Size(500, 3000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final puck = ZwiftClickV2RightSide(BleDevice(deviceId: 'rename-me', name: 'Zwift Click'))..isConnected = true;
+    await tester.runAsync(() => Controller3DRegistry.loadFor(puck));
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: BkTheme.build(Brightness.dark),
+        localizationsDelegates: [
+          ...ShadcnLocalizations.localizationsDelegates,
+          const OtherLocalizationsDelegate(),
+          AppLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.delegate.supportedLocales,
+        home: BkComponentThemes(child: ControllerSettingsPage(device: puck)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final header = find.byType(BkPageHeader);
+
+    Future<void> rename(String name) async {
+      await tester.ensureVisible(find.byKey(const ValueKey('controller-rename')));
+      await tester.tap(find.byKey(const ValueKey('controller-rename')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), name);
+      await tester.tap(find.text(AppLocalizations.current.ok));
+      await tester.pumpAndSettle();
+    }
+
+    await rename('ZCV2-A');
+    expect(find.descendant(of: header, matching: find.text('ZCV2-A')), findsOneWidget);
+    expect(core.settings.getDeviceName('rename-me'), 'ZCV2-A');
+
+    await rename('');
+    expect(find.descendant(of: header, matching: find.text('ZCV2-A')), findsNothing);
+    expect(find.descendant(of: header, matching: find.textContaining('Zwift Click V2')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   BleDevice scan() => BleDevice(deviceId: 'guide-test', name: 'Controller');
 
   test('guides expose exactly the assignable inputs, including split pucks and Play firmware variants', () async {

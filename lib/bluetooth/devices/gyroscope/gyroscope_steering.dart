@@ -30,7 +30,7 @@ class GyroscopeSteering extends BaseDevice implements SteeringDevice, Recalibrat
   /// 'Phone Steering' stays the device's id in logs; riders see it in their
   /// language.
   @override
-  String displayName(BuildContext context) => AppLocalizations.of(context).phoneSteeringName;
+  String defaultDisplayName(BuildContext context) => AppLocalizations.of(context).phoneSteeringName;
 
   @override
   ControllerLayout get controllerLayout => ControllerLayout(
