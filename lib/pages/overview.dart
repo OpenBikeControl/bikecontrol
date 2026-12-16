@@ -221,6 +221,7 @@ class _OverviewPageState extends State<OverviewPage> with WidgetsBindingObserver
     final controllers = core.connection.controllerDevices;
     final device =
         controllers.where((d) => d.uniqueId == button.sourceDeviceId).firstOrNull ??
+        controllers.where((d) => d.availableButtons.contains(button)).firstOrNull ??
         controllers.where((d) => d.availableButtons.any((b) => b.name == button.name)).firstOrNull;
     return device?.displayName(context);
   }
@@ -399,9 +400,10 @@ class _OverviewPageState extends State<OverviewPage> with WidgetsBindingObserver
     final button = entry.button;
     if (button == null) return null;
 
-    final device = core.connection.controllerDevices
-        .where((d) => d.availableButtons.any((b) => b.name == button.name))
-        .firstOrNull;
+    final controllers = core.connection.controllerDevices;
+    final device =
+        controllers.where((d) => d.availableButtons.contains(button)).firstOrNull ??
+        controllers.where((d) => d.availableButtons.any((b) => b.name == button.name)).firstOrNull;
 
     return switch (result.type) {
       ErrorType.noActionAssigned || ErrorType.noKeymapSet => (

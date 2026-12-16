@@ -343,6 +343,30 @@ class Settings {
     await prefs.setBool(_sensorAutoConnectKey(deviceId), autoConnect);
   }
 
+  static String _deviceNameKey(String deviceId) => 'device_name_$deviceId';
+
+  /// The name the rider gave a controller, or null for its own.
+  String? getDeviceName(String deviceId) => _initialized ? prefs.getString(_deviceNameKey(deviceId)) : null;
+
+  /// A blank [name] goes back to the controller's own.
+  Future<void> setDeviceName(String deviceId, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      await prefs.remove(_deviceNameKey(deviceId));
+    } else {
+      await prefs.setString(_deviceNameKey(deviceId), trimmed);
+    }
+  }
+
+  static const _clickV2PlainButtonsKey = 'click_v2_right_plain_buttons_id';
+
+  /// The right Click V2 whose buttons carry no device id, so it keeps the
+  /// mappings made before a second one was possible. Any other right Click V2
+  /// has buttons, and a mapping, of its own.
+  String? getClickV2PlainButtonsId() => _initialized ? prefs.getString(_clickV2PlainButtonsKey) : null;
+
+  Future<void> setClickV2PlainButtonsId(String deviceId) => prefs.setString(_clickV2PlainButtonsKey, deviceId);
+
   static String _sensorSelectionKey(String quantityName) => 'sensor_selection_$quantityName';
 
   /// The rider's chosen source id for a quantity, or null for the trainer

@@ -636,11 +636,24 @@ abstract class BaseDevice {
   /// identically-named entries can be told apart. Returns null by default.
   Widget? nameBadge(BuildContext context) => null;
 
-  /// The device name as shown to the rider. Defaults to [toString], which stays
-  /// English on purpose so logs, crash reports and notifications keep a stable
-  /// identity; only overrides that carry a translatable part (the Click V2
-  /// left/right suffix) differ from it.
-  String displayName(BuildContext context) => toString();
+  /// The device name as shown to the rider. The one the rider gave it
+  /// if any, else [defaultDisplayName]: [toString], which stays English on
+  /// purpose so logs and crash reports keep a stable identity, unless it
+  /// carries a translatable part (the Click V2 left/right suffix).
+  String displayName(BuildContext context) => customName ?? defaultDisplayName(context);
+
+  /// [displayName] without a name given by the rider.
+  String defaultDisplayName(BuildContext context) => toString();
+
+  /// The name the rider gave this device, if any.
+  String? get customName => core.settings.getDeviceName(uniqueId);
+
+  /// The name for notifications, which have no context to translate with.
+  String get shownName => customName ?? toString();
+
+  /// Whether buttons carrying this device's id start with the mapping of the
+  /// same buttons without one, i.e. the first device's of this kind.
+  bool get startsWithPlainMapping => false;
 
   /// In-game actions this device *receives* rather than sends — the fan speeds
   /// a Headwind reacts to, the incline steps a Climb takes.

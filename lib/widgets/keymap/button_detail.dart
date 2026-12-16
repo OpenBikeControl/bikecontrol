@@ -115,7 +115,7 @@ class _KeymapButtonDetailState extends State<KeymapButtonDetail> {
                     Semantics(
                       header: true,
                       child: Text(
-                        button.displayName,
+                        button.plainName,
                         style: context.typography.x2Large.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.4),
                       ),
                     ),

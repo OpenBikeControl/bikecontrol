@@ -163,7 +163,7 @@ class _KeymapExplanationState extends State<KeymapExplanation> {
       spacing: 12,
       children: [
         for (final MapEntry(key: device, value: buttons) in keyButtonMap.entries) ...[
-          if (widget.filterDevice == null) ColoredTitle(text: device.toString()),
+          if (widget.filterDevice == null) ColoredTitle(text: device.displayName(context)),
           if (buttons.isEmpty)
             Text(device.buttonExplanation, style: const TextStyle(height: 1)).muted
           else ...[
@@ -530,7 +530,7 @@ class _ButtonRowState extends State<_ButtonRow> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  widget.button.displayName,
+                                  widget.button.plainName,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: context.typography.base.copyWith(fontWeight: FontWeight.w500),

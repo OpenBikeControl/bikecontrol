@@ -72,7 +72,7 @@ class ZwiftClickV2LeftSide extends ZwiftClickV2 {
   /// way to tell which card the copy belongs to. [toString] stays English for
   /// logs and crash reports.
   @override
-  String displayName(BuildContext context) => context.i18n.deviceSideLeft(super.toString());
+  String defaultDisplayName(BuildContext context) => context.i18n.deviceSideLeft(super.toString());
 
   @override
   Future<void> setupHandshake() async {

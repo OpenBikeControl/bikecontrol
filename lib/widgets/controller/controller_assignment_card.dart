@@ -32,7 +32,7 @@ class ControllerAssignmentCard extends StatelessWidget {
         ButtonWidget(button: button, size: 26),
         Expanded(
           child: Text(
-            button.displayName.length == 1 ? context.i18n.deviceButton(button.displayName) : button.displayName,
+            button.plainName.length == 1 ? context.i18n.deviceButton(button.plainName) : button.plainName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.typography.small.copyWith(fontWeight: FontWeight.w700),

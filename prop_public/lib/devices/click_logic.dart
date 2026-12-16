@@ -37,7 +37,7 @@ class ClickLogic {
   static void startKeepAwakeIfPending() {}
 
   /// Forgets the right puck and clears the status.
-  static void forgetKeepAwake() {}
+  static void forgetKeepAwake([String? deviceId]) {}
 
   static bool isResetting(String deviceId) => _resettingDevices.contains(deviceId);
 
