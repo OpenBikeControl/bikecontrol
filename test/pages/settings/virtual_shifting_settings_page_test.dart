@@ -25,6 +25,7 @@ import 'package:bike_control/widgets/drivetrain/drivetrain_controls.dart';
 import 'package:bike_control/widgets/drivetrain/drivetrain_view.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
+import 'package:bike_control/widgets/ui/bk_page_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golden_screenshot/golden_screenshot.dart' show loadAppFonts;
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
@@ -40,10 +41,14 @@ Future<void> _pump(
   bool reducedMotion = false,
   double height = 3200,
   double width = 430,
+  double textScale = 1,
+  Locale locale = const Locale('en'),
 }) async {
   tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   await tester.pumpWidget(
     ShadcnApp(
       localizationsDelegates: [
@@ -51,7 +56,8 @@ Future<void> _pump(
         const OtherLocalizationsDelegate(),
         AppLocalizations.delegate,
       ],
-      supportedLocales: const [Locale('en')],
+      locale: locale,
+      supportedLocales: [locale],
       theme: BkTheme.build(Brightness.dark),
       home: Builder(
         builder: (context) => MediaQuery(
@@ -312,6 +318,42 @@ Future<void> main() async {
       expect(row, findsOneWidget);
       expect(find.descendant(of: row, matching: find.byIcon(LucideIcons.triangleAlert)), findsNothing);
       expect(find.descendant(of: row, matching: find.byType(GhostButton)), findsNothing);
+    });
+
+    // A rider's iPhone 12 in German with enlarged text: back, assistant and
+    // "Zurücksetzen" left the title no width, so it wrapped a letter per line
+    // and pushed every setting off the screen.
+    for (final textScale in [1.0, 1.35]) {
+      testWidgets('the German title reads whole on an iPhone 12 at text size $textScale', (tester) async {
+        await tester.runAsync(loadAppFonts);
+        addTearDown(() => AppLocalizations.load(const Locale('en')));
+        final (:proxy, :definition) = attachLiveTrainer();
+        await _pump(
+          tester,
+          VirtualShiftingSettingsPage(definition: definition, device: proxy),
+          width: 390,
+          height: 844,
+          textScale: textScale,
+          locale: const Locale('de'),
+        );
+        await tester.pump();
+
+        final header = find.byType(BkPageHeader);
+        expect(find.descendant(of: header, matching: find.byKey(const ValueKey('assistant-button'))), findsOneWidget);
+        expect(tester.getSize(header).height, lessThan(120));
+        expectReadsWhole(tester, find.descendant(of: header, matching: find.bySemanticsLabel('Virtuelles Schalten')));
+        expect(tester.getRect(find.byType(ShiftingConfigPicker)).bottom, lessThan(844));
+      });
+    }
+
+    testWidgets('a wide window spells Reset out', (tester) async {
+      final (:proxy, :definition) = attachLiveTrainer();
+      await _pump(tester, VirtualShiftingSettingsPage(definition: definition, device: proxy), width: 1000);
+      await tester.pump();
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('vs-reset')), matching: find.text(l.reset)),
+        findsOneWidget,
+      );
     });
 
     // Reset wipes the rider's own gears; it asks first, and Cancel keeps them.
