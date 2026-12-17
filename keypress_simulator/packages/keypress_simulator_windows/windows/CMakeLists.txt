@@ -20,6 +20,8 @@ set(PLUGIN_NAME "keypress_simulator_windows_plugin")
 list(APPEND PLUGIN_SOURCES
   "keypress_simulator_windows_plugin.cpp"
   "keypress_simulator_windows_plugin.h"
+  "app_switcher.cpp"
+  "app_switcher.h"
   "screen_reader.cpp"
   "screen_reader.h"
 )

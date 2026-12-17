@@ -125,7 +125,8 @@ enum InGameAction {
 
   // device / system
   calibratePhoneSteering('Calibrate Steering', icon: LucideIcons.wrench, isOutsideTrainerApp: true),
-  screenRecording('Record Screen', icon: LucideIcons.video, isOutsideTrainerApp: true);
+  screenRecording('Record Screen', icon: LucideIcons.video, isOutsideTrainerApp: true),
+  switchApp('Switch App', icon: LucideIcons.appWindow, isOutsideTrainerApp: true);
 
   final String englishTitle;
 
@@ -220,6 +221,7 @@ enum InGameAction {
       InGameAction.frontShift => l.actionFrontShift,
       InGameAction.calibratePhoneSteering => l.actionCalibratePhoneSteering,
       InGameAction.screenRecording => l.actionScreenRecording,
+      InGameAction.switchApp => l.actionSwitchApp,
     };
   }
 

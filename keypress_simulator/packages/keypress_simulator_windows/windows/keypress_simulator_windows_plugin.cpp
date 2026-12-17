@@ -1,5 +1,7 @@
 #include "keypress_simulator_windows_plugin.h"
 
+#include "app_switcher.h"
+
 // This must be included before many other Windows headers.
 #include <flutter_windows.h>
 #include <psapi.h>
@@ -83,6 +85,10 @@ void KeypressSimulatorWindowsPlugin::SimulateKeyPress(
   std::string foundProcessName;
   bool supportsBackgroundInput = true;
   HWND targetWindow = NULL;
+  // For whichever app is in front, not for a training app behind it.
+  if (args.find(EncodableValue("inFront")) != args.end()) {
+    compatibleApps.clear();
+  }
   for (const std::string& processName : compatibleApps) {
     targetWindow = FindTargetWindow(processName, "");
     if (targetWindow != NULL) {
@@ -377,6 +383,12 @@ void KeypressSimulatorWindowsPlugin::HandleMethodCall(
     SimulateMouseClick(method_call, std::move(result));
   } else if (method_call.method_name().compare("simulateMediaKey") == 0) {
     SimulateMediaKey(method_call, std::move(result));
+  } else if (method_call.method_name().compare("switchApp") == 0) {
+    SwitchApp(std::get<EncodableMap>(*method_call.arguments()),
+              std::move(result));
+  } else if (method_call.method_name().compare("frontApp") == 0) {
+    FrontApp(std::get<EncodableMap>(*method_call.arguments()),
+             std::move(result));
   } else {
     result->NotImplemented();
   }

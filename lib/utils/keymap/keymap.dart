@@ -537,6 +537,7 @@ class KeyPair {
           core.logic.showLocalRemoteOptions &&
           core.actionHandler.supportedModes.contains(SupportedMode.touch)) ||
       (core.logic.screenActionsEnabled && core.screenActions.handles(inGameAction)) ||
+      (inGameAction == InGameAction.switchApp && core.logic.showAppSwitch && core.settings.getLocalEnabled()) ||
       (inGameAction != null && core.logic.showObpActions && core.logic.obpSupportedActions.contains(inGameAction)) ||
       (inGameAction != null &&
           core.logic.showMyWhooshLink &&
@@ -859,6 +860,7 @@ class KeyPair {
       screenshotPath != null && screenshotPath!.trim().isNotEmpty ||
       isSpecialKey ||
       inGameAction == InGameAction.screenRecording ||
+      inGameAction == InGameAction.switchApp ||
       (androidAction != null && core.logic.showLocalControl && core.actionHandler is AndroidActions) ||
       (androidIntentAction != null &&
           androidIntentAction!.trim().isNotEmpty &&

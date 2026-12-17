@@ -58,6 +58,7 @@ import 'package:bike_control/utils/actions/android_hid_keys.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/actions/remote.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
+import 'package:bike_control/services/app_switcher.dart';
 import 'package:bike_control/services/screen_actions/method_channel_screen_driver.dart';
 import 'package:bike_control/services/screen_actions/screen_actions.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
@@ -162,6 +163,9 @@ class Core {
 
   /// MyWhoosh's on-screen buttons (junctions, ERG, menus) on this device.
   ScreenActions screenActions = ScreenActions(const MethodChannelScreenDriver(app: 'MyWhoosh'));
+
+  /// Switches between the trainer app and another app on this computer.
+  AppSwitcher appSwitcher = AppSwitcher();
 
   /// Streams steering devices' calibrated angle to connected OpenBikeControl
   /// apps as `0x1B`. Not final: tests swap in their own.
@@ -511,6 +515,10 @@ class CoreLogic {
       core.screenActions.supported &&
       core.settings.getTrainerApp() is MyWhoosh &&
       (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isAndroid);
+
+  /// Whether a button can switch to another app: the trainer app runs on this
+  /// computer. Android has its own system buttons for it.
+  bool get showAppSwitch => showLocalControl && (HostPlatform.isMacOS || HostPlatform.isWindows);
 
   bool get screenActionsEnabled =>
       showScreenActions && core.settings.getLocalEnabled() && core.settings.getScreenActionsEnabled();

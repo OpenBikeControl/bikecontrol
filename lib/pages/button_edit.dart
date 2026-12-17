@@ -684,6 +684,34 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
               ),
             ),
           ),
+        if (core.logic.showAppSwitch)
+          Builder(
+            builder: (context) => SelectableCard(
+              icon: InGameAction.switchApp.icon,
+              isProOnly: true,
+              title: Text(context.i18n.actionSwitchApp),
+              subtitle: Text(context.i18n.switchAppDescription),
+              isActive: _keyPair.inGameAction == InGameAction.switchApp && core.settings.getLocalEnabled(),
+              onPressed: () async {
+                if (!core.settings.getLocalEnabled()) {
+                  final enabled = await _promptEnableLocal(context);
+                  if (!enabled || !context.mounted) return;
+                }
+                _keyPair.inGameAction = InGameAction.switchApp;
+                _keyPair.inGameActionValue = null;
+                _keyPair.physicalKey = null;
+                _keyPair.logicalKey = null;
+                _keyPair.modifiers = [];
+                _keyPair.touchPosition = Offset.zero;
+                _keyPair.androidAction = null;
+                _keyPair.androidIntentAction = null;
+                _keyPair.command = null;
+                _keyPair.screenshotPath = null;
+                if (mounted) setState(() {});
+                widget.onUpdate();
+              },
+            ),
+          ),
         if (core.logic.showLocalControl && core.actionHandler is AndroidActions)
           Builder(
             builder: (context) => SelectableCard(
@@ -1266,7 +1294,8 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
       _keyPair.androidIntentAction != null ||
       _keyPair.command?.trim().isNotEmpty == true ||
       _keyPair.screenshotPath?.trim().isNotEmpty == true ||
-      _keyPair.inGameAction == InGameAction.screenRecording;
+      _keyPair.inGameAction == InGameAction.screenRecording ||
+      _keyPair.inGameAction == InGameAction.switchApp;
 
   /// The band over a connected fan's or incline device's actions.
   Widget _accessoryBand() => ActionDestinationBand(

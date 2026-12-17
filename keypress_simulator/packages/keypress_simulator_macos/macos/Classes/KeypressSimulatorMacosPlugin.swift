@@ -3,6 +3,7 @@ import FlutterMacOS
 
 public class KeypressSimulatorMacosPlugin: NSObject, FlutterPlugin {
     private var screenReader: ScreenReader?
+    private let appSwitcher = AppSwitcher()
 
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(name: "dev.leanflutter.plugins/keypress_simulator", binaryMessenger: registrar.messenger)
@@ -28,6 +29,10 @@ public class KeypressSimulatorMacosPlugin: NSObject, FlutterPlugin {
         case "simulateMediaKey":
             simulateMediaKey(call, result: result)
             break
+        case "switchApp":
+            appSwitcher.toggle(call, result: result)
+        case "frontApp":
+            appSwitcher.front(call, result: result)
         default:
             result(FlutterMethodNotImplemented)
         }

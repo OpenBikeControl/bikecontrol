@@ -24,7 +24,7 @@ import 'package:bike_control/widgets/ui/connection_method.dart' show ConnectionM
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show PhysicalKeyboardKey;
+import 'package:flutter/services.dart' show PhysicalKeyboardKey, PlatformException;
 import 'package:screen_retriever/screen_retriever.dart';
 
 import '../keymap/apps/supported_app.dart';
@@ -303,6 +303,10 @@ abstract class BaseActions {
     }
 
     final keyPair = supportedApp!.keymap.getKeyPair(button, trigger: trigger);
+    if (trigger == ButtonTrigger.singleClick || keyPair?.hasNoAction == false) {
+      final result = await _performInOtherApp(keyPair, button, isKeyDown: isKeyDown);
+      if (result is! NotHandled) return result;
+    }
     if (keyPair == null || keyPair.hasNoAction) {
       // A D-pad steps through MyWhoosh's menus without being mapped first.
       if (trigger == ButtonTrigger.singleClick && ScreenActions.menuActions.contains(button.action)) {
@@ -489,6 +493,10 @@ abstract class BaseActions {
       );
     }
 
+    if (keyPair.inGameAction == InGameAction.switchApp) {
+      return _switchApp(keyPair.buttons.firstOrNull ?? button, isKeyDown: isKeyDown);
+    }
+
     // Handle phone-steering calibration — local device action, no trainer needed.
     if (keyPair.inGameAction == InGameAction.calibratePhoneSteering) {
       if (!isKeyDown) {
@@ -648,6 +656,64 @@ abstract class BaseActions {
       }
     }
     return directConnectHandled;
+  }
+
+  /// What the trainer app's program may be called on this computer.
+  List<String> get _trainerAppNames {
+    final app = core.settings.getTrainerApp();
+    return app == null ? const [] : {app.name, app.packageName}.toList();
+  }
+
+  Future<ActionResult> _switchApp(ControllerButton button, {required bool isKeyDown}) async {
+    if (!isKeyDown) return Ignored('', button: button);
+    final l = AppLocalizations.current;
+    if (!core.logic.showAppSwitch || !core.settings.getLocalEnabled()) {
+      return Error(l.pleaseSelectAConnectionMethodFirst, type: ErrorType.noConnectionMethod, button: button);
+    }
+    try {
+      // Its frame would stay on top of the other app.
+      await core.screenActions.dispose();
+      final name = await core.appSwitcher.toggle(_trainerAppNames);
+      await IAPManager.instance.incrementCommandCount();
+      return Success(l.switchedToApp(name), button: button);
+    } on PlatformException catch (e, s) {
+      final trainerApp = core.settings.getTrainerApp()?.name ?? '';
+      switch (e.code) {
+        case 'notRunning':
+          return Error(l.switchAppNotRunning(trainerApp), button: button);
+        case 'noOtherApp':
+          return Error(l.switchAppNoOtherApp(trainerApp), button: button);
+        default:
+          recordError(e, s, context: 'switchApp');
+          return Error(l.switchAppFailed, button: button);
+      }
+    }
+  }
+
+  /// After switching to another app, the navigation buttons work that one.
+  Future<ActionResult> _performInOtherApp(
+    KeyPair? keyPair,
+    ControllerButton button, {
+    required bool isKeyDown,
+  }) async {
+    if (!core.appSwitcher.away || !core.logic.showAppSwitch || !core.settings.getLocalEnabled()) {
+      return NotHandled('', button: button);
+    }
+    try {
+      final key = await core.appSwitcher.press(button, keyPair, isKeyDown: isKeyDown, trainerApp: _trainerAppNames);
+      if (key == null) return NotHandled('', button: button);
+      if (!isKeyDown) return Ignored('', button: button);
+      await IAPManager.instance.incrementCommandCount();
+      return Success(
+        keyPair != null && keyPair.inGameAction == null && !keyPair.hasNoAction
+            ? keyPair.label
+            : (keyPair?.inGameAction ?? button.action)!.title,
+        button: button,
+      );
+    } on PlatformException catch (e, s) {
+      recordError(e, s, context: 'pressInOtherApp');
+      return Error(AppLocalizations.current.switchAppFailed, button: button);
+    }
   }
 
   /// Presses the on-screen button for [action] in MyWhoosh's window, where the

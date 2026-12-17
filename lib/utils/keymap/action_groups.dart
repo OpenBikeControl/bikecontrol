@@ -75,7 +75,8 @@ enum ActionGroup {
     InGameAction.inclineZero ||
     InGameAction.inclineAutoMode ||
     InGameAction.calibratePhoneSteering ||
-    InGameAction.screenRecording => ActionGroup.system,
+    InGameAction.screenRecording ||
+    InGameAction.switchApp => ActionGroup.system,
   };
 }
 

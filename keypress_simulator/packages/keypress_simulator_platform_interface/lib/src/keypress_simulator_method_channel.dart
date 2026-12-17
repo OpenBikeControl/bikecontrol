@@ -57,6 +57,32 @@ class MethodChannelKeyPressSimulator extends KeyPressSimulatorPlatform {
   }
 
   @override
+  Future<void> simulateKeyPressInFront({
+    required PhysicalKeyboardKey key,
+    List<ModifierKey> modifiers = const [],
+    bool keyDown = true,
+  }) async {
+    final keyCode = key.keyCode;
+    if (keyCode == null) throw UnsupportedError('Unsupported key: $key.');
+    await methodChannel.invokeMethod('simulateKeyPress', {
+      'keyCode': keyCode,
+      'modifiers': modifiers.map((e) => e.name).toList(),
+      'keyDown': keyDown,
+      'inFront': true,
+    });
+  }
+
+  @override
+  Future<({String name, bool isTarget})> switchApp(List<String> apps) async {
+    final answer = (await methodChannel.invokeMapMethod<String, Object?>('switchApp', {'apps': apps}))!;
+    return (name: answer['name']! as String, isTarget: answer['isTarget']! as bool);
+  }
+
+  @override
+  Future<String> frontApp(List<String> apps) async =>
+      (await methodChannel.invokeMethod<String>('frontApp', {'apps': apps}))!;
+
+  @override
   Future<void> simulateMouseClick(Offset position, {required bool keyDown}) async {
     final Map<String, Object?> arguments = {
       'x': position.dx,

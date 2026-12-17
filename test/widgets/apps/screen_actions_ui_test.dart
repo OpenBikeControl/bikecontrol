@@ -6,6 +6,7 @@ import 'package:bike_control/services/screen_actions/screen_actions.dart';
 import 'package:bike_control/utils/actions/base_actions.dart' show StubActions, SupportedMode;
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
+import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
@@ -98,6 +99,38 @@ Future<void> main() async {
     screen.supported = false;
     await core.screenActions.checkSupport();
     expect(core.logic.showScreenActions, isFalse);
+  });
+
+  testWidgets('a button can be set to switch apps', (tester) async {
+    IAPManager.instance.setProForTesting(enabled: true);
+    addTearDown(() => IAPManager.instance.setProForTesting(enabled: false));
+    final pair = KeyPair(buttons: [ControllerButton('KEYCODE_VOLUME_UP')], physicalKey: null, logicalKey: null);
+    await pump(
+      tester,
+      ButtonEditPage(
+        device: HidDevice('C10'),
+        keyPair: pair,
+        keymap: MyWhoosh().keymap,
+        trigger: ButtonTrigger.singleClick,
+        onUpdate: () {},
+      ),
+    );
+    await tester.tap(find.text(AppLocalizations.current.actionDestinationDevice));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(InGameAction.switchApp.title));
+    await tester.pumpAndSettle();
+    expect(pair.inGameAction, InGameAction.switchApp);
+    expect(pair.hasActiveAction, isTrue);
+    expect(pair.waitsForConnectionMethod, isFalse);
+    expect(pair.label, InGameAction.switchApp.title);
+    for (final (platform, offered) in [
+      (TargetPlatform.windows, true),
+      (TargetPlatform.android, false),
+      (TargetPlatform.linux, false),
+    ]) {
+      debugHostPlatformOverride = platform;
+      expect(core.logic.showAppSwitch, offered, reason: platform.name);
+    }
   });
 
   testWidgets('a button can be set to a junction', (tester) async {
