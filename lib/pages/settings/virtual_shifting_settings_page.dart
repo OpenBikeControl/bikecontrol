@@ -180,7 +180,7 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
     def.setGradeSmoothingEnabled(cfg.gradeSmoothing);
     def.setCadenceFilterEnabled(cfg.cadenceFilterEnabled);
     def.setDifficultyPct(cfg.difficultyPct);
-    def.setRealChainRatio(cfg.realChainRatio);
+    def.setRealChainRatio(cfg.realChainRatio, setByRider: cfg.hasRealChain);
     def.setErgPreferences(
       stepW: cfg.ergStepW,
       stepPct: cfg.ergStepPct,
@@ -654,7 +654,8 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
     final ratio = NumberFormat('0.00', Localizations.localeOf(context).toString()).format(config.realChainRatio);
 
     Future<void> set({int? chainring, int? cog}) async {
-      def.setRealChainRatio(config.copyWith(realChainringTeeth: chainring, realCogTeeth: cog).realChainRatio);
+      final next = config.copyWith(realChainringTeeth: chainring, realCogTeeth: cog);
+      def.setRealChainRatio(next.realChainRatio, setByRider: next.hasRealChain);
       await _update((c) => c.copyWith(realChainringTeeth: chainring, realCogTeeth: cog));
     }
 
