@@ -89,10 +89,12 @@ Future<void> main() async {
     await pump(tester, SingleChildScrollView(child: LocalTile(small: false)));
     expect(title(), findsNothing);
     core.settings.setTrainerApp(MyWhoosh());
-    debugHostPlatformOverride = TargetPlatform.windows;
+    debugHostPlatformOverride = TargetPlatform.linux;
     expect(core.logic.showScreenActions, isFalse);
-    debugHostPlatformOverride = TargetPlatform.android;
-    expect(core.logic.showScreenActions, isTrue);
+    for (final platform in [TargetPlatform.windows, TargetPlatform.android]) {
+      debugHostPlatformOverride = platform;
+      expect(core.logic.showScreenActions, isTrue, reason: platform.name);
+    }
     screen.supported = false;
     await core.screenActions.checkSupport();
     expect(core.logic.showScreenActions, isFalse);

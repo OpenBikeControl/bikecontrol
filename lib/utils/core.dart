@@ -510,7 +510,7 @@ class CoreLogic {
       showLocalControl &&
       core.screenActions.supported &&
       core.settings.getTrainerApp() is MyWhoosh &&
-      (HostPlatform.isMacOS || HostPlatform.isAndroid);
+      (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isAndroid);
 
   bool get screenActionsEnabled =>
       showScreenActions && core.settings.getLocalEnabled() && core.settings.getScreenActionsEnabled();

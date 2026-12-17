@@ -48,6 +48,9 @@ void KeypressSimulatorWindowsPlugin::RegisterWithRegistrar(
         plugin_pointer->HandleMethodCall(call, std::move(result));
       });
 
+  plugin->screen_reader_ =
+      std::make_unique<ScreenReader>(registrar->messenger());
+
   registrar->AddPlugin(std::move(plugin));
 }
 
