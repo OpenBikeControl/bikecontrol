@@ -1,3 +1,9 @@
+### 8.3.0 (20-12-2026)
+**Features**:
+- (Base) Su un computer, premi i pulsanti sullo schermo di MyWhoosh con il controller. Scegli la strada agli incroci, cambia l’intensità dell’allenamento, attiva o disattiva ERG, fai inversione, salta, metti in pausa e muoviti nei menu.
+- (Base) I pulsanti di MyWhoosh si possono premere anche su Android 11 o successivo quando entrambe le app sono sullo stesso dispositivo.
+- (Pro) Su un computer, la nuova azione «Cambia app» ti porta dall’app di allenamento all’ultima app, per esempio YouTube, e ritorno. Lì il controller invia frecce e Invio, mentre le cambiate vanno sempre al giro.
+
 ### 8.2.0 (13-12-2026)
 **Features**:
 - (Base) Esplora il controller in 3D. Tocca un pulsante per vedere o modificare la sua azione per la pressione singola, doppia o prolungata. Con Pro puoi assegnare azioni diverse ai tre tipi di pressione sullo stesso pulsante.

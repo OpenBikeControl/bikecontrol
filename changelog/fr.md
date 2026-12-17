@@ -1,3 +1,9 @@
+### 8.3.0 (20-12-2026)
+**Features**:
+- (Base) Sur ordinateur, appuie sur les boutons à l’écran de MyWhoosh avec ta manette. Choisis ta route aux intersections, modifie l’intensité de l’entraînement, active ou désactive l’ERG, fais demi-tour, passe une étape, mets en pause et parcours les menus.
+- (Base) Les boutons de MyWhoosh fonctionnent aussi sur Android 11 ou plus récent quand les deux apps tournent sur le même appareil.
+- (Pro) Sur ordinateur, la nouvelle action de bouton « Changer d’app » te fait passer de ton app d’entraînement à la dernière app, par exemple YouTube, et retour. Là, ta manette envoie les flèches et Entrée, et tu changes toujours de vitesse dans la sortie.
+
 ### 8.2.0 (13-12-2026)
 **Features**:
 - (Base) Explore ta manette en 3D. Touche un bouton pour voir ou modifier son action pour un appui simple, double ou long. Avec Pro, tu peux attribuer une action différente à chaque type d’appui sur le même bouton.

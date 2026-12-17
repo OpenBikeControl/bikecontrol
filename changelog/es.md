@@ -1,3 +1,9 @@
+### 8.3.0 (20-12-2026)
+**Features**:
+- (Base) En un ordenador, pulsa los botones en pantalla de MyWhoosh con tu mando. Elige el camino en los cruces, cambia la intensidad del entrenamiento, activa o desactiva ERG, da la vuelta, salta, pausa y muévete por los menús.
+- (Base) Los botones de MyWhoosh también se pueden pulsar en Android 11 o posterior cuando ambas apps están en el mismo dispositivo.
+- (Pro) En un ordenador, la nueva acción de botón «Cambiar de app» te lleva de tu app de entrenamiento a la última app, por ejemplo YouTube, y de vuelta. Allí tu mando envía flechas e Intro, y los cambios de marcha siguen yendo a la ruta.
+
 ### 8.2.0 (13-12-2026)
 **Features**:
 - (Base) Explora tu mando en 3D. Toca un botón para ver o cambiar su acción de pulsación simple, doble o larga. Con Pro puedes asignar acciones distintas a los tres tipos de pulsación del mismo botón.

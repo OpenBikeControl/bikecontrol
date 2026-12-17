@@ -1,5 +1,2 @@
-8.2.0
-(Base) Esplora il controller in 3D. Tocca un pulsante per vedere o modificare la sua azione per la pressione singola, doppia o prolungata.
-(Base) Scegli da 1 a 4 rapporti per pressione, per ogni pulsante e tipo di pressione.
-(Pro) Sui Tacx NEO puoi sentire il fondo stradale in Zwift e TrainingPeaks Virtual.
-(Pro) Confronta potenza, frequenza cardiaca o cadenza da due fonti dopo la pedalata.
+8.3.0
+(Base) Premi i pulsanti sullo schermo di MyWhoosh con il controller quando entrambe le app sono sullo stesso dispositivo (Android 11 o successivo). Scegli la strada agli incroci, cambia l’intensità dell’allenamento, attiva o disattiva ERG, fai inversione, salta, metti in pausa e muoviti nei menu.

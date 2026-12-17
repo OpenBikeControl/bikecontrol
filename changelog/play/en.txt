@@ -1,5 +1,2 @@
-8.2.0
-(Base) Explore your controller in 3D. Tap a button to view or change its action for a single click, double click or long press.
-(Base) Choose 1 to 4 gears per press, separately for each button and press type.
-(Pro) Feel road surfaces on Tacx NEO trainers in Zwift and TrainingPeaks Virtual.
-(Pro) Compare power, heart rate or cadence from two sources after the ride.
+8.3.0
+(Base) Press MyWhoosh's on-screen buttons with your controller when both apps run on the same device (Android 11 or later). Choose the way at junctions, change the workout intensity, switch ERG on or off, make a U-turn, skip, pause and move through the menus.

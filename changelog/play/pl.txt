@@ -1,5 +1,2 @@
-8.2.0
-(Base) Obejrzyj kontroler w 3D. Dotknij przycisku, aby zobaczyć lub zmienić działanie dla pojedynczego kliknięcia, podwójnego kliknięcia lub przytrzymania.
-(Base) Wybierz od 1 do 4 biegów na naciśnięcie dla każdego przycisku i rodzaju naciśnięcia.
-(Pro) Na trenażerach Tacx NEO poczujesz nawierzchnię drogi w Zwift i TrainingPeaks Virtual.
-(Pro) Porównaj moc, tętno lub kadencję z dwóch źródeł po jeździe.
+8.3.0
+(Base) Naciskaj przyciski na ekranie MyWhoosh kontrolerem, gdy obie aplikacje działają na tym samym urządzeniu (Android 11 lub nowszy). Wybieraj drogę na skrzyżowaniach, zmieniaj intensywność treningu, włączaj i wyłączaj ERG, zawracaj, pomijaj, wstrzymuj i poruszaj się po menu.
