@@ -84,24 +84,27 @@ class AppSwitcher {
         return nil
     }
 
+    /// Asking the app itself to activate is ignored while this app is in the
+    /// background. Opening it again isn't.
     private func activate(_ app: NSRunningApplication, done: @escaping (Bool) -> Void) {
-        app.activate(options: [.activateIgnoringOtherApps])
-        wait(for: app, checks: 15) { front in
-            if front { return done(true) }
-            // Newer systems may ignore the request of an app in the
-            // background; opening it again is always allowed.
-            guard let url = app.bundleURL else { return done(false) }
-            let configuration = NSWorkspace.OpenConfiguration()
-            configuration.activates = true
-            configuration.addsToRecentItems = false
-            NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, _ in
-                DispatchQueue.main.async { self.wait(for: app, checks: 30, done: done) }
-            }
+        guard let url = app.bundleURL else {
+            app.activate(options: [.activateIgnoringOtherApps])
+            return wait(for: app, checks: 50, done: done)
+        }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        configuration.addsToRecentItems = false
+        NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, _ in
+            DispatchQueue.main.async { self.wait(for: app, checks: 50, done: done) }
         }
     }
 
     private func wait(for app: NSRunningApplication, checks: Int, done: @escaping (Bool) -> Void) {
-        if NSWorkspace.shared.frontmostApplication == app { return done(true) }
+        let front = NSWorkspace.shared.frontmostApplication
+        // Of an app running twice, the system picks which one comes forward.
+        if let front = front, front == app || front.bundleURL != nil && front.bundleURL == app.bundleURL {
+            return done(true)
+        }
         if checks == 0 { return done(false) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) {
             self.wait(for: app, checks: checks - 1, done: done)
