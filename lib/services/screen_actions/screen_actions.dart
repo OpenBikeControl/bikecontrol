@@ -57,6 +57,10 @@ class ScreenActions {
     InGameAction.pause,
   };
 
+  /// What only a ride has. The emotes have keys too, so whether they are played
+  /// on the screen is up to the platform.
+  static bool isForRide(InGameAction? action) => rideActions.contains(action) || action == InGameAction.emote;
+
   /// What steps through the menus, as offered for a button.
   static const offeredMenuActions = {
     InGameAction.up,
@@ -126,7 +130,7 @@ class ScreenActions {
   bool get menuActive => _current != null;
 
   bool handles(InGameAction? action) =>
-      rideActions.contains(action) || menuActions.contains(action) && (menuActive || !steering.contains(action));
+      isForRide(action) || menuActions.contains(action) && (menuActive || !steering.contains(action));
 
   DateTime? _rideSeen;
 
@@ -144,7 +148,7 @@ class ScreenActions {
     }
   }
 
-  Future<ScreenOutcome> perform(InGameAction action) async {
+  Future<ScreenOutcome> perform(InGameAction action, {int? value}) async {
     if (!handles(action)) return ScreenOutcome.notHandled;
     if (_busy) {
       if (action == _running && _repeatable.contains(action)) _repeats++;
@@ -154,7 +158,7 @@ class ScreenActions {
     _running = action;
     _repeats = 0;
     try {
-      return await _perform(action);
+      return await _perform(action, value: value);
     } catch (_) {
       await _hideFrame();
       rethrow;
@@ -164,7 +168,7 @@ class ScreenActions {
     }
   }
 
-  Future<ScreenOutcome> _perform(InGameAction action) async {
+  Future<ScreenOutcome> _perform(InGameAction action, {int? value}) async {
     if (action == InGameAction.junctionNext) return _nextTurn();
 
     if (menuActive && menuActions.contains(action)) return _menu(action, null);
@@ -181,6 +185,7 @@ class ScreenActions {
       InGameAction.uturn => _pressExtra(hud, (hud) => _tapAt(hud, hud.uTurnButton)),
       InGameAction.skipInterval => _pressExtra(hud, (hud) => _tapAt(hud, hud.skipButton)),
       InGameAction.pause => _pressExtra(hud, (hud) => _tapAt(hud, hud.pauseButton)),
+      InGameAction.emote => _playEmote(hud, value),
       _ => ScreenOutcome.notHandled,
     };
   }
@@ -274,6 +279,25 @@ class ScreenActions {
       if (await _waitFor((hud) => hud.ergOn == !was) != null) return ScreenOutcome.done;
     }
     return ScreenOutcome.noReaction;
+  }
+
+  DateTime? _emotePicked;
+
+  Future<ScreenOutcome> _playEmote(RideHud hud, int? value) async {
+    if (value == null || value < 1 || value > RideHud.emoteCount) return ScreenOutcome.notHandled;
+    // The wheel stays a moment after picking, and takes nothing then.
+    final picked = _emotePicked;
+    if (picked != null && DateTime.now().difference(picked) < const Duration(seconds: 2)) return ScreenOutcome.busy;
+    RideHud? open = hud.emoteWheelOpen ? hud : null;
+    // The smiley does nothing while an emote plays.
+    for (var attempt = 0; attempt < 2 && open == null; attempt++) {
+      await driver.tap(hud.frame.toScreen(hud.emoteButton));
+      open = await _waitFor((hud) => hud.emoteWheelOpen);
+    }
+    if (open == null) return ScreenOutcome.noReaction;
+    await driver.tap(open.frame.toScreen(open.emotePoint(value)));
+    _emotePicked = DateTime.now();
+    return ScreenOutcome.done;
   }
 
   Future<ScreenOutcome> _tapAt(RideHud hud, Offset? point) async {

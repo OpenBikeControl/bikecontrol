@@ -82,6 +82,23 @@ void paintRide(
   );
 }
 
+/// The wheel with the emotes: a thin black ring round its middle. The smiley
+/// that opens it is dimmed while it shows.
+void paintEmotes(Painting p, {bool open = false, double scale = 0.5}) {
+  final smiley = Rect.fromCenter(
+    center: Offset(267 * scale, p.height - 49 * scale),
+    width: 40 * scale,
+    height: 40 * scale,
+  );
+  p.fill(smiley, open ? const Color(0xFFA0A0A0) : white);
+  if (!open) return;
+  final center = Offset(p.width / 2, p.height / 2);
+  Offset at(int i, double units) => center + Offset.fromDirection(i * pi / 36, units * scale);
+  for (final (units, color) in [(190.0, const Color(0xFF5A5A5A)), (160.0, const Color(0xFF101010))]) {
+    p.line([for (var i = 0; i <= 72; i++) at(i, units)], 4, color);
+  }
+}
+
 void paintTile(
   Painting p,
   JunctionDirection direction,

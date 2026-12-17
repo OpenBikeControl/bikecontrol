@@ -15,7 +15,7 @@ import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/utils/keymap/my_whoosh_emotes.dart';
 import 'package:bike_control/utils/requirements/multi.dart';
 import 'package:bike_control/widgets/apps/local_tile.dart';
-import 'package:flutter/services.dart' show PhysicalKeyboardKey;
+import 'package:flutter/services.dart' show PhysicalKeyboardKey, StandardMethodCodec;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -206,6 +206,39 @@ Future<void> main() async {
     expect(pair.waitsForConnectionMethod, isFalse);
     core.settings.setLocalEnabled(false);
     expect(pair.waitsForConnectionMethod, isTrue);
+  });
+
+  testWidgets('on Android the emotes are picked on the screen', (tester) async {
+    // Volume buttons are listened to there.
+    tester.binding.defaultBinaryMessenger.setMockMessageHandler(
+      'dev.flutter.pigeon.accessibility.EventChannelMethods.hidKeyPressed',
+      (_) async => const StandardMethodCodec().encodeSuccessEnvelope(null),
+    );
+    debugHostPlatformOverride = TargetPlatform.android;
+    core.actionHandler = StubActions(supportedModes: const [SupportedMode.touch, SupportedMode.media])
+      ..init(MyWhoosh());
+    await core.settings.setScreenActionsConsent(true);
+    final pair = KeyPair(buttons: [ControllerButton('KEYCODE_VOLUME_UP')], physicalKey: null, logicalKey: null);
+    await pump(
+      tester,
+      ButtonEditPage(
+        device: HidDevice('C10'),
+        keyPair: pair,
+        keymap: MyWhoosh().keymap,
+        trigger: ButtonTrigger.singleClick,
+        onUpdate: () {},
+      ),
+    );
+    for (final emote in MyWhooshEmote.values) {
+      expect(find.text(emote.label), findsOneWidget, reason: emote.name);
+    }
+    await tester.ensureVisible(find.text(MyWhooshEmote.thumbsUp.label));
+    await tester.tap(find.text(MyWhooshEmote.thumbsUp.label));
+    await tester.pumpAndSettle();
+    expect(pair.physicalKey, isNull);
+    expect(pair.inGameActionValue, 7);
+    expect(pair.label, MyWhooshEmote.thumbsUp.label);
+    expect(pair.hasActiveAction, isTrue);
   });
 
   testWidgets('a button can play one of MyWhoosh\'s emotes with its key', (tester) async {

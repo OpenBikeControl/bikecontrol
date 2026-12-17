@@ -163,6 +163,41 @@ class RideHud {
     ];
   }
 
+  /// The smiley that opens the wheel with the emotes.
+  Offset get emoteButton => _fromMenu(174);
+
+  Offset _onWheel(double turn, double units) =>
+      Offset(frame.width / 2, frame.height / 2) + Offset(sin(turn), -cos(turn)) * units * scale;
+
+  /// Whether the wheel with the emotes is open: the thin black ring around its
+  /// middle shows nearly all the way round, and the smiley is dimmed.
+  bool get emoteWheelOpen {
+    const looks = 72;
+    var dark = 0;
+    for (var i = 0; i < looks; i++) {
+      for (var units = 150.0; units < 172; units += 0.5 / scale) {
+        final p = _onWheel(i * 2 * pi / looks, units);
+        final x = p.dx.floor(), y = p.dy.floor();
+        if (!frame.contains(x, y) || max(frame.r(x, y), max(frame.g(x, y), frame.b(x, y))) >= 45) continue;
+        dark++;
+        break;
+      }
+    }
+    if (dark < looks * 0.75) return false;
+    final half = (14 * scale).round();
+    for (var y = emoteButton.dy.round() - half; y <= emoteButton.dy.round() + half; y++) {
+      for (var x = emoteButton.dx.round() - half; x <= emoteButton.dx.round() + half; x++) {
+        if (frame.contains(x, y) && min(frame.r(x, y), min(frame.g(x, y), frame.b(x, y))) > 215) return false;
+      }
+    }
+    return true;
+  }
+
+  /// Where emote [value] is on the open wheel: clockwise from the top.
+  Offset emotePoint(int value) => _onWheel((value - 1) * 2 * pi / emoteCount, 214);
+
+  static const int emoteCount = 7;
+
   bool get inWorkout => ergOn != null;
 
   /// With the extra buttons open; a workout has more of them, so they sit

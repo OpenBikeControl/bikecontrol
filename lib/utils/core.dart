@@ -520,6 +520,16 @@ class CoreLogic {
   /// computer. Android has its own system buttons for it.
   bool get showAppSwitch => showLocalControl && (HostPlatform.isMacOS || HostPlatform.isWindows);
 
+  /// Whether MyWhoosh's emotes are picked on its screen: Android has no keys
+  /// for them.
+  bool get showEmotesOnScreen => showScreenActions && HostPlatform.isAndroid;
+
+  /// Whether a button with [action] presses something on MyWhoosh's screen.
+  bool isPressedOnScreen(InGameAction? action) =>
+      screenActionsEnabled &&
+      core.screenActions.handles(action) &&
+      (action != InGameAction.emote || showEmotesOnScreen);
+
   /// On with the Local connection. Android needs the rider's consent first.
   bool get screenActionsEnabled =>
       showScreenActions &&

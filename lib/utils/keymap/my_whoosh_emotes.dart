@@ -5,10 +5,11 @@ import 'package:bike_control/gen/l10n.dart';
 enum MyWhooshEmote {
   peace(1, '✌️'),
   wave(2, '👋'),
-  fistBump(3, '👊'),
+  fistPump(3, '✊'),
   dab(4, '🕺'),
   elbowFlick(5, '💪'),
-  toast(6, '🥂'),
+  // Done in, not a drink.
+  toast(6, '😓'),
   thumbsUp(7, '👍');
 
   const MyWhooshEmote(this.value, this.emoji);
@@ -28,7 +29,7 @@ enum MyWhooshEmote {
     return switch (this) {
       peace => l.emotePeace,
       wave => l.emoteWave,
-      fistBump => l.emoteFistBump,
+      fistPump => l.emoteFistPump,
       dab => l.emoteDab,
       elbowFlick => l.emoteElbowFlick,
       toast => l.emoteToast,

@@ -1,3 +1,4 @@
+import 'dart:math' show pi;
 import 'dart:ui';
 
 import 'package:bike_control/services/screen_actions/element_finder.dart';
@@ -62,7 +63,85 @@ class Ride extends FakeScreen {
   }
 }
 
+/// A ride whose smiley opens the wheel with the emotes, which picking one shuts.
+class Emotes extends FakeScreen {
+  bool open = false;
+  int ignoredTaps;
+  final List<int> played = [];
+
+  Emotes({this.ignoredTaps = 0, Color background = const Color(0xFF404A40)}) : super(() => throw UnimplementedError()) {
+    paint = () {
+      final p = Painting(background: background);
+      paintRide(p);
+      paintEmotes(p, open: open);
+      return p.frame();
+    };
+    onTap = (point) {
+      if (ignoredTaps-- > 0) return;
+      final fromMiddle = point - const Offset(960, 600);
+      if ((point.dx - 267).abs() < 12 && point.dy > 1100) {
+        open = !open;
+      } else if (open && fromMiddle.distance > 160 && fromMiddle.distance < 270) {
+        played.add(((fromMiddle.direction + pi / 2) % (2 * pi) / (2 * pi / 7)).round() + 1);
+        open = false;
+      }
+    };
+  }
+}
+
 void main() {
+  group('emotes', () {
+    test('the wheel opens, then the emote on it is tapped', () async {
+      for (var value = 1; value <= 7; value++) {
+        final screen = Emotes();
+        expect(await actionsOn(screen).perform(InGameAction.emote, value: value), ScreenOutcome.done);
+        expect(screen.played, [value]);
+        expect(screen.taps, hasLength(2));
+      }
+    });
+
+    test('an open wheel is not closed again', () async {
+      final screen = Emotes()..open = true;
+      expect(await actionsOn(screen).perform(InGameAction.emote, value: 4), ScreenOutcome.done);
+      expect(screen.played, [4]);
+      expect(screen.taps, hasLength(1));
+    });
+
+    test('taps again while the last emote still plays', () async {
+      final screen = Emotes(ignoredTaps: 1);
+      expect(await actionsOn(screen).perform(InGameAction.emote, value: 2), ScreenOutcome.done);
+      expect(screen.played, [2]);
+    });
+
+    test('a second press right after one is dropped', () async {
+      final screen = Emotes();
+      final actions = actionsOn(screen);
+      await actions.perform(InGameAction.emote, value: 2);
+      expect(await actions.perform(InGameAction.emote, value: 3), ScreenOutcome.busy);
+      expect(screen.played, [2]);
+      expect(screen.taps, hasLength(2));
+    });
+
+    test('nothing is picked when the wheel stays shut, or it is dark out', () async {
+      for (final background in [const Color(0xFF404A40), const Color(0xFF080808)]) {
+        final screen = Emotes(ignoredTaps: 9, background: background);
+        expect(await actionsOn(screen).perform(InGameAction.emote, value: 2), ScreenOutcome.noReaction);
+        expect(screen.played, isEmpty);
+        expect(screen.taps, hasLength(2));
+      }
+    });
+
+    test('needs a ride and one of the seven', () async {
+      final menu = FakeScreen(() => Painting().frame());
+      expect(await actionsOn(menu).perform(InGameAction.emote, value: 1), ScreenOutcome.noRide);
+      final screen = Emotes();
+      for (final value in [null, 0, 8]) {
+        expect(await actionsOn(screen).perform(InGameAction.emote, value: value), ScreenOutcome.notHandled);
+      }
+      expect([...menu.taps, ...screen.taps], isEmpty);
+    });
+  });
+
   group('junction', () {
     test('every press goes one way further, and round again', () async {
       final screen = Junction();

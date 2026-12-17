@@ -539,7 +539,7 @@ class KeyPair {
           core.logic.showLocalRemoteOptions &&
           core.actionHandler.supportedModes.contains(SupportedMode.touch)) ||
       _pressedOnScreen ||
-      (core.logic.screenActionsEnabled && core.screenActions.handles(inGameAction)) ||
+      core.logic.isPressedOnScreen(inGameAction) ||
       (inGameAction == InGameAction.switchApp && core.logic.showAppSwitch && core.settings.getLocalEnabled()) ||
       (inGameAction != null && core.logic.showObpActions && core.logic.obpSupportedActions.contains(inGameAction)) ||
       (inGameAction != null &&
@@ -612,7 +612,8 @@ class KeyPair {
   String get actionLabel => _label(coordinates: false);
 
   bool get _pressedOnScreen =>
-      core.logic.screenActionsEnabled && ScreenActions.offeredActions.contains(inGameAction);
+      core.logic.isPressedOnScreen(inGameAction) &&
+      (ScreenActions.offeredActions.contains(inGameAction) || inGameAction == InGameAction.emote);
 
   /// The MyWhoosh emote this plays, over a connection or with its key.
   MyWhooshEmote? get myWhooshEmote =>

@@ -1372,17 +1372,17 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     };
   }
 
-  /// MyWhoosh's emotes by name: each has a key, and a connection that carries
-  /// them takes the numbers the action knows.
+  /// MyWhoosh's emotes by name: each has a key, or is picked on its screen on
+  /// Android. A connection that carries them takes the numbers the action knows.
   List<KeyPair> _myWhooshEmotes({required bool connected}) {
     final app = core.settings.getTrainerApp();
     if (app is! MyWhoosh) return const [];
-    final withKeys = core.logic.showLocalKeyboardCard;
+    final onThisDevice = core.logic.showLocalKeyboardCard || core.logic.showEmotesOnScreen;
     return app.additionalKeyPairs
         .where(
           (kp) =>
               kp.inGameAction == InGameAction.emote &&
-              (withKeys || (connected && InGameAction.emote.possibleValues!.contains(kp.inGameActionValue))),
+              (onThisDevice || (connected && InGameAction.emote.possibleValues!.contains(kp.inGameActionValue))),
         )
         .toList();
   }
@@ -1393,7 +1393,10 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
       isActive: _keyPair.inGameAction == InGameAction.emote && _keyPair.inGameActionValue == emote.inGameActionValue,
       onPressed: () async {
         final withKey = core.logic.showLocalKeyboardCard;
-        if (!connected &&
+        final carried = connected && InGameAction.emote.possibleValues!.contains(emote.inGameActionValue);
+        if (core.logic.showEmotesOnScreen) {
+          if (!core.logic.screenActionsEnabled && !await enableScreenActions(context) && !carried) return;
+        } else if (!connected &&
             !core.settings.getLocalEnabled() &&
             !core.settings.getRemoteKeyboardControlEnabled() &&
             !await _promptEnableLocal(context)) {

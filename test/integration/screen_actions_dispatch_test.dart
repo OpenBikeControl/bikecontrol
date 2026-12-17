@@ -13,6 +13,7 @@ import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
+import 'package:bike_control/utils/keymap/my_whoosh_emotes.dart';
 import 'package:bike_control/utils/requirements/multi.dart';
 import 'package:bike_control/utils/settings/settings.dart' show AccessibilityDisclosure;
 import 'package:flutter/material.dart';
@@ -61,8 +62,7 @@ Future<void> main() async {
     addTearDown(core.screenActions.dispose);
   });
 
-  Future<ActionResult> press(ControllerButton button) =>
-      actions.performAction(button, isKeyDown: true, isKeyUp: false);
+  Future<ActionResult> press(ControllerButton button) => actions.performAction(button, isKeyDown: true, isKeyUp: false);
 
   void atJunction() => screen.paint = () {
     final p = Painting();
@@ -100,6 +100,38 @@ Future<void> main() async {
       screen.failure = ScreenException(problem);
       expect((await press(turn)).message, message);
     }
+  });
+
+  test('an emote is picked on the screen on Android, and has a key elsewhere', () async {
+    const smile = ControllerButton('smileButton');
+    app.keymap.keyPairs.add(
+      KeyPair(
+        buttons: const [smile],
+        physicalKey: null,
+        logicalKey: null,
+        inGameAction: InGameAction.emote,
+        inGameActionValue: 7,
+      ),
+    );
+    var open = false;
+    screen
+      ..paint = (() {
+        final p = Painting();
+        paintRide(p);
+        paintEmotes(p, open: open);
+        return p.frame();
+      })
+      ..onTap = ((_) => open = !open);
+    await press(smile);
+    expect(screen.looks, 0);
+
+    debugHostPlatformOverride = TargetPlatform.android;
+    await core.settings.setScreenActionsConsent(true);
+    core.settings.setAccessibilityDisclosure(AccessibilityDisclosure.full);
+    final result = await press(smile);
+    expect(result, isA<Success>());
+    expect(result.message, MyWhooshEmote.thumbsUp.label);
+    expect(screen.taps, hasLength(2));
   });
 
   test('switched off, or for another trainer app, the screen is never looked at', () async {

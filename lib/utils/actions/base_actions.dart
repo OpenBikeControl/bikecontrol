@@ -20,6 +20,7 @@ import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
+import 'package:bike_control/utils/keymap/my_whoosh_emotes.dart';
 import 'package:bike_control/widgets/keymap_explanation.dart';
 import 'package:bike_control/widgets/ui/connection_method.dart' show ConnectionMethodType;
 import 'package:dartx/dartx.dart';
@@ -392,7 +393,12 @@ abstract class BaseActions {
       return guard;
     }
 
-    final screenResult = await _performScreenAction(keyPair.inGameAction, button, isKeyDown: isKeyDown);
+    final screenResult = await _performScreenAction(
+      keyPair.inGameAction,
+      button,
+      value: keyPair.inGameActionValue,
+      isKeyDown: isKeyDown,
+    );
     if (screenResult is! NotHandled) return screenResult;
 
     // Handle Headwind actions
@@ -727,6 +733,7 @@ abstract class BaseActions {
   Future<ActionResult> _performScreenAction(
     InGameAction? action,
     ControllerButton button, {
+    int? value,
     required bool isKeyDown,
   }) async {
     if (!isKeyDown && _steeringPassedOn.remove(button)) return NotHandled('', button: button);
@@ -742,8 +749,10 @@ abstract class BaseActions {
       }
       return NotHandled('', button: button);
     }
+    if (action == InGameAction.emote && !core.logic.showEmotesOnScreen) return NotHandled('', button: button);
     // A connection that carries it is quicker, and leaves the pointer alone.
-    if (ScreenActions.rideActions.contains(action) &&
+    if (ScreenActions.isForRide(action) &&
+        (value == null || action.possibleValues?.contains(value) != false) &&
         !core.screenActions.menuActive &&
         core.logic.connectedTrainerConnections.any(
           (c) => c.type != ConnectionMethodType.local && c.isConnected.value && c.supportedActions.contains(action),
@@ -754,7 +763,7 @@ abstract class BaseActions {
     final carriedElsewhere = core.logic.connectedNonLocalTrainerConnections.any(
       (c) => c.supportedActions.contains(action),
     );
-    final onlyOnScreen = ScreenActions.rideActions.contains(action) && action != InGameAction.uturn;
+    final onlyOnScreen = ScreenActions.isForRide(action) && action != InGameAction.uturn;
     if (!isKeyDown) {
       return onlyOnScreen || core.screenActions.menuActive ? Ignored('', button: button) : NotHandled('', button: button);
     }
@@ -763,7 +772,7 @@ abstract class BaseActions {
     }
     final ScreenOutcome outcome;
     try {
-      outcome = await core.screenActions.perform(action);
+      outcome = await core.screenActions.perform(action, value: value);
     } on ScreenException catch (e, s) {
       switch (e.problem) {
         case ScreenProblem.noPermission:
@@ -779,7 +788,7 @@ abstract class BaseActions {
     switch (outcome) {
       case ScreenOutcome.done:
         await IAPManager.instance.incrementCommandCount();
-        return Success(action.title, button: button);
+        return Success(MyWhooshEmote.of(value)?.label ?? action.title, button: button);
       case ScreenOutcome.busy:
         return Ignored('', button: button);
       case ScreenOutcome.notHandled:
