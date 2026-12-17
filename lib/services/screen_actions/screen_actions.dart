@@ -325,7 +325,7 @@ class ScreenActions {
     final before = _page!;
     await _hideFrame();
     await driver.tap(before.toScreen(target.tap));
-    return _alike(before, await _showPage()) ? ScreenOutcome.noReaction : ScreenOutcome.done;
+    return _alike(before, await _showPage(), within: _idle) ? ScreenOutcome.noReaction : ScreenOutcome.done;
   }
 
   /// Takes in the menu page on [frame]. False when a ride is on screen.
@@ -372,8 +372,12 @@ class ScreenActions {
     return changed < looked * 0.3;
   }
 
+  /// How much of a page changes by itself within seconds, as where the rider's
+  /// figure is shown. Leaving a page changes far more.
+  static const double _idle = 0.08;
+
   /// The same page, give or take something small that moves on it.
-  static bool _alike(ScreenFrame a, ScreenFrame b) {
+  static bool _alike(ScreenFrame a, ScreenFrame b, {double within = 0.03}) {
     if (a.rgba.length != b.rgba.length) return false;
     var changed = 0, looked = 0;
     for (var i = 0; i + 2 < a.rgba.length; i += 4 * 37) {
@@ -385,7 +389,7 @@ class ScreenActions {
         }
       }
     }
-    return changed < looked * 0.03;
+    return changed < looked * within;
   }
 
   Future<void> _moveTo(ScreenElement element) async {

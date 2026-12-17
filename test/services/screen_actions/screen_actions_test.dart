@@ -328,6 +328,19 @@ void main() {
       expect(screen.taps, hasLength(1));
     });
 
+    test('back is not taken in by a figure that moves on the page', () async {
+      final page = screen.paint;
+      screen.paint = () {
+        final frame = page();
+        final p = Painting()..rgba.setAll(0, frame.rgba);
+        final shade = 100 + screen.looks * 15;
+        p.fill(const Rect.fromLTWH(740, 250, 120, 240), Color.fromARGB(255, shade, shade, shade));
+        return p.frame();
+      };
+      expect(await actions.perform(InGameAction.back), ScreenOutcome.noReaction);
+      expect(screen.taps, hasLength(1));
+    });
+
     test('steering is left alone until the frame shows', () async {
       expect(actions.handles(InGameAction.steerLeft), isFalse);
       expect(await actions.perform(InGameAction.steerLeft), ScreenOutcome.notHandled);
