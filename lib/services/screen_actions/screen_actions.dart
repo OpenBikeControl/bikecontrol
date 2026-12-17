@@ -275,7 +275,16 @@ class ScreenActions {
     if (action == InGameAction.back) return _goBack(frame);
 
     if (action == InGameAction.select && !starting) {
-      final target = _page!.toScreen(_current!.tap);
+      final now = await driver.capture();
+      if (!_unchanged(_page!, now, _current!.rect)) {
+        // Something else is there by now: show that first, don't press it.
+        await _hideFrame();
+        if (!await _read(now)) return ScreenOutcome.notHandled;
+        if (_elements.isEmpty) return ScreenOutcome.nothingToSelect;
+        await _moveTo(_start());
+        return ScreenOutcome.done;
+      }
+      final target = now.toScreen(_current!.tap);
       await _hideFrame();
       await driver.tap(target);
       await _showPage();
@@ -344,6 +353,24 @@ class ScreenActions {
       if (still) break;
     }
     if (await _read(page) && _elements.isNotEmpty) await _moveTo(_start());
+  }
+
+  /// Whether what is inside [rect] still looks the same, animations aside.
+  static bool _unchanged(ScreenFrame a, ScreenFrame b, Rect rect) {
+    if (a.width != b.width || a.height != b.height) return false;
+    var changed = 0, looked = 0;
+    for (var y = rect.top.toInt(); y < rect.bottom; y += 2) {
+      for (var x = rect.left.toInt(); x < rect.right; x += 2) {
+        if (!a.contains(x, y)) continue;
+        looked++;
+        if ((a.r(x, y) - b.r(x, y)).abs() > 40 ||
+            (a.g(x, y) - b.g(x, y)).abs() > 40 ||
+            (a.b(x, y) - b.b(x, y)).abs() > 40) {
+          changed++;
+        }
+      }
+    }
+    return changed < looked * 0.3;
   }
 
   /// The same page, give or take something small that moves on it.

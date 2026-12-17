@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Region
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -42,7 +43,7 @@ class ScreenReader : MethodChannel.MethodCallHandler {
             "hasPermission" -> result.success(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && service != null)
             "requestPermission" -> result.success(null)
             "capture" -> capture(call.argument<String>("app") ?: "", call.argument<Int>("width") ?: 960, result)
-            "tap" -> tap(call.argument<Double>("x")!!.toFloat(), call.argument<Double>("y")!!.toFloat(), result)
+            "tap" -> tap(call.argument<String>("app") ?: "", call.argument<Double>("x")!!.toFloat(), call.argument<Double>("y")!!.toFloat(), result)
             "highlight" -> {
                 val x = call.argument<Double>("x")
                 if (x == null) hideFrame() else showFrame(
@@ -65,10 +66,7 @@ class ScreenReader : MethodChannel.MethodCallHandler {
             result.error("noPermission", null, null)
             return
         }
-        val window = service.windows.firstOrNull {
-            it.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
-                it.root?.packageName?.toString()?.contains(app, ignoreCase = true) == true
-        }
+        val window = service.windows.firstOrNull { it.belongsTo(app) }
         if (window == null) {
             result.error("appNotVisible", null, null)
             return
@@ -159,10 +157,14 @@ class ScreenReader : MethodChannel.MethodCallHandler {
         return out
     }
 
-    private fun tap(x: Float, y: Float, result: MethodChannel.Result) {
+    private fun tap(app: String, x: Float, y: Float, result: MethodChannel.Result) {
         val service = service
         if (service == null) {
             result.error("noPermission", null, null)
+            return
+        }
+        if (!covers(service, app, x.roundToInt(), y.roundToInt())) {
+            result.error("appNotVisible", null, null)
             return
         }
         val path = android.graphics.Path().apply {
@@ -181,6 +183,26 @@ class ScreenReader : MethodChannel.MethodCallHandler {
             main,
         )
         if (!sent) result.error("captureFailed", "gesture not sent", null)
+    }
+
+    private fun AccessibilityWindowInfo.belongsTo(app: String): Boolean =
+        app.isNotEmpty() && type == AccessibilityWindowInfo.TYPE_APPLICATION &&
+            root?.packageName?.toString()?.contains(app, ignoreCase = true) == true
+
+    /** Whether a tap at this point reaches [app], not something that came on top of it since the picture. */
+    private fun covers(service: AccessibilityService, app: String, x: Int, y: Int): Boolean {
+        val top = service.windows
+            // Our own frame lets touches through.
+            .filter { it.type != AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }
+            .sortedByDescending { it.layer }
+            .firstOrNull { window ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    Region().also { window.getRegionInScreen(it) }.contains(x, y)
+                } else {
+                    Rect().also { window.getBoundsInScreen(it) }.contains(x, y)
+                }
+            }
+        return top?.belongsTo(app) == true
     }
 
     private fun showFrame(rect: Rect) {

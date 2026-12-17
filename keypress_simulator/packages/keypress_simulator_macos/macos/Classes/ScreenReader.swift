@@ -7,6 +7,7 @@ class ScreenReader: NSObject {
     private let channel: FlutterMethodChannel
     private let queue = DispatchQueue(label: "bikecontrol.screen_reader", qos: .userInteractive)
     private var highlight: NSPanel?
+    private var highlightNumber = 0
 
     init(messenger: FlutterBinaryMessenger) {
         channel = FlutterMethodChannel(name: "bikecontrol/screen_reader", binaryMessenger: messenger)
@@ -228,13 +229,16 @@ class ScreenReader: NSObject {
     private func covers(_ point: CGPoint, app: NSRunningApplication) -> Bool {
         let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
         guard let list = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] else { return false }
-        // Front to back. Layers above 0 hold the menu bar and overlays that
-        // let clicks through, such as BikeControl's own.
+        guard let target = window(of: app)?.frame else { return false }
+        // Front to back, dialogs and panels on the layers above included.
         let top = list.first { info in
-            guard info[kCGWindowLayer as String] as? Int == 0,
-                  info[kCGWindowAlpha as String] as? Double != 0,
+            guard info[kCGWindowAlpha as String] as? Double != 0,
+                  info[kCGWindowNumber as String] as? Int != highlightNumber,
                   let bounds = info[kCGWindowBounds as String] as? NSDictionary,
                   let frame = CGRect(dictionaryRepresentation: bounds) else { return false }
+            // Something over all of the app is a layer that dims or tints the
+            // screen and lets clicks through; a dialog is smaller.
+            if info[kCGWindowLayer as String] as? Int != 0, frame.contains(target) { return false }
             return frame.contains(point)
         }
         return top?[kCGWindowOwnerPID as String] as? pid_t == app.processIdentifier
@@ -265,6 +269,7 @@ class ScreenReader: NSObject {
         )
         panel.contentView?.needsDisplay = true
         panel.orderFrontRegardless()
+        highlightNumber = panel.windowNumber
     }
 }
 

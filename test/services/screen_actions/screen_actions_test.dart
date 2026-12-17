@@ -254,6 +254,19 @@ void main() {
       expect(frames(const Rect.fromLTWH(400, 100, 300, 300)), isTrue);
     });
 
+    test('select presses nothing when something else is there by now', () async {
+      await actions.perform(InGameAction.select);
+      screen.paint = () {
+        final p = Painting(background: const Color(0xFFF2F3F7));
+        p.fill(const Rect.fromLTWH(340, 200, 200, 150), const Color(0xFFDD6B35));
+        return p.frame();
+      };
+      await actions.perform(InGameAction.select);
+      expect(screen.taps, isEmpty);
+      await actions.perform(InGameAction.select);
+      expect(screen.taps, hasLength(1));
+    });
+
     test('back presses the arrow in the corner', () async {
       expect(await actions.perform(InGameAction.back), ScreenOutcome.done);
       expect(screen.taps.single.dx, lessThan(140));
