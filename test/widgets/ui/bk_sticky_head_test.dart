@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  Future<void> pump(WidgetTester tester, ScrollController scroll, {double head = 100, VoidCallback? onTap}) async {
+  Future<void> pump(WidgetTester tester, ScrollController scroll, {double stuck = 60, VoidCallback? onTap}) async {
     tester.view.physicalSize = const Size(400, 600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -21,11 +21,13 @@ void main() {
                   children: [
                     const SizedBox(height: 200),
                     BkStickyHead(
-                      head: GestureDetector(
-                        key: const ValueKey('head'),
+                      head: const SizedBox(key: ValueKey('head'), height: 100),
+                      stuckHeight: stuck,
+                      stuck: (_) => GestureDetector(
+                        key: const ValueKey('stuck'),
                         behavior: HitTestBehavior.opaque,
                         onTap: onTap,
-                        child: SizedBox(height: head, width: 400),
+                        child: SizedBox(height: stuck, width: 400),
                       ),
                       body: const SizedBox(key: ValueKey('body'), height: 1000),
                     ),
@@ -42,35 +44,47 @@ void main() {
 
   double top(WidgetTester tester, String key) => tester.getTopLeft(find.byKey(ValueKey(key))).dy;
 
-  testWidgets('the head stays at the page\'s top until its body is gone', (tester) async {
+  Future<void> scrollTo(WidgetTester tester, ScrollController scroll, double to) async {
+    scroll.jumpTo(to);
+    await tester.pump();
+  }
+
+  final stuck = find.byKey(const ValueKey('stuck'));
+
+  testWidgets('a smaller head takes over at the page\'s top until the body is gone', (tester) async {
     final scroll = ScrollController();
     var taps = 0;
     await pump(tester, scroll, onTap: () => taps++);
     expect(top(tester, 'head'), 250);
-    expect(top(tester, 'body'), 350);
+    expect(stuck, findsNothing);
 
-    scroll.jumpTo(600);
-    await tester.pump();
-    expect(top(tester, 'head'), 50);
-    expect(top(tester, 'body'), -250);
-    await tester.tapAt(const Offset(200, 100));
+    // More of the head is left than the small one would cover.
+    await scrollTo(tester, scroll, 239);
+    expect(stuck, findsNothing);
+    await scrollTo(tester, scroll, 240);
+    expect(top(tester, 'stuck'), 50);
+
+    await scrollTo(tester, scroll, 600);
+    expect(top(tester, 'stuck'), 50);
+    expect(top(tester, 'body'), -250, reason: 'nothing moved for it');
+    await tester.tapAt(const Offset(200, 80));
     expect(taps, 1);
 
     // The last of the body pushes it out.
-    scroll.jumpTo(1250);
-    await tester.pump();
-    expect(top(tester, 'head'), 0);
+    await scrollTo(tester, scroll, 1270);
+    expect(top(tester, 'stuck'), 20);
+    await scrollTo(tester, scroll, 1350);
+    expect(stuck, findsNothing);
 
-    scroll.jumpTo(0);
-    await tester.pump();
+    await scrollTo(tester, scroll, 0);
+    expect(stuck, findsNothing);
     expect(top(tester, 'head'), 250);
   });
 
-  testWidgets('a head that would fill the page scrolls along', (tester) async {
+  testWidgets('none on a page it would fill', (tester) async {
     final scroll = ScrollController();
-    await pump(tester, scroll, head: 300);
-    scroll.jumpTo(600);
-    await tester.pump();
-    expect(top(tester, 'head'), -350);
+    await pump(tester, scroll, stuck: 300);
+    await scrollTo(tester, scroll, 600);
+    expect(stuck, findsNothing);
   });
 }
