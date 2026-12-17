@@ -2146,9 +2146,6 @@ class _EmbeddedPicker extends StatelessWidget {
 
   static bool _isTile(Widget w) => w is SelectableCard || w is Builder || w is _WideTile;
 
-  /// A computer has the room for its own keys and shortcuts.
-  static bool get _isDesktop => HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux;
-
   /// A destination with this many actions or fewer starts open.
   static const int _openUpTo = 3;
 
@@ -2249,7 +2246,7 @@ class _EmbeddedPicker extends StatelessWidget {
             panels.last.$2.add(child);
           }
         }
-        // The trainer app always opens, this device on a computer too, as does the destination holding the
+        // The trainer app and this device always open, as does the destination holding the
         // current action and one so small (three actions or fewer) that a
         // summary would hide no more than it says; with nothing assigned yet,
         // so does the first one.
@@ -2272,7 +2269,7 @@ class _EmbeddedPicker extends StatelessWidget {
                     initiallyExpanded:
                         band.holdsCurrentAction ||
                         band.destination == ActionDestination.trainerApp ||
-                        (band.destination == ActionDestination.thisDevice && _isDesktop) ||
+                        band.destination == ActionDestination.thisDevice ||
                         items.where(_isTile).length <= _openUpTo ||
                         (!anyHolds && i == 0),
                     child: PickerChips(

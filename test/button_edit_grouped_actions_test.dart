@@ -208,14 +208,13 @@ void main() {
     expect(find.textContaining(' actions'), findsWidgets);
   });
 
-  testWidgets('with nothing assigned the first destination opens', (tester) async {
+  testWidgets('on a phone too, the trainer app and this device start open', (tester) async {
     await pumpEditor(tester);
     final panels = tester.widgetList<ActionDestinationPanel>(find.byType(ActionDestinationPanel)).toList();
     expect(panels.first.initiallyExpanded, isTrue);
-    expect(
-      panels.skip(1).where((p) => p.band.destination != ActionDestination.trainerApp).every((p) => !p.initiallyExpanded),
-      isTrue,
-    );
+    for (final destination in [ActionDestination.trainerApp, ActionDestination.thisDevice]) {
+      expect(panels.firstWhere((p) => p.band.destination == destination).initiallyExpanded, isTrue);
+    }
   });
 
   testWidgets('a destination with three actions or fewer starts open', (tester) async {
