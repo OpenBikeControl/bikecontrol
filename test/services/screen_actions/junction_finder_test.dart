@@ -46,6 +46,14 @@ void main() {
     ]);
   });
 
+  test('finds the tiles near the bottom of a tall window', () {
+    final p = Painting(height: 864);
+    paintTile(p, JunctionDirection.left, const Offset(418, 667), chosen: true);
+    paintTile(p, JunctionDirection.right, const Offset(542, 667));
+
+    expect(JunctionFinder.find(p.frame(), scale: 0.5), hasLength(2));
+  });
+
   test('copes with a smaller interface when its size is not known', () {
     final p = Painting();
     paintTile(p, JunctionDirection.left, const Offset(420, 420), scale: 0.43);

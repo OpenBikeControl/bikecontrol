@@ -74,8 +74,11 @@ class JunctionFinder {
     final half = fine / 2;
     final left = max(0, (frame.width / 2 - _reach * scale - half).round());
     final right = min(frame.width, (frame.width / 2 + _reach * scale + half).round());
-    final top = max(0, (frame.height / 2 + _bandTop * scale - half).round());
-    final bottom = min(frame.height, (frame.height / 2 + _bandBottom * scale + half).round());
+    // The tiles keep their distance from the bottom of a window taller than
+    // the interface is drawn for.
+    final middle = max(frame.height / 2, frame.height - 540 * scale);
+    final top = max(0, (middle + _bandTop * scale - half).round());
+    final bottom = min(frame.height, (middle + _bandBottom * scale + half).round());
     if (right - left < fine + 4 || bottom - top < fine + 4) return const [];
 
     final full = _Plane.of(frame, left, top, right - left, bottom - top);

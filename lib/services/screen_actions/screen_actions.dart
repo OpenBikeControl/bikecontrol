@@ -118,8 +118,7 @@ class ScreenActions {
   bool get menuActive => _current != null;
 
   bool handles(InGameAction? action) =>
-      rideActions.contains(action) ||
-      menuActions.contains(action) && (menuActive || !_onlyWithFrame.contains(action));
+      rideActions.contains(action) || menuActions.contains(action) && (menuActive || !_onlyWithFrame.contains(action));
 
   Future<ScreenOutcome> perform(InGameAction action) async {
     if (!handles(action)) return ScreenOutcome.notHandled;
@@ -323,11 +322,10 @@ class ScreenActions {
       if (_elements.isNotEmpty && !menuActive) await _moveTo(_start());
       return ScreenOutcome.noBackButton;
     }
-    final point = _page!.toScreen(target.tap);
+    final before = _page!;
     await _hideFrame();
-    await driver.tap(point);
-    await _showPage();
-    return ScreenOutcome.done;
+    await driver.tap(before.toScreen(target.tap));
+    return _alike(before, await _showPage()) ? ScreenOutcome.noReaction : ScreenOutcome.done;
   }
 
   /// Takes in the menu page on [frame]. False when a ride is on screen.
@@ -341,7 +339,7 @@ class ScreenActions {
   @visibleForTesting
   Future<List<ScreenElement>> Function(ScreenFrame frame) findElements = (frame) => compute(ElementFinder.find, frame);
 
-  Future<void> _showPage() async {
+  Future<ScreenFrame> _showPage() async {
     await Future<void>.delayed(pageChange);
     var page = await driver.capture();
     // Pages slide in; wait until this one stands still.
@@ -353,6 +351,7 @@ class ScreenActions {
       if (still) break;
     }
     if (await _read(page) && _elements.isNotEmpty) await _moveTo(_start());
+    return page;
   }
 
   /// Whether what is inside [rect] still looks the same, animations aside.
@@ -458,6 +457,8 @@ class ScreenActions {
       cross = e;
     }
     if (cross != null) return cross;
+    final bare = ElementFinder.bareCross(_page!, Rect.fromLTRB(width * 0.55, 0, width, height * 0.4));
+    if (bare != null) return ScreenElement(bare);
 
     bool square(Rect r) => (r.width - r.height).abs() < r.longestSide * 0.25;
     final corner = _elements.where((e) => e.rect.left < 3 && e.rect.top < 3 && e.rect.width < width * 0.12);

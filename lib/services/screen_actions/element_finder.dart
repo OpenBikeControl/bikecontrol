@@ -122,6 +122,79 @@ class ElementFinder {
     return arms.length == 4 && off <= ink.length * 0.12 && ink.length < width * height * 0.65 ? strongest : 0;
   }
 
+  /// The clearest cross in [area] that isn't on a button of its own, and
+  /// what is around it to tap.
+  static Rect? bareCross(ScreenFrame frame, Rect area) {
+    final unit = frame.width / 1920;
+    final left = max(0, area.left.round()), top = max(0, area.top.round());
+    final w = min(frame.width, area.right.round()) - left, h = min(frame.height, area.bottom.round()) - top;
+    if (w < 10 || h < 10) return null;
+    final light = Int32List(w * h);
+    final sum = Int64List((w + 1) * (h + 1));
+    for (var y = 0; y < h; y++) {
+      var row = 0;
+      for (var x = 0; x < w; x++) {
+        final fx = left + x, fy = top + y;
+        final v = (frame.r(fx, fy) * 3 + frame.g(fx, fy) * 6 + frame.b(fx, fy)) ~/ 10;
+        light[y * w + x] = v;
+        row += v;
+        sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1] + row;
+      }
+    }
+    // Drawn lighter or darker than what is around it.
+    final reach = (30 * unit).round();
+    final side = Int8List(w * h);
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final x0 = max(0, x - reach), x1 = min(w, x + reach + 1), y0 = max(0, y - reach), y1 = min(h, y + reach + 1);
+        final around =
+            sum[y1 * (w + 1) + x1] - sum[y0 * (w + 1) + x1] - sum[y1 * (w + 1) + x0] + sum[y0 * (w + 1) + x0];
+        final off = light[y * w + x] - around ~/ ((x1 - x0) * (y1 - y0));
+        side[y * w + x] = off > 30 ? 1 : (off < -30 ? -1 : 0);
+      }
+    }
+    Rect? best;
+    var clearest = 0;
+    final queue = <int>[];
+    for (var start = 0; start < side.length; start++) {
+      final kind = side[start];
+      if (kind == 0) continue;
+      side[start] = 0;
+      queue
+        ..clear()
+        ..add(start);
+      var x0 = w, x1 = 0, y0 = h, y1 = 0;
+      for (var at = 0; at < queue.length; at++) {
+        final i = queue[at], x = i % w, y = i ~/ w;
+        x0 = min(x0, x);
+        x1 = max(x1, x);
+        y0 = min(y0, y);
+        y1 = max(y1, y);
+        for (var ny = max(0, y - 1); ny <= min(h - 1, y + 1); ny++) {
+          for (var nx = max(0, x - 1); nx <= min(w - 1, x + 1); nx++) {
+            final n = ny * w + nx;
+            if (side[n] != kind) continue;
+            side[n] = 0;
+            queue.add(n);
+          }
+        }
+      }
+      final size = max(x1 - x0, y1 - y0) + 1;
+      if (size < 14 * unit || size > 60 * unit) continue;
+      final around = Rect.fromCenter(
+        center: Offset(left + (x0 + x1 + 1) / 2, top + (y0 + y1 + 1) / 2),
+        width: size * 2,
+        height: size * 2,
+      );
+      final clear = cross(frame, around);
+      // Fainter ones are on the dimmed page behind a dialog, or scenery.
+      if (clear < 70 || clear <= clearest) continue;
+      clearest = clear;
+      best = around;
+    }
+    return best;
+  }
+
   /// Whether most of [frame] is plain, rather than a picture of scenery as
   /// shown while something loads.
   static bool _isPage(ScreenFrame frame) {
@@ -172,11 +245,13 @@ class ElementFinder {
       if (dx != 0) {
         ahead = dx > 0 ? to.left - from.right : from.left - to.right;
         centerAhead = (to.center.dx - from.center.dx) * dx;
-        aside = max(0, max(to.top - from.bottom, from.top - to.bottom)) * 3 + (to.center.dy - from.center.dy).abs() * 0.3;
+        aside =
+            max(0, max(to.top - from.bottom, from.top - to.bottom)) * 3 + (to.center.dy - from.center.dy).abs() * 0.3;
       } else {
         ahead = dy > 0 ? to.top - from.bottom : from.top - to.bottom;
         centerAhead = (to.center.dy - from.center.dy) * dy;
-        aside = max(0, max(to.left - from.right, from.left - to.right)) * 2 + (to.center.dx - from.center.dx).abs() * 0.3;
+        aside =
+            max(0, max(to.left - from.right, from.left - to.right)) * 2 + (to.center.dx - from.center.dx).abs() * 0.3;
       }
       if (centerAhead <= 2 || ahead < -0.5 * min(from.shortestSide, to.shortestSide)) continue;
       final cost = max(0, ahead) + aside;
@@ -285,8 +360,7 @@ class _Regions {
     return [for (final s in sum) s / area[l]];
   });
 
-  Rect _rect(int l) =>
-      Rect.fromLTRB(minX[l].toDouble(), minY[l].toDouble(), maxX[l] + 1, maxY[l] + 1);
+  Rect _rect(int l) => Rect.fromLTRB(minX[l].toDouble(), minY[l].toDouble(), maxX[l] + 1, maxY[l] + 1);
 
   late final Set<int> _page = () {
     final total = frame.width * frame.height;
