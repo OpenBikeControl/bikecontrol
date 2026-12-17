@@ -67,6 +67,8 @@ public class OverlayService extends Service implements View.OnTouchListener {
     private float lastX, lastY;
     private int lastYPosition;
     private boolean dragging;
+    // BikeControl: set while a gesture has had a second finger (a pinch).
+    private boolean multiTouch;
     private static final float MAXIMUM_OPACITY_ALLOWED_FOR_S_AND_HIGHER = 0.8f;
     private Point szWindow = new Point();
     private Timer mTrayAnimationTimer;
@@ -254,10 +256,27 @@ public class OverlayService extends Service implements View.OnTouchListener {
             params.width = (width == -1999 || width == -1) ? -1 : dpToPx(width);
             params.height = (height != 1999 || height != -1) ? dpToPx(height) : height;
             WindowSetup.enableDrag = enableDrag;
+            keepOnScreen(params);
             windowManager.updateViewLayout(flutterView, params);
             result.success(true);
         } else {
             result.success(false);
+        }
+    }
+
+    /// BikeControl: a window that grows (the rider's overlay size) keeps its
+    /// old offset, which can push it past the screen's edge. Pull it back for
+    /// the centred gravity BikeControl uses.
+    private void keepOnScreen(WindowManager.LayoutParams params) {
+        if (params.gravity != Gravity.CENTER) return;
+        windowManager.getDefaultDisplay().getSize(szWindow);
+        if (params.width > 0) {
+            int maxX = Math.max(0, (szWindow.x - params.width) / 2);
+            params.x = Math.max(-maxX, Math.min(maxX, params.x));
+        }
+        if (params.height > 0) {
+            int maxY = Math.max(0, (szWindow.y - params.height) / 2);
+            params.y = Math.max(-maxY, Math.min(maxY, params.y));
         }
     }
 
@@ -386,13 +405,23 @@ public class OverlayService extends Service implements View.OnTouchListener {
     public boolean onTouch(View view, MotionEvent event) {
         if (windowManager != null && WindowSetup.enableDrag) {
             WindowManager.LayoutParams params = (WindowManager.LayoutParams) flutterView.getLayoutParams();
+            // BikeControl: two fingers resize the overlay (a pinch handled in
+            // Flutter), so a gesture that ever had a second finger does not
+            // drag the window until every finger is lifted.
+            if (event.getPointerCount() > 1) {
+                multiTouch = true;
+            }
             switch (event.getAction()) {
                 case MotionEvent.ACTION_DOWN:
                     dragging = false;
+                    multiTouch = false;
                     lastX = event.getRawX();
                     lastY = event.getRawY();
                     break;
                 case MotionEvent.ACTION_MOVE:
+                    if (multiTouch) {
+                        return false;
+                    }
                     float dx = event.getRawX() - lastX;
                     float dy = event.getRawY() - lastY;
                     if (!dragging && dx * dx + dy * dy < 25) {

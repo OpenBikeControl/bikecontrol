@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/services/overlay/overlay_display_placement.dart';
+import 'package:bike_control/services/overlay/overlay_scale.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/widgets/overlay/overlay_app.dart';
 import 'package:bike_control/widgets/overlay/overlay_window_fit.dart';
@@ -26,6 +28,13 @@ const String kOverlayPositionMethod = 'trainerOverlay.positionChanged';
 const String kOverlayClosedMethod = 'trainerOverlay.closed';
 const String kOverlayOpacityMethod = 'trainerOverlay.opacity';
 
+/// Main → overlay: the settings slider moved the overlay's size.
+const String kOverlayScaleMethod = 'trainerOverlay.scale';
+
+/// Overlay → main: the rider resized the overlay window itself; main keeps
+/// the size.
+const String kOverlayScaleChangedMethod = 'trainerOverlay.scaleChanged';
+
 // ---------------------------------------------------------------------------
 // Top-level dispatcher: called from main() in the sub-window engine.
 // ---------------------------------------------------------------------------
@@ -47,6 +56,9 @@ Future<void> runDesktopOverlayWindow(
 // ---------------------------------------------------------------------------
 
 Future<void> _runOverlay(int windowId, List<String> args) async {
+  // The persisted position, opacity and size, if main sent them.
+  final launch = decodeOverlayLaunchArgs(args);
+  final sizing = _OverlaySizing(windowId, clampOverlayScale(launch.scale ?? 1.0));
   // Apply individual window settings rather than going through
   // `waitUntilReadyToShow(WindowOptions(...))`. WindowOptions tries to do
   // several things at once (size + titleBarStyle + backgroundColor + ...);
@@ -59,7 +71,11 @@ Future<void> _runOverlay(int windowId, List<String> args) async {
     // overlay refits itself once it has drawn and whenever the fields change
     // (see [OverlayWindowFit]).
     final textScaler = TextScaler.linear(WidgetsBinding.instance.platformDispatcher.textScaleFactor);
-    await _fitWindow(TrainerOverlayView.fitWindowSize(state: _emptyState(), textScaler: textScaler));
+    final scale = sizing.scale.value;
+    await _fitWindow(
+      TrainerOverlayView.fitWindowSize(state: _emptyState(), textScaler: textScaler, scale: scale),
+      scale: scale,
+    );
     await wm.windowManager.setHasShadow(false);
     if (Platform.isMacOS) {
       await wm.windowManager.setVisibleOnAllWorkspaces(
@@ -88,8 +104,7 @@ Future<void> _runOverlay(int windowId, List<String> args) async {
     }
   });
 
-  // Restore the persisted position and opacity if main sent them.
-  final launch = decodeOverlayLaunchArgs(args);
+  // Restore the persisted position and opacity.
   final initialPosition = launch.position;
   final initialOpacity = launch.opacity;
   if (initialPosition != null) {
@@ -128,12 +143,38 @@ Future<void> _runOverlay(int windowId, List<String> args) async {
     }
   });
 
-  final overlayListener = _OverlayWindowListener(windowId, stateListenerId, opacityListenerId, displayWatcher);
+  // Live size updates from the settings slider. The overlay refits its
+  // window around the new size (see [OverlayWindowFit]).
+  final scaleListenerId = MultiWindowNative.registerListener(kOverlayScaleMethod, (call) async {
+    try {
+      final raw = call.arguments;
+      final Map<String, dynamic> m = raw is String
+          ? jsonDecode(raw) as Map<String, dynamic>
+          : Map<String, dynamic>.from(raw as Map);
+      final scale = (m['scale'] as num?)?.toDouble();
+      if (scale != null) {
+        sizing.scale.value = clampOverlayScale(scale);
+        WidgetsBinding.instance.scheduleForcedFrame();
+      }
+    } catch (e, s) {
+      recordError(e, s, context: 'overlay.scale.apply');
+    }
+  });
+
+  final overlayListener = _OverlayWindowListener(
+    windowId,
+    stateListenerId,
+    opacityListenerId,
+    scaleListenerId,
+    displayWatcher,
+    sizing,
+  );
   wm.windowManager.addListener(overlayListener);
 
   runApp(
     _OverlayApp(
       state: state,
+      sizing: sizing,
       onModeToggle: () {
         try {
           MultiWindowNative.notifyAllWindows(kOverlayActionMethod, {
@@ -193,13 +234,37 @@ class _OverlayWindowListener extends wm.WindowListener {
   final int _windowId;
   final String _stateListenerId;
   final String _opacityListenerId;
+  final String _scaleListenerId;
   final OverlayDisplayWatcher _displayWatcher;
+  final _OverlaySizing _sizing;
   _OverlayWindowListener(
     this._windowId,
     this._stateListenerId,
     this._opacityListenerId,
+    this._scaleListenerId,
     this._displayWatcher,
+    this._sizing,
   );
+
+  /// The rider finished resizing the window by its edge or corner (Windows'
+  /// frame; macOS where the borderless panel allows it). Only a rider's drag
+  /// ends here, never our own setSize. The size becomes the overlay's scale,
+  /// and the window snaps to the card's proportions at that scale.
+  @override
+  void onWindowResized() {
+    () async {
+      try {
+        // The window's own size, less the frame the platform draws around
+        // the content (the Windows border and caption; none on macOS).
+        final outer = await wm.windowManager.getSize();
+        _sizing.riderResizedTo(
+          Size(outer.width - _windowFrame.width, outer.height - _windowFrame.height),
+        );
+      } catch (e, s) {
+        recordError(e, s, context: 'overlay.window.resized');
+      }
+    }();
+  }
 
   @override
   void onWindowMoved() {
@@ -245,6 +310,10 @@ class _OverlayWindowListener extends wm.WindowListener {
           methodName: kOverlayOpacityMethod,
           id: _opacityListenerId,
         );
+        MultiWindowNative.unregisterListener(
+          methodName: kOverlayScaleMethod,
+          id: _scaleListenerId,
+        );
       } catch (e, s) {
         recordError(e, s, context: 'overlay.window.close.unregisterListener');
       }
@@ -270,17 +339,27 @@ class _OverlayWindowListener extends wm.WindowListener {
 // Shared UI widget
 // ---------------------------------------------------------------------------
 
-/// Resizes the overlay window so its content is [content]: the minimum
-/// first, so a window that gets narrower isn't held at its old width.
+/// Resizes the overlay window so its content is [content], drawn at [scale]:
+/// the limits first, so a window that gets narrower isn't held at its old
+/// width. The limits are the card at the smallest and largest overlay size,
+/// so the rider can resize the window by its frame within them (Windows)
+/// and nothing below keeps a smaller size from being set.
 ///
 /// The same on macOS and Windows. window_manager sizes the whole window, so
 /// whatever frame the platform draws around the content (none on macOS's
 /// borderless panel; the border and caption of the Windows overlay window)
 /// is measured — the window's size less the Flutter view's — and added.
-Future<void> _fitWindow(Size content) async {
-  var frame = Size.zero;
+/// The frame around the content [_fitWindow] last measured.
+Size _windowFrame = Size.zero;
+
+///
+/// While the rider drags the resize grip the window is resized many times a
+/// second and the Flutter view lags behind it, so [measureFrame] is off then
+/// and the frame measured before is kept.
+Future<void> _fitWindow(Size content, {required double scale, bool measureFrame = true}) async {
+  var frame = _windowFrame;
   final view = WidgetsBinding.instance.platformDispatcher.views.firstOrNull;
-  if (view != null && !view.physicalSize.isEmpty) {
+  if (measureFrame && view != null && !view.physicalSize.isEmpty) {
     final inner = view.physicalSize / view.devicePixelRatio;
     final outer = await wm.windowManager.getSize();
     frame = Size(
@@ -288,20 +367,42 @@ Future<void> _fitWindow(Size content) async {
       (outer.height - inner.height).clamp(0, 96).toDouble(),
     );
   }
+  _windowFrame = frame;
   final size = Size(content.width + frame.width, content.height + frame.height);
-  await wm.windowManager.setMinimumSize(size);
+  final base = content / scale;
+  // A couple of pixels' slack each way, so rounding never pins the window.
+  await wm.windowManager.setMinimumSize(
+    Size(
+      (base.width * kMinOverlayScale + frame.width - 2).floorToDouble(),
+      (base.height * kMinOverlayScale + frame.height - 2).floorToDouble(),
+    ),
+  );
+  await wm.windowManager.setMaximumSize(
+    Size(
+      (base.width * kMaxOverlayScale + frame.width + 2).ceilToDouble(),
+      (base.height * kMaxOverlayScale + frame.height + 2).ceilToDouble(),
+    ),
+  );
   await wm.windowManager.setSize(size);
 }
 
+/// The JSON payload main passes the overlay sub-window when it opens it: the
+/// persisted position, opacity and size. Read back by [decodeOverlayLaunchArgs].
+String encodeOverlayLaunchArgs({Offset? position, required double opacity, required double scale}) => jsonEncode({
+  if (position != null) ...{'x': position.dx, 'y': position.dy},
+  'opacity': opacity,
+  'scale': scale,
+});
+
 /// Finds the JSON payload main passed to the overlay sub-window and decodes
-/// the persisted position and opacity from it.
+/// the persisted position, opacity and size from it.
 ///
 /// Where the payload sits in [args] depends on the platform: macOS passes
 /// (routeName, theme, argsJson), while the Windows runner builds the list by
 /// walking the createWindow argument map, which is sorted by key, so argsJson
 /// comes first. Every argument is scanned and the payload found by content.
 @visibleForTesting
-({Offset? position, double? opacity}) decodeOverlayLaunchArgs(List<String> args) {
+({Offset? position, double? opacity, double? scale}) decodeOverlayLaunchArgs(List<String> args) {
   for (final raw in args) {
     if (!raw.startsWith('{')) continue;
     try {
@@ -311,12 +412,13 @@ Future<void> _fitWindow(Size content) async {
       return (
         position: x != null && y != null ? Offset(x, y) : null,
         opacity: (m['opacity'] as num?)?.toDouble(),
+        scale: (m['scale'] as num?)?.toDouble(),
       );
     } catch (e, s) {
       recordError(e, s, context: 'overlay.launchArgs.decode');
     }
   }
-  return (position: null, opacity: null);
+  return (position: null, opacity: null, scale: null);
 }
 
 /// Guards the native `setOpacity` call against an out-of-range value arriving
@@ -335,8 +437,74 @@ TrainerOverlayState _emptyState() => const TrainerOverlayState(
   fields: {OverlayField.power, OverlayField.cadence},
 );
 
+/// The overlay window's size: the rider's scale and the content size the
+/// window was last fitted to. Shared by the resize grip, the window's own
+/// frame (see [_OverlayWindowListener.onWindowResized]) and the slider's
+/// updates from main.
+class _OverlaySizing {
+  _OverlaySizing(this._windowId, double scale) : scale = ValueNotifier(scale);
+
+  final int _windowId;
+  final ValueNotifier<double> scale;
+
+  /// The content size the window was last fitted to, at [scale].
+  Size? fitted;
+
+  /// Whether the rider is dragging the resize grip right now.
+  bool gripDragging = false;
+
+  /// [fitted] at scale 1.0.
+  Size? get base {
+    final f = fitted;
+    return f == null ? null : f / scale.value;
+  }
+
+  /// Fits the window to [content] at the current scale.
+  Future<void> fit(Size content) async {
+    fitted = content;
+    try {
+      await _fitWindow(content, scale: scale.value, measureFrame: !gripDragging);
+    } catch (e, s) {
+      recordError(e, s, context: 'overlay.window.fit');
+    }
+  }
+
+  /// The rider dragged the window to [size] (its content): read the scale
+  /// from it, apply it, and tell main to keep it.
+  void riderResizedTo(Size size) {
+    final base = this.base;
+    if (base == null) return;
+    final next = overlayScaleForSize(base: base, size: size, current: scale.value);
+    if (next == scale.value) {
+      // Nothing to relayout, but the window is at whatever the rider dragged
+      // it to: snap it back to the card.
+      final fitted = this.fitted;
+      if (fitted != null) unawaited(fit(fitted));
+    } else {
+      scale.value = next;
+      WidgetsBinding.instance.scheduleForcedFrame();
+    }
+    report();
+  }
+
+  /// Sends the current scale to main, which persists it.
+  void report() {
+    () async {
+      try {
+        await MultiWindowNative.notifyAllWindows(kOverlayScaleChangedMethod, {
+          'windowId': _windowId,
+          'scale': scale.value,
+        });
+      } catch (e, s) {
+        recordError(e, s, context: 'overlay.window.scale.report');
+      }
+    }();
+  }
+}
+
 class _OverlayApp extends StatelessWidget {
   final ValueListenable<TrainerOverlayState> state;
+  final _OverlaySizing sizing;
   final VoidCallback? onModeToggle;
   final VoidCallback? onZoneRelease;
   final VoidCallback? onPrimaryDecrement;
@@ -344,6 +512,7 @@ class _OverlayApp extends StatelessWidget {
 
   const _OverlayApp({
     required this.state,
+    required this.sizing,
     this.onModeToggle,
     this.onZoneRelease,
     this.onPrimaryDecrement,
@@ -357,29 +526,96 @@ class _OverlayApp extends StatelessWidget {
     // the overlay's opacity setting is applied to the whole window instead.
     // It used to be hard-coded white, which glared in dark mode.
     return OverlayShadcnApp(
-      home: Builder(
-        builder: (context) => OverlayWindowFit(
+      home: ValueListenableBuilder<double>(
+        valueListenable: sizing.scale,
+        builder: (context, scale, _) => OverlayWindowFit(
           state: state,
-          onSize: (size) async {
-            try {
-              await _fitWindow(size);
-            } catch (e, s) {
-              recordError(e, s, context: 'overlay.window.fit');
-            }
-          },
+          scale: scale,
+          onSize: sizing.fit,
           child: Scaffold(
             backgroundColor: Theme.of(context).colorScheme.card,
-            child: Center(
-              child: TrainerOverlayView(
-                state: state,
-                onModeToggle: onModeToggle,
-                onZoneRelease: onZoneRelease,
-                onDragStart: () => wm.windowManager.startDragging(),
-                onPrimaryDecrement: onPrimaryDecrement,
-                onPrimaryIncrement: onPrimaryIncrement,
-              ),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Center(
+                    child: TrainerOverlayView(
+                      state: state,
+                      scale: scale,
+                      onModeToggle: onModeToggle,
+                      onZoneRelease: onZoneRelease,
+                      onDragStart: () => wm.windowManager.startDragging(),
+                      onPrimaryDecrement: onPrimaryDecrement,
+                      onPrimaryIncrement: onPrimaryIncrement,
+                    ),
+                  ),
+                ),
+                Positioned(right: 0, bottom: 0, child: _OverlayResizeGrip(sizing: sizing)),
+              ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small grip in the window's bottom-right corner: drag it to make the
+/// whole overlay bigger or smaller. Works the same on every desktop, frame or
+/// no frame (the macOS panel is borderless). The window keeps its top-left
+/// corner while it resizes, so the pointer's position in the window tracks
+/// the drag.
+class _OverlayResizeGrip extends StatefulWidget {
+  const _OverlayResizeGrip({required this.sizing});
+
+  final _OverlaySizing sizing;
+
+  /// The grip's square, outside the card's scale so it stays a steady target.
+  static const double size = 14;
+
+  @override
+  State<_OverlayResizeGrip> createState() => _OverlayResizeGripState();
+}
+
+class _OverlayResizeGripState extends State<_OverlayResizeGrip> {
+  Size? _startSize;
+  Size? _startBase;
+  Offset? _startPointer;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return MouseRegion(
+      cursor: SystemMouseCursors.resizeDownRight,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onPanStart: (d) {
+          widget.sizing.gripDragging = true;
+          _startSize = widget.sizing.fitted;
+          _startBase = widget.sizing.base;
+          _startPointer = d.globalPosition;
+        },
+        onPanUpdate: (d) {
+          final start = _startSize, base = _startBase, pointer = _startPointer;
+          if (start == null || base == null || pointer == null) return;
+          final delta = d.globalPosition - pointer;
+          widget.sizing.scale.value = overlayScaleForSize(
+            base: base,
+            size: Size(start.width + delta.dx, start.height + delta.dy),
+            current: widget.sizing.scale.value,
+          );
+        },
+        onPanEnd: (_) {
+          _startSize = null;
+          widget.sizing.gripDragging = false;
+          widget.sizing.report();
+        },
+        onPanCancel: () {
+          _startSize = null;
+          widget.sizing.gripDragging = false;
+        },
+        child: SizedBox.square(
+          dimension: _OverlayResizeGrip.size,
+          child: Icon(LucideIcons.moveDiagonal2, size: 10, color: cs.mutedForeground),
         ),
       ),
     );

@@ -150,4 +150,25 @@ void main() {
     await settings.prefs.setDouble('overlay_opacity', 0.05);
     expect(settings.getOverlayOpacity(), 0.2);
   });
+
+  test('overlay scale defaults to 1.0 (unchanged size)', () {
+    expect(settings.getOverlayScale(), 1.0);
+  });
+
+  test('overlay scale round-trips within range', () async {
+    await settings.setOverlayScale(1.6);
+    expect(settings.getOverlayScale(), 1.6);
+  });
+
+  test('overlay scale clamps on write', () async {
+    await settings.setOverlayScale(0.1);
+    expect(settings.getOverlayScale(), Settings.minOverlayScale);
+    await settings.setOverlayScale(10);
+    expect(settings.getOverlayScale(), Settings.maxOverlayScale);
+  });
+
+  test('overlay scale clamps a stale out-of-range stored value on read', () async {
+    await settings.prefs.setDouble('overlay_scale', 5.0);
+    expect(settings.getOverlayScale(), Settings.maxOverlayScale);
+  });
 }

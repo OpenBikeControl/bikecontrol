@@ -219,6 +219,12 @@ class IosOverlayController implements TrainerOverlayController {
   }
 
   @override
+  void updateScale(double scale) {
+    // The Live Activity is sized by the system, and the rider resizes the
+    // Picture-in-Picture window with a pinch; its content scales with it.
+  }
+
+  @override
   Future<void> reassert() async {
     // iOS overlays are a Live Activity / PiP window, not a re-stackable system
     // overlay — the OS owns their elevation. Nothing to re-top.

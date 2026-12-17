@@ -1,12 +1,15 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/services/overlay/ios_pip_controller.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/services/overlay/trainer_overlay_controller.dart';
 import 'package:bike_control/services/overlay/trainer_overlay_service.dart';
 import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/settings/settings.dart';
 import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
@@ -19,8 +22,9 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 /// The overlay's settings — the body of Settings → Overlay: the switch and,
 /// while the overlay is on, the fields it shows; then what only some
-/// platforms have (opacity on desktop, Picture-in-Picture on iOS, Android's
-/// draw-over permission, the Windows fullscreen tip).
+/// platforms have (size on desktop and Android, opacity on desktop,
+/// Picture-in-Picture on iOS, Android's draw-over permission, the Windows
+/// fullscreen tip).
 class OverlaySettingsSection extends StatefulWidget {
   final FitnessBikeDefinition definition;
   final ProxyDevice device;
@@ -48,6 +52,15 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
   late bool _enabled;
   late Set<OverlayField> _fields;
   late double _opacity;
+  late double _scale;
+
+  /// Saves the slider values a moment after the last change. shadcn's Slider
+  /// can't be trusted to report the release ([Slider.onChangeEnd] fires on
+  /// tap-down with the value under the finger and is skipped when the drag
+  /// ends on the value it already has), so what is shown is what gets kept.
+  Timer? _saveScale;
+  Timer? _saveOpacity;
+  static const _saveDelay = Duration(milliseconds: 300);
   bool _androidPermissionGranted = false;
   bool _pipCapable = false;
   bool _pipAutoDefault = false;
@@ -62,7 +75,9 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
     _enabled = _controller.isShowing.value;
     _fields = core.settings.getOverlayFields();
     _opacity = core.settings.getOverlayOpacity();
+    _scale = core.settings.getOverlayScale();
     _controller.isShowing.addListener(_syncFromController);
+    core.settings.overlayScaleListenable.addListener(_syncScale);
     _refreshAndroidPermission();
     _pipPref = core.settings.getOverlayUsePip();
     _loadPipCapability();
@@ -105,7 +120,21 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
   @override
   void dispose() {
     _controller.isShowing.removeListener(_syncFromController);
+    core.settings.overlayScaleListenable.removeListener(_syncScale);
+    // Keep a change still waiting for its save.
+    if (_saveScale?.isActive ?? false) _persistScale();
+    if (_saveOpacity?.isActive ?? false) _persistOpacity();
+    _saveScale?.cancel();
+    _saveOpacity?.cancel();
     super.dispose();
+  }
+
+  /// A size kept elsewhere (the desktop grip or window frame, the Android
+  /// pinch) moves the slider too.
+  void _syncScale() {
+    if (!mounted) return;
+    final v = core.settings.overlayScaleListenable.value;
+    if (v != _scale) setState(() => _scale = v);
   }
 
   void _syncFromController() {
@@ -136,15 +165,37 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
   }
 
   /// Live-preview as the user drags: update the on-screen % and fade the
-  /// overlay window in real time. Persistence happens once on release
-  /// ([_commitOpacity]) to avoid a disk write per drag tick.
+  /// overlay window in real time, saved once the slider settles.
   void _previewOpacity(double v) {
     setState(() => _opacity = v);
     _controller.updateOpacity(v);
+    _saveOpacity?.cancel();
+    _saveOpacity = Timer(_saveDelay, _persistOpacity);
   }
 
-  Future<void> _commitOpacity(double v) async {
-    await core.settings.setOverlayOpacity(v);
+  Future<void> _persistOpacity() async {
+    try {
+      await core.settings.setOverlayOpacity(_opacity);
+    } catch (e, s) {
+      recordError(e, s, context: 'overlay.settings.opacity.save');
+    }
+  }
+
+  /// Same pattern as opacity: the open overlay follows the drag, the size is
+  /// saved once the slider settles.
+  void _previewScale(double v) {
+    setState(() => _scale = v);
+    _controller.updateScale(v);
+    _saveScale?.cancel();
+    _saveScale = Timer(_saveDelay, _persistScale);
+  }
+
+  Future<void> _persistScale() async {
+    try {
+      await core.settings.setOverlayScale(_scale);
+    } catch (e, s) {
+      recordError(e, s, context: 'overlay.settings.scale.save');
+    }
   }
 
   Future<void> _toggleField(OverlayField f, bool on) async {
@@ -164,8 +215,8 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isIos = !kIsWeb && Platform.isIOS;
-    final isAndroid = !kIsWeb && Platform.isAndroid;
-    final isDesktop = !kIsWeb && (Platform.isMacOS || Platform.isWindows);
+    final isAndroid = HostPlatform.isAndroid;
+    final isDesktop = HostPlatform.isMacOS || HostPlatform.isWindows;
 
     final platformRows = <Widget>[
       if (isIos && _pipCapable)
@@ -176,21 +227,35 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
           trailing: Switch(value: _pipPref ?? _pipAutoDefault, onChanged: _togglePip),
           onPressed: () => _togglePip(!(_pipPref ?? _pipAutoDefault)),
         ),
+      // The system sizes the iOS overlays (and the rider pinches PiP).
+      if ((isDesktop || isAndroid) && _enabled)
+        _sliderRow(
+          icon: LucideIcons.scaling,
+          title: l10n.overlaySize,
+          subtitle: isAndroid ? l10n.overlaySizeSubtitleAndroid : l10n.overlaySizeSubtitleDesktop,
+          slider: _percentSlider(
+            key: const ValueKey('overlay-size-slider'),
+            value: _scale,
+            min: Settings.minOverlayScale,
+            max: Settings.maxOverlayScale,
+            // shadcn rounds the value itself to 1/divisions: 5% steps.
+            divisions: 20,
+            onChanged: _previewScale,
+          ),
+        ),
       if (isDesktop && _enabled)
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            BkGroupedRow(icon: LucideIcons.blend, title: l10n.overlayOpacity, subtitle: l10n.overlayOpacitySubtitle),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                BkGroupedSection.inset + BkIconTile.defaultSize + BkGroupedRow.gap,
-                0,
-                BkGroupedSection.inset,
-                12,
-              ),
-              child: _opacitySlider(),
-            ),
-          ],
+        _sliderRow(
+          icon: LucideIcons.blend,
+          title: l10n.overlayOpacity,
+          subtitle: l10n.overlayOpacitySubtitle,
+          slider: _percentSlider(
+            value: _opacity,
+            min: Settings.minOverlayOpacity,
+            max: 1.0,
+            // shadcn rounds the value itself to 1/divisions: 5% steps.
+            divisions: 20,
+            onChanged: _previewOpacity,
+          ),
         ),
       if (isAndroid && !_androidPermissionGranted) _androidPermissionRow(l10n),
     ];
@@ -236,26 +301,52 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
     );
   }
 
-  Widget _opacitySlider() {
+  /// A row with its slider under the title, indented to the title.
+  Widget _sliderRow({required IconData icon, required String title, required String subtitle, required Widget slider}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        BkGroupedRow(icon: icon, title: title, subtitle: subtitle),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            BkGroupedSection.inset + BkIconTile.defaultSize + BkGroupedRow.gap,
+            0,
+            BkGroupedSection.inset,
+            12,
+          ),
+          child: slider,
+        ),
+      ],
+    );
+  }
+
+  /// A slider with its value as a percentage beside it.
+  Widget _percentSlider({
+    Key? key,
+    required double value,
+    required double min,
+    required double max,
+    required int divisions,
+    required ValueChanged<double> onChanged,
+  }) {
     final cs = Theme.of(context).colorScheme;
     return Row(
       children: [
         Expanded(
           child: Slider(
-            value: SliderValue.single(_opacity),
-            min: Settings.minOverlayOpacity,
-            max: 1.0,
-            // 5% steps across the 20–100% range.
-            divisions: 16,
-            onChanged: (v) => _previewOpacity(v.value),
-            onChangeEnd: (v) => _commitOpacity(v.value),
+            key: key,
+            value: SliderValue.single(value),
+            min: min,
+            max: max,
+            divisions: divisions,
+            onChanged: (v) => onChanged(v.value),
           ),
         ),
         const Gap(12),
         SizedBox(
-          width: 40,
+          width: 44,
           child: Text(
-            '${(_opacity * 100).round()}%',
+            '${(value * 100).round()}%',
             textAlign: TextAlign.end,
             style: context.typography.xSmall.copyWith(
               fontWeight: FontWeight.w600,
