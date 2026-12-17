@@ -108,6 +108,8 @@
   "screenActionsNoReaction": "MyWhoosh nie zareagował na naciśnięcie",
   "screenActionsNothingToSelect": "Na tej stronie nie ma nic do wybrania",
   "screenActionsNoBackButton": "Na tej stronie nie ma przycisku wstecz",
+  "screenActionsMenuHint": "W menu MyWhoosh „{up}”, „{down}” lub „{select}” pokazuje pomarańczową ramkę. Przesuwaj ją tymi działaniami i naciśnij „{select}”.",
+  "screenActionsDpadHint": "Krzyżak kontrolera robi to bez przypisywania.",
   "actionTrainerSwitchMode": "Trenażer: przełącz ERG/SIM",
   "actionTrainerIntensityUp": "Trenażer: zwiększ intensywność",
   "actionTrainerIntensityDown": "Trenażer: zmniejsz intensywność",

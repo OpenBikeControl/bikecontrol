@@ -1200,12 +1200,20 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
         ? core.logic.obpSupportedButtons.where((b) => b.action != null).toList()
         : const <ControllerButton>[];
     // MyWhoosh's own buttons, which BikeControl presses on its screen.
-    final onScreen = core.logic.showScreenActions ? ScreenActions.rideActions.toList() : const <InGameAction>[];
+    final onScreen = core.logic.showScreenActions ? ScreenActions.offeredActions.toList() : const <InGameAction>[];
     final isMyWhooshTrainer = core.settings.getTrainerApp() is MyWhoosh;
 
     // The cards that got a "not well supported by MyWhoosh" mark.
     final marked = <InGameAction>{};
     Widget card(InGameAction action) {
+      // MyWhoosh's menus react to these on its screen only, so that comes
+      // before a connection that has them too.
+      if (onScreen.contains(action) && ScreenActions.offeredMenuActions.contains(action)) {
+        return _screenAction(
+          action,
+          elsewhere: [whoosh, zwift, bc2, obpButtons.map((b) => b.action)].any((s) => s.contains(action)),
+        );
+      }
       for (final source in [trainerDirect, whoosh, zwift, bc2]) {
         if (source.contains(action)) return _trainerConnectionAction(action, source);
       }
@@ -1223,7 +1231,20 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
           _keyPair.isShift && _keyPair.inGameAction == action ? _withGearsPerPress(card(action)) : card(action),
           ..._holdWarningAfter(action, isActive: displayedControllerAction(_keyPair.inGameAction) == action),
         ],
-        if (actions.any(marked.contains)) _myWhooshPoorSupportNote(),
+        if (onScreen.isNotEmpty && actions.any(ScreenActions.offeredMenuActions.contains))
+          _groupNote(
+            LucideIcons.scanEye,
+            [
+              context.i18n.screenActionsMenuHint(
+                InGameAction.up.title,
+                InGameAction.down.title,
+                InGameAction.select.title,
+              ),
+              if (core.logic.screenActionsEnabled) context.i18n.screenActionsDpadHint,
+            ].join(' '),
+          ),
+        if (actions.any(marked.contains))
+          _groupNote(LucideIcons.triangleAlert, context.i18n.markedActionsNotWellSupportedByMyWhoosh),
       ],
     ];
 
@@ -1317,15 +1338,14 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     },
   );
 
-  /// Once under a group: the cards marked with a warning sign are ones
-  /// MyWhoosh doesn't handle well yet.
-  Widget _myWhooshPoorSupportNote() {
+  /// Once under a group: what the rider should know about its cards.
+  Widget _groupNote(IconData icon, String text) {
     final cs = Theme.of(context).colorScheme;
     return Row(
       spacing: 6,
       children: [
-        Icon(LucideIcons.triangleAlert, size: 12, color: cs.mutedForeground),
-        Expanded(child: Text(context.i18n.markedActionsNotWellSupportedByMyWhoosh).xSmall.muted),
+        Icon(icon, size: 12, color: cs.mutedForeground),
+        Expanded(child: Text(text).xSmall.muted),
       ],
     );
   }
@@ -1343,14 +1363,15 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
   }
 
   /// Asks for what pressing on MyWhoosh's screen needs the first time one is
-  /// chosen.
-  Widget _screenAction(InGameAction action) => Builder(
+  /// chosen. Without it an action that a connection carries [elsewhere] can
+  /// still be picked.
+  Widget _screenAction(InGameAction action, {bool elsewhere = false}) => Builder(
     builder: (context) => SelectableCard(
       icon: action.icon,
       title: Text(action.title),
-      isActive: core.logic.screenActionsEnabled && _keyPair.inGameAction == action,
+      isActive: (elsewhere || core.logic.screenActionsEnabled) && _keyPair.inGameAction == action,
       onPressed: () async {
-        if (!core.logic.screenActionsEnabled && !await enableScreenActions(context)) return;
+        if (!core.logic.screenActionsEnabled && !await enableScreenActions(context) && !elsewhere) return;
         _keyPair.touchPosition = Offset.zero;
         _keyPair.physicalKey = null;
         _keyPair.logicalKey = null;
@@ -1456,10 +1477,19 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
   Widget _obpControllerButtonAction(ControllerButton button, InGameAction action, bool showMyWhooshWarning) {
     return Builder(
       builder: (context) {
-        final card = SelectableCard(
+        return SelectableCard(
           attachedBelow: _keyPair.isShift && _keyPair.inGameAction == action,
           icon: button.icon ?? action.icon,
-          title: Text(action.title),
+          title: showMyWhooshWarning
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
+                  children: [
+                    Flexible(child: Text(action.title)),
+                    Icon(LucideIcons.triangleAlert, size: 12, color: Theme.of(context).colorScheme.mutedForeground),
+                  ],
+                )
+              : Text(action.title),
           subtitle: (action.possibleValues != null && action == _keyPair.inGameAction)
               ? Text(_keyPair.inGameActionValue!.toString())
               : action.alternativeTitle != null
@@ -1507,25 +1537,6 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
               setState(() {});
             }
           },
-        );
-        if (!showMyWhooshWarning) return card;
-        // In the corner, not as a trailing widget: half a row has no width
-        // to spare for the name.
-        return Stack(
-          children: [
-            card,
-            PositionedDirectional(
-              top: 8,
-              end: 8,
-              child: IgnorePointer(
-                child: Icon(
-                  LucideIcons.triangleAlert,
-                  size: 12,
-                  color: Theme.of(context).colorScheme.mutedForeground,
-                ),
-              ),
-            ),
-          ],
         );
       },
     );

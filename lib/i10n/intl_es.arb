@@ -108,6 +108,8 @@
   "screenActionsNoReaction": "MyWhoosh no ha reaccionado a la pulsación",
   "screenActionsNothingToSelect": "No hay nada que seleccionar en esta página",
   "screenActionsNoBackButton": "Esta página no tiene botón para volver",
+  "screenActionsMenuHint": "En los menús de MyWhoosh, «{up}», «{down}» o «{select}» muestra un marco naranja. Muévelo con estas acciones y pulsa «{select}».",
+  "screenActionsDpadHint": "La cruceta de un mando lo hace sin asignarla.",
   "actionTrainerSwitchMode": "Rodillo: cambiar ERG/SIM",
   "actionTrainerIntensityUp": "Rodillo: subir intensidad",
   "actionTrainerIntensityDown": "Rodillo: bajar intensidad",

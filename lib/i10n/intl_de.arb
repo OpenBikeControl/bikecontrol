@@ -108,6 +108,8 @@
   "screenActionsNoReaction": "MyWhoosh hat nicht auf den Druck reagiert",
   "screenActionsNothingToSelect": "Auf dieser Seite gibt es nichts auszuwählen",
   "screenActionsNoBackButton": "Auf dieser Seite gibt es keine Zurück-Taste",
+  "screenActionsMenuHint": "In den Menüs von MyWhoosh blendet „{up}“, „{down}“ oder „{select}“ einen orangen Rahmen ein. Bewege ihn mit diesen Aktionen und drücke dann „{select}“.",
+  "screenActionsDpadHint": "Das Steuerkreuz eines Controllers kann das auch ohne Zuweisung.",
   "actionTrainerSwitchMode": "Trainer: ERG/SIM wechseln",
   "actionTrainerIntensityUp": "Trainer: Intensität erhöhen",
   "actionTrainerIntensityDown": "Trainer: Intensität verringern",

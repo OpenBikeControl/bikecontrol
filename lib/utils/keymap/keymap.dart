@@ -536,6 +536,7 @@ class KeyPair {
       (touchPosition != Offset.zero &&
           core.logic.showLocalRemoteOptions &&
           core.actionHandler.supportedModes.contains(SupportedMode.touch)) ||
+      _pressedOnScreen ||
       (core.logic.screenActionsEnabled && core.screenActions.handles(inGameAction)) ||
       (inGameAction == InGameAction.switchApp && core.logic.showAppSwitch && core.settings.getLocalEnabled()) ||
       (inGameAction != null && core.logic.showObpActions && core.logic.obpSupportedActions.contains(inGameAction)) ||
@@ -609,7 +610,7 @@ class KeyPair {
   String get actionLabel => _label(coordinates: false);
 
   bool get _pressedOnScreen =>
-      core.logic.screenActionsEnabled && ScreenActions.rideActions.contains(inGameAction);
+      core.logic.screenActionsEnabled && ScreenActions.offeredActions.contains(inGameAction);
 
   String _label({required bool coordinates}) {
     // Under the selected app's name for it (Rouvy's Up for a stored action bar).

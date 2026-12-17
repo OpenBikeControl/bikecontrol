@@ -133,6 +133,31 @@ Future<void> main() async {
     }
   });
 
+  testWidgets('a button can step through the menus without any other connection', (tester) async {
+    await core.settings.setScreenActionsEnabled(true);
+    final pair = KeyPair(buttons: [ControllerButton('KEYCODE_VOLUME_UP')], physicalKey: null, logicalKey: null);
+    final page = ButtonEditPage(
+      device: HidDevice('C10'),
+      keyPair: pair,
+      keymap: MyWhoosh().keymap,
+      trigger: ButtonTrigger.singleClick,
+      onUpdate: () {},
+    );
+    await pump(tester, page);
+    for (final action in ScreenActions.offeredMenuActions) {
+      expect(find.text(action.title), findsOneWidget, reason: action.name);
+    }
+    final l = AppLocalizations.current;
+    expect(find.textContaining(l.screenActionsMenuHint(l.actionUp, l.actionDown, l.actionSelect)), findsOneWidget);
+    expect(find.textContaining(l.screenActionsDpadHint), findsOneWidget);
+    // Moves the frame only, but is a set button all the same.
+    await tester.tap(find.text(InGameAction.navigateLeft.title));
+    await tester.pumpAndSettle();
+    expect(pair.inGameAction, InGameAction.navigateLeft);
+    expect(pair.hasActiveAction, isTrue);
+    expect(pair.waitsForConnectionMethod, isFalse);
+  });
+
   testWidgets('a button can be set to a junction', (tester) async {
     await core.settings.setScreenActionsEnabled(true);
     final pair = KeyPair(buttons: [ControllerButton('KEYCODE_VOLUME_UP')], physicalKey: null, logicalKey: null);

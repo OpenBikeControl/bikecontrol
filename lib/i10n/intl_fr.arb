@@ -108,6 +108,8 @@
   "screenActionsNoReaction": "MyWhoosh n'a pas réagi à l'appui",
   "screenActionsNothingToSelect": "Rien à sélectionner sur cette page",
   "screenActionsNoBackButton": "Cette page n'a pas de bouton retour",
+  "screenActionsMenuHint": "Dans les menus de MyWhoosh, « {up} », « {down} » ou « {select} » affiche un cadre orange. Déplace-le avec ces actions, puis appuie sur « {select} ».",
+  "screenActionsDpadHint": "La croix directionnelle d’une manette le fait sans être attribuée.",
   "actionTrainerSwitchMode": "Home-trainer : basculer ERG/SIM",
   "actionTrainerIntensityUp": "Home-trainer : augmenter l’intensité",
   "actionTrainerIntensityDown": "Home-trainer : réduire l’intensité",

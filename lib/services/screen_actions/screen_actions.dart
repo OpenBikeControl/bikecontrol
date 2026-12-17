@@ -57,6 +57,19 @@ class ScreenActions {
     InGameAction.pause,
   };
 
+  /// What steps through the menus, as offered for a button.
+  static const offeredMenuActions = {
+    InGameAction.up,
+    InGameAction.down,
+    InGameAction.navigateLeft,
+    InGameAction.navigateRight,
+    InGameAction.select,
+    InGameAction.back,
+  };
+
+  /// Every action a rider can pick for pressing on the screen.
+  static const offeredActions = {...rideActions, ...offeredMenuActions};
+
   static const _moves = {
     InGameAction.up: (0, -1),
     InGameAction.openActionBar: (0, -1),

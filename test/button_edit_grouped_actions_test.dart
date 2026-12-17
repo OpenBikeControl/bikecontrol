@@ -157,6 +157,13 @@ void main() {
       lessThanOrEqualTo(tester.widgetList(find.byType(ActionGroupTitle)).length),
     );
     expect(find.text(AppLocalizations.current.notWellSupportedByMyWhoosh), findsNothing);
+    // The mark has its own room next to the name.
+    final card = find.ancestor(of: find.text(InGameAction.menu.title), matching: find.byType(SelectableCard));
+    final mark = find.descendant(of: card, matching: find.byIcon(LucideIcons.triangleAlert));
+    expect(
+      tester.getRect(mark).overlaps(tester.getRect(find.text(InGameAction.menu.title))),
+      isFalse,
+    );
   });
 
   testWidgets('the head names the button the way a rider reads it, not its code name', (tester) async {
