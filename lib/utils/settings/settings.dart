@@ -1015,11 +1015,11 @@ class Settings {
     prefs.setBool('local_control_enabled', value);
   }
 
-  /// Whether BikeControl may look at MyWhoosh's window to press its on-screen
-  /// buttons (see ScreenActions).
-  bool getScreenActionsEnabled() => prefs.getBool('screen_actions_enabled') ?? false;
+  /// Android: the rider agreed to screenshots of MyWhoosh, which find the
+  /// button to press (see ScreenActions).
+  bool getScreenActionsConsent() => prefs.getBool('screen_actions_consent') ?? false;
 
-  Future<void> setScreenActionsEnabled(bool value) => prefs.setBool('screen_actions_enabled', value);
+  Future<void> setScreenActionsConsent(bool value) => prefs.setBool('screen_actions_consent', value);
 
   // Button Simulator Hotkey Settings
   Map<InGameAction, String> getButtonSimulatorHotkeys() {

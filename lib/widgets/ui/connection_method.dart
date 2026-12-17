@@ -196,6 +196,7 @@ class _ConnectionMethodState extends State<ConnectionMethod> with WidgetsBinding
             status: widget.trainerConnection.isConnected.value,
             started: widget.trainerConnection.isStarted.value,
             icon: widget.trainerConnection.type.icon,
+            statusLabel: identical(widget.trainerConnection, core.local) ? AppLocalizations.of(context).statusOn : null,
           ),
           title: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -297,7 +298,7 @@ class _ConnectionMethodState extends State<ConnectionMethod> with WidgetsBinding
             );
           }
         }),
-      if (widget.supportedActions != null)
+      if (_supportedActions != null)
         link(
           l10n.supportedActions,
           () => _showSupportedActions(context),
@@ -306,7 +307,7 @@ class _ConnectionMethodState extends State<ConnectionMethod> with WidgetsBinding
             padding: const EdgeInsets.symmetric(horizontal: 6),
             decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(12)),
             child: Text(
-              widget.supportedActions!.length.toString(),
+              _supportedActions!.length.toString(),
               style: context.typography.xSmall.copyWith(color: cs.primaryForeground, fontWeight: FontWeight.w600),
             ),
           ),
@@ -383,7 +384,14 @@ class _ConnectionMethodState extends State<ConnectionMethod> with WidgetsBinding
                 spacing: 6,
                 children: [
                   if (connected)
-                    BkStatusDot(label: appName != null ? l10n.chainStepAppConnected(appName) : l10n.statusConnected)
+                    BkStatusDot(
+                      // Local never hears back from the trainer app.
+                      label: identical(connection, core.local)
+                          ? l10n.statusOn
+                          : appName != null
+                          ? l10n.chainStepAppConnected(appName)
+                          : l10n.statusConnected,
+                    )
                   else if (started && widget.isEnabled)
                     BkStatusDot(label: l10n.waitingForConnection, tone: BkStatusTone.warning),
                   Text(
@@ -408,6 +416,11 @@ class _ConnectionMethodState extends State<ConnectionMethod> with WidgetsBinding
     );
   }
 
+  List<InGameAction>? get _supportedActions {
+    final app = core.settings.getTrainerApp();
+    return widget.supportedActions?.where((a) => !(app?.ignoresObpAction(a) ?? false)).toList();
+  }
+
   void _showSupportedActions(BuildContext context) {
     openDrawer(
       context: context,
@@ -422,7 +435,7 @@ class _ConnectionMethodState extends State<ConnectionMethod> with WidgetsBinding
           children: [
             ColoredTitle(text: AppLocalizations.of(context).supportedActions),
             const Gap(12),
-            ...widget.supportedActions!.map(
+            ..._supportedActions!.map(
               (e) => Basic(
                 leading: e.icon != null ? Icon(e.icon) : null,
                 title: Text(e.title),
@@ -540,12 +553,13 @@ Future<bool> enableLocalControl(BuildContext context) async {
   return core.settings.getLocalEnabled();
 }
 
-/// Switches MyWhoosh's on-screen buttons on, asking for what they need first.
-/// Returns whether they are on afterwards.
+/// Asks for what pressing MyWhoosh's on-screen buttons still needs. Returns
+/// whether it works afterwards.
 Future<bool> enableScreenActions(BuildContext context) async {
   if (!core.settings.getLocalEnabled() && !await enableLocalControl(context)) return false;
   if (!context.mounted) return false;
   if (HostPlatform.isAndroid) {
+    if (core.settings.getScreenActionsConsent()) return true;
     // Google Play: say what the accessibility service is used for before it is.
     final agreed = await showDialog<bool>(
       context: context,
@@ -559,11 +573,10 @@ Future<bool> enableScreenActions(BuildContext context) async {
       ),
     );
     if (agreed != true) return false;
-  } else if (!await satisfyRequirements(context, [ScreenRecordingRequirement()])) {
-    return false;
+    await core.settings.setScreenActionsConsent(true);
+    return true;
   }
-  await core.settings.setScreenActionsEnabled(true);
-  return true;
+  return satisfyRequirements(context, [ScreenRecordingRequirement()]);
 }
 
 /// The trainer app's connection in a word or two ("Network", "Bluetooth,

@@ -206,6 +206,10 @@ abstract class SupportedApp {
     return known ? actions : null;
   }
 
+  /// OpenBikeControl actions this app lists but doesn't react to properly, so
+  /// they are not offered.
+  bool ignoresObpAction(InGameAction action) => false;
+
   /// Zwift Ride controls this app has nothing for, so they are not offered.
   Set<InGameAction> get unsupportedControllerActions => emulatesZwiftRide ? const {} : rideOnlyActions;
 

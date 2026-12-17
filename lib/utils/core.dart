@@ -520,8 +520,18 @@ class CoreLogic {
   /// computer. Android has its own system buttons for it.
   bool get showAppSwitch => showLocalControl && (HostPlatform.isMacOS || HostPlatform.isWindows);
 
+  /// On with the Local connection. Android needs the rider's consent first.
   bool get screenActionsEnabled =>
-      showScreenActions && core.settings.getLocalEnabled() && core.settings.getScreenActionsEnabled();
+      showScreenActions &&
+      core.settings.getLocalEnabled() &&
+      (!HostPlatform.isAndroid || core.settings.getScreenActionsConsent());
+
+  /// Whether only Local carries the buttons. It never hears back from the
+  /// trainer app, so nothing may call the app connected then.
+  bool get onlyLocalConnected {
+    final connected = connectedTrainerConnections;
+    return connected.isNotEmpty && connected.every((c) => identical(c, core.local));
+  }
 
   bool get canRunAndroidService {
     return HostPlatform.isAndroid && core.actionHandler is AndroidActions;

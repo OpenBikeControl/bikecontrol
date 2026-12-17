@@ -21,7 +21,6 @@ import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/apps/bike_control.dart';
 import 'package:bike_control/utils/keymap/apps/custom_app.dart';
-import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/keymap/action_groups.dart';
@@ -1197,21 +1196,19 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     // MyWhoosh on another device over Bluetooth, BikeControl as its BC2 shifter.
     final bc2 = core.logic.isBc2BleEnabled ? core.bc2BluetoothEmulator.supportedActions : const <InGameAction>[];
     final obpButtons = core.logic.showObpActions
-        ? core.logic.obpSupportedButtons.where((b) => b.action != null).toList()
+        ? core.logic.obpSupportedButtons
+              .where((b) => b.action != null && !(core.settings.getTrainerApp()?.ignoresObpAction(b.action!) ?? false))
+              .toList()
         : const <ControllerButton>[];
     // MyWhoosh's own buttons, which BikeControl presses on its screen.
     final onScreen = core.logic.showScreenActions ? ScreenActions.offeredActions.toList() : const <InGameAction>[];
-    final isMyWhooshTrainer = core.settings.getTrainerApp() is MyWhoosh;
-
-    // The cards that got a "not well supported by MyWhoosh" mark.
-    final marked = <InGameAction>{};
     Widget card(InGameAction action) {
       // MyWhoosh's menus react to these on its screen only, so that comes
       // before a connection that has them too.
       if (onScreen.contains(action) && ScreenActions.offeredMenuActions.contains(action)) {
         return _screenAction(
           action,
-          elsewhere: [whoosh, zwift, bc2, obpButtons.map((b) => b.action)].any((s) => s.contains(action)),
+          elsewhere: [whoosh, zwift, bc2].any((s) => s.contains(action)),
         );
       }
       for (final source in [trainerDirect, whoosh, zwift, bc2]) {
@@ -1219,9 +1216,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
       }
       final button = obpButtons.where((b) => b.action == action).firstOrNull;
       if (button == null) return _screenAction(action);
-      final poorlySupported = isMyWhooshTrainer && _myWhooshPoorlySupportedObpActions.contains(action);
-      if (poorlySupported) marked.add(action);
-      return _obpControllerButtonAction(button, action, poorlySupported);
+      return _obpControllerButtonAction(button, action);
     }
 
     List<Widget> grouped(Iterable<InGameAction> actions) => [
@@ -1243,8 +1238,6 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
               if (core.logic.screenActionsEnabled) context.i18n.screenActionsDpadHint,
             ].join(' '),
           ),
-        if (actions.any(marked.contains))
-          _groupNote(LucideIcons.triangleAlert, context.i18n.markedActionsNotWellSupportedByMyWhoosh),
       ],
     ];
 
@@ -1474,22 +1467,13 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     );
   }
 
-  Widget _obpControllerButtonAction(ControllerButton button, InGameAction action, bool showMyWhooshWarning) {
+  Widget _obpControllerButtonAction(ControllerButton button, InGameAction action) {
     return Builder(
       builder: (context) {
         return SelectableCard(
           attachedBelow: _keyPair.isShift && _keyPair.inGameAction == action,
           icon: button.icon ?? action.icon,
-          title: showMyWhooshWarning
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 6,
-                  children: [
-                    Flexible(child: Text(action.title)),
-                    Icon(LucideIcons.triangleAlert, size: 12, color: Theme.of(context).colorScheme.mutedForeground),
-                  ],
-                )
-              : Text(action.title),
+          title: Text(action.title),
           subtitle: (action.possibleValues != null && action == _keyPair.inGameAction)
               ? Text(_keyPair.inGameActionValue!.toString())
               : action.alternativeTitle != null
@@ -1633,19 +1617,6 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     controller.dispose();
     return result;
   }
-
-  static const Set<InGameAction> _myWhooshPoorlySupportedObpActions = {
-    InGameAction.gearSet,
-    InGameAction.up,
-    InGameAction.down,
-    InGameAction.navigateLeft,
-    InGameAction.navigateRight,
-    InGameAction.select,
-    InGameAction.back,
-    InGameAction.menu,
-    InGameAction.home,
-    InGameAction.cameraAngle,
-  };
 
   Future<void> _showCommandDialog(BuildContext context) async {
     final l10n = AppLocalizations.of(context);

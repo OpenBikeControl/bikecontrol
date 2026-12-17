@@ -1,3 +1,4 @@
+import 'package:bike_control/bluetooth/devices/elite/elite_sterzo.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
@@ -716,6 +717,10 @@ abstract class BaseActions {
     }
   }
 
+  /// Steering that went on to the trainer app, whose release has to follow
+  /// it there, even when the menu frame came up in between.
+  final Set<ControllerButton> _steeringPassedOn = {};
+
   /// Presses the on-screen button for [action] in MyWhoosh's window, where the
   /// rider switched that on. [NotHandled] when there is none on this screen,
   /// so the press goes on to the trainer app the usual way.
@@ -724,7 +729,17 @@ abstract class BaseActions {
     ControllerButton button, {
     required bool isKeyDown,
   }) async {
-    if (action == null || !core.logic.screenActionsEnabled || !core.screenActions.handles(action)) {
+    if (!isKeyDown && _steeringPassedOn.remove(button)) return NotHandled('', button: button);
+    if (action == null || !core.logic.screenActionsEnabled) return NotHandled('', button: button);
+    if (!core.screenActions.handles(action)) {
+      // Not for handlebars or a phone, which steer all the time.
+      if (isKeyDown &&
+          ScreenActions.steering.contains(action) &&
+          !GyroscopeSteeringButtons.values.contains(button) &&
+          !SterzoButtons.values.contains(button)) {
+        _steeringPassedOn.add(button);
+        unawaited(_showMenuFrame());
+      }
       return NotHandled('', button: button);
     }
     // A connection that carries it is quicker, and leaves the pointer alone.
@@ -736,6 +751,9 @@ abstract class BaseActions {
       return NotHandled('', button: button);
     }
     final l = AppLocalizations.current;
+    final carriedElsewhere = core.logic.connectedNonLocalTrainerConnections.any(
+      (c) => c.supportedActions.contains(action),
+    );
     final onlyOnScreen = ScreenActions.rideActions.contains(action) && action != InGameAction.uturn;
     if (!isKeyDown) {
       return onlyOnScreen || core.screenActions.menuActive ? Ignored('', button: button) : NotHandled('', button: button);
@@ -749,7 +767,7 @@ abstract class BaseActions {
     } on ScreenException catch (e, s) {
       switch (e.problem) {
         case ScreenProblem.noPermission:
-          return Error(l.screenActionsNoPermission, button: button);
+          return carriedElsewhere ? NotHandled('', button: button) : Error(l.screenActionsNoPermission, button: button);
         case ScreenProblem.appNotVisible:
           // MyWhoosh may run elsewhere and take this over the network.
           return onlyOnScreen ? Error(l.screenActionsAppNotVisible, button: button) : NotHandled('', button: button);
@@ -778,6 +796,17 @@ abstract class BaseActions {
         return Error(l.screenActionsNothingToSelect, button: button);
       case ScreenOutcome.noBackButton:
         return Error(l.screenActionsNoBackButton, button: button);
+    }
+  }
+
+  Future<void> _showMenuFrame() async {
+    if (HostPlatform.isAndroid && !core.settings.mayUseAccessibilityGestures()) return;
+    try {
+      await core.screenActions.showMenuFrame();
+    } on ScreenException {
+      // Nobody asked for it: the press was steering.
+    } catch (e, s) {
+      recordError(e, s, context: 'menuFrame');
     }
   }
 

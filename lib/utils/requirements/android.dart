@@ -75,6 +75,8 @@ class AccessibilityRequirement extends PlatformRequirement {
             core.settings.setAccessibilityDisclosure(
               keysOnly ? AccessibilityDisclosure.keysOnly : AccessibilityDisclosure.full,
             );
+            // Its text named the screenshots.
+            if (!keysOnly && core.logic.showScreenActions) unawaited(core.settings.setScreenActionsConsent(true));
             // Open accessibility settings after user consents
             unawaited(() async {
               try {

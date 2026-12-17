@@ -1,6 +1,8 @@
 import 'package:bike_control/bluetooth/devices/gyroscope/gyroscope_steering.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/services/app_switcher.dart';
+import 'package:bike_control/services/screen_actions/screen_actions.dart';
+import 'package:bike_control/services/screen_actions/screen_driver.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
@@ -13,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keypress_simulator_platform_interface/keypress_simulator_platform_interface.dart';
 
+import '../services/screen_actions/fake_screen.dart';
 import 'harness/test_env.dart';
 
 class _TestActions extends BaseActions {
@@ -94,6 +97,9 @@ Future<void> main() async {
     KeyPressSimulatorPlatform.instance = computer;
     addTearDown(() => KeyPressSimulatorPlatform.instance = before);
     core.appSwitcher = AppSwitcher();
+    core.screenActions = ScreenActions(
+      FakeScreen(() => Painting().frame())..failure = const ScreenException(ScreenProblem.appNotVisible),
+    );
   });
 
   Future<ActionResult> press(ControllerButton button) async {

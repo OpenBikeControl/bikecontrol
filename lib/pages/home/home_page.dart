@@ -2321,7 +2321,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
     final String statusLabel;
     if (link.status == LinkStatus.ready) {
-      statusLabel = l.chainStatusReceivingCommands;
+      statusLabel = app != null && core.logic.onlyLocalConnected
+          ? l.localReadyForApp(app.name)
+          : l.chainStatusReceivingCommands;
     } else if (app != null) {
       // Name what is actually outstanding. Reporting "waiting for the app"
       // while a permission is missing points the rider at the wrong device,

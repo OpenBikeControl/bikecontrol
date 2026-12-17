@@ -95,13 +95,8 @@ class ScreenActions {
   };
 
   /// Steering has to reach the trainer app without delay, so these only move
-  /// the menu frame once it is showing.
-  static const _onlyWithFrame = {
-    InGameAction.navigateLeft,
-    InGameAction.steerLeft,
-    InGameAction.navigateRight,
-    InGameAction.steerRight,
-  };
+  /// the menu frame once it is showing. See [showMenuFrame].
+  static const steering = {InGameAction.steerLeft, InGameAction.steerRight};
 
   static const Duration _frameTimeout = Duration(seconds: 20);
 
@@ -131,7 +126,23 @@ class ScreenActions {
   bool get menuActive => _current != null;
 
   bool handles(InGameAction? action) =>
-      rideActions.contains(action) || menuActions.contains(action) && (menuActive || !_onlyWithFrame.contains(action));
+      rideActions.contains(action) || menuActions.contains(action) && (menuActive || !steering.contains(action));
+
+  DateTime? _rideSeen;
+
+  /// Shows the frame when a menu page is open, for a D-pad press that went on
+  /// as steering. A ride just seen is not looked at again, so steering costs
+  /// nothing there.
+  Future<void> showMenuFrame() async {
+    final seen = _rideSeen;
+    if (_busy || menuActive || seen != null && DateTime.now().difference(seen) < const Duration(seconds: 10)) return;
+    _busy = true;
+    try {
+      if (await _read(await driver.capture()) && _elements.isNotEmpty) await _moveTo(_start());
+    } finally {
+      _busy = false;
+    }
+  }
 
   Future<ScreenOutcome> perform(InGameAction action) async {
     if (!handles(action)) return ScreenOutcome.notHandled;
@@ -343,7 +354,10 @@ class ScreenActions {
 
   /// Takes in the menu page on [frame]. False when a ride is on screen.
   Future<bool> _read(ScreenFrame frame) async {
-    if (RideHud.find(frame) != null) return false;
+    if (RideHud.find(frame) != null) {
+      _rideSeen = DateTime.now();
+      return false;
+    }
     _page = frame;
     _elements = await findElements(frame);
     return true;

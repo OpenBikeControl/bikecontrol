@@ -3,6 +3,7 @@ import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show OtherLocalizationsDelegate, screenshotMode;
 import 'package:bike_control/pages/button_edit.dart';
 import 'package:bike_control/services/screen_actions/screen_actions.dart';
+import 'package:bike_control/services/screen_actions/screen_driver.dart';
 import 'package:bike_control/utils/actions/base_actions.dart' show StubActions, SupportedMode;
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
@@ -58,37 +59,59 @@ Future<void> main() async {
     await tester.pump();
   }
 
-  Finder title() => find.text(AppLocalizations.current.screenActionsTitle);
+  Finder hint() => find.text(AppLocalizations.current.screenActionsAllowHint);
 
-  testWidgets('the switch turns on-screen buttons on and off', (tester) async {
+  testWidgets('on by default, and quiet once the screen may be looked at', (tester) async {
+    expect(core.logic.screenActionsEnabled, isTrue);
     await pump(tester, SingleChildScrollView(child: LocalTile(small: false)));
-    await tester.tap(title());
     await tester.pumpAndSettle();
-    expect(core.settings.getScreenActionsEnabled(), isTrue);
-    await tester.tap(title());
+    expect(hint(), findsNothing);
+  });
+
+  testWidgets('a missing permission is asked for', (tester) async {
+    screen.failure = const ScreenException(ScreenProblem.noPermission);
+    await pump(tester, SingleChildScrollView(child: LocalTile(small: false)));
     await tester.pumpAndSettle();
-    expect(core.settings.getScreenActionsEnabled(), isFalse);
+    expect(hint(), findsOneWidget);
   });
 
   testWidgets('Android asks for consent first', (tester) async {
     debugHostPlatformOverride = TargetPlatform.android;
+    expect(core.logic.screenActionsEnabled, isFalse);
     await pump(tester, SingleChildScrollView(child: LocalTile(small: false)));
-    await tester.tap(title());
+    await tester.pumpAndSettle();
+    final allow = find.text(AppLocalizations.current.allow);
+    await tester.tap(allow);
     await tester.pumpAndSettle();
     await tester.tap(find.text(AppLocalizations.current.deny));
     await tester.pumpAndSettle();
-    expect(core.settings.getScreenActionsEnabled(), isFalse);
-    await tester.tap(title());
+    expect(core.logic.screenActionsEnabled, isFalse);
+    await tester.tap(allow);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(AppLocalizations.current.allow));
+    await tester.tap(allow.last);
     await tester.pumpAndSettle();
-    expect(core.settings.getScreenActionsEnabled(), isTrue);
+    expect(core.logic.screenActionsEnabled, isTrue);
+    expect(hint(), findsNothing);
+  });
+
+  testWidgets('Local never claims a connection to the trainer app', (tester) async {
+    core.local.isStarted.value = true;
+    core.local.isConnected.value = true;
+    addTearDown(() {
+      core.local.isStarted.value = false;
+      core.local.isConnected.value = false;
+    });
+    await pump(tester, SingleChildScrollView(child: LocalTile(small: false)));
+    await tester.pumpAndSettle();
+    final l = AppLocalizations.current;
+    expect(core.logic.onlyLocalConnected, isTrue);
+    expect(find.text(l.chainStepAppConnected('MyWhoosh')), findsNothing);
+    expect(find.text(l.statusOn), findsOneWidget);
   });
 
   testWidgets('not offered for other apps or where the system cannot do it', (tester) async {
     core.settings.setTrainerApp(Zwift());
-    await pump(tester, SingleChildScrollView(child: LocalTile(small: false)));
-    expect(title(), findsNothing);
+    expect(core.logic.showScreenActions, isFalse);
     core.settings.setTrainerApp(MyWhoosh());
     debugHostPlatformOverride = TargetPlatform.linux;
     expect(core.logic.showScreenActions, isFalse);
@@ -134,7 +157,6 @@ Future<void> main() async {
   });
 
   testWidgets('a button can step through the menus without any other connection', (tester) async {
-    await core.settings.setScreenActionsEnabled(true);
     final pair = KeyPair(buttons: [ControllerButton('KEYCODE_VOLUME_UP')], physicalKey: null, logicalKey: null);
     final page = ButtonEditPage(
       device: HidDevice('C10'),
@@ -159,7 +181,6 @@ Future<void> main() async {
   });
 
   testWidgets('a button can be set to a junction', (tester) async {
-    await core.settings.setScreenActionsEnabled(true);
     final pair = KeyPair(buttons: [ControllerButton('KEYCODE_VOLUME_UP')], physicalKey: null, logicalKey: null);
     await pump(
       tester,
@@ -183,7 +204,7 @@ Future<void> main() async {
     expect(pair.hasActiveAction, isTrue);
     expect(pair.label, InGameAction.junctionNext.title);
     expect(pair.waitsForConnectionMethod, isFalse);
-    await core.settings.setScreenActionsEnabled(false);
+    core.settings.setLocalEnabled(false);
     expect(pair.waitsForConnectionMethod, isTrue);
   });
 }

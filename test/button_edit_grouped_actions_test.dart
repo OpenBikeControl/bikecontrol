@@ -145,25 +145,15 @@ void main() {
     expect(find.textContaining('Now: '), findsOneWidget);
   });
 
-  testWidgets('MyWhoosh\'s weak actions are marked, with one note per group, not one per card', (tester) async {
+  testWidgets('what MyWhoosh does not react to properly is not offered', (tester) async {
     core.settings.setTrainerApp(MyWhoosh());
     await core.settings.setObpBleEnabled(true);
     core.actionHandler.init(MyWhoosh());
     await pumpEditor(tester);
-    final notes = find.text(AppLocalizations.current.markedActionsNotWellSupportedByMyWhoosh);
-    expect(notes, findsWidgets);
-    expect(
-      notes.evaluate().length,
-      lessThanOrEqualTo(tester.widgetList(find.byType(ActionGroupTitle)).length),
-    );
-    expect(find.text(AppLocalizations.current.notWellSupportedByMyWhoosh), findsNothing);
-    // The mark has its own room next to the name.
-    final card = find.ancestor(of: find.text(InGameAction.menu.title), matching: find.byType(SelectableCard));
-    final mark = find.descendant(of: card, matching: find.byIcon(LucideIcons.triangleAlert));
-    expect(
-      tester.getRect(mark).overlaps(tester.getRect(find.text(InGameAction.menu.title))),
-      isFalse,
-    );
+    expect(find.text(InGameAction.steerLeft.title), findsOneWidget);
+    for (final action in [InGameAction.gearSet, InGameAction.up, InGameAction.menu, InGameAction.home]) {
+      expect(find.text(action.title), findsNothing, reason: action.name);
+    }
   });
 
   testWidgets('the head names the button the way a rider reads it, not its code name', (tester) async {

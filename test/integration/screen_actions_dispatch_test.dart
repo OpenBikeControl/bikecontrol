@@ -1,3 +1,5 @@
+import 'package:bike_control/bluetooth/devices/gyroscope/gyroscope_steering.dart';
+import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/services/screen_actions/element_finder.dart';
 import 'package:bike_control/services/screen_actions/junction_finder.dart';
@@ -44,7 +46,6 @@ Future<void> main() async {
     core.settings.setTrainerApp(app);
     await core.settings.setLastTarget(Target.thisDevice);
     core.settings.setLocalEnabled(true);
-    await core.settings.setScreenActionsEnabled(true);
     app.keymap.keyPairs.add(
       KeyPair(buttons: const [turn], physicalKey: null, logicalKey: null, inGameAction: InGameAction.junctionNext),
     );
@@ -102,10 +103,10 @@ Future<void> main() async {
   });
 
   test('switched off, or for another trainer app, the screen is never looked at', () async {
-    await core.settings.setScreenActionsEnabled(false);
+    core.settings.setLocalEnabled(false);
     await press(turn);
     await press(dpad);
-    await core.settings.setScreenActionsEnabled(true);
+    core.settings.setLocalEnabled(true);
     core.settings.setTrainerApp(Zwift());
     await press(turn);
     expect(screen.looks, 0);
@@ -122,11 +123,70 @@ Future<void> main() async {
     expect(screen.frame, isNotNull);
   });
 
+  group('the default left and right of a Zwift controller', () {
+    const left = ZwiftButtons.navigationLeft, right = ZwiftButtons.navigationRight;
+    Future<ActionResult> hold(ControllerButton b) =>
+        actions.performAction(b, isKeyDown: true, isKeyUp: false, trigger: ButtonTrigger.longPress);
+    Future<ActionResult> release(ControllerButton b) =>
+        actions.performAction(b, isKeyDown: false, isKeyUp: true, trigger: ButtonTrigger.longPress);
+
+    void menu() => screen.paint = () {
+      final p = Painting(background: const Color(0xFFF2F3F7));
+      p.fill(const Rect.fromLTWH(140, 200, 200, 150), const Color(0xFF445ACD));
+      p.fill(const Rect.fromLTWH(600, 200, 200, 150), const Color(0xFF445ACD));
+      return p.frame();
+    };
+
+    test('brings up the menu frame, then moves it', () async {
+      menu();
+      await hold(left);
+      await pumpEventQueue();
+      expect(screen.frame, isNotNull);
+      // The release of a press that steered goes the same way.
+      expect(await release(left), isNot(isA<Ignored>()));
+      await hold(right);
+      await release(right);
+      final onRight = screen.frame!;
+      await hold(left);
+      expect(await release(left), isA<Ignored>());
+      expect(screen.frame!.left, lessThan(onRight.left));
+      await hold(right);
+      expect(screen.frame, onRight);
+    });
+
+    test('steers in a ride, and looks only once', () async {
+      for (var i = 0; i < 3; i++) {
+        await hold(left);
+        await pumpEventQueue();
+        await release(left);
+      }
+      expect(screen.frame, isNull);
+      expect(screen.looks, 1);
+    });
+
+    test('steering by phone never looks', () async {
+      menu();
+      app.keymap.keyPairs.add(
+        KeyPair(
+          buttons: [GyroscopeSteeringButtons.values.first],
+          physicalKey: null,
+          logicalKey: null,
+          inGameAction: InGameAction.steerLeft,
+          trigger: ButtonTrigger.longPress,
+        ),
+      );
+      await hold(GyroscopeSteeringButtons.values.first);
+      await pumpEventQueue();
+      expect(screen.looks, 0);
+    });
+  });
+
   test('on Android the gesture consent comes first', () async {
     debugHostPlatformOverride = TargetPlatform.android;
     core.settings.setLocalEnabled(false);
     core.settings.setAccessibilityDisclosure(AccessibilityDisclosure.keysOnly);
     core.settings.setLocalEnabled(true);
+    await core.settings.setScreenActionsConsent(true);
     atJunction();
     expect((await press(turn)).message, AppLocalizations.current.accessibilityGesturesNeedConsent);
     expect(screen.looks, 0);
