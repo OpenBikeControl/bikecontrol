@@ -38,7 +38,7 @@ class JunctionFinder {
   /// Arrow area and search band, in interface units.
   static const double _glyph = 75;
   static const double _reach = 430;
-  static const double _bandTop = 150;
+  static const double _bandTop = 70;
   static const double _bandBottom = 420;
 
   static final Map<int, List<_Template>> _templates = {};

@@ -35,6 +35,17 @@ void main() {
     ]);
   });
 
+  test('finds the tiles above the full workout panel of a 16:9 window', () {
+    final p = Painting(height: 540);
+    paintTile(p, JunctionDirection.left, const Offset(418, 343), chosen: true);
+    paintTile(p, JunctionDirection.right, const Offset(542, 343));
+
+    expect(JunctionFinder.find(p.frame(), scale: 0.5).map((o) => o.direction), [
+      JunctionDirection.left,
+      JunctionDirection.right,
+    ]);
+  });
+
   test('copes with a smaller interface when its size is not known', () {
     final p = Painting();
     paintTile(p, JunctionDirection.left, const Offset(420, 420), scale: 0.43);
