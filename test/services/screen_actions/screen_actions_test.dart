@@ -268,6 +268,7 @@ void main() {
     });
 
     test('back presses the arrow in the corner', () async {
+      screen.onTap = (_) => screen.paint = () => Painting(background: const Color(0xFF203040)).frame();
       expect(await actions.perform(InGameAction.back), ScreenOutcome.done);
       expect(screen.taps.single.dx, lessThan(140));
       expect(screen.taps.single.dy, lessThan(140));
@@ -295,8 +296,36 @@ void main() {
         ]);
         return p.frame();
       };
+      screen.onTap = (_) => screen.paint = () => Painting(background: const Color(0xFF203040)).frame();
       expect(await actions.perform(InGameAction.back), ScreenOutcome.done);
       expect((screen.taps.single - cross.center * 2).distance, lessThan(6));
+    });
+
+    test('back presses a cross without a button around it, not the arrow behind the dialog', () async {
+      const cross = Offset(690, 90);
+      final page = screen.paint;
+      screen.paint = () {
+        final p = Painting(background: const Color(0xFF8E9096));
+        p.fill(const Rect.fromLTWH(0, 0, 60, 50), const Color(0xFF70747C));
+        p.fill(const Rect.fromLTWH(250, 70, 460, 400), const Color(0xFFFFFFFF));
+        for (final l in const [
+          [Offset(-1, -1), Offset(1, 1)],
+          [Offset(-1, 1), Offset(1, -1)],
+        ]) {
+          p.line([for (final o in l) cross + o * 5], 2, const Color(0xFF2A3038));
+        }
+        return p.frame();
+      };
+      screen.onTap = (point) {
+        if ((point - cross * 2).distance < 12) screen.paint = page;
+      };
+      expect(await actions.perform(InGameAction.back), ScreenOutcome.done);
+      expect((screen.taps.single - cross * 2).distance, lessThan(6));
+    });
+
+    test('back says so when the page stays', () async {
+      expect(await actions.perform(InGameAction.back), ScreenOutcome.noReaction);
+      expect(screen.taps, hasLength(1));
     });
 
     test('steering is left alone until the frame shows', () async {
