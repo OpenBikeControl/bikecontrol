@@ -58,8 +58,8 @@ class ControllerMark extends StatelessWidget {
 class TrainerMark extends StatelessWidget {
   const TrainerMark({super.key, this.live = true, this.size = BkIconTile.defaultSize});
 
-  /// The art, inline rather than an asset: a Shorebird patch can change
-  /// Dart code but not assets, so this stays fixable after release.
+  /// The art, inline rather than an asset: on a computer a Shorebird
+  /// patch can change Dart code but not assets, so this stays fixable after release.
   /// 64-unit box, 1.8-unit round strokes; the flywheel's outline stops
   /// where the front leg passes in front of it.
   static const String svg = '''

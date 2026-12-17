@@ -42,6 +42,10 @@ on:
           - stable
           - beta
 
+# iOS and Android patches carry changed assets when the release was built with
+# Flutter 3.50.2 or newer. Desktop patches and older releases still get code
+# only. --allow-asset-diffs doesn't turn that off: it lets a patch through whose
+# other files can't be included.
 env:
   SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
 
