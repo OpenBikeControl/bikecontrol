@@ -80,6 +80,9 @@ Future<void> main() async {
       await tester.pump();
 
       final l10n = AppLocalizations.current;
+      // Closed while MyWhoosh's own actions are open.
+      await tester.tap(find.text(l10n.actionDestinationDevice));
+      await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.text(l10n.simulateMediaKey));
       await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.text(label == 'Next' ? l10n.next : l10n.playPause));

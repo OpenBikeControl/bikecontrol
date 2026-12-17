@@ -7,6 +7,8 @@ import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/utils/actions/android.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
+import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
+import 'package:bike_control/widgets/ui/bk_switch_row.dart';
 import 'package:bike_control/widgets/ui/connection_method.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:bike_control/widgets/ui/warning.dart';
@@ -163,6 +165,28 @@ class _LocalTileState extends State<LocalTile> {
               child: Text(context.i18n.viewDetailedInstructions),
             ),
           ],
+        ),
+      if (core.logic.showScreenActions)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: BkGroupedSection(
+            children: [
+              BkSwitchRow(
+                icon: LucideIcons.scanEye,
+                title: context.i18n.screenActionsTitle,
+                subtitle: context.i18n.screenActionsDescription,
+                value: core.settings.getScreenActionsEnabled(),
+                onToggle: () async {
+                  if (core.settings.getScreenActionsEnabled()) {
+                    await core.settings.setScreenActionsEnabled(false);
+                  } else {
+                    await enableScreenActions(context);
+                  }
+                  if (mounted) setState(() {});
+                },
+              ),
+            ],
+          ),
         ),
       if (_isRunningAndroidService == false)
         Warning(

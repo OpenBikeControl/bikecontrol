@@ -99,6 +99,12 @@ enum InGameAction {
   mapToggle('Map Toggle', icon: LucideIcons.map),
   spectateRider('Spectate Rider', icon: LucideIcons.eye),
 
+  // on-screen buttons of the trainer app
+  junctionNext('Junction: Next Direction', icon: LucideIcons.split),
+  ergToggle('ERG On/Off', icon: LucideIcons.zap),
+  workoutIntensityUp('Workout: Intensity Up', icon: LucideIcons.trendingUp),
+  workoutIntensityDown('Workout: Intensity Down', icon: LucideIcons.trendingDown),
+
   // trainer control
   trainerSwitchMode(
     'Trainer: Switch ERG/SIM',
@@ -201,6 +207,10 @@ enum InGameAction {
       InGameAction.changeRoute => l.actionChangeRoute,
       InGameAction.mapToggle => l.actionMapToggle,
       InGameAction.spectateRider => l.actionSpectateRider,
+      InGameAction.junctionNext => l.actionJunctionNext,
+      InGameAction.ergToggle => l.actionErgToggle,
+      InGameAction.workoutIntensityUp => l.actionWorkoutIntensityUp,
+      InGameAction.workoutIntensityDown => l.actionWorkoutIntensityDown,
       InGameAction.trainerSwitchMode => l.actionTrainerSwitchMode,
       InGameAction.zoneMode => l.actionZoneMode,
       InGameAction.trainerIntensityUp => l.actionTrainerIntensityUp,

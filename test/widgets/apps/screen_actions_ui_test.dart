@@ -1,0 +1,129 @@
+import 'package:bike_control/bluetooth/devices/hid/hid_device.dart';
+import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/main.dart' show OtherLocalizationsDelegate, screenshotMode;
+import 'package:bike_control/pages/button_edit.dart';
+import 'package:bike_control/services/screen_actions/screen_actions.dart';
+import 'package:bike_control/utils/actions/base_actions.dart' show StubActions, SupportedMode;
+import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/host_platform.dart';
+import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
+import 'package:bike_control/utils/keymap/apps/zwift.dart';
+import 'package:bike_control/utils/keymap/buttons.dart';
+import 'package:bike_control/utils/keymap/keymap.dart';
+import 'package:bike_control/utils/requirements/multi.dart';
+import 'package:bike_control/widgets/apps/local_tile.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
+
+import '../../services/screen_actions/fake_screen.dart';
+import '../../widget_snapshot.dart';
+
+Future<void> main() async {
+  await ensureSnapshotHarness();
+  late FakeScreen screen;
+
+  setUp(() async {
+    screenshotMode = false;
+    debugHostPlatformOverride = TargetPlatform.macOS;
+    core.settings.setTrainerApp(MyWhoosh());
+    await core.settings.setLastTarget(Target.thisDevice);
+    core.settings.setLocalEnabled(true);
+    core.actionHandler = StubActions(supportedModes: const [SupportedMode.keyboard])..init(MyWhoosh());
+    screen = FakeScreen(() => Painting().frame());
+    core.screenActions = ScreenActions(screen);
+  });
+
+  tearDown(() async {
+    screenshotMode = true;
+    debugHostPlatformOverride = null;
+    await core.settings.reset();
+  });
+
+  Future<void> pump(WidgetTester tester, Widget child) async {
+    tester.view.physicalSize = const Size(420, 5000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ShadcnApp(
+        localizationsDelegates: const [
+          ...ShadcnLocalizations.localizationsDelegates,
+          OtherLocalizationsDelegate(),
+          AppLocalizations.delegate,
+        ],
+        supportedLocales: const [Locale('en')],
+        home: Scaffold(child: child),
+      ),
+    );
+    await tester.pump();
+  }
+
+  Finder title() => find.text(AppLocalizations.current.screenActionsTitle);
+
+  testWidgets('the switch turns on-screen buttons on and off', (tester) async {
+    await pump(tester, SingleChildScrollView(child: LocalTile(small: false)));
+    await tester.tap(title());
+    await tester.pumpAndSettle();
+    expect(core.settings.getScreenActionsEnabled(), isTrue);
+    await tester.tap(title());
+    await tester.pumpAndSettle();
+    expect(core.settings.getScreenActionsEnabled(), isFalse);
+  });
+
+  testWidgets('Android asks for consent first', (tester) async {
+    debugHostPlatformOverride = TargetPlatform.android;
+    await pump(tester, SingleChildScrollView(child: LocalTile(small: false)));
+    await tester.tap(title());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppLocalizations.current.deny));
+    await tester.pumpAndSettle();
+    expect(core.settings.getScreenActionsEnabled(), isFalse);
+    await tester.tap(title());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppLocalizations.current.allow));
+    await tester.pumpAndSettle();
+    expect(core.settings.getScreenActionsEnabled(), isTrue);
+  });
+
+  testWidgets('not offered for other apps or where the system cannot do it', (tester) async {
+    core.settings.setTrainerApp(Zwift());
+    await pump(tester, SingleChildScrollView(child: LocalTile(small: false)));
+    expect(title(), findsNothing);
+    core.settings.setTrainerApp(MyWhoosh());
+    debugHostPlatformOverride = TargetPlatform.windows;
+    expect(core.logic.showScreenActions, isFalse);
+    debugHostPlatformOverride = TargetPlatform.android;
+    expect(core.logic.showScreenActions, isTrue);
+    screen.supported = false;
+    await core.screenActions.checkSupport();
+    expect(core.logic.showScreenActions, isFalse);
+  });
+
+  testWidgets('a button can be set to a junction', (tester) async {
+    await core.settings.setScreenActionsEnabled(true);
+    final pair = KeyPair(buttons: [ControllerButton('KEYCODE_VOLUME_UP')], physicalKey: null, logicalKey: null);
+    await pump(
+      tester,
+      ButtonEditPage(
+        device: HidDevice('C10'),
+        keyPair: pair,
+        keymap: MyWhoosh().keymap,
+        trigger: ButtonTrigger.singleClick,
+        onUpdate: () {},
+      ),
+    );
+    // Each one is its own card, with MyWhoosh's actions above this device's.
+    final thisDevice = tester.getTopLeft(find.text(AppLocalizations.current.actionDestinationDevice)).dy;
+    for (final action in ScreenActions.rideActions) {
+      expect(find.text(action.title), findsOneWidget, reason: action.name);
+      expect(tester.getTopLeft(find.text(action.title)).dy, lessThan(thisDevice));
+    }
+    await tester.tap(find.text(InGameAction.junctionNext.title));
+    await tester.pumpAndSettle();
+    expect(pair.inGameAction, InGameAction.junctionNext);
+    expect(pair.hasActiveAction, isTrue);
+    expect(pair.label, InGameAction.junctionNext.title);
+    expect(pair.waitsForConnectionMethod, isFalse);
+    await core.settings.setScreenActionsEnabled(false);
+    expect(pair.waitsForConnectionMethod, isTrue);
+  });
+}

@@ -7,6 +7,9 @@ import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/pages/markdown.dart';
 import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/host_platform.dart';
+import 'package:bike_control/utils/i18n_extension.dart';
+import 'package:bike_control/utils/requirements/multi.dart' show ScreenRecordingRequirement;
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/requirements/local_network.dart';
@@ -535,6 +538,32 @@ Future<bool> enableLocalControl(BuildContext context) async {
   }
   core.connection.signalNotification(LogNotification('Local Control: true'));
   return core.settings.getLocalEnabled();
+}
+
+/// Switches MyWhoosh's on-screen buttons on, asking for what they need first.
+/// Returns whether they are on afterwards.
+Future<bool> enableScreenActions(BuildContext context) async {
+  if (!core.settings.getLocalEnabled() && !await enableLocalControl(context)) return false;
+  if (!context.mounted) return false;
+  if (HostPlatform.isAndroid) {
+    // Google Play: say what the accessibility service is used for before it is.
+    final agreed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.i18n.screenActionsTitle),
+        content: Text(context.i18n.screenActionsConsentAndroid),
+        actions: [
+          SecondaryButton(onPressed: () => Navigator.pop(context, false), child: Text(context.i18n.deny)),
+          PrimaryButton(onPressed: () => Navigator.pop(context, true), child: Text(context.i18n.allow)),
+        ],
+      ),
+    );
+    if (agreed != true) return false;
+  } else if (!await satisfyRequirements(context, [ScreenRecordingRequirement()])) {
+    return false;
+  }
+  await core.settings.setScreenActionsEnabled(true);
+  return true;
 }
 
 /// The trainer app's connection in a word or two ("Network", "Bluetooth,

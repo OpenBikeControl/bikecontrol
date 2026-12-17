@@ -2,9 +2,12 @@ import Cocoa
 import FlutterMacOS
 
 public class KeypressSimulatorMacosPlugin: NSObject, FlutterPlugin {
+    private var screenReader: ScreenReader?
+
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(name: "dev.leanflutter.plugins/keypress_simulator", binaryMessenger: registrar.messenger)
         let instance = KeypressSimulatorMacosPlugin()
+        instance.screenReader = ScreenReader(messenger: registrar.messenger)
         registrar.addMethodCallDelegate(instance, channel: channel)
     }
 

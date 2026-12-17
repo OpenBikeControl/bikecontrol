@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:accessibility/accessibility.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart';
+import 'package:bike_control/services/screen_actions/screen_actions.dart';
 import 'package:bike_control/utils/actions/android.dart';
 import 'package:bike_control/utils/ble_device_ids.dart';
 import 'package:bike_control/utils/core.dart';
@@ -535,6 +536,7 @@ class KeyPair {
       (touchPosition != Offset.zero &&
           core.logic.showLocalRemoteOptions &&
           core.actionHandler.supportedModes.contains(SupportedMode.touch)) ||
+      (core.logic.screenActionsEnabled && core.screenActions.handles(inGameAction)) ||
       (inGameAction != null && core.logic.showObpActions && core.logic.obpSupportedActions.contains(inGameAction)) ||
       (inGameAction != null &&
           core.logic.showMyWhooshLink &&
@@ -605,12 +607,15 @@ class KeyPair {
   /// rider wants to know what a press does, not where it lands.
   String get actionLabel => _label(coordinates: false);
 
+  bool get _pressedOnScreen =>
+      core.logic.screenActionsEnabled && ScreenActions.rideActions.contains(inGameAction);
+
   String _label({required bool coordinates}) {
     // Under the selected app's name for it (Rouvy's Up for a stored action bar).
     final actionTitle = displayedControllerAction(inGameAction)?.title;
     final text =
         (inGameAction != null &&
-            (core.logic.emulatorEnabled || inGameAction!.isOutsideTrainerApp || runsInSelfHostedBikeControl))
+            (core.logic.emulatorEnabled || inGameAction!.isOutsideTrainerApp || runsInSelfHostedBikeControl || _pressedOnScreen))
         ? [
             actionTitle!,
             if (inGameActionValue != null)

@@ -11,6 +11,7 @@ import 'package:bike_control/main.dart' show shownKeymapName;
 import 'package:bike_control/pages/help_assistant/assistant_entry.dart';
 import 'package:bike_control/pages/touch_area.dart';
 import 'package:bike_control/services/assistant_screen.dart';
+import 'package:bike_control/services/screen_actions/screen_actions.dart';
 import 'package:bike_control/utils/actions/android.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/actions/screenshot_folder.dart';
@@ -1170,6 +1171,8 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     final obpButtons = core.logic.showObpActions
         ? core.logic.obpSupportedButtons.where((b) => b.action != null).toList()
         : const <ControllerButton>[];
+    // MyWhoosh's own buttons, which BikeControl presses on its screen.
+    final onScreen = core.logic.showScreenActions ? ScreenActions.rideActions.toList() : const <InGameAction>[];
     final isMyWhooshTrainer = core.settings.getTrainerApp() is MyWhoosh;
 
     // The cards that got a "not well supported by MyWhoosh" mark.
@@ -1178,7 +1181,8 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
       for (final source in [trainerDirect, whoosh, zwift, bc2]) {
         if (source.contains(action)) return _trainerConnectionAction(action, source);
       }
-      final button = obpButtons.firstWhere((b) => b.action == action);
+      final button = obpButtons.where((b) => b.action == action).firstOrNull;
+      if (button == null) return _screenAction(action);
       final poorlySupported = isMyWhooshTrainer && _myWhooshPoorlySupportedObpActions.contains(action);
       if (poorlySupported) marked.add(action);
       return _obpControllerButtonAction(button, action, poorlySupported);
@@ -1200,6 +1204,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
       ...zwift,
       ...bc2,
       ...obpButtons.map((b) => b.action!),
+      ...onScreen,
     ].where((a) => !trainerDirect.contains(a)).toList();
     final hints = _buildConnectionHints();
     final app = core.settings.getTrainerApp();
@@ -1307,6 +1312,31 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
       _ => null,
     };
   }
+
+  /// Asks for what pressing on MyWhoosh's screen needs the first time one is
+  /// chosen.
+  Widget _screenAction(InGameAction action) => Builder(
+    builder: (context) => SelectableCard(
+      icon: action.icon,
+      title: Text(action.title),
+      isActive: core.logic.screenActionsEnabled && _keyPair.inGameAction == action,
+      onPressed: () async {
+        if (!core.logic.screenActionsEnabled && !await enableScreenActions(context)) return;
+        _keyPair.touchPosition = Offset.zero;
+        _keyPair.physicalKey = null;
+        _keyPair.logicalKey = null;
+        _keyPair.modifiers = [];
+        _keyPair.androidAction = null;
+        _keyPair.androidIntentAction = null;
+        _keyPair.command = null;
+        _keyPair.screenshotPath = null;
+        _keyPair.inGameAction = action;
+        _keyPair.inGameActionValue = null;
+        widget.onUpdate();
+        if (mounted) setState(() {});
+      },
+    ),
+  );
 
   Widget _trainerConnectionAction(InGameAction action, List<InGameAction> supportedActions) {
     return Builder(

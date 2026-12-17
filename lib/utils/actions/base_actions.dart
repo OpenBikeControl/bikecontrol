@@ -8,6 +8,8 @@ import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/bluetooth/devices/wahoo/wahoo_kickr_headwind.dart';
 import 'package:bike_control/main.dart';
+import 'package:bike_control/services/screen_actions/screen_actions.dart';
+import 'package:bike_control/services/screen_actions/screen_driver.dart';
 import 'package:bike_control/services/shift_feedback/shift_feedback_service.dart';
 import 'package:bike_control/services/workout/workout_recorder.dart';
 import 'package:bike_control/utils/actions/android.dart';
@@ -302,6 +304,11 @@ abstract class BaseActions {
 
     final keyPair = supportedApp!.keymap.getKeyPair(button, trigger: trigger);
     if (keyPair == null || keyPair.hasNoAction) {
+      // A D-pad steps through MyWhoosh's menus without being mapped first.
+      if (trigger == ButtonTrigger.singleClick && ScreenActions.menuActions.contains(button.action)) {
+        final result = await _performScreenAction(button.action, button, isKeyDown: isKeyDown);
+        if (result is! NotHandled) return result;
+      }
       return Error(
         AppLocalizations.current.noActionAssignedForButton(button.name.splitByUpperCase()),
         type: ErrorType.noActionAssigned,
@@ -379,6 +386,9 @@ abstract class BaseActions {
     if (guard is! NotHandled) {
       return guard;
     }
+
+    final screenResult = await _performScreenAction(keyPair.inGameAction, button, isKeyDown: isKeyDown);
+    if (screenResult is! NotHandled) return screenResult;
 
     // Handle Headwind actions
     if (keyPair.inGameAction == InGameAction.headwindSpeed ||
@@ -638,6 +648,71 @@ abstract class BaseActions {
       }
     }
     return directConnectHandled;
+  }
+
+  /// Presses the on-screen button for [action] in MyWhoosh's window, where the
+  /// rider switched that on. [NotHandled] when there is none on this screen,
+  /// so the press goes on to the trainer app the usual way.
+  Future<ActionResult> _performScreenAction(
+    InGameAction? action,
+    ControllerButton button, {
+    required bool isKeyDown,
+  }) async {
+    if (action == null || !core.logic.screenActionsEnabled || !core.screenActions.handles(action)) {
+      return NotHandled('', button: button);
+    }
+    // A connection that carries it is quicker, and leaves the pointer alone.
+    if (ScreenActions.rideActions.contains(action) &&
+        !core.screenActions.menuActive &&
+        core.logic.connectedTrainerConnections.any(
+          (c) => c.type != ConnectionMethodType.local && c.isConnected.value && c.supportedActions.contains(action),
+        )) {
+      return NotHandled('', button: button);
+    }
+    final l = AppLocalizations.current;
+    final onlyOnScreen = ScreenActions.rideActions.contains(action) && action != InGameAction.uturn;
+    if (!isKeyDown) {
+      return onlyOnScreen || core.screenActions.menuActive ? Ignored('', button: button) : NotHandled('', button: button);
+    }
+    if (HostPlatform.isAndroid && !core.settings.mayUseAccessibilityGestures()) {
+      return Error(l.accessibilityGesturesNeedConsent, type: ErrorType.noConnectionMethod, button: button);
+    }
+    final ScreenOutcome outcome;
+    try {
+      outcome = await core.screenActions.perform(action);
+    } on ScreenException catch (e, s) {
+      switch (e.problem) {
+        case ScreenProblem.noPermission:
+          return Error(l.screenActionsNoPermission, button: button);
+        case ScreenProblem.appNotVisible:
+          // MyWhoosh may run elsewhere and take this over the network.
+          return onlyOnScreen ? Error(l.screenActionsAppNotVisible, button: button) : NotHandled('', button: button);
+        case ScreenProblem.captureFailed:
+          recordError(e, s, context: 'screenAction');
+          return Error(l.screenActionsCaptureFailed, button: button);
+      }
+    }
+    switch (outcome) {
+      case ScreenOutcome.done:
+        await IAPManager.instance.incrementCommandCount();
+        return Success(action.title, button: button);
+      case ScreenOutcome.busy:
+        return Ignored('', button: button);
+      case ScreenOutcome.notHandled:
+        return NotHandled('', button: button);
+      case ScreenOutcome.noRide:
+        return onlyOnScreen ? Error(l.screenActionsNoRide, button: button) : NotHandled('', button: button);
+      case ScreenOutcome.noJunction:
+        return Error(l.screenActionsNoJunction, button: button);
+      case ScreenOutcome.noWorkout:
+        return Error(l.screenActionsNoWorkout, button: button);
+      case ScreenOutcome.noReaction:
+        return Error(l.screenActionsNoReaction, button: button);
+      case ScreenOutcome.nothingToSelect:
+        return Error(l.screenActionsNothingToSelect, button: button);
+      case ScreenOutcome.noBackButton:
+        return Error(l.screenActionsNoBackButton, button: button);
+    }
   }
 
   Future<ActionResult> _handleDirectConnect(

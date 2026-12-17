@@ -58,6 +58,8 @@ import 'package:bike_control/utils/actions/android_hid_keys.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/actions/remote.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
+import 'package:bike_control/services/screen_actions/method_channel_screen_driver.dart';
+import 'package:bike_control/services/screen_actions/screen_actions.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
@@ -157,6 +159,9 @@ class Core {
   late final obpBluetoothEmulator = OpenBikeControlBluetoothEmulator();
   late final obpBrowserEmulator = OpenBikeControlBrowserEmulator();
   late final bc2BluetoothEmulator = CycplusBc2BluetoothEmulator();
+
+  /// MyWhoosh's on-screen buttons (junctions, ERG, menus) on this device.
+  ScreenActions screenActions = ScreenActions(const MethodChannelScreenDriver(app: 'MyWhoosh'));
 
   /// Streams steering devices' calibrated angle to connected OpenBikeControl
   /// apps as `0x1B`. Not final: tests swap in their own.
@@ -498,6 +503,17 @@ class CoreLogic {
         core.settings.getTrainerApp()?.acceptsSimulatedInput != false &&
         (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux || HostPlatform.isAndroid);
   }
+
+  /// Whether MyWhoosh's on-screen buttons can be pressed from here at all: it
+  /// runs on this device, and the system lets BikeControl look at its window.
+  bool get showScreenActions =>
+      showLocalControl &&
+      core.screenActions.supported &&
+      core.settings.getTrainerApp() is MyWhoosh &&
+      (HostPlatform.isMacOS || HostPlatform.isAndroid);
+
+  bool get screenActionsEnabled =>
+      showScreenActions && core.settings.getLocalEnabled() && core.settings.getScreenActionsEnabled();
 
   bool get canRunAndroidService {
     return HostPlatform.isAndroid && core.actionHandler is AndroidActions;

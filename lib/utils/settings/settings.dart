@@ -9,6 +9,7 @@ import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.d
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/services/settings_sync_service.dart';
+import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/ble_device_ids.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
@@ -86,6 +87,9 @@ class Settings {
         // and it's not needed for the app to function — so never let startup
         // wait on it at all. The guard still logs if it stalls.
         unawaited(_guardedInitStep('notifications', () => NotificationRequirement.setup()));
+      }
+      if (!screenshotMode && (HostPlatform.isMacOS || HostPlatform.isAndroid)) {
+        unawaited(_guardedInitStep('screenActions', core.screenActions.checkSupport));
       }
       initializeActions(getLastTarget()?.connectionType ?? ConnectionType.unknown);
 
@@ -1010,6 +1014,12 @@ class Settings {
   void setLocalEnabled(bool value) {
     prefs.setBool('local_control_enabled', value);
   }
+
+  /// Whether BikeControl may look at MyWhoosh's window to press its on-screen
+  /// buttons (see ScreenActions).
+  bool getScreenActionsEnabled() => prefs.getBool('screen_actions_enabled') ?? false;
+
+  Future<void> setScreenActionsEnabled(bool value) => prefs.setBool('screen_actions_enabled', value);
 
   // Button Simulator Hotkey Settings
   Map<InGameAction, String> getButtonSimulatorHotkeys() {
