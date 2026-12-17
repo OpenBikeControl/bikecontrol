@@ -12,6 +12,7 @@ import 'package:bike_control/widgets/keymap/hold_action_warning.dart';
 import 'package:bike_control/widgets/keymap/mapping.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_pill_button.dart';
+import 'package:bike_control/widgets/ui/bk_sticky_head.dart';
 import 'package:bike_control/widgets/ui/bk_tappable.dart';
 import 'package:bike_control/widgets/ui/bk_word_safe_text.dart';
 import 'package:bike_control/widgets/ui/button_widget.dart';
@@ -95,122 +96,131 @@ class _KeymapButtonDetailState extends State<KeymapButtonDetail> {
     final trigger = widget.selection.trigger;
     final editable = app is CustomApp;
 
-    return Column(
+    // The button and its triggers stay in view while the actions, a long list
+    // on a computer, scroll under them.
+    return BkStickyHead(
       key: const ValueKey('mapping-detail'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // The picked button.
-        Padding(
-          key: ValueKey('mapping-detail-${button.name}'),
-          padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
-          child: Row(
-            children: [
-              ExcludeSemantics(child: ButtonWidget(button: button, size: 52)),
-              const Gap(14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 4,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        button.plainName,
-                        style: context.typography.x2Large.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.4),
-                      ),
-                    ),
-                    Text(
-                      '${device.displayName(context)} · ${context.i18n.mappingForApp(shownKeymapName(app.name))}',
-                      style: context.typography.small.copyWith(color: cs.mutedForeground),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        // Its triggers.
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
+      head: ColoredBox(
+        color: cs.background,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final t in ButtonTrigger.values)
-              Expanded(
-                child: _TriggerCard(
-                  key: ValueKey('mapping-trigger-card-${t.name}'),
-                  trigger: t,
-                  keyPair: keymap.getKeyPair(button, trigger: t),
-                  pro: mappingTriggerIsPro(keymap, button, t),
-                  selected: editable && t == trigger,
-                  onPressed: () => _pickTrigger(device, button, keymap, t),
-                ),
+            // The picked button.
+            Padding(
+              key: ValueKey('mapping-detail-${button.name}'),
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
+              child: Row(
+                children: [
+                  ExcludeSemantics(child: ButtonWidget(button: button, size: 52)),
+                  const Gap(14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 4,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            button.plainName,
+                            style: context.typography.x2Large.copyWith(
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${device.displayName(context)} · ${context.i18n.mappingForApp(shownKeymapName(app.name))}',
+                          style: context.typography.small.copyWith(color: cs.mutedForeground),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-          ],
-        ),
-        const Gap(20),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-          child: Semantics(
-            header: true,
-            child: Text(
-              context.i18n.editingTrigger(trigger.title),
-              style: context.typography.large.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.2),
             ),
-          ),
-        ),
-        if (editable)
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
-            decoration: BoxDecoration(
-              color: cs.card,
-              borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
-            ),
-            child: ButtonEditPage(
-              // A fresh picker per button, trigger and mapping: it edits the
-              // key pair it was built with.
-              key: ValueKey('picker-${identityHashCode(keymap)}-${button.name}-${trigger.name}'),
-              embedded: true,
-              device: device,
-              keyPair: keymap.getOrCreateKeyPair(button, trigger: trigger),
-              keymap: keymap,
-              trigger: trigger,
-              onUpdate: () {
-                keymap.signalUpdate();
-                persistMappingEdit();
-                widget.onUpdate();
-              },
-              // The picker follows the action to its long press.
-              onMovedToLongPress: () {
-                widget.selection.selectTrigger(ButtonTrigger.longPress);
-                widget.onUpdate();
-              },
-            ),
-          )
-        else
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: cs.card,
-              borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
-            ),
-            child: Column(
+            // Its triggers.
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 12,
               children: [
-                Text(
-                  context.i18n.mappingEditMakesCopy(shownKeymapName(app.name)),
-                  style: context.typography.small.copyWith(color: cs.mutedForeground),
-                ),
-                BkPillButton(
-                  expand: false,
-                  onPressed: () => _pickTrigger(device, button, keymap, trigger),
-                  leading: const Icon(LucideIcons.pencil, size: 16),
-                  child: Text(context.i18n.chainEdit),
-                ),
+                for (final t in ButtonTrigger.values)
+                  Expanded(
+                    child: _TriggerCard(
+                      key: ValueKey('mapping-trigger-card-${t.name}'),
+                      trigger: t,
+                      keyPair: keymap.getKeyPair(button, trigger: t),
+                      pro: mappingTriggerIsPro(keymap, button, t),
+                      selected: editable && t == trigger,
+                      onPressed: () => _pickTrigger(device, button, keymap, t),
+                    ),
+                  ),
               ],
             ),
-          ),
-      ],
+            const Gap(20),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  context.i18n.editingTrigger(trigger.title),
+                  style: context.typography.large.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.2),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      body: editable
+          ? Container(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+              decoration: BoxDecoration(
+                color: cs.card,
+                borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
+              ),
+              child: ButtonEditPage(
+                // A fresh picker per button, trigger and mapping: it edits the
+                // key pair it was built with.
+                key: ValueKey('picker-${identityHashCode(keymap)}-${button.name}-${trigger.name}'),
+                embedded: true,
+                device: device,
+                keyPair: keymap.getOrCreateKeyPair(button, trigger: trigger),
+                keymap: keymap,
+                trigger: trigger,
+                onUpdate: () {
+                  keymap.signalUpdate();
+                  persistMappingEdit();
+                  widget.onUpdate();
+                },
+                // The picker follows the action to its long press.
+                onMovedToLongPress: () {
+                  widget.selection.selectTrigger(ButtonTrigger.longPress);
+                  widget.onUpdate();
+                },
+              ),
+            )
+          : Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: cs.card,
+                borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 12,
+                children: [
+                  Text(
+                    context.i18n.mappingEditMakesCopy(shownKeymapName(app.name)),
+                    style: context.typography.small.copyWith(color: cs.mutedForeground),
+                  ),
+                  BkPillButton(
+                    expand: false,
+                    onPressed: () => _pickTrigger(device, button, keymap, trigger),
+                    leading: const Icon(LucideIcons.pencil, size: 16),
+                    child: Text(context.i18n.chainEdit),
+                  ),
+                ],
+              ),
+            ),
     );
   }
 }

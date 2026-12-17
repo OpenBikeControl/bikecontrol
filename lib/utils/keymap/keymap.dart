@@ -21,7 +21,9 @@ import '../../bluetooth/devices/elite/elite_square.dart';
 import '../actions/base_actions.dart';
 import 'apps/bike_control.dart';
 import 'apps/custom_app.dart';
+import 'apps/my_whoosh.dart';
 import 'apps/supported_app.dart';
+import 'my_whoosh_emotes.dart';
 
 enum AndroidSystemAction {
   back('Back', LucideIcons.chevronLeft, GlobalAction.back),
@@ -612,6 +614,12 @@ class KeyPair {
   bool get _pressedOnScreen =>
       core.logic.screenActionsEnabled && ScreenActions.offeredActions.contains(inGameAction);
 
+  /// The MyWhoosh emote this plays, over a connection or with its key.
+  MyWhooshEmote? get myWhooshEmote =>
+      inGameAction == InGameAction.emote && core.settings.getTrainerApp() is MyWhoosh
+      ? MyWhooshEmote.of(inGameActionValue)
+      : null;
+
   String _label({required bool coordinates}) {
     // Under the selected app's name for it (Rouvy's Up for a stored action bar).
     final actionTitle = displayedControllerAction(inGameAction)?.title;
@@ -619,8 +627,8 @@ class KeyPair {
         (inGameAction != null &&
             (core.logic.emulatorEnabled || inGameAction!.isOutsideTrainerApp || runsInSelfHostedBikeControl || _pressedOnScreen))
         ? [
-            actionTitle!,
-            if (inGameActionValue != null)
+            myWhooshEmote?.label ?? actionTitle!,
+            if (inGameActionValue != null && myWhooshEmote == null)
               switch (inGameAction) {
                 InGameAction.ergSetTarget => '$inGameActionValue W',
                 InGameAction.ergSetTargetPct => '$inGameActionValue %',
@@ -666,6 +674,7 @@ class KeyPair {
       if (baseKey.trim().isEmpty) {
         return 'Space';
       }
+      if (myWhooshEmote case final emote?) return emote.label;
       return baseKey + (inGameAction != null ? ' ($actionTitle)' : '');
     }
 

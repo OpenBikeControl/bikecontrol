@@ -88,7 +88,7 @@ class MyWhoosh extends SupportedApp {
             logicalKey: LogicalKeyboardKey.digit2,
           ),
           KeyPair(
-            buttons: [ControllerButton('First Bump', action: InGameAction.emote)],
+            buttons: [ControllerButton('Fist Bump', action: InGameAction.emote)],
             inGameAction: InGameAction.emote,
             inGameActionValue: 3,
             physicalKey: PhysicalKeyboardKey.digit3,

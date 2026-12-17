@@ -12,8 +12,10 @@ import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
+import 'package:bike_control/utils/keymap/my_whoosh_emotes.dart';
 import 'package:bike_control/utils/requirements/multi.dart';
 import 'package:bike_control/widgets/apps/local_tile.dart';
+import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -138,8 +140,6 @@ Future<void> main() async {
         onUpdate: () {},
       ),
     );
-    await tester.tap(find.text(AppLocalizations.current.actionDestinationDevice));
-    await tester.pumpAndSettle();
     await tester.tap(find.text(InGameAction.switchApp.title));
     await tester.pumpAndSettle();
     expect(pair.inGameAction, InGameAction.switchApp);
@@ -206,5 +206,33 @@ Future<void> main() async {
     expect(pair.waitsForConnectionMethod, isFalse);
     core.settings.setLocalEnabled(false);
     expect(pair.waitsForConnectionMethod, isTrue);
+  });
+
+  testWidgets('a button can play one of MyWhoosh\'s emotes with its key', (tester) async {
+    final pair = KeyPair(buttons: [ControllerButton('KEYCODE_VOLUME_UP')], physicalKey: null, logicalKey: null);
+    await pump(
+      tester,
+      ButtonEditPage(
+        device: HidDevice('C10'),
+        keyPair: pair,
+        keymap: MyWhoosh().keymap,
+        trigger: ButtonTrigger.singleClick,
+        onUpdate: () {},
+      ),
+    );
+    final thisDevice = tester.getTopLeft(find.text(AppLocalizations.current.actionDestinationDevice)).dy;
+    for (final emote in MyWhooshEmote.values) {
+      expect(tester.getTopLeft(find.text(emote.label)).dy, lessThan(thisDevice), reason: emote.name);
+    }
+    // This device's own actions are open too, on a computer.
+    expect(find.text(AppLocalizations.current.simulateKeyboardShortcut), findsOneWidget);
+    await tester.tap(find.text(MyWhooshEmote.thumbsUp.label));
+    await tester.pumpAndSettle();
+    expect(pair.physicalKey, PhysicalKeyboardKey.digit7);
+    expect(pair.label, MyWhooshEmote.thumbsUp.label);
+    expect(pair.hasActiveAction, isTrue);
+    expect(KeyPair.decode(pair.encode())!.label, MyWhooshEmote.thumbsUp.label);
+    final active = tester.widgetList<SelectableCard>(find.byType(SelectableCard)).where((c) => c.isActive);
+    expect(active, hasLength(1));
   });
 }
