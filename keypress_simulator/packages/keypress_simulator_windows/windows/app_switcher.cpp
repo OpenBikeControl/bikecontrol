@@ -106,7 +106,7 @@ bool IsAppWindow(HWND hwnd) {
 
 struct Windows {
   const std::vector<std::wstring>* names;
-  // The frontmost of each kind, an open window before a minimized one.
+  // The last used of each kind, an open window before a minimized one.
   HWND target = nullptr;
   HWND other = nullptr;
 };
@@ -117,7 +117,8 @@ BOOL CALLBACK Consider(HWND hwnd, LPARAM lparam) {
     return TRUE;
   }
   HWND& place = Matches(hwnd, *windows->names) ? windows->target : windows->other;
-  if (!place || (IsIconic(place) && !IsIconic(hwnd))) place = hwnd;
+  // Minimizing moves a window behind all others, so the latest comes last.
+  if (!place || IsIconic(place)) place = hwnd;
   return TRUE;
 }
 

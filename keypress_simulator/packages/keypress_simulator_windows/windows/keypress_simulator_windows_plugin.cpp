@@ -28,12 +28,14 @@ namespace keypress_simulator_windows {
 struct FindWindowData {
   std::string targetProcessName;
   std::string targetWindowTitle;
+  bool minimized;
   HWND foundWindow;
 };
 
 BOOL CALLBACK EnumWindowsCallback(HWND hwnd, LPARAM lParam);
 HWND FindTargetWindow(const std::string& processName,
-                      const std::string& windowTitle);
+                      const std::string& windowTitle,
+                      bool minimized = false);
 
 // static
 void KeypressSimulatorWindowsPlugin::RegisterWithRegistrar(
@@ -98,6 +100,24 @@ void KeypressSimulatorWindowsPlugin::SimulateKeyPress(
         Sleep(50);  // Brief delay to ensure window is focused
       }
       break;
+    }
+  }
+
+  // The app the key is meant for also takes it while minimized. Without this
+  // the key would go to whichever app is in front.
+  auto target = args.find(EncodableValue("targetAppName"));
+  if (targetWindow == NULL && target != args.end()) {
+    auto name = std::get_if<std::string>(&target->second);
+    for (const std::string& processName : compatibleApps) {
+      if (!name || name->empty() ||
+          _strnicmp(processName.c_str(), name->c_str(), name->size()) != 0) {
+        continue;
+      }
+      targetWindow = FindTargetWindow(processName, "", true);
+      if (targetWindow != NULL) {
+        foundProcessName = processName;
+        break;
+      }
     }
   }
 
@@ -277,8 +297,7 @@ void KeypressSimulatorWindowsPlugin::SimulateMouseClick(
 BOOL CALLBACK EnumWindowsCallback(HWND hwnd, LPARAM lParam) {
   FindWindowData* data = reinterpret_cast<FindWindowData*>(lParam);
 
-  // Check if window is visible and not minimized
-  if (!IsWindowVisible(hwnd) || IsIconic(hwnd)) {
+  if (!IsWindowVisible(hwnd) || (IsIconic(hwnd) && !data->minimized)) {
     return TRUE;  // Continue enumeration
   }
 
@@ -324,10 +343,11 @@ BOOL CALLBACK EnumWindowsCallback(HWND hwnd, LPARAM lParam) {
 }
 
 HWND FindTargetWindow(const std::string& processName,
-                      const std::string& windowTitle) {
+                      const std::string& windowTitle, bool minimized) {
   FindWindowData data;
   data.targetProcessName = processName;
   data.targetWindowTitle = windowTitle;
+  data.minimized = minimized;
   data.foundWindow = NULL;
 
   EnumWindows(EnumWindowsCallback, reinterpret_cast<LPARAM>(&data));
