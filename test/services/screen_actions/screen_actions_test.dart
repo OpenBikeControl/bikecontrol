@@ -273,6 +273,32 @@ void main() {
       expect(screen.taps.single.dy, lessThan(140));
     });
 
+    test('back presses the cross of a dialog', () async {
+      const cross = Rect.fromLTWH(900, 84, 30, 30), other = Rect.fromLTWH(850, 84, 30, 30);
+      void button(Painting p, Rect r, List<List<Offset>> lines) {
+        p.fill(r, const Color(0xFFDDE0E8));
+        for (final l in lines) {
+          p.line([for (final o in l) r.center + o * 5], 2, const Color(0xFF2A3038));
+        }
+      }
+
+      screen.paint = () {
+        final p = Painting(background: const Color(0xFFF2F3F7));
+        // A plus is something else.
+        button(p, other, const [
+          [Offset(-1, 0), Offset(1, 0)],
+          [Offset(0, -1), Offset(0, 1)],
+        ]);
+        button(p, cross, const [
+          [Offset(-1, -1), Offset(1, 1)],
+          [Offset(-1, 1), Offset(1, -1)],
+        ]);
+        return p.frame();
+      };
+      expect(await actions.perform(InGameAction.back), ScreenOutcome.done);
+      expect((screen.taps.single - cross.center * 2).distance, lessThan(6));
+    });
+
     test('steering is left alone until the frame shows', () async {
       expect(actions.handles(InGameAction.steerLeft), isFalse);
       expect(await actions.perform(InGameAction.steerLeft), ScreenOutcome.notHandled);

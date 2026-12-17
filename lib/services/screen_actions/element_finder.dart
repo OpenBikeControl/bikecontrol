@@ -86,6 +86,42 @@ class ElementFinder {
     return result;
   }
 
+  /// How clearly there is a cross, as on a button that closes a page, in the
+  /// middle of [rect]: the difference in brightness, or 0 when there is none.
+  static int cross(ScreenFrame frame, Rect rect) {
+    if ((rect.width - rect.height).abs() > rect.longestSide * 0.25) return 0;
+    final reach = (rect.shortestSide * 0.3).floor();
+    if (reach < 4) return 0;
+    int light(int x, int y) => (frame.r(x, y) * 3 + frame.g(x, y) * 6 + frame.b(x, y)) ~/ 10;
+
+    final all = <(int, int, int)>[];
+    for (var y = (rect.center.dy - reach).round(); y <= rect.center.dy + reach; y++) {
+      for (var x = (rect.center.dx - reach).round(); x <= rect.center.dx + reach; x++) {
+        if (frame.contains(x, y)) all.add((x, y, light(x, y)));
+      }
+    }
+    final sorted = [for (final p in all) p.$3]..sort();
+    final ground = sorted[sorted.length ~/ 2];
+    final strongest = max(ground - sorted.first, sorted.last - ground);
+    if (strongest < 25) return 0;
+    final ink = all.where((p) => (p.$3 - ground).abs() > strongest * 0.5).toList();
+    final left = ink.map((p) => p.$1).reduce(min), right = ink.map((p) => p.$1).reduce(max);
+    final top = ink.map((p) => p.$2).reduce(min), bottom = ink.map((p) => p.$2).reduce(max);
+    final width = right - left + 1, height = bottom - top + 1;
+    if (width < 5 || (width - height).abs() > max(1, width * 0.2)) return 0;
+
+    // Along both diagonals all the way to the corners, and nowhere else.
+    final cx = (left + right) / 2, cy = (top + bottom) / 2;
+    final arms = <(bool, bool)>{};
+    var off = 0;
+    for (final (x, y, _) in ink) {
+      final dx = x - cx, dy = y - cy;
+      if ((dx.abs() - dy.abs()).abs() > max(1.5, width * 0.16)) off++;
+      if (dx.abs() > width * 0.3 && dy.abs() > height * 0.3) arms.add((dx > 0, dy > 0));
+    }
+    return arms.length == 4 && off <= ink.length * 0.12 && ink.length < width * height * 0.65 ? strongest : 0;
+  }
+
   /// Whether most of [frame] is plain, rather than a picture of scenery as
   /// shown while something loads.
   static bool _isPage(ScreenFrame frame) {

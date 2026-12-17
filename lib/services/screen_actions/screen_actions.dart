@@ -447,6 +447,18 @@ class ScreenActions {
   /// bottom left, or the cross at the top right of a panel.
   ScreenElement? _backButton() {
     final width = _page!.width.toDouble(), height = _page!.height.toDouble();
+    // The cross of a dialog, rather than one on the dimmed page behind it.
+    ScreenElement? cross;
+    var clearest = 0;
+    for (final e in _elements) {
+      if (e.rect.center.dx < width * 0.8 || e.rect.center.dy > height * 0.35) continue;
+      final clear = ElementFinder.cross(_page!, e.rect);
+      if (clear <= clearest) continue;
+      clearest = clear;
+      cross = e;
+    }
+    if (cross != null) return cross;
+
     bool square(Rect r) => (r.width - r.height).abs() < r.longestSide * 0.25;
     final corner = _elements.where((e) => e.rect.left < 3 && e.rect.top < 3 && e.rect.width < width * 0.12);
     final bottom = _elements.where(

@@ -227,6 +227,10 @@ class ScreenReader : MethodChannel.MethodCallHandler {
             params.fitInsetsTypes = 0
             params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            // Jump to the next button: while it slides, the frame is between two.
+            params.setCanPlayMoveAnimation(false)
+        }
         val view = frameView
         if (view != null && frameOwner === service) {
             windows.updateViewLayout(view, params)
