@@ -177,10 +177,9 @@ void main() {
     tester.view.physicalSize = const Size(500, 3000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    ZwiftClickV2RightSide device(String id) =>
-        ZwiftClickV2RightSide(BleDevice(deviceId: id, name: 'Zwift Click'))
-          ..claimButtons()
-          ..isConnected = true;
+    ZwiftClickV2RightSide device(String id) => ZwiftClickV2RightSide(BleDevice(deviceId: id, name: 'Zwift Click'))
+      ..claimButtons()
+      ..isConnected = true;
     final other = device('first-puck');
     final puck = device('rename-me');
     core.connection.devices.addAll([other, puck]);
@@ -245,8 +244,6 @@ void main() {
       StagesSmartBike(scan()): 'shifters',
       TacxNeoBike(scan()): 'shifters',
       ShimanoDi2(scan())..availableButtons.addAll(ShimanoDi2Buttons.values): 'di2',
-      OpenBikeControlDevice(scan()): 'keypad',
-      WheeltopEds(scan(), edsType: WheeltopEdsType.ox): 'keypad',
     };
     for (final entry in cases.entries) {
       final device = entry.key;
@@ -326,7 +323,7 @@ void main() {
       di2.availableButtons.add(ControllerButton('D-Fly Channel $i'));
     }
     await core.settings.setShimanoDfly('guide-test', true);
-    expect(Controller3DRegistry.assetFor(di2), Controller3DRegistry.keypad);
+    expect(Controller3DRegistry.assetFor(di2), isNull);
     await core.settings.setShimanoSwitchBackup('guide-test', [
       for (final slot in [0, 1])
         ShimanoShifterSwitches(
@@ -342,14 +339,24 @@ void main() {
     expect(channels.buttons.map((b) => b.short), ['C1', 'C2', 'C3', 'C4']);
   });
 
-  test('Bluetooth media remotes retain the generic button threshold', () {
+  test('controllers with unknown button positions get no numbered keypad', () {
+    for (final device in <BaseDevice>[
+      OpenBikeControlDevice(scan()),
+      WheeltopEds(scan(), edsType: WheeltopEdsType.ox),
+    ]) {
+      expect(device.availableButtons.length, greaterThan(3), reason: device.runtimeType.toString());
+      expect(Controller3DRegistry.assetFor(device), isNull, reason: device.runtimeType.toString());
+    }
+  });
+
+  test('Bluetooth media remotes get no 3D view, however many buttons they learn', () {
     final remote = HidDevice('Bluetooth Media Remote', uniqueId: HidDevice.mediaRemoteId)
       ..availableButtons.addAll([const ControllerButton('volumeUp'), const ControllerButton('volumeDown')]);
     expect(Controller3DRegistry.assetFor(remote), isNull);
     remote.availableButtons.addAll([const ControllerButton('rewind'), const ControllerButton('rewind')]);
     expect(Controller3DRegistry.assetFor(remote), isNull);
     remote.availableButtons.add(const ControllerButton('fastForward'));
-    expect(Controller3DRegistry.assetFor(remote), Controller3DRegistry.keypad);
+    expect(Controller3DRegistry.assetFor(remote), isNull);
   });
 
   testWidgets('two-button guides select the full rocker faces in the existing mapping orientation', (tester) async {

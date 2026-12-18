@@ -347,7 +347,9 @@ abstract final class Controller3DRegistry {
       CycplusT7h() ||
       StagesSmartBike() ||
       TacxNeoBike() when ids.every(_slots.containsKey) => shifters,
-      _ => keypad,
+      // Unknown layout: a numbered grid only says "we don't know where the
+      // buttons are", so the page shows the plain button list instead.
+      _ => null,
     };
   }
 
