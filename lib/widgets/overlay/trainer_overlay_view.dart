@@ -179,9 +179,12 @@ class TrainerOverlayView extends StatelessWidget {
   static const (String, String) _widestRatio = ('×8.88', '');
 
   /// What the gear numeral keeps room for in [mode]: two digits, with the
-  /// chainring in front when front shifting is on; three-digit watts in ERG.
-  static String _widestNumeral(TrainerMode mode, {required bool frontShift}) =>
-      mode == TrainerMode.ergMode ? '888 W' : (frontShift ? '2×88' : '88');
+  /// chainring in front when front shifting is on, or the bike's chainring
+  /// and cog (`50×17`) for [bikeGear]; three-digit watts in ERG.
+  static String _widestNumeral(TrainerMode mode, {required bool frontShift, bool bikeGear = false}) =>
+      mode == TrainerMode.ergMode ? '888 W' : (bikeGear ? _widestBikeGear : (frontShift ? '2×88' : '88'));
+
+  static const String _widestBikeGear = '88×88';
 
   /// The widest trainer gear of [label]'s kind: a chainring and cog
   /// (`50×17`), or a gear around neutral (`+3`, `-12`).
@@ -215,13 +218,23 @@ class TrainerOverlayView extends StatelessWidget {
     final trainerGear = isErg || state.zone.active ? null : state.trainerGear;
     // Zone mode may step into ERG at any moment: keep room for its watts
     // the whole time it is on, so the window doesn't jump when it does.
-    final numeral = _measure(
+    final numeralStyle = typography.sans.merge(_gearStyle(null));
+    var numeral = _measure(
       trainerGear != null
           ? _widestTrainerGear(trainerGear)
-          : _widestNumeral(state.zone.active ? TrainerMode.ergMode : state.mode, frontShift: state.frontShiftEnabled),
-      typography.sans.merge(_gearStyle(null)),
+          : _widestNumeral(
+              state.zone.active ? TrainerMode.ergMode : state.mode,
+              frontShift: state.frontShiftEnabled,
+              bikeGear: state.bikeGear != null,
+            ),
+      numeralStyle,
       textScaler,
     );
+    // Zone mode keeps room for its watts; the bike gear may still be wider.
+    if (trainerGear == null && !isErg && state.zone.active && state.bikeGear != null) {
+      final bike = _measure(_widestBikeGear, numeralStyle, textScaler);
+      if (bike.width > numeral.width) numeral = bike;
+    }
     final microStyle = typography.sans.merge(_microStyle(typography, null));
     // In ERG the label line stays (empty), so the height doesn't jump.
     final labelHeight = _measure('GEAR', microStyle, textScaler).height;
@@ -360,6 +373,8 @@ class TrainerOverlayView extends StatelessWidget {
     final primary = isErg
         ? formatErgTarget(s.ergTargetW, percent: s.ergTargetPct)
         : trainerGear ??
+              // "50×17" while the gears are the rider's own bike.
+              s.bikeGear ??
               formatGearReadout(
                 currentGear: s.gear,
                 maxGear: s.maxGear,

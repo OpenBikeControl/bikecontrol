@@ -2,6 +2,7 @@ import 'package:bike_control/models/bike_drivetrain.dart';
 import 'package:bike_control/models/shifting_config.dart';
 import 'package:bike_control/pages/proxy_device_details/drivetrain_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 
 void main() {
   final base = ShiftingConfig.defaults(trainerKey: 'kickr');
@@ -176,6 +177,44 @@ void main() {
         expect(BikeDrivetrain.tryCreate(k.chainrings, [17]), isNotNull, reason: k.label);
       }
       expect(cassettes.map((c) => c.id).toSet().length, cassettes.length);
+    });
+  });
+
+  group('the gear as on the bike', () {
+    final cogs = [11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30, 34];
+
+    test('gear 1 is the largest cog, the top gear the smallest', () {
+      final d = BikeDrivetrain.tryCreate([42], cogs)!;
+      expect(d.gearLabel(gear: 1, largeRing: false), '42×34');
+      expect(d.gearLabel(gear: 7, largeRing: false), '42×17');
+      expect(d.gearLabel(gear: 12, largeRing: true), '42×11');
+      expect(d.gearLabel(gear: 0, largeRing: false), isNull);
+      expect(d.gearLabel(gear: 13, largeRing: false), isNull);
+    });
+
+    test('a 2× names the ring the chain is on', () {
+      final d = BikeDrivetrain.tryCreate([50, 34], cogs)!;
+      expect(d.gearLabel(gear: 7, largeRing: true), '50×17');
+      expect(d.gearLabel(gear: 5, largeRing: false), '34×21');
+    });
+
+    test('only while the gears are still the ones it made', () {
+      final single = BikeDrivetrain.tryCreate([42], cogs)!;
+      bool rides(BikeDrivetrain d, List<double> ratios, {bool front = false, int small = 34, int large = 50}) =>
+          d.ridesOn(gearRatios: ratios, frontShiftEnabled: front, smallChainringTeeth: small, largeChainringTeeth: large);
+
+      expect(rides(single, single.ratios), isTrue);
+      // The rider switched the virtual front derailleur on afterwards.
+      expect(rides(single, single.ratios, front: true), isFalse);
+      // Edited one gear.
+      expect(rides(single, [...single.ratios]..[3] = 2.0), isFalse);
+      // Other gears altogether.
+      expect(rides(single, FitnessBikeDefinition.defaultGearRatiosFor(12)), isFalse);
+
+      final twoBy = BikeDrivetrain.tryCreate([50, 34], cogs)!;
+      expect(rides(twoBy, twoBy.ratios, front: true), isTrue);
+      expect(rides(twoBy, twoBy.ratios), isFalse);
+      expect(rides(twoBy, twoBy.ratios, front: true, large: 52), isFalse);
     });
   });
 }

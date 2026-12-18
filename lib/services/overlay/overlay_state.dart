@@ -1,3 +1,4 @@
+import 'package:bike_control/models/bike_drivetrain.dart';
 import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 
@@ -45,6 +46,11 @@ class TrainerOverlayState {
   /// place of BikeControl's gear.
   final String? trainerGear;
 
+  /// The gear as on the rider's bike, chainring × cog (`50×17`), while the
+  /// gears are the ones "Like my bike" made ([overlayBikeGear]); null
+  /// otherwise. Shown in place of the gear number.
+  final String? bikeGear;
+
   const TrainerOverlayState({
     required this.gear,
     required this.maxGear,
@@ -59,6 +65,7 @@ class TrainerOverlayState {
     this.frontRingLarge = false,
     this.zone = const ZoneModeStatus.off(),
     this.trainerGear,
+    this.bikeGear,
   });
 
   Map<String, dynamic> toJson() => {
@@ -75,6 +82,7 @@ class TrainerOverlayState {
     'frontRingLarge': frontRingLarge,
     'zone': zone.toJson(),
     if (trainerGear != null) 'trainerGear': trainerGear,
+    if (bikeGear != null) 'bikeGear': bikeGear,
   };
 
   /// Permissive parse — silently fills missing/wrong-typed fields with sane
@@ -104,6 +112,7 @@ class TrainerOverlayState {
       frontRingLarge: (json['frontRingLarge'] as bool?) ?? false,
       zone: ZoneModeStatus.fromJson(json['zone']),
       trainerGear: json['trainerGear'] is String ? json['trainerGear'] as String : null,
+      bikeGear: json['bikeGear'] is String ? json['bikeGear'] as String : null,
     );
   }
 
@@ -123,6 +132,7 @@ class TrainerOverlayState {
         other.frontRingLarge == frontRingLarge &&
         other.zone == zone &&
         other.trainerGear == trainerGear &&
+        other.bikeGear == bikeGear &&
         _setEquals(other.fields, fields);
   }
 
@@ -141,6 +151,7 @@ class TrainerOverlayState {
     frontRingLarge,
     zone,
     trainerGear,
+    bikeGear,
   );
 
   static bool _setEquals(Set<OverlayField> a, Set<OverlayField> b) {
@@ -156,6 +167,21 @@ class TrainerOverlayState {
 /// rider rides the trainer's own gears
 /// ([FitnessBikeDefinition.shownTrainerOwnGear]).
 String? trainerGearLabel(FitnessBikeDefinition def) => def.shownTrainerOwnGear?.label;
+
+/// [TrainerOverlayState.bikeGear] for [def] riding the gears [drivetrain]
+/// made: null without one, or once the gears or the front derailleur were
+/// changed since ([BikeDrivetrain.ridesOn]).
+String? bikeGearLabel(FitnessBikeDefinition def, BikeDrivetrain? drivetrain) {
+  if (drivetrain == null) return null;
+  final ridesOn = drivetrain.ridesOn(
+    gearRatios: def.gearRatios.value,
+    frontShiftEnabled: def.frontShiftEnabled,
+    smallChainringTeeth: def.smallChainringTeeth,
+    largeChainringTeeth: def.largeChainringTeeth,
+  );
+  if (!ridesOn) return null;
+  return drivetrain.gearLabel(gear: def.currentGear.value, largeRing: def.frontRing.value == FrontRing.large);
+}
 
 /// Serialize overlay state to the map shape consumed by the iOS Live Activity
 /// (via the live_activities plugin's App Group UserDefaults) AND by the PiP
@@ -198,5 +224,7 @@ Map<String, dynamic> overlayStateToActivityMap(
   m['zoneRemainingS'] = zone.remaining?.inSeconds ?? 0;
   m['zoneLabel'] = zoneLabel;
   m['zoneBackLabel'] = zoneBackLabel;
+  // Always written ('' = none), for the same reason.
+  m['bikeGear'] = s.bikeGear ?? '';
   return m;
 }
