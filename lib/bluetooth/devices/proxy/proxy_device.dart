@@ -874,7 +874,7 @@ class ProxyDevice extends BluetoothDevice {
     def.setGradeSmoothingEnabled(cfg.gradeSmoothing);
     def.setCadenceFilterEnabled(cfg.cadenceFilterEnabled);
     def.setDifficultyPct(cfg.difficultyPct);
-    def.setRealChainRatio(cfg.realChainRatio);
+    def.setRealChainRatio(cfg.realChainRatio, setByRider: cfg.hasRealChain);
     def.setErgPreferences(
       stepW: cfg.ergStepW,
       stepPct: cfg.ergStepPct,
