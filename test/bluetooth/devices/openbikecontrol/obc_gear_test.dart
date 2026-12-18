@@ -40,18 +40,22 @@ const _cassetteSet = 0x05;
 void main() {
   group('obcGearPosition', () {
     test('without front shifting the flat gear is the gear', () {
-      final p = obcGearPosition(currentGear: 12, maxGear: 24, frontShiftEnabled: false, largeRing: false);
+      final p = obcGearPosition(currentGear: 12, maxGear: 24, frontShiftEnabled: false, frontPosition: 1);
       expect(p, const ObcGearPosition(flat: 12));
     });
 
     test('front shifting: small ring keeps the rear index, large ring follows it', () {
       expect(
-        obcGearPosition(currentGear: 7, maxGear: 12, frontShiftEnabled: true, largeRing: false),
+        obcGearPosition(currentGear: 7, maxGear: 12, frontShiftEnabled: true, frontPosition: 1),
         const ObcGearPosition(flat: 7, chainring: 1, cassette: 7),
       );
       expect(
-        obcGearPosition(currentGear: 7, maxGear: 12, frontShiftEnabled: true, largeRing: true),
+        obcGearPosition(currentGear: 7, maxGear: 12, frontShiftEnabled: true, frontPosition: 2),
         const ObcGearPosition(flat: 19, chainring: 2, cassette: 7),
+      );
+      expect(
+        obcGearPosition(currentGear: 7, maxGear: 12, frontShiftEnabled: true, frontPosition: 3),
+        const ObcGearPosition(flat: 31, chainring: 3, cassette: 7),
       );
     });
   });

@@ -1,5 +1,10 @@
 import 'package:bike_control/models/shifting_config.dart';
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:intl/intl.dart' show NumberFormat;
+
+/// A tooth count as the rider wrote it: "50", or "62.75" ("62,75") for a
+/// chainring that stands for a hub gear.
+String formatTeeth(num teeth) => NumberFormat('0.##').format(teeth);
 
 /// The rider's real crank and cassette, which the "Like my bike" gear preset
 /// turns into virtual gears.
@@ -7,33 +12,59 @@ import 'package:flutter/foundation.dart' show listEquals;
 /// The gear ratios are absolute (chainring / cog), the same units as the stock
 /// curve: FitnessBikeDefinition derives the virtual speed from cadence × wheel
 /// × ratio and compares it with the real chain at the trainer
-/// ([ShiftingConfig.realChainRatio]), so the teeth go in unconverted.
+/// ([ShiftingConfig.realChainRatio]), so the teeth go in unconverted. That
+/// virtual wheel is [defaultWheelCircumferenceCm] around; a bike on another
+/// one gets its ratios scaled by the difference, which moves it just as far
+/// per pedal turn.
 class BikeDrivetrain {
   static const int cogTeethMin = 9;
   static const int cogTeethMax = 52;
 
-  /// One ring (1×) or two (2×), largest first.
-  final List<int> chainrings;
+  /// FitnessBikeDefinition's own wheel (0.7 m across).
+  static const double defaultWheelCircumferenceCm = 220;
+  static const double wheelCircumferenceMinCm = 80;
+  static const double wheelCircumferenceMaxCm = 250;
+
+  /// What FitnessBikeDefinition takes as a gear ratio.
+  static const double _ratioMin = 0.1;
+  static const double _ratioMax = 10;
+
+  /// One to three rings, largest first. Fractions are fine: a hub gear acts
+  /// like a chainring of, say, 62.75 teeth.
+  final List<double> chainrings;
 
   /// Smallest first, no duplicates.
   final List<int> cogs;
 
-  const BikeDrivetrain._(this.chainrings, this.cogs);
+  final double wheelCircumferenceCm;
+
+  const BikeDrivetrain._(this.chainrings, this.cogs, this.wheelCircumferenceCm);
 
   /// A drivetrain from [rings] and [cogs] in any order, or null when it is not
-  /// one BikeControl can ride: 1–2 different rings of 20–60 teeth, and 1–30
-  /// different cogs of 9–52 teeth (one gear per cog).
-  static BikeDrivetrain? tryCreate(List<int> rings, List<int> cogs) {
-    if (rings.isEmpty || rings.length > 2) return null;
-    if (rings.length == 2 && rings[0] == rings[1]) return null;
-    if (rings.any((t) => t < ShiftingConfig.chainringTeethMin || t > ShiftingConfig.chainringTeethMax)) return null;
+  /// one BikeControl can ride: 1–3 different rings of 20–99 teeth, 1–30
+  /// different cogs of 9–52 teeth (one gear per cog), and a wheel 80–250 cm
+  /// around.
+  static BikeDrivetrain? tryCreate(
+    List<num> rings,
+    List<int> cogs, {
+    double wheelCircumferenceCm = defaultWheelCircumferenceCm,
+  }) {
+    if (!validRings(rings)) return null;
+    if (wheelCircumferenceCm < wheelCircumferenceMinCm || wheelCircumferenceCm > wheelCircumferenceMaxCm) return null;
     final sortedCogs = cogs.toSet().toList()..sort();
     if (sortedCogs.length != cogs.length) return null;
     if (sortedCogs.length < ShiftingConfig.maxGearMin || sortedCogs.length > ShiftingConfig.maxGearMax) return null;
     if (sortedCogs.any((t) => t < cogTeethMin || t > cogTeethMax)) return null;
-    final sortedRings = List<int>.of(rings)..sort((a, b) => b.compareTo(a));
-    return BikeDrivetrain._(List.unmodifiable(sortedRings), List.unmodifiable(sortedCogs));
+    final sortedRings = [for (final r in rings) r.toDouble()]..sort((a, b) => b.compareTo(a));
+    return BikeDrivetrain._(List.unmodifiable(sortedRings), List.unmodifiable(sortedCogs), wheelCircumferenceCm);
   }
+
+  /// Whether [rings] make a crank: one to three different rings in range.
+  static bool validRings(List<num> rings) =>
+      rings.isNotEmpty &&
+      rings.length <= 3 &&
+      rings.toSet().length == rings.length &&
+      rings.every((t) => t >= ShiftingConfig.chainringTeethMin && t <= ShiftingConfig.chainringTeethMax);
 
   /// The cogs in "11-12-13…" or "11, 12, 13" form, sorted and without
   /// duplicates; null when the text holds anything but numbers, a number too
@@ -63,24 +94,34 @@ class BikeDrivetrain {
     return (a - b).abs() > 1;
   }
 
-  bool get isDouble => chainrings.length == 2;
+  /// Whether the virtual front derailleur has rings to change between.
+  bool get hasFrontRings => chainrings.length > 1;
 
-  /// The ring [ratios] are computed on: the small ring of a 2×, which
-  /// FitnessBikeDefinition multiplies by large / small on the big ring.
-  int get baseRing => chainrings.last;
+  /// The middle ring of a 3×.
+  double? get middleRing => chainrings.length == 3 ? chainrings[1] : null;
+
+  /// The ring [ratios] are computed on: the smallest, which
+  /// FitnessBikeDefinition scales up to the ring in use.
+  double get baseRing => chainrings.last;
 
   /// One ratio per cog, easiest (largest cog) first.
-  List<double> get ratios => [for (final cog in cogs.reversed) baseRing / cog];
+  List<double> get ratios => [for (final cog in cogs.reversed) ratioOf(baseRing, cog)];
 
-  /// Writes the gears into [config]: one gear per cog, and for a 2× the
-  /// virtual front derailleur on these two rings. A 1× switches it off and
+  /// The virtual gear ratio of [ring] on [cog], with this bike's wheel.
+  double ratioOf(double ring, int cog) =>
+      (ring / cog * wheelCircumferenceCm / defaultWheelCircumferenceCm).clamp(_ratioMin, _ratioMax);
+
+  /// Writes the gears into [config]: one gear per cog, and for a 2× or
+  /// 3× the virtual front derailleur on these rings. A 1× switches it off and
   /// leaves its rings as they were.
   ShiftingConfig applyTo(ShiftingConfig config) => config.copyWith(
         maxGear: cogs.length,
         gearRatios: ratios,
-        frontShiftEnabled: isDouble,
-        smallChainringTeeth: isDouble ? chainrings.last : null,
-        largeChainringTeeth: isDouble ? chainrings.first : null,
+        frontShiftEnabled: hasFrontRings,
+        smallChainringTeeth: hasFrontRings ? chainrings.last : null,
+        middleChainringTeeth: middleRing,
+        clearMiddleChainring: hasFrontRings && middleRing == null,
+        largeChainringTeeth: hasFrontRings ? chainrings.first : null,
         bikeDrivetrain: this,
       );
 
@@ -95,38 +136,40 @@ class BikeDrivetrain {
   }
 
   /// Whether the gears ridden are still the ones [applyTo] made: the same
-  /// curve ([matches]), and for a 2× the virtual front derailleur on on
-  /// these two rings, for a 1× off. Otherwise a cog and ring from here
+  /// curve ([matches]), and for a 2× or 3× the virtual front
+  /// derailleur on on these rings ([chainringTeeth], in any order), for a 1× off. Otherwise a cog and ring from here
   /// would name a gear the rider is not in.
   bool ridesOn({
     required List<double> gearRatios,
     required bool frontShiftEnabled,
-    required int smallChainringTeeth,
-    required int largeChainringTeeth,
+    required List<double> chainringTeeth,
   }) {
     if (!matches(gearRatios)) return false;
-    if (!isDouble) return !frontShiftEnabled;
-    return frontShiftEnabled &&
-        smallChainringTeeth == chainrings.last &&
-        largeChainringTeeth == chainrings.first;
+    if (!hasFrontRings) return !frontShiftEnabled;
+    return frontShiftEnabled && listEquals(List.of(chainringTeeth)..sort((a, b) => b.compareTo(a)), chainrings);
   }
 
   /// Gear [gear] (1 = easiest, the largest cog) as on the bike, chainring ×
-  /// cog: "50×17". [largeRing] picks the ring of a 2×. Null for a gear this
+  /// cog: "50×17". [frontPosition] counts the rings from 1 at the
+  /// smallest. Whole teeth: it is read at a glance. Null for a gear this
   /// drivetrain doesn't have.
-  String? gearLabel({required int gear, required bool largeRing}) {
+  String? gearLabel({required int gear, required int frontPosition}) {
     if (gear < 1 || gear > cogs.length) return null;
-    final ring = isDouble && !largeRing ? chainrings.last : chainrings.first;
-    return '$ring×${cogs[cogs.length - gear]}';
+    final ring = chainrings[chainrings.length - frontPosition.clamp(1, chainrings.length)];
+    return '${ring.round()}×${cogs[cogs.length - gear]}';
   }
 
   /// "50/34" or "42".
-  String get chainringLabel => chainrings.join('/');
+  String get chainringLabel => chainrings.map(formatTeeth).join('/');
 
   /// "11-34".
   String get cassetteRangeLabel => cogs.length == 1 ? '${cogs.first}' : '${cogs.first}-${cogs.last}';
 
-  Map<String, dynamic> toJson() => {'chainrings': chainrings, 'cogs': cogs};
+  Map<String, dynamic> toJson() => {
+        'chainrings': chainrings,
+        'cogs': cogs,
+        if (wheelCircumferenceCm != defaultWheelCircumferenceCm) 'wheelCircumferenceCm': wheelCircumferenceCm,
+      };
 
   static BikeDrivetrain? fromJson(Object? json) {
     if (json is! Map) return null;
@@ -134,16 +177,24 @@ class BikeDrivetrain {
     final cogs = json['cogs'];
     if (rings is! List || cogs is! List) return null;
     if (rings.any((e) => e is! num) || cogs.any((e) => e is! num)) return null;
-    return tryCreate([for (final r in rings) (r as num).toInt()], [for (final c in cogs) (c as num).toInt()]);
+    final wheel = json['wheelCircumferenceCm'];
+    return tryCreate(
+      [for (final r in rings) r as num],
+      [for (final c in cogs) (c as num).toInt()],
+      wheelCircumferenceCm: wheel is num ? wheel.toDouble() : defaultWheelCircumferenceCm,
+    );
   }
 
   @override
   bool operator ==(Object other) =>
-      other is BikeDrivetrain && listEquals(chainrings, other.chainrings) && listEquals(cogs, other.cogs);
+      other is BikeDrivetrain &&
+      listEquals(chainrings, other.chainrings) &&
+      listEquals(cogs, other.cogs) &&
+      wheelCircumferenceCm == other.wheelCircumferenceCm;
 
   @override
-  int get hashCode => Object.hash(Object.hashAll(chainrings), Object.hashAll(cogs));
+  int get hashCode => Object.hash(Object.hashAll(chainrings), Object.hashAll(cogs), wheelCircumferenceCm);
 
   @override
-  String toString() => 'BikeDrivetrain($chainringLabel, ${cogs.join('-')})';
+  String toString() => 'BikeDrivetrain($chainringLabel, ${cogs.join('-')}, $wheelCircumferenceCm cm)';
 }

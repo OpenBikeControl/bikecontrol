@@ -16,13 +16,13 @@ class ShiftingConfig {
   static const int maxGearMax = 30;
   static const int maxGearDefault = 24;
   static const int _gearRatiosMaxLength = 30;
-  static const int chainringTeethMin = 20;
-  static const int chainringTeethMax = 60;
-  static const int smallChainringDefault = 34;
-  static const int largeChainringDefault = 50;
+  static const double chainringTeethMin = FitnessBikeDefinition.minChainringTeeth;
+  static const double chainringTeethMax = FitnessBikeDefinition.maxChainringTeeth;
+  static const double smallChainringDefault = 34;
+  static const double largeChainringDefault = 50;
   static const int realCogTeethMin = 10;
   static const int realCogTeethMax = 36;
-  static const int realChainringDefault = 34;
+  static const double realChainringDefault = 34;
   static const int realCogDefault = 17;
 
   final String name;
@@ -36,14 +36,20 @@ class ShiftingConfig {
   final int maxGear;
   final List<double>? gearRatios;
   final bool frontShiftEnabled;
-  final int smallChainringTeeth;
-  final int largeChainringTeeth;
+  final double smallChainringTeeth;
+
+  /// The third ring of a 3×; null with two rings.
+  final double? middleChainringTeeth;
+  final double largeChainringTeeth;
+
+  /// The virtual front derailleur's rings, smallest first.
+  List<double> get chainringTeeth => [smallChainringTeeth, ?middleChainringTeeth, largeChainringTeeth];
 
   /// Where the rider's real chain sits at the trainer: the chainring on the
   /// bike and the cog on the trainer. The physics need the ratio
   /// ([FitnessBikeDefinition.setRealChainRatio]); 34/17 is the 2.0 they
   /// assumed before it could be set.
-  final int realChainringTeeth;
+  final double realChainringTeeth;
   final int realCogTeeth;
 
   double get realChainRatio => realChainringTeeth / realCogTeeth;
@@ -99,6 +105,7 @@ class ShiftingConfig {
     this.gearRatios,
     this.frontShiftEnabled = false,
     this.smallChainringTeeth = smallChainringDefault,
+    this.middleChainringTeeth,
     this.largeChainringTeeth = largeChainringDefault,
     this.realChainringTeeth = realChainringDefault,
     this.realCogTeeth = realCogDefault,
@@ -169,12 +176,14 @@ class ShiftingConfig {
           : null,
       frontShiftEnabled: (json['frontShiftEnabled'] as bool?) ?? false,
       smallChainringTeeth:
-          ((json['smallChainringTeeth'] as num?)?.toInt() ?? smallChainringDefault)
+          ((json['smallChainringTeeth'] as num?)?.toDouble() ?? smallChainringDefault)
               .clamp(chainringTeethMin, chainringTeethMax),
+      middleChainringTeeth:
+          (json['middleChainringTeeth'] as num?)?.toDouble().clamp(chainringTeethMin, chainringTeethMax),
       largeChainringTeeth:
-          ((json['largeChainringTeeth'] as num?)?.toInt() ?? largeChainringDefault)
+          ((json['largeChainringTeeth'] as num?)?.toDouble() ?? largeChainringDefault)
               .clamp(chainringTeethMin, chainringTeethMax),
-      realChainringTeeth: ((json['realChainringTeeth'] as num?)?.toInt() ?? realChainringDefault)
+      realChainringTeeth: ((json['realChainringTeeth'] as num?)?.toDouble() ?? realChainringDefault)
           .clamp(chainringTeethMin, chainringTeethMax),
       realCogTeeth: ((json['realCogTeeth'] as num?)?.toInt() ?? realCogDefault).clamp(realCogTeethMin, realCogTeethMax),
       bikeDrivetrain: BikeDrivetrain.fromJson(json['bikeDrivetrain']),
@@ -209,6 +218,7 @@ class ShiftingConfig {
         if (gearRatios != null) 'gearRatios': gearRatios,
         'frontShiftEnabled': frontShiftEnabled,
         'smallChainringTeeth': smallChainringTeeth,
+        if (middleChainringTeeth != null) 'middleChainringTeeth': middleChainringTeeth,
         'largeChainringTeeth': largeChainringTeeth,
         'realChainringTeeth': realChainringTeeth,
         'realCogTeeth': realCogTeeth,
@@ -235,9 +245,11 @@ class ShiftingConfig {
     List<double>? gearRatios,
     bool clearGearRatios = false,
     bool? frontShiftEnabled,
-    int? smallChainringTeeth,
-    int? largeChainringTeeth,
-    int? realChainringTeeth,
+    double? smallChainringTeeth,
+    double? middleChainringTeeth,
+    bool clearMiddleChainring = false,
+    double? largeChainringTeeth,
+    double? realChainringTeeth,
     int? realCogTeeth,
     BikeDrivetrain? bikeDrivetrain,
     bool clearBikeDrivetrain = false,
@@ -269,6 +281,7 @@ class ShiftingConfig {
       gearRatios: ratiosMatchMaxGear ? resolvedRatios : null,
       frontShiftEnabled: frontShiftEnabled ?? this.frontShiftEnabled,
       smallChainringTeeth: smallChainringTeeth ?? this.smallChainringTeeth,
+      middleChainringTeeth: clearMiddleChainring ? null : (middleChainringTeeth ?? this.middleChainringTeeth),
       largeChainringTeeth: largeChainringTeeth ?? this.largeChainringTeeth,
       realChainringTeeth: realChainringTeeth ?? this.realChainringTeeth,
       realCogTeeth: realCogTeeth ?? this.realCogTeeth,
@@ -299,6 +312,7 @@ class ShiftingConfig {
           listEquals(gearRatios, other.gearRatios) &&
           frontShiftEnabled == other.frontShiftEnabled &&
           smallChainringTeeth == other.smallChainringTeeth &&
+          middleChainringTeeth == other.middleChainringTeeth &&
           largeChainringTeeth == other.largeChainringTeeth &&
           realChainringTeeth == other.realChainringTeeth &&
           realCogTeeth == other.realCogTeeth &&
@@ -325,6 +339,7 @@ class ShiftingConfig {
         gearRatios == null ? null : Object.hashAll(gearRatios!),
         frontShiftEnabled,
         smallChainringTeeth,
+        middleChainringTeeth,
         largeChainringTeeth,
         realChainringTeeth,
         realCogTeeth,

@@ -2,16 +2,18 @@
 /// Anything else is entered as custom teeth.
 library;
 
+import 'package:bike_control/models/bike_drivetrain.dart';
+
 class CranksetOption {
   /// Largest first; one ring for a 1×.
-  final List<int> chainrings;
+  final List<double> chainrings;
 
   const CranksetOption(this.chainrings);
 
   bool get isSingle => chainrings.length == 1;
 
   /// "50/34" or "1× 42".
-  String get label => isSingle ? '1× ${chainrings.single}' : chainrings.join('/');
+  String get label => isSingle ? '1× ${formatTeeth(chainrings.single)}' : chainrings.map(formatTeeth).join('/');
 }
 
 class CassetteOption {
@@ -39,6 +41,8 @@ const List<CranksetOption> cranksets = [
   CranksetOption([40]),
   CranksetOption([42]),
   CranksetOption([44]),
+  CranksetOption([50, 39, 30]),
+  CranksetOption([48, 36, 26]),
 ];
 
 const List<CassetteOption> cassettes = [

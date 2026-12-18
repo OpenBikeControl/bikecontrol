@@ -379,7 +379,7 @@ class TrainerOverlayView extends StatelessWidget {
                 currentGear: s.gear,
                 maxGear: s.maxGear,
                 frontShiftEnabled: s.frontShiftEnabled,
-                largeRing: s.frontRingLarge,
+                frontPosition: s.frontPosition,
                 // "12" with GEAR under it; the total is not what a rider
                 // glances at the overlay for.
                 withTotal: false,

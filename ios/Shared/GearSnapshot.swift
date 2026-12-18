@@ -17,7 +17,8 @@ struct GearSnapshot {
     let showGearRatio: Bool
     let showControls: Bool
     let frontShiftEnabled: Bool
-    let frontRingLarge: Bool
+    /// The chainring in use, counted from 1 at the smallest.
+    let frontPosition: Int
     /// Zone mode: "off" | "watching" | "paused" | "standby" | "enforcing" | "grace".
     var zonePhase: String = "off"
     /// "floor" | "ceiling" while Zone mode holds a limit, else empty.
@@ -57,8 +58,8 @@ struct GearSnapshot {
     }
 
     /// Head-unit-style `front×rear` position notation used when the virtual
-    /// front derailleur is on (small ring = 1, large ring = 2, e.g. `2×14`).
-    private var positionGear: String { "\(frontRingLarge ? 2 : 1)×\(gear)" }
+    /// front derailleur is on (the small ring is 1, e.g. `2×14`).
+    private var positionGear: String { "\(max(1, frontPosition))×\(gear)" }
 
     /// Big primary value: target watts in ERG, gear in SIM.
     var primaryText: String {
@@ -91,7 +92,7 @@ struct GearSnapshot {
         h.combine(powerW); h.combine(cadenceRpm); h.combine(ergTargetW); h.combine(ergTargetPct)
         h.combine(gearRatio); h.combine(showPower); h.combine(showCadence)
         h.combine(showErgTarget); h.combine(showGearRatio); h.combine(showControls)
-        h.combine(frontShiftEnabled); h.combine(frontRingLarge)
+        h.combine(frontShiftEnabled); h.combine(frontPosition)
         h.combine(zonePhase); h.combine(zoneEdge); h.combine(zoneRemainingS)
         h.combine(bikeGear)
         return h.finalize()
@@ -118,7 +119,7 @@ extension GearSnapshot {
             showGearRatio: m["showGearRatio"] as? Bool ?? false,
             showControls: m["showControls"] as? Bool ?? false,
             frontShiftEnabled: m["frontShiftEnabled"] as? Bool ?? false,
-            frontRingLarge: m["frontRingLarge"] as? Bool ?? false
+            frontPosition: m["frontPosition"] as? Int ?? 1
         )
         snapshot.zonePhase = m["zonePhase"] as? String ?? "off"
         snapshot.zoneEdge = m["zoneEdge"] as? String ?? ""
