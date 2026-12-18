@@ -6,6 +6,7 @@ import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/services/overlay/overlay_primary_control.dart';
 import 'package:bike_control/services/overlay/desktop_overlay_window.dart';
 import 'package:bike_control/services/overlay/overlay_definition_binding.dart';
+import 'package:bike_control/services/overlay/overlay_display_placement.dart';
 import 'package:bike_control/services/overlay/overlay_scale.dart';
 import 'package:bike_control/services/overlay/overlay_bike_gear.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
@@ -48,6 +49,13 @@ class DesktopOverlayController implements TrainerOverlayController {
 
   /// Listener ids returned by `registerListener`, used to clean up on hide.
   final List<({String method, String id})> _listenerIds = [];
+
+  /// Sends the overlay the displays whenever they change while it is open.
+  /// Started on the first show and left running: screen_retriever never
+  /// cancels its event subscription when the last listener goes, so stopping
+  /// and starting again would stack subscriptions. [_sendDisplays] does
+  /// nothing while the overlay is hidden.
+  late final OverlayDisplayReporter _displayReporter = OverlayDisplayReporter(_sendDisplays);
 
   // ---------------------------------------------------------------------------
   // TrainerOverlayController interface
@@ -130,6 +138,12 @@ class DesktopOverlayController implements TrainerOverlayController {
     Set<OverlayField> fields,
     LiveDefinition? liveDef,
   ) async {
+    // The overlay moves itself back onto one of these if the saved position is
+    // off them all; its own engine can't read the displays on Windows.
+    final displays = await readDisplayRects();
+    // Another show() may have opened the overlay meanwhile.
+    if (_showing.value) return show(def, fields, liveDef: liveDef);
+
     _registerListeners();
 
     final saved = core.settings.getOverlayPosition();
@@ -137,6 +151,7 @@ class DesktopOverlayController implements TrainerOverlayController {
       position: saved,
       opacity: core.settings.getOverlayOpacity(),
       scale: core.settings.getOverlayScale(),
+      displays: displays,
     );
 
     try {
@@ -159,6 +174,7 @@ class DesktopOverlayController implements TrainerOverlayController {
 
     _fields = fields;
     _binding.attach(def, live: liveDef);
+    _displayReporter.start();
     _showing.value = true;
     // Initial push happens on the kOverlayReadyMethod handler, once the
     // sub-engine has registered its kStateMethod listener.
@@ -303,6 +319,24 @@ class DesktopOverlayController implements TrainerOverlayController {
       MultiWindowNative.unregisterListener(methodName: e.method, id: e.id);
     }
     _listenerIds.clear();
+  }
+
+  void _sendDisplays(List<Rect> displays) {
+    if (!_showing.value) return;
+    final id = _overlayWindowId;
+    () async {
+      try {
+        await MultiWindowNative.notifyAllWindows(
+          kOverlayDisplaysMethod,
+          jsonEncode({
+            if (id != null) 'windowId': id,
+            'displays': encodeDisplayRects(displays),
+          }),
+        );
+      } catch (e, s) {
+        recordError(e, s, context: 'overlay.controller.displays.push');
+      }
+    }();
   }
 
   Future<void> _pushOverlay(TrainerOverlayState s) async {

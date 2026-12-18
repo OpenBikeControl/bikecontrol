@@ -35,6 +35,10 @@ const String kOverlayScaleMethod = 'trainerOverlay.scale';
 /// the size.
 const String kOverlayScaleChangedMethod = 'trainerOverlay.scaleChanged';
 
+/// Main → overlay: the displays changed; carries their visible areas. The
+/// overlay's own engine can't read them on Windows.
+const String kOverlayDisplaysMethod = 'trainerOverlay.displays';
+
 // ---------------------------------------------------------------------------
 // Top-level dispatcher: called from main() in the sub-window engine.
 // ---------------------------------------------------------------------------
@@ -111,10 +115,22 @@ Future<void> _runOverlay(int windowId, List<String> args) async {
     await wm.windowManager.setPosition(initialPosition);
   }
   // The saved position may be on a display that has since been disconnected,
-  // and a display can also go away while the overlay is open.
-  final displayWatcher = OverlayDisplayWatcher();
+  // and a display can also go away while the overlay is open. Main reads the
+  // displays and sends them, at launch and on every change.
+  final displayWatcher = OverlayDisplayWatcher(displays: launch.displays ?? const []);
   await displayWatcher.ensureVisible();
-  displayWatcher.start();
+  final displaysListenerId = MultiWindowNative.registerListener(kOverlayDisplaysMethod, (call) async {
+    try {
+      final raw = call.arguments;
+      final Map<String, dynamic> m = raw is String
+          ? jsonDecode(raw) as Map<String, dynamic>
+          : Map<String, dynamic>.from(raw as Map);
+      final displays = decodeDisplayRects(m['displays']);
+      if (displays != null) await displayWatcher.updateDisplays(displays);
+    } catch (e, s) {
+      recordError(e, s, context: 'overlay.displays.apply');
+    }
+  });
   if (initialOpacity != null) {
     try {
       await wm.windowManager.setOpacity(_clampOpacity(initialOpacity));
@@ -166,7 +182,7 @@ Future<void> _runOverlay(int windowId, List<String> args) async {
     stateListenerId,
     opacityListenerId,
     scaleListenerId,
-    displayWatcher,
+    displaysListenerId,
     sizing,
   );
   wm.windowManager.addListener(overlayListener);
@@ -235,14 +251,14 @@ class _OverlayWindowListener extends wm.WindowListener {
   final String _stateListenerId;
   final String _opacityListenerId;
   final String _scaleListenerId;
-  final OverlayDisplayWatcher _displayWatcher;
+  final String _displaysListenerId;
   final _OverlaySizing _sizing;
   _OverlayWindowListener(
     this._windowId,
     this._stateListenerId,
     this._opacityListenerId,
     this._scaleListenerId,
-    this._displayWatcher,
+    this._displaysListenerId,
     this._sizing,
   );
 
@@ -314,11 +330,14 @@ class _OverlayWindowListener extends wm.WindowListener {
           methodName: kOverlayScaleMethod,
           id: _scaleListenerId,
         );
+        MultiWindowNative.unregisterListener(
+          methodName: kOverlayDisplaysMethod,
+          id: _displaysListenerId,
+        );
       } catch (e, s) {
         recordError(e, s, context: 'overlay.window.close.unregisterListener');
       }
       try {
-        _displayWatcher.stop();
         wm.windowManager.removeListener(this);
       } catch (e, s) {
         recordError(e, s, context: 'overlay.window.close.removeListener');
@@ -387,22 +406,29 @@ Future<void> _fitWindow(Size content, {required double scale, bool measureFrame 
 }
 
 /// The JSON payload main passes the overlay sub-window when it opens it: the
-/// persisted position, opacity and size. Read back by [decodeOverlayLaunchArgs].
-String encodeOverlayLaunchArgs({Offset? position, required double opacity, required double scale}) => jsonEncode({
+/// persisted position, opacity and size, and the displays' visible areas.
+/// Read back by [decodeOverlayLaunchArgs].
+String encodeOverlayLaunchArgs({
+  Offset? position,
+  required double opacity,
+  required double scale,
+  List<Rect> displays = const [],
+}) => jsonEncode({
   if (position != null) ...{'x': position.dx, 'y': position.dy},
   'opacity': opacity,
   'scale': scale,
+  if (displays.isNotEmpty) 'displays': encodeDisplayRects(displays),
 });
 
 /// Finds the JSON payload main passed to the overlay sub-window and decodes
-/// the persisted position, opacity and size from it.
+/// the persisted position, opacity, size and the displays from it.
 ///
 /// Where the payload sits in [args] depends on the platform: macOS passes
 /// (routeName, theme, argsJson), while the Windows runner builds the list by
 /// walking the createWindow argument map, which is sorted by key, so argsJson
 /// comes first. Every argument is scanned and the payload found by content.
 @visibleForTesting
-({Offset? position, double? opacity, double? scale}) decodeOverlayLaunchArgs(List<String> args) {
+({Offset? position, double? opacity, double? scale, List<Rect>? displays}) decodeOverlayLaunchArgs(List<String> args) {
   for (final raw in args) {
     if (!raw.startsWith('{')) continue;
     try {
@@ -413,12 +439,13 @@ String encodeOverlayLaunchArgs({Offset? position, required double opacity, requi
         position: x != null && y != null ? Offset(x, y) : null,
         opacity: (m['opacity'] as num?)?.toDouble(),
         scale: (m['scale'] as num?)?.toDouble(),
+        displays: decodeDisplayRects(m['displays']),
       );
     } catch (e, s) {
       recordError(e, s, context: 'overlay.launchArgs.decode');
     }
   }
-  return (position: null, opacity: null, scale: null);
+  return (position: null, opacity: null, scale: null, displays: null);
 }
 
 /// Guards the native `setOpacity` call against an out-of-range value arriving
