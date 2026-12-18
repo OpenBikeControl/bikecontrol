@@ -129,8 +129,8 @@ abstract class SupportedApp {
 
   /// Where to fetch the logo when [logoAsset] isn't bundled in this build.
   ///
-  /// An over-the-air patch can't add assets on a computer or to a release
-  /// before 8.3, so a logo introduced after a build shipped is missing there; see `TrainerAppLogo`.
+  /// An over-the-air patch can't add assets, so a logo introduced after a
+  /// build shipped is missing there; see `TrainerAppLogo`.
   String? get logoUrl => null;
 
   /// Official website for this trainer app, surfaced as an external-link button
