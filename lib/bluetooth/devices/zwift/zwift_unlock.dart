@@ -958,6 +958,9 @@ mixin ZwiftUnlock on ZwiftDevice {
       UnlockStatusPanel(
         label: AppLocalizations.of(context).unlock_deviceIsCurrentlyLocked,
         tone: BkStatusTone.danger,
+        // Riders asked what "Unlock now" does, and whether Zwift still works
+        // afterwards.
+        footer: [Text(AppLocalizations.of(context).unlock_lockedExplainer).xSmall.muted],
         actions: [
           Builder(
             builder: (context) {
