@@ -871,7 +871,6 @@ class KeyPair {
       screenshotPath != null && screenshotPath!.trim().isNotEmpty ||
       isSpecialKey ||
       inGameAction == InGameAction.screenRecording ||
-      inGameAction == InGameAction.switchApp ||
       (androidAction != null && core.logic.showLocalControl && core.actionHandler is AndroidActions) ||
       (androidIntentAction != null &&
           androidIntentAction!.trim().isNotEmpty &&

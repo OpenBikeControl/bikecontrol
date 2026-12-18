@@ -693,7 +693,6 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
           Builder(
             builder: (context) => SelectableCard(
               icon: InGameAction.switchApp.icon,
-              isProOnly: true,
               title: Text(context.i18n.actionSwitchApp),
               subtitle: Text(context.i18n.switchAppDescription),
               isActive: _keyPair.inGameAction == InGameAction.switchApp && core.settings.getLocalEnabled(),

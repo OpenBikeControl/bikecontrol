@@ -2,7 +2,7 @@
 **Features**:
 - (Base) Na komputerze naciskaj przyciski na ekranie MyWhoosh kontrolerem. Wybieraj drogę na skrzyżowaniach, zmieniaj intensywność treningu, włączaj i wyłączaj ERG, zawracaj, pomijaj, wstrzymuj i poruszaj się po menu.
 - (Base) Przyciski MyWhoosh działają też w systemie Android 11 lub nowszym, gdy obie aplikacje są na tym samym urządzeniu.
-- (Pro) Na komputerze nowe działanie przycisku „Przełącz aplikację” przenosi cię z aplikacji treningowej do ostatniej aplikacji, na przykład YouTube, i z powrotem. Tam kontroler wysyła strzałki i Enter, a biegi nadal zmieniasz w jeździe.
+- (Base) Na komputerze nowe działanie przycisku „Przełącz aplikację” przenosi cię z aplikacji treningowej do ostatniej aplikacji, na przykład YouTube, i z powrotem. Tam kontroler wysyła strzałki i Enter, a biegi nadal zmieniasz w jeździe.
 
 ### 8.2.0 (13-12-2026)
 **Features**:

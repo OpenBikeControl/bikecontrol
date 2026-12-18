@@ -2,7 +2,7 @@
 **Features**:
 - (Base) Am Computer drückst du die Schaltflächen in MyWhoosh mit deinem Controller. Wähle an Kreuzungen den Weg, ändere die Workout-Intensität, schalte ERG ein oder aus, wende, überspringe, pausiere und bewege dich durch die Menüs.
 - (Base) Die Schaltflächen in MyWhoosh lassen sich auch ab Android 11 drücken, wenn beide Apps auf demselben Gerät laufen.
-- (Pro) Am Computer bringt dich die neue Tastenaktion „App wechseln“ von deiner Trainer-App zur letzten App, zum Beispiel YouTube, und zurück. Dort sendet dein Controller Pfeiltasten und Enter, schalten kannst du weiterhin in der Fahrt.
+- (Base) Am Computer bringt dich die neue Tastenaktion „App wechseln“ von deiner Trainer-App zur letzten App, zum Beispiel YouTube, und zurück. Dort sendet dein Controller Pfeiltasten und Enter, schalten kannst du weiterhin in der Fahrt.
 
 ### 8.2.0 (13-12-2026)
 **Features**:

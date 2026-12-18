@@ -7,7 +7,6 @@ import 'package:bike_control/services/screen_actions/screen_driver.dart';
 import 'package:bike_control/utils/actions/base_actions.dart' show StubActions, SupportedMode;
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
-import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
@@ -127,8 +126,6 @@ Future<void> main() async {
   });
 
   testWidgets('a button can be set to switch apps', (tester) async {
-    IAPManager.instance.setProForTesting(enabled: true);
-    addTearDown(() => IAPManager.instance.setProForTesting(enabled: false));
     final pair = KeyPair(buttons: [ControllerButton('KEYCODE_VOLUME_UP')], physicalKey: null, logicalKey: null);
     await pump(
       tester,

@@ -6,7 +6,6 @@ import 'package:bike_control/services/screen_actions/screen_driver.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
-import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
@@ -75,8 +74,6 @@ Future<void> main() async {
     await env.resetState();
     debugHostPlatformOverride = TargetPlatform.macOS;
     addTearDown(() => debugHostPlatformOverride = null);
-    IAPManager.instance.setProForTesting(enabled: true);
-    addTearDown(() => IAPManager.instance.setProForTesting(enabled: false));
     app = MyWhoosh();
     core.settings.setTrainerApp(app);
     await core.settings.setLastTarget(Target.thisDevice);

@@ -2,7 +2,7 @@
 **Features**:
 - (Base) On a computer, press MyWhoosh's on-screen buttons with your controller. Choose the way at junctions, change the workout intensity, switch ERG on or off, make a U-turn, skip, pause and move through the menus.
 - (Base) Pressing MyWhoosh's buttons also works on Android 11 or later when both apps run on the same device.
-- (Pro) On a computer, the new button action Switch App takes you from your trainer app to your last app, such as YouTube, and back. There, your controller sends arrow keys and Enter while shifting still goes to the ride.
+- (Base) On a computer, the new button action Switch App takes you from your trainer app to your last app, such as YouTube, and back. There, your controller sends arrow keys and Enter while shifting still goes to the ride.
 
 ### 8.2.0 (13-12-2026)
 **Features**:
