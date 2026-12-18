@@ -38,30 +38,104 @@ Offset? overlayPositionOnDisplays(Rect window, List<Rect> displays) {
   );
 }
 
+/// The displays' visible areas (without the taskbar, dock or menu bar).
+List<Rect> displayRects(List<Display> displays) => [
+  for (final display in displays) (display.visiblePosition ?? Offset.zero) & (display.visibleSize ?? display.size),
+];
+
+/// Reads the visible area of every connected display, or nothing when that
+/// fails. Only in the main window: the overlay window's engine has no
+/// screen_retriever on Windows.
+Future<List<Rect>> readDisplayRects() async {
+  try {
+    return displayRects(await screenRetriever.getAllDisplays());
+  } catch (e, s) {
+    recordError(e, s, context: 'overlay.displays.read');
+    return const [];
+  }
+}
+
+/// [rects] as plain numbers, to cross from the main window to the overlay.
+List<List<double>> encodeDisplayRects(List<Rect> rects) => [
+  for (final r in rects) [r.left, r.top, r.width, r.height],
+];
+
+/// Reads back what [encodeDisplayRects] wrote; null when [raw] isn't that.
+List<Rect>? decodeDisplayRects(Object? raw) {
+  if (raw is! List) return null;
+  try {
+    return [
+      for (final r in raw)
+        Rect.fromLTWH(
+          ((r as List)[0] as num).toDouble(),
+          (r[1] as num).toDouble(),
+          (r[2] as num).toDouble(),
+          (r[3] as num).toDouble(),
+        ),
+    ];
+  } catch (e, s) {
+    recordError(e, s, context: 'overlay.displays.decode');
+    return null;
+  }
+}
+
 /// Keeps the desktop overlay window on a connected display: a window left on a
 /// display that is gone is invisible and can't be dragged back.
-class OverlayDisplayWatcher with ScreenListener {
-  void start() => screenRetriever.addListener(this);
+///
+/// Runs in the overlay window, with the displays the main window read and sent
+/// over (see [OverlayDisplayReporter]): the overlay's own engine can't read
+/// them on Windows.
+class OverlayDisplayWatcher {
+  OverlayDisplayWatcher({List<Rect> displays = const []}) : _displays = displays;
 
-  void stop() => screenRetriever.removeListener(this);
+  List<Rect> _displays;
 
-  @override
-  void onScreenEvent(String eventName) {
-    ensureVisible();
+  /// The main window saw the displays change: move the overlay if it's left
+  /// off all of them.
+  Future<void> updateDisplays(List<Rect> displays) {
+    _displays = displays;
+    return ensureVisible();
   }
 
   /// Moves the overlay onto a connected display if it isn't on one.
   Future<void> ensureVisible() async {
     try {
       final bounds = await wm.windowManager.getBounds();
-      final displays = await screenRetriever.getAllDisplays();
-      final position = overlayPositionOnDisplays(bounds, [
-        for (final display in displays)
-          (display.visiblePosition ?? Offset.zero) & (display.visibleSize ?? display.size),
-      ]);
+      final position = overlayPositionOnDisplays(bounds, _displays);
       if (position != null) await wm.windowManager.setPosition(position);
     } catch (e, s) {
       recordError(e, s, context: 'overlay.window.ensureVisible');
     }
+  }
+}
+
+/// Watches the displays from the main window while the overlay is open and
+/// hands each change to [onChange], which sends it to the overlay.
+class OverlayDisplayReporter with ScreenListener {
+  OverlayDisplayReporter(this.onChange);
+
+  final void Function(List<Rect> displays) onChange;
+
+  bool _listening = false;
+
+  void start() {
+    if (_listening) return;
+    _listening = true;
+    screenRetriever.addListener(this);
+  }
+
+  void stop() {
+    if (!_listening) return;
+    _listening = false;
+    screenRetriever.removeListener(this);
+  }
+
+  @override
+  void onScreenEvent(String eventName) {
+    () async {
+      final displays = await readDisplayRects();
+      // Nothing read is no news: the overlay keeps the displays it has.
+      if (displays.isNotEmpty) onChange(displays);
+    }();
   }
 }
