@@ -1,2 +1,8 @@
 8.3.0
-(Base) Naciskaj przyciski na ekranie MyWhoosh kontrolerem, gdy obie aplikacje działają na tym samym urządzeniu (Android 11 lub nowszy). Wybieraj drogę na skrzyżowaniach, zmieniaj intensywność treningu, włączaj i wyłączaj ERG, zawracaj, pomijaj, wstrzymuj i poruszaj się po menu.
+- Naciskaj przyciski ekranowe MyWhoosh kontrolerem na tym samym urządzeniu (Android 11+): skrzyżowania, intensywność, ERG, zawracanie, menu i emotki.
+- Zmieniaj rozmiar nakładki dwoma palcami.
+- Nadaj kontrolerom nazwy. Skonfiguruj dwa prawe Click V2 osobno.
+- Ostrzeżenie o niskim poziomie baterii czujnika.
+- Krok przycisków HEADWIND: 5, 10 lub 25%.
+- Jednostki zgodne z regionem urządzenia.
+- Poprawki dla Zwift Click V2, ROUVY, trenażerów Elite i zamykania aplikacji.

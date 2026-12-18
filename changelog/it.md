@@ -3,6 +3,23 @@
 - (Base) Su un computer, premi i pulsanti sullo schermo di MyWhoosh con il controller. Scegli la strada agli incroci, cambia l’intensità dell’allenamento, attiva o disattiva ERG, fai inversione, salta, metti in pausa e muoviti nei menu.
 - (Base) I pulsanti di MyWhoosh si possono premere anche su Android 11 o successivo quando entrambe le app sono sullo stesso dispositivo.
 - (Base) Su un computer, la nuova azione «Cambia app» ti porta dall’app di allenamento all’ultima app, per esempio YouTube, e ritorno. Lì il controller invia frecce e Invio, mentre le cambiate vanno sempre al giro.
+- (Pro) Cambia la dimensione dell’overlay: con un cursore nelle impostazioni, trascinando l’angolo su un computer o pizzicando su Android.
+- (Base) Dai un nome ai tuoi controller. Due Zwift Click V2 destri si possono configurare separatamente.
+- (Pro) BikeControl ti avvisa quando la batteria di un misuratore di potenza, di una fascia cardio o di un sensore di cadenza è scarica.
+- (Pro) Senti il fondo stradale in Tacx Training tramite il ponte dei rulli di BikeControl, sui rulli che lo supportano.
+- (Base) Scegli un passo di 5, 10 o 25% per i pulsanti dell’HEADWIND.
+- (Base) Usa le emote di MyWhoosh con il controller su Android.
+
+**Improvements**:
+- (Pro) Con le marce «Come la mia bici», l’overlay mostra la marcia come sulla bici, ad esempio 50×17.
+- (Base) Distanze, velocità e pesi seguono la regione del dispositivo. Un dispositivo statunitense mostra le miglia.
+- (Pro) I rulli Elite ora usano la catena impostata per i rulli, così le marce virtuali non risultano più troppo leggere o troppo dure.
+
+**Fixes**:
+- (Base) Zwift resta connesso quando un Zwift Click V2 perde per un attimo la connessione.
+- (Pro) Il cambio virtuale continua a funzionare dopo che un’altra app, come Zwift, ha usato i rulli ed è stata chiusa.
+- (Pro) Il cambio virtuale funziona di nuovo quando ROUVY torna da una potenza obiettivo fissa alla pendenza della strada.
+- (Base) Su Android, Chiudi termina del tutto l’app, così i controller si collegano di nuovo alla prossima apertura.
 
 ### 8.2.0 (13-12-2026)
 **Features**:

@@ -1,2 +1,8 @@
 8.3.0
-(Base) Premi i pulsanti sullo schermo di MyWhoosh con il controller quando entrambe le app sono sullo stesso dispositivo (Android 11 o successivo). Scegli la strada agli incroci, cambia l’intensità dell’allenamento, attiva o disattiva ERG, fai inversione, salta, metti in pausa e muoviti nei menu.
+- Premi i pulsanti a schermo di MyWhoosh con il controller sullo stesso dispositivo (Android 11+): incroci, intensità, ERG, inversione, menu ed emote.
+- Pizzica l’overlay per cambiarne la dimensione.
+- Dai un nome ai controller. Configura due Click V2 destri separatamente.
+- Avviso di batteria scarica dei sensori.
+- Passo dei pulsanti HEADWIND: 5, 10 o 25%.
+- Le unità seguono la regione del dispositivo.
+- Correzioni per Zwift Click V2, ROUVY, rulli Elite e chiusura dell’app.

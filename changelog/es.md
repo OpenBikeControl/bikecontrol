@@ -3,6 +3,23 @@
 - (Base) En un ordenador, pulsa los botones en pantalla de MyWhoosh con tu mando. Elige el camino en los cruces, cambia la intensidad del entrenamiento, activa o desactiva ERG, da la vuelta, salta, pausa y muévete por los menús.
 - (Base) Los botones de MyWhoosh también se pueden pulsar en Android 11 o posterior cuando ambas apps están en el mismo dispositivo.
 - (Base) En un ordenador, la nueva acción de botón «Cambiar de app» te lleva de tu app de entrenamiento a la última app, por ejemplo YouTube, y de vuelta. Allí tu mando envía flechas e Intro, y los cambios de marcha siguen yendo a la ruta.
+- (Pro) Cambia el tamaño del overlay: con un control deslizante en los ajustes, arrastrando su esquina en un ordenador o pellizcando en Android.
+- (Base) Pon nombre a tus mandos. Dos Zwift Click V2 derechos se pueden configurar por separado.
+- (Pro) BikeControl te avisa cuando la batería de un potenciómetro, una banda de frecuencia cardíaca o un sensor de cadencia está baja.
+- (Pro) Siente el firme de la carretera en Tacx Training a través del puente de rodillo de BikeControl, en los rodillos compatibles.
+- (Base) Elige un paso de 5, 10 o 25 % para los botones del HEADWIND.
+- (Base) Lanza los emotes de MyWhoosh con tu mando en Android.
+
+**Improvements**:
+- (Pro) Con las marchas «Como mi bici», el overlay muestra la marcha como en tu bici, por ejemplo 50×17.
+- (Base) Las distancias, velocidades y pesos siguen la región de tu dispositivo. Un dispositivo de EE. UU. muestra millas.
+- (Pro) Los rodillos Elite usan ahora la cadena que configuraste para el rodillo, así las marchas virtuales ya no se sienten demasiado ligeras o duras.
+
+**Fixes**:
+- (Base) Zwift sigue conectado cuando un Zwift Click V2 pierde la conexión por un momento.
+- (Pro) El cambio virtual sigue funcionando después de que otra app, como Zwift, haya usado el rodillo y se haya cerrado.
+- (Pro) El cambio virtual vuelve a funcionar cuando ROUVY pasa de una potencia objetivo fija a la pendiente de la carretera.
+- (Base) En Android, Cerrar termina la app por completo, así los mandos se conectan de nuevo la próxima vez que la abras.
 
 ### 8.2.0 (13-12-2026)
 **Features**:

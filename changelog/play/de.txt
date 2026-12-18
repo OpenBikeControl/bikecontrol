@@ -1,2 +1,8 @@
 8.3.0
-(Base) Drücke die Schaltflächen in MyWhoosh mit deinem Controller, wenn beide Apps auf demselben Gerät laufen (ab Android 11). Wähle an Kreuzungen den Weg, ändere die Workout-Intensität, schalte ERG ein oder aus, wende, überspringe, pausiere und bewege dich durch die Menüs.
+- Drücke die Schaltflächen in MyWhoosh mit deinem Controller auf demselben Gerät (ab Android 11): Kreuzungen, Workout-Intensität, ERG, Wenden, Menüs und Emotes.
+- Ändere die Overlay-Größe mit zwei Fingern.
+- Gib Controllern Namen. Belege zwei rechte Click V2 getrennt.
+- Warnung bei fast leerem Sensor-Akku.
+- HEADWIND-Tastenschritt: 5, 10 oder 25 %.
+- Einheiten folgen der Region des Geräts.
+- Korrekturen für Zwift Click V2, ROUVY, Elite-Trainer und das Schließen der App.

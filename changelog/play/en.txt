@@ -1,2 +1,8 @@
 8.3.0
-(Base) Press MyWhoosh's on-screen buttons with your controller when both apps run on the same device (Android 11 or later). Choose the way at junctions, change the workout intensity, switch ERG on or off, make a U-turn, skip, pause and move through the menus.
+- Press MyWhoosh's on-screen buttons with your controller on the same device (Android 11+): junctions, workout intensity, ERG, U-turn, menus and emotes.
+- Pinch the overlay to resize it.
+- Name your controllers. Map two right Click V2 separately.
+- Warning when a sensor's battery runs low.
+- HEADWIND button step of 5, 10 or 25%.
+- Units follow your device's region.
+- Fixes for Zwift Click V2, ROUVY, Elite trainers and closing the app.

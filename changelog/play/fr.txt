@@ -1,2 +1,8 @@
 8.3.0
-(Base) Appuie sur les boutons à l’écran de MyWhoosh avec ta manette quand les deux apps tournent sur le même appareil (Android 11 ou plus récent). Choisis ta route aux intersections, modifie l’intensité de l’entraînement, active ou désactive l’ERG, fais demi-tour, passe une étape, mets en pause et parcours les menus.
+- Appuie sur les boutons à l’écran de MyWhoosh avec ta manette sur le même appareil (Android 11+) : intersections, intensité, ERG, demi-tour, menus et emotes.
+- Pince l’overlay pour changer sa taille.
+- Nomme tes manettes. Configure deux Click V2 droits séparément.
+- Alerte de batterie faible des capteurs.
+- Pas des boutons HEADWIND : 5, 10 ou 25 %.
+- Les unités suivent la région de l’appareil.
+- Corrections pour Zwift Click V2, ROUVY, les home trainers Elite et la fermeture de l’app.
