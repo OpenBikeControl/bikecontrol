@@ -123,6 +123,12 @@ const zwiftUnlockBlogUrl = 'https://bikecontrol.app/blog/zwift-click-v2-with-oth
 /// The same minute the "confirm by pressing a button" countdown asks for.
 const zwiftUnlockProofWindow = Duration(minutes: 1);
 
+/// How long after connecting a locked controller may still send presses: Zwift's
+/// lock lets the first minute or so through (hence "Restart device every
+/// minute"). A press later than this on one connection proves an unlock, also
+/// one BikeControl did not see — see [ZwiftUnlock.handleButtonsClicked].
+const zwiftLockedPressWindow = Duration(minutes: 2);
+
 /// How long a controller stays disconnected when it is connected again for a
 /// new unlock challenge: the platform's "disconnected" comes in late, and must
 /// not land on the new connection.
@@ -835,6 +841,24 @@ mixin ZwiftUnlock on ZwiftDevice {
       if (initializationTime!.add(const Duration(minutes: 1)).isBefore(DateTime.now())) {
         propPrefs.setNotSureIfUnlocked(scanResult.deviceId, false, keyPrefix: unlockKeyPrefix);
       }
+    }
+
+    // Unlocked straight in the Zwift app while BikeControl was closed: nothing
+    // stored, yet presses come through long after a locked one would have
+    // stopped. Record it — when Zwift unlocked it is a guess, so "likely" —
+    // instead of calling it locked and sending the rider back to Zwift.
+    final connectedAt = _unlockProofSince;
+    if (buttonsClicked != null &&
+        buttonsClicked.isNotEmpty &&
+        requiresZwiftUnlock &&
+        !unlockServiceHidden &&
+        !isPersistedUnlocked &&
+        connectedAt != null &&
+        DateTime.now().isAfter(connectedAt.add(zwiftLockedPressWindow))) {
+      final now = DateTime.now();
+      propPrefs.setZwiftClickV2LastUnlock(scanResult.deviceId, now, keyPrefix: unlockKeyPrefix);
+      propPrefs.setNotSureIfUnlocked(scanResult.deviceId, true, keyPrefix: unlockKeyPrefix);
+      core.connection.signalChange(this);
     }
   }
 
