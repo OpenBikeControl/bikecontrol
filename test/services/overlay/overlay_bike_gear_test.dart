@@ -24,8 +24,8 @@ void main() {
   /// bike" made.
   FitnessBikeDefinition riding(BikeDrivetrain d) {
     final def = trainer()..setMaxGear(d.cogs.length);
-    if (d.isDouble) def.setChainringTeeth(d.chainrings.last, d.chainrings.first);
-    def.setFrontShiftEnabled(d.isDouble);
+    if (d.hasFrontRings) def.setChainringTeeth(d.chainrings.last, d.chainrings.first, middle: d.middleRing);
+    def.setFrontShiftEnabled(d.hasFrontRings);
     def.setGearRatios(d.ratios);
     return def;
   }
@@ -39,6 +39,17 @@ void main() {
     expect(bikeGearLabel(def, d), '50×17');
     def.shiftUp();
     expect(bikeGearLabel(def, d), '50×15');
+  });
+
+  test('a 3× names each of its rings', () {
+    final d = BikeDrivetrain.tryCreate([50, 39, 30], cogs)!;
+    final def = riding(d)..setTargetGear(7);
+    final labels = <String?>[];
+    for (var i = 0; i < 3; i++) {
+      labels.add(bikeGearLabel(def, d));
+      def.toggleFrontChainring();
+    }
+    expect(labels, ['30×17', '39×17', '50×17']);
   });
 
   test('a 1× on its one ring', () {

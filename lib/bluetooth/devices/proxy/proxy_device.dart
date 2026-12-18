@@ -153,7 +153,7 @@ class ProxyDevice extends BluetoothDevice {
             currentGear: fitnessDef.currentGear.value,
             maxGear: fitnessDef.maxGear,
             frontShiftEnabled: fitnessDef.frontShiftEnabled,
-            largeRing: fitnessDef.frontRing.value == FrontRing.large,
+            frontPosition: fitnessDef.frontPosition,
           )}',
         );
       }
@@ -901,7 +901,7 @@ class ProxyDevice extends BluetoothDevice {
     } else {
       def.useDefaultVirtualShiftingMode();
     }
-    def.setChainringTeeth(cfg.smallChainringTeeth, cfg.largeChainringTeeth);
+    def.setChainringTeeth(cfg.smallChainringTeeth, cfg.largeChainringTeeth, middle: cfg.middleChainringTeeth);
     def.setFrontShiftEnabled(cfg.frontShiftEnabled);
     if (cfg.gearRatios != null) {
       def.setGearRatios(cfg.gearRatios!);
@@ -1420,7 +1420,7 @@ class ProxyDevice extends BluetoothDevice {
                 _addTextMetric(
                   parts,
                   context,
-                  'Gear ${formatGearReadout(currentGear: fitnessDef.currentGear.value, maxGear: fitnessDef.maxGear, frontShiftEnabled: fitnessDef.frontShiftEnabled, largeRing: fitnessDef.frontRing.value == FrontRing.large)}',
+                  'Gear ${formatGearReadout(currentGear: fitnessDef.currentGear.value, maxGear: fitnessDef.maxGear, frontShiftEnabled: fitnessDef.frontShiftEnabled, frontPosition: fitnessDef.frontPosition)}',
                   LucideIcons.settings2,
                 );
               }
@@ -1719,7 +1719,11 @@ class ProxyDevice extends BluetoothDevice {
           return Ignored(l10n.trainerFrontShiftUnavailable, button: button);
         }
         return Success(
-          def.frontRing.value == FrontRing.large ? l10n.trainerFrontShiftedLarge : l10n.trainerFrontShiftedSmall,
+          switch (def.frontRing.value) {
+            FrontRing.small => l10n.trainerFrontShiftedSmall,
+            FrontRing.middle => l10n.trainerFrontShiftedMiddle,
+            FrontRing.large => l10n.trainerFrontShiftedLarge,
+          },
           button: button,
         );
       default:
