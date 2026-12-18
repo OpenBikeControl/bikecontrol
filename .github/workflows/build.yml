@@ -43,18 +43,15 @@ env:
   SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
   # Pinned, not "latest": Flutter 3.50 crashes on Windows in ANGLE (flutter/flutter#196618).
   # 7.6.1 picked it up the day it came out and crashed as soon as a trainer connected.
-  # 3.50.2 has the fix; move Windows and Linux on once it held up on a real PC.
-  # iOS, Android and macOS are on their own version, see the build job.
+  # 3.50.2 only works around it; the fix (flutter/flutter#197238) comes with the next
+  # stable after 3.50. One version for every platform: Shorebird refuses a release
+  # whose platforms were built with different Flutter versions.
   FLUTTER_VERSION: 3.47.9
 
 jobs:
   build:
     name: Build & Release
     runs-on: macos-26
-    # Shorebird patches can carry assets on iOS and Android, but only for
-    # releases built with Flutter 3.50.2 or newer.
-    env:
-      FLUTTER_VERSION: 3.50.3
 
     permissions:
       id-token: write
