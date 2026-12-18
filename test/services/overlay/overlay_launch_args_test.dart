@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:bike_control/services/overlay/desktop_overlay_window.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -72,5 +73,17 @@ void main() {
     expect(r.position, const Offset(3, 4));
     expect(r.opacity, 0.8);
     expect(r.scale, 1.5);
+  });
+
+  test('the displays main sees travel with the payload', () {
+    const displays = [Rect.fromLTWH(0, 25, 1512, 920), Rect.fromLTWH(1512, 0, 2560, 1440)];
+    final raw = encodeOverlayLaunchArgs(position: const Offset(3, 4), opacity: 0.8, scale: 1.5, displays: displays);
+    final r = decodeOverlayLaunchArgs([raw, 'trainer-overlay', 'dark']);
+    expect(r.displays, displays);
+  });
+
+  test('a payload from before displays were sent decodes to none', () {
+    final r = decodeOverlayLaunchArgs([payload, 'trainer-overlay', 'dark']);
+    expect(r.displays, isNull);
   });
 }
