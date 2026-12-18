@@ -177,6 +177,19 @@ abstract final class ClickV2Onboarding {
     }
   }
 
+  static const _leftSideLabels = {ZwiftClickV2LeftSide.label, ZwiftClickV2.label};
+
+  /// The rider is taking the device ignored as [name] off the ignored list by
+  /// hand. For a left puck that ends right-side-only: the mode holds it back
+  /// on its own as well, so it would be listed again but never connect.
+  ///
+  /// Call before un-ignoring it: a puck found while the mode is still on is
+  /// turned away once more and not retried.
+  static Future<void> leaveRightSideOnlyFor(String name) async {
+    if (!_leftSideLabels.contains(name) || !core.settings.getClickV2RightSideOnly()) return;
+    await core.settings.setClickV2RightSideOnly(false);
+  }
+
   /// Undoes [_ignoreLeftSides] so a rider coming from right-side-only actually
   /// gets both controllers back. Matched by the name stored alongside the id —
   /// which is exactly [ZwiftClickV2LeftSide.label], since that is what
@@ -187,8 +200,7 @@ abstract final class ClickV2Onboarding {
   /// legacy unified controller, so leaving it ignored would leave the rider
   /// with no Click at all.
   static Future<void> restoreLeftSides() async {
-    const labels = {ZwiftClickV2LeftSide.label, ZwiftClickV2.label};
-    final ignored = core.settings.getIgnoredDevices().where((d) => labels.contains(d.name)).toList();
+    final ignored = core.settings.getIgnoredDevices().where((d) => _leftSideLabels.contains(d.name)).toList();
     for (final entry in ignored) {
       try {
         await core.settings.removeIgnoredDevice(entry.id);

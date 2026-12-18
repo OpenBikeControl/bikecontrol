@@ -1,4 +1,5 @@
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
+import 'package:bike_control/utils/click_v2_onboarding.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
@@ -29,10 +30,13 @@ class _IgnoredDevicesDialogState extends State<IgnoredDevicesDialog> {
     });
   }
 
-  Future<void> _removeDevice(String deviceId) async {
-    await core.settings.removeIgnoredDevice(deviceId);
+  Future<void> _removeDevice(({String id, String name}) device) async {
+    await ClickV2Onboarding.leaveRightSideOnlyFor(device.name);
+    await core.settings.removeIgnoredDevice(device.id);
     await core.connection.stop();
     await core.connection.performScanning();
+    // Closed while the scan was restarting.
+    if (!mounted) return;
     _loadIgnoredDevices();
   }
 
@@ -69,7 +73,7 @@ class _IgnoredDevicesDialogState extends State<IgnoredDevicesDialog> {
                           trailing: BkIconButton.ghost(
                             icon: Icon(LucideIcons.trash2),
                             label: context.i18n.removeFromIgnoredList,
-                            onPressed: () => _removeDevice(device.id),
+                            onPressed: () => _removeDevice(device),
                           ),
                         ),
                       if (session.isNotEmpty) ...[
