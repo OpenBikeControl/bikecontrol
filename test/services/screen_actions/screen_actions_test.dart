@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' show pi;
 import 'dart:ui';
 
@@ -293,6 +294,18 @@ void main() {
       expect(frames(right), isTrue);
       expect(await actions.perform(InGameAction.steerLeft), ScreenOutcome.done);
       expect(frames(left), isTrue);
+      expect(screen.taps, isEmpty);
+    });
+
+    test('select presses nothing when the frame went while the picture was taken', () async {
+      await actions.perform(InGameAction.down);
+      final page = screen.paint;
+      screen.paint = () {
+        // As its timeout does.
+        unawaited(actions.dispose());
+        return page();
+      };
+      expect(await actions.perform(InGameAction.select), ScreenOutcome.notHandled);
       expect(screen.taps, isEmpty);
     });
 

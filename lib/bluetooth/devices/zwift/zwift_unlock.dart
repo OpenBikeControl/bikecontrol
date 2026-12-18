@@ -847,7 +847,12 @@ mixin ZwiftUnlock on ZwiftDevice {
     // stored, yet presses come through long after a locked one would have
     // stopped. Record it — when Zwift unlocked it is a guess, so "likely" —
     // instead of calling it locked and sending the rider back to Zwift.
-    final connectedAt = _unlockProofSince;
+    // The free minute runs from when the controller was started, which may be
+    // long after it connected.
+    final startedAt = initializationTime;
+    final connectedAt = startedAt != null && _unlockProofSince != null && startedAt.isAfter(_unlockProofSince!)
+        ? startedAt
+        : _unlockProofSince;
     if (buttonsClicked != null &&
         buttonsClicked.isNotEmpty &&
         requiresZwiftUnlock &&

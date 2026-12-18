@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:bike_control/main.dart';
 import 'package:bike_control/services/screen_actions/element_finder.dart';
 import 'package:bike_control/services/screen_actions/junction_finder.dart';
 import 'package:bike_control/services/screen_actions/ride_hud.dart';
@@ -236,9 +237,11 @@ class ScreenActions {
     final bar = hud.intensity;
     if (bar == null) return null;
     final before = hud.textIn(bar);
+    final height = hud.frame.height;
     await driver.tap(hud.frame.toScreen((up ? bar.up : bar.down).center));
     return _waitFor((hud) {
-      if (hud.intensity == null) return false;
+      // A window of another size has the bar elsewhere.
+      if (hud.intensity == null || hud.frame.height != height) return false;
       final now = hud.textIn(bar);
       var different = 0;
       for (var i = 0; i < now.length; i++) {
@@ -322,8 +325,11 @@ class ScreenActions {
     if (action == InGameAction.back) return _goBack(frame);
 
     if (action == InGameAction.select && !starting) {
+      final page = _page!, current = _current!;
       final now = await driver.capture();
-      if (!_unchanged(_page!, now, _current!.rect)) {
+      // The frame may have timed out while the picture was taken.
+      if (_current != current) return ScreenOutcome.notHandled;
+      if (!_unchanged(page, now, current.rect)) {
         // Something else is there by now: show that first, don't press it.
         await _hideFrame();
         if (!await _read(now)) return ScreenOutcome.notHandled;
@@ -331,7 +337,7 @@ class ScreenActions {
         await _moveTo(_start());
         return ScreenOutcome.done;
       }
-      final target = now.toScreen(_current!.tap);
+      final target = now.toScreen(current.tap);
       await _hideFrame();
       await driver.tap(target);
       await _showPage();
@@ -446,7 +452,11 @@ class ScreenActions {
   Future<void> _moveTo(ScreenElement element) async {
     _current = element;
     _timeout?.cancel();
-    _timeout = Timer(_frameTimeout, () => unawaited(_hideFrame()));
+    _timeout = Timer(_frameTimeout, () {
+      unawaited(
+        _hideFrame().catchError((Object e, StackTrace s) => recordError(e, s, context: 'ScreenActions.hideFrame')),
+      );
+    });
     await driver.highlight(_page!.toScreenRect(element.rect));
   }
 

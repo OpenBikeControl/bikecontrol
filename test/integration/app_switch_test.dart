@@ -69,6 +69,7 @@ Future<void> main() async {
   const back = ControllerButton('bButton', action: InGameAction.back);
   const space = ControllerButton('spaceButton');
   const shift = ControllerButton('shiftButton', action: InGameAction.shiftUp);
+  const ownShift = ControllerButton('ownShiftButton');
 
   setUp(() async {
     await env.resetState();
@@ -83,6 +84,8 @@ Future<void> main() async {
     app.keymap.keyPairs.addAll([
       KeyPair(buttons: const [toggle], physicalKey: null, logicalKey: null, inGameAction: InGameAction.switchApp),
       KeyPair(buttons: const [space], physicalKey: PhysicalKeyboardKey.space, logicalKey: LogicalKeyboardKey.space),
+      // Picked by hand in the button editor, which leaves no ride action.
+      KeyPair(buttons: const [ownShift], physicalKey: PhysicalKeyboardKey.keyI, logicalKey: LogicalKeyboardKey.keyI),
       KeyPair(
         buttons: const [shift],
         physicalKey: PhysicalKeyboardKey.keyK,
@@ -142,6 +145,7 @@ Future<void> main() async {
   test('shifting and steering stay with the ride', () async {
     await press(toggle);
     await press(shift);
+    await press(ownShift);
     await press(GyroscopeSteeringButtons.values.first);
     expect(computer.pressed, isEmpty);
   });

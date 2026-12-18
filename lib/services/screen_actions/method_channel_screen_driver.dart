@@ -55,9 +55,15 @@ class MethodChannelScreenDriver implements ScreenDriver {
   }
 
   @override
-  Future<void> highlight(Rect? rect) => _channel.invokeMethod<void>('highlight', {
-    if (rect != null) ...{'x': rect.left, 'y': rect.top, 'width': rect.width, 'height': rect.height},
-  });
+  Future<void> highlight(Rect? rect) async {
+    try {
+      await _channel.invokeMethod<void>('highlight', {
+        if (rect != null) ...{'x': rect.left, 'y': rect.top, 'width': rect.width, 'height': rect.height},
+      });
+    } on PlatformException catch (e) {
+      throw _problem(e);
+    }
+  }
 
   static ScreenException _problem(PlatformException e) => ScreenException(
     ScreenProblem.values.asNameMap()[e.code] ?? ScreenProblem.captureFailed,

@@ -105,8 +105,10 @@ class ScreenReader : MethodChannel.MethodCallHandler {
                     }
                     val height = (width.toFloat() * source.height() / source.width()).roundToInt()
                     val small = scale(picture, source, width, height)
+                    picture.recycle()
                     val pixels = ByteBuffer.allocate(width * height * 4)
                     small.copyPixelsToBuffer(pixels)
+                    small.recycle()
                     main.post {
                         result.success(
                             mapOf(
@@ -149,11 +151,13 @@ class ScreenReader : MethodChannel.MethodCallHandler {
         while (area.width() >= width * 2) {
             val next = Bitmap.createBitmap(area.width() / 2, area.height() / 2, Bitmap.Config.ARGB_8888)
             Canvas(next).drawBitmap(current, area, Rect(0, 0, next.width, next.height), paint)
+            if (current !== picture) current.recycle()
             current = next
             area = Rect(0, 0, next.width, next.height)
         }
         val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         Canvas(out).drawBitmap(current, area, Rect(0, 0, width, height), paint)
+        if (current !== picture) current.recycle()
         return out
     }
 

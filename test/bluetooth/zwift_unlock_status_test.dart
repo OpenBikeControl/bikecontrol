@@ -103,6 +103,15 @@ void main() {
     expect(click.setupNeed, isNull);
   });
 
+  test('no stored unlock, a press right after a late start proves nothing', () async {
+    final click = _click()
+      ..debugStartUnlockProof(DateTime.now().subtract(zwiftLockedPressWindow * 2))
+      ..initializationTime = DateTime.now().subtract(zwiftLockedPressWindow ~/ 2);
+    await click.handleButtonsClicked([ZwiftButtons.a]);
+    expect(click.isPersistedUnlocked, isFalse);
+    expect(click.setupNeed, DeviceSetupNeed.unlock);
+  });
+
   test('no stored unlock, a press right after connecting proves nothing', () async {
     final click = _click()..debugStartUnlockProof(DateTime.now().subtract(zwiftLockedPressWindow ~/ 2));
     await click.handleButtonsClicked([ZwiftButtons.a]);

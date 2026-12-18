@@ -54,9 +54,26 @@ class AppSwitcher {
     return key;
   }
 
-  /// A key the rider picked, rather than one that comes with a ride action.
+  /// Keys that move through another app. Any other key the rider picked, say
+  /// one for shifting, is meant for the ride.
+  static final _navigation = {
+    PhysicalKeyboardKey.arrowUp,
+    PhysicalKeyboardKey.arrowDown,
+    PhysicalKeyboardKey.arrowLeft,
+    PhysicalKeyboardKey.arrowRight,
+    PhysicalKeyboardKey.enter,
+    PhysicalKeyboardKey.escape,
+    PhysicalKeyboardKey.space,
+    PhysicalKeyboardKey.tab,
+  };
+
+  /// A navigation key the rider picked, rather than one that comes with a ride
+  /// action.
   static bool _ownKey(KeyPair? keyPair) =>
-      keyPair?.physicalKey != null && keyPair!.inGameAction == null && !keyPair.isSpecialKey;
+      keyPair != null &&
+      keyPair.inGameAction == null &&
+      !keyPair.isSpecialKey &&
+      _navigation.contains(keyPair.physicalKey);
 
   static PhysicalKeyboardKey? keyFor(ControllerButton button, KeyPair? keyPair) {
     if (_ownKey(keyPair)) return keyPair!.physicalKey;
