@@ -13,6 +13,9 @@ class StatusIcon extends StatelessWidget {
   final Widget? glyph;
   final VoidCallback? onPressed;
 
+  /// Read out instead of "Connected" while [status] is true.
+  final String? statusLabel;
+
   const StatusIcon({
     super.key,
     required this.status,
@@ -20,6 +23,7 @@ class StatusIcon extends StatelessWidget {
     required this.started,
     this.onPressed,
     this.glyph,
+    this.statusLabel,
   });
 
   @override
@@ -28,7 +32,7 @@ class StatusIcon extends StatelessWidget {
     final l10n = AppLocalizations.maybeOf(context);
     // The dot and spinner say it in colour and motion only.
     final spoken = status
-        ? l10n?.statusConnected
+        ? statusLabel ?? l10n?.statusConnected
         : started
         ? l10n?.statusConnecting
         : l10n?.statusOff;

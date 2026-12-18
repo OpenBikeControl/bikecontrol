@@ -58,6 +58,9 @@ import 'package:bike_control/utils/actions/android_hid_keys.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/actions/remote.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
+import 'package:bike_control/services/app_switcher.dart';
+import 'package:bike_control/services/screen_actions/method_channel_screen_driver.dart';
+import 'package:bike_control/services/screen_actions/screen_actions.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
@@ -88,6 +91,7 @@ import 'package:bike_control/pages/onboarding/onboarding_trigger.dart';
 import 'requirements/local_network.dart';
 import 'requirements/multi.dart';
 import 'requirements/platform.dart';
+import 'package:bike_control/services/sensors/sensor_battery_alerts.dart';
 
 final core = Core();
 
@@ -157,6 +161,12 @@ class Core {
   late final obpBrowserEmulator = OpenBikeControlBrowserEmulator();
   late final bc2BluetoothEmulator = CycplusBc2BluetoothEmulator();
 
+  /// MyWhoosh's on-screen buttons (junctions, ERG, menus) on this device.
+  ScreenActions screenActions = ScreenActions(const MethodChannelScreenDriver(app: 'MyWhoosh'));
+
+  /// Switches between the trainer app and another app on this computer.
+  AppSwitcher appSwitcher = AppSwitcher();
+
   /// Streams steering devices' calibrated angle to connected OpenBikeControl
   /// apps as `0x1B`. Not final: tests swap in their own.
   late ObcSteeringAngleBroadcaster obcSteeringAngle = ObcSteeringAngleBroadcaster(
@@ -188,6 +198,10 @@ class Core {
   late final remoteKeyboardPairing = RemoteKeyboardPairing();
   late final emulation = EmulationManager();
   late final sensors = SensorHub();
+
+  /// Warns once when a power meter, strap or cadence sensor runs low.
+  /// Reassignable so tests can record instead of notifying.
+  late SensorBatteryAlerts sensorBatteryAlerts = SensorBatteryAlerts(notify: showSensorBatteryLow);
 
   /// Debug-only fake power/cadence/heart rate, started from the debug menu.
   late final pedallingSimulation = PedallingSimulation(sensors);
@@ -492,6 +506,41 @@ class CoreLogic {
     return core.settings.getLastTarget()?.connectionType == ConnectionType.local &&
         core.settings.getTrainerApp()?.acceptsSimulatedInput != false &&
         (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux || HostPlatform.isAndroid);
+  }
+
+  /// Whether MyWhoosh's on-screen buttons can be pressed from here at all: it
+  /// runs on this device, and the system lets BikeControl look at its window.
+  bool get showScreenActions =>
+      showLocalControl &&
+      core.screenActions.supported &&
+      core.settings.getTrainerApp() is MyWhoosh &&
+      (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isAndroid);
+
+  /// Whether a button can switch to another app: the trainer app runs on this
+  /// computer. Android has its own system buttons for it.
+  bool get showAppSwitch => showLocalControl && (HostPlatform.isMacOS || HostPlatform.isWindows);
+
+  /// Whether MyWhoosh's emotes are picked on its screen: Android has no keys
+  /// for them.
+  bool get showEmotesOnScreen => showScreenActions && HostPlatform.isAndroid;
+
+  /// Whether a button with [action] presses something on MyWhoosh's screen.
+  bool isPressedOnScreen(InGameAction? action) =>
+      screenActionsEnabled &&
+      core.screenActions.handles(action) &&
+      (action != InGameAction.emote || showEmotesOnScreen);
+
+  /// On with the Local connection. Android needs the rider's consent first.
+  bool get screenActionsEnabled =>
+      showScreenActions &&
+      core.settings.getLocalEnabled() &&
+      (!HostPlatform.isAndroid || core.settings.getScreenActionsConsent());
+
+  /// Whether only Local carries the buttons. It never hears back from the
+  /// trainer app, so nothing may call the app connected then.
+  bool get onlyLocalConnected {
+    final connected = connectedTrainerConnections;
+    return connected.isNotEmpty && connected.every((c) => identical(c, core.local));
   }
 
   bool get canRunAndroidService {

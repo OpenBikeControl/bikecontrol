@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/pages/help_assistant/help_assistant_entry_card.dart';
 import 'package:bike_control/pages/help_assistant/help_assistant_page.dart';
+import 'package:bike_control/pages/support_chat/delete_support_data.dart';
 import 'package:bike_control/pages/support_chat/support_thread_page.dart';
 import 'package:bike_control/pages/support_chat/widgets/support_account_link_card.dart';
 import 'package:bike_control/pages/support_chat/widgets/support_composer.dart';
@@ -505,55 +506,20 @@ class _SupportChatPageState extends State<SupportChatPage> with WidgetsBindingOb
   }
 
   Future<void> _confirmAndDelete(SupportDeleteScope scope) async {
-    final i18n = context.i18n;
-    final isAccount = scope == SupportDeleteScope.account;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dctx) => AlertDialog(
-        title: Text(isAccount ? i18n.supportDeleteAccountTitle : i18n.supportDeleteConversationTitle),
-        content: Text(isAccount ? i18n.supportDeleteAccountBody : i18n.supportDeleteConversationBody),
-        actions: [
-          Button.ghost(
-            onPressed: () => Navigator.of(dctx).pop(false),
-            child: Text(i18n.cancel),
-          ),
-          Button.destructive(
-            onPressed: () => Navigator.of(dctx).pop(true),
-            child: Text(i18n.delete),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
-    try {
-      await _service.deleteSupportData(scope);
-      if (!mounted) return;
-      if (isAccount) {
-        // The auth user no longer exists server-side, so clear the local
-        // session only — a global sign-out would just round-trip to a user
-        // that is already gone.
-        await _client.auth.signOut(scope: SignOutScope.local);
-        if (!mounted) return;
-      }
-      setState(() {
-        _messages = [];
-        _pendingMessages.clear();
-        _chat = null;
-        _intakeSent = false;
-        _intakeAnswers = null;
-        _editingIntake = false;
-        _showAccountLink = false;
-        _accountLinkDismissed = false;
-        _accountLinkMounted = false;
-        _retainedUploads.clear();
-      });
-      buildToast(level: LogLevel.LOGLEVEL_INFO, title: i18n.supportDeleteSuccess);
-    } catch (e, s) {
-      recordError(e, s, context: 'support.chat.delete');
-      if (!mounted) return;
-      buildToast(level: LogLevel.LOGLEVEL_ERROR, title: i18n.supportDeleteFailed);
-    }
+    final deleted = await confirmAndDeleteSupportData(context, scope, _service);
+    if (!deleted || !mounted) return;
+    setState(() {
+      _messages = [];
+      _pendingMessages.clear();
+      _chat = null;
+      _intakeSent = false;
+      _intakeAnswers = null;
+      _editingIntake = false;
+      _showAccountLink = false;
+      _accountLinkDismissed = false;
+      _accountLinkMounted = false;
+      _retainedUploads.clear();
+    });
   }
 
   Widget _body() {

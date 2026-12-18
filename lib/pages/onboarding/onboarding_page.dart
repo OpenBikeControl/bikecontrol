@@ -1104,6 +1104,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       // trainer app actually holds the virtual trainer, not just "the
       // bridge is running".
       appConnected: core.logic.connectedTrainerConnections.any((c) => c.isConnected.value),
+      onlyLocal: core.logic.onlyLocalConnected,
       trainerAppConnected: core.connection.proxyDevices.any((t) => t.isConnectedListenable.value),
       reduceMotion: prefersReducedMotion(context),
       showTestMode: !IAPManager.instance.isPurchased.value,

@@ -1,3 +1,26 @@
+### 8.3.0 (20-12-2026)
+**Features**:
+- (Base) Am Computer drückst du die Schaltflächen in MyWhoosh mit deinem Controller. Wähle an Kreuzungen den Weg, ändere die Workout-Intensität, schalte ERG ein oder aus, wende, überspringe, pausiere und bewege dich durch die Menüs.
+- (Base) Die Schaltflächen in MyWhoosh lassen sich auch ab Android 11 drücken, wenn beide Apps auf demselben Gerät laufen.
+- (Base) Am Computer bringt dich die neue Tastenaktion „App wechseln“ von deiner Trainer-App zur letzten App, zum Beispiel YouTube, und zurück. Dort sendet dein Controller Pfeiltasten und Enter, schalten kannst du weiterhin in der Fahrt.
+- (Pro) Ändere die Größe des Overlays: mit einem Regler in den Einstellungen, am Computer durch Ziehen an der Ecke oder auf Android mit zwei Fingern.
+- (Base) Gib deinen Controllern eigene Namen. Zwei rechte Zwift Click V2 lassen sich getrennt belegen.
+- (Pro) BikeControl warnt dich, wenn der Akku eines Powermeters, Herzfrequenzgurts oder Trittfrequenzsensors fast leer ist.
+- (Pro) Spüre den Straßenbelag in Tacx Training über die Trainer-Brücke von BikeControl, auf Trainern, die das unterstützen.
+- (Base) Wähle für die HEADWIND-Tasten einen Schritt von 5, 10 oder 25 %.
+- (Base) Spiele MyWhoosh-Emotes auf Android mit deinem Controller ab.
+
+**Improvements**:
+- (Pro) Mit den Gängen „Wie mein Rad“ zeigt das Overlay den Gang wie am Rad, zum Beispiel 50×17.
+- (Base) Strecken, Geschwindigkeiten und Gewichte richten sich nach der Region deines Geräts. Ein US-Gerät zeigt Meilen.
+- (Pro) Elite-Trainer nutzen jetzt die Kette, die du für den Trainer eingestellt hast. Virtuelle Gänge fühlen sich so nicht mehr zu leicht oder zu schwer an.
+
+**Fixes**:
+- (Base) Zwift bleibt verbunden, wenn ein Zwift Click V2 kurz die Verbindung verliert.
+- (Pro) Das virtuelle Schalten funktioniert weiter, nachdem eine andere App wie Zwift den Trainer genutzt hat und geschlossen wurde.
+- (Pro) Das virtuelle Schalten funktioniert wieder, sobald ROUVY von einer festen Zielleistung zur Straßensteigung zurückkehrt.
+- (Base) Auf Android beendet „Schließen“ die App vollständig. Beim nächsten Öffnen verbinden sich die Controller wieder.
+
 ### 8.2.0 (13-12-2026)
 **Features**:
 - (Base) Erkunde deinen Controller in 3D. Tippe auf eine Taste, um ihre Aktion für einfachen Klick, Doppelklick oder langes Drücken anzusehen oder zu ändern. Mit Pro kannst du alle drei Druckarten derselben Taste unterschiedlich belegen.

@@ -327,7 +327,8 @@ Future<void> main() async {
     /// [target]'s surface paints the card washes for hover and press and
     /// shows the click cursor; then a real press shows the pressed wash.
     Future<void> expectHoverAndPress(WidgetTester tester, Finder target) async {
-      await tester.ensureVisible(target);
+      // Not at the top edge, where the small head covers a trigger card.
+      await Scrollable.ensureVisible(tester.element(target), alignment: .5);
       await tester.pump();
       final context = tester.element(target);
       final hover = bkCardHover(context);

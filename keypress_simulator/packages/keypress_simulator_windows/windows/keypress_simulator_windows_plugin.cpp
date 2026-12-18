@@ -1,5 +1,7 @@
 #include "keypress_simulator_windows_plugin.h"
 
+#include "app_switcher.h"
+
 // This must be included before many other Windows headers.
 #include <flutter_windows.h>
 #include <psapi.h>
@@ -26,12 +28,14 @@ namespace keypress_simulator_windows {
 struct FindWindowData {
   std::string targetProcessName;
   std::string targetWindowTitle;
+  bool minimized;
   HWND foundWindow;
 };
 
 BOOL CALLBACK EnumWindowsCallback(HWND hwnd, LPARAM lParam);
 HWND FindTargetWindow(const std::string& processName,
-                      const std::string& windowTitle);
+                      const std::string& windowTitle,
+                      bool minimized = false);
 
 // static
 void KeypressSimulatorWindowsPlugin::RegisterWithRegistrar(
@@ -47,6 +51,9 @@ void KeypressSimulatorWindowsPlugin::RegisterWithRegistrar(
       [plugin_pointer = plugin.get()](const auto& call, auto result) {
         plugin_pointer->HandleMethodCall(call, std::move(result));
       });
+
+  plugin->screen_reader_ =
+      std::make_unique<ScreenReader>(registrar->messenger());
 
   registrar->AddPlugin(std::move(plugin));
 }
@@ -80,6 +87,10 @@ void KeypressSimulatorWindowsPlugin::SimulateKeyPress(
   std::string foundProcessName;
   bool supportsBackgroundInput = true;
   HWND targetWindow = NULL;
+  // For whichever app is in front, not for a training app behind it.
+  if (args.find(EncodableValue("inFront")) != args.end()) {
+    compatibleApps.clear();
+  }
   for (const std::string& processName : compatibleApps) {
     targetWindow = FindTargetWindow(processName, "");
     if (targetWindow != NULL) {
@@ -89,6 +100,24 @@ void KeypressSimulatorWindowsPlugin::SimulateKeyPress(
         Sleep(50);  // Brief delay to ensure window is focused
       }
       break;
+    }
+  }
+
+  // The app the key is meant for also takes it while minimized. Without this
+  // the key would go to whichever app is in front.
+  auto target = args.find(EncodableValue("targetAppName"));
+  if (targetWindow == NULL && target != args.end()) {
+    auto name = std::get_if<std::string>(&target->second);
+    for (const std::string& processName : compatibleApps) {
+      if (!name || name->empty() ||
+          _strnicmp(processName.c_str(), name->c_str(), name->size()) != 0) {
+        continue;
+      }
+      targetWindow = FindTargetWindow(processName, "", true);
+      if (targetWindow != NULL) {
+        foundProcessName = processName;
+        break;
+      }
     }
   }
 
@@ -268,8 +297,7 @@ void KeypressSimulatorWindowsPlugin::SimulateMouseClick(
 BOOL CALLBACK EnumWindowsCallback(HWND hwnd, LPARAM lParam) {
   FindWindowData* data = reinterpret_cast<FindWindowData*>(lParam);
 
-  // Check if window is visible and not minimized
-  if (!IsWindowVisible(hwnd) || IsIconic(hwnd)) {
+  if (!IsWindowVisible(hwnd) || (IsIconic(hwnd) && !data->minimized)) {
     return TRUE;  // Continue enumeration
   }
 
@@ -315,10 +343,11 @@ BOOL CALLBACK EnumWindowsCallback(HWND hwnd, LPARAM lParam) {
 }
 
 HWND FindTargetWindow(const std::string& processName,
-                      const std::string& windowTitle) {
+                      const std::string& windowTitle, bool minimized) {
   FindWindowData data;
   data.targetProcessName = processName;
   data.targetWindowTitle = windowTitle;
+  data.minimized = minimized;
   data.foundWindow = NULL;
 
   EnumWindows(EnumWindowsCallback, reinterpret_cast<LPARAM>(&data));
@@ -374,6 +403,12 @@ void KeypressSimulatorWindowsPlugin::HandleMethodCall(
     SimulateMouseClick(method_call, std::move(result));
   } else if (method_call.method_name().compare("simulateMediaKey") == 0) {
     SimulateMediaKey(method_call, std::move(result));
+  } else if (method_call.method_name().compare("switchApp") == 0) {
+    SwitchApp(std::get<EncodableMap>(*method_call.arguments()),
+              std::move(result));
+  } else if (method_call.method_name().compare("frontApp") == 0) {
+    FrontApp(std::get<EncodableMap>(*method_call.arguments()),
+             std::move(result));
   } else {
     result->NotImplemented();
   }

@@ -1,3 +1,26 @@
+### 8.3.0 (20-12-2026)
+**Features**:
+- (Base) On a computer, press MyWhoosh's on-screen buttons with your controller. Choose the way at junctions, change the workout intensity, switch ERG on or off, make a U-turn, skip, pause and move through the menus.
+- (Base) Pressing MyWhoosh's buttons also works on Android 11 or later when both apps run on the same device.
+- (Base) On a computer, the new button action Switch App takes you from your trainer app to your last app, such as YouTube, and back. There, your controller sends arrow keys and Enter while shifting still goes to the ride.
+- (Pro) Change the size of the overlay: with a slider in the settings, by dragging its corner on a computer or by pinching on Android.
+- (Base) Give your controllers their own names. Two right Zwift Click V2 can be mapped separately.
+- (Pro) BikeControl warns you when the battery of a power meter, heart rate strap or cadence sensor runs low.
+- (Pro) Feel road surfaces in Tacx Training through BikeControl's trainer bridge, on trainers that support it.
+- (Base) Choose a HEADWIND button step of 5, 10 or 25%.
+- (Base) Play MyWhoosh emotes with your controller on Android.
+
+**Improvements**:
+- (Pro) With "Like my bike" gears, the overlay shows the gear as on your bike, such as 50×17.
+- (Base) Distances, speeds and weights follow your device's region. A US device shows miles.
+- (Pro) Elite trainers now use the chain you set for the trainer, so virtual gears no longer feel too light or too heavy.
+
+**Fixes**:
+- (Base) Zwift stays connected when a Zwift Click V2 briefly loses its connection.
+- (Pro) Virtual shifting keeps working after another app, such as Zwift, used the trainer and closed.
+- (Pro) Virtual shifting works again once ROUVY goes back from a fixed power target to the road gradient.
+- (Base) On Android, Close ends the app completely, so controllers connect again the next time you open it.
+
 ### 8.2.0 (13-12-2026)
 **Features**:
 - (Base) Explore your controller in 3D. Tap a button to view or change its action for a single click, double click or long press. With Pro, you can assign different actions to all three on the same button.

@@ -3,8 +3,9 @@
         xmlns:android="http://schemas.android.com/apk/res/android"
         android:accessibilityEventTypes="typeWindowStateChanged|typeViewClicked"
         android:accessibilityFeedbackType="feedbackGeneric"
-        android:accessibilityFlags="flagDefault|flagRequestFilterKeyEvents"
+        android:accessibilityFlags="flagDefault|flagRequestFilterKeyEvents|flagRetrieveInteractiveWindows"
         android:canRetrieveWindowContent="true"
         android:canRequestFilterKeyEvents="true"
         android:canPerformGestures="true"
+        android:canTakeScreenshot="true"
         android:notificationTimeout="100"/>

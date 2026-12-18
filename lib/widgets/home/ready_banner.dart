@@ -1,5 +1,6 @@
 import 'package:bike_control/pages/help_assistant/assistant_mark.dart';
 import 'package:bike_control/pages/home/chain_state.dart';
+import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/widgets/home/ampel.dart';
 import 'package:bike_control/widgets/home/chain_labels.dart';
@@ -141,7 +142,11 @@ class ReadyBanner extends StatelessWidget {
       case ChainBannerKind.ready:
         title = l.chainReadyTitle;
         final app = appName;
-        subtitle = app == null ? l.chainReadySubtitleNoApp : l.chainReadySubtitle(app);
+        subtitle = app == null
+            ? l.chainReadySubtitleNoApp
+            : core.settings.isInitialized && core.logic.onlyLocalConnected
+            ? l.localReadyForApp(app)
+            : l.chainReadySubtitle(app);
       case ChainBannerKind.broken:
         title = l.chainBrokenTitle(brokenLinkName ?? l.chainControllerTitle);
         subtitle = l.chainBrokenSubtitle;

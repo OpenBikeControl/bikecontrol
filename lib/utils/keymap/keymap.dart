@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:accessibility/accessibility.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart';
+import 'package:bike_control/services/screen_actions/screen_actions.dart';
 import 'package:bike_control/utils/actions/android.dart';
 import 'package:bike_control/utils/ble_device_ids.dart';
 import 'package:bike_control/utils/core.dart';
@@ -20,7 +21,9 @@ import '../../bluetooth/devices/elite/elite_square.dart';
 import '../actions/base_actions.dart';
 import 'apps/bike_control.dart';
 import 'apps/custom_app.dart';
+import 'apps/my_whoosh.dart';
 import 'apps/supported_app.dart';
+import 'my_whoosh_emotes.dart';
 
 enum AndroidSystemAction {
   back('Back', LucideIcons.chevronLeft, GlobalAction.back),
@@ -141,7 +144,10 @@ class Keymap {
     }
     final offered = template?.offeredInGameActions;
     for (final button in buttons) {
-      final defaults = template?.keymap.getKeyPairs(button);
+      final defaults = switch (template?.keymap.getKeyPairs(button)) {
+        [] when device.startsWithPlainMapping => template!.keymap.getKeyPairs(button.copyWith(sourceDeviceId: null)),
+        final pairs => pairs,
+      };
       if (defaults == null || defaults.isEmpty) {
         restored.add(_defaultKeyPair(button, offered, template?.keymap));
       } else {
@@ -205,8 +211,25 @@ class Keymap {
     final offered = trainer?.offeredInGameActions;
     for (final button in newButtons) {
       if (_adoptLegacyMapping(button, offered)) continue;
+      if (_copyPlainMapping(button)) continue;
       addKeyPair(_defaultKeyPair(button, offered, trainer?.keymap));
     }
+  }
+
+  /// A further controller of a kind whose first one has buttons without a
+  /// device id (a second right Click V2) starts with that one's mapping.
+  bool _copyPlainMapping(ControllerButton button) {
+    if (button.sourceDeviceId == null) return false;
+    final connection = core.connection;
+    final device = [...connection.devices, ...connection.offlineControllers].firstOrNullWhere(
+      (d) => d.uniqueId == button.sourceDeviceId,
+    );
+    if (device == null || !device.startsWithPlainMapping) return false;
+    final pairs = getKeyPairs(button.copyWith(sourceDeviceId: null));
+    for (final pair in pairs) {
+      addKeyPair(pair.forButtons([button]));
+    }
+    return pairs.isNotEmpty;
   }
 
   /// What a start gives a button the mapping knows nothing about: the
@@ -515,6 +538,9 @@ class KeyPair {
       (touchPosition != Offset.zero &&
           core.logic.showLocalRemoteOptions &&
           core.actionHandler.supportedModes.contains(SupportedMode.touch)) ||
+      _pressedOnScreen ||
+      core.logic.isPressedOnScreen(inGameAction) ||
+      (inGameAction == InGameAction.switchApp && core.logic.showAppSwitch && core.settings.getLocalEnabled()) ||
       (inGameAction != null && core.logic.showObpActions && core.logic.obpSupportedActions.contains(inGameAction)) ||
       (inGameAction != null &&
           core.logic.showMyWhooshLink &&
@@ -585,15 +611,25 @@ class KeyPair {
   /// rider wants to know what a press does, not where it lands.
   String get actionLabel => _label(coordinates: false);
 
+  bool get _pressedOnScreen =>
+      core.logic.isPressedOnScreen(inGameAction) &&
+      (ScreenActions.offeredActions.contains(inGameAction) || inGameAction == InGameAction.emote);
+
+  /// The MyWhoosh emote this plays, over a connection or with its key.
+  MyWhooshEmote? get myWhooshEmote =>
+      inGameAction == InGameAction.emote && core.settings.getTrainerApp() is MyWhoosh
+      ? MyWhooshEmote.of(inGameActionValue)
+      : null;
+
   String _label({required bool coordinates}) {
     // Under the selected app's name for it (Rouvy's Up for a stored action bar).
     final actionTitle = displayedControllerAction(inGameAction)?.title;
     final text =
         (inGameAction != null &&
-            (core.logic.emulatorEnabled || inGameAction!.isOutsideTrainerApp || runsInSelfHostedBikeControl))
+            (core.logic.emulatorEnabled || inGameAction!.isOutsideTrainerApp || runsInSelfHostedBikeControl || _pressedOnScreen))
         ? [
-            actionTitle!,
-            if (inGameActionValue != null)
+            myWhooshEmote?.label ?? actionTitle!,
+            if (inGameActionValue != null && myWhooshEmote == null)
               switch (inGameAction) {
                 InGameAction.ergSetTarget => '$inGameActionValue W',
                 InGameAction.ergSetTargetPct => '$inGameActionValue %',
@@ -639,6 +675,7 @@ class KeyPair {
       if (baseKey.trim().isEmpty) {
         return 'Space';
       }
+      if (myWhooshEmote case final emote?) return emote.label;
       return baseKey + (inGameAction != null ? ' ($actionTitle)' : '');
     }
 

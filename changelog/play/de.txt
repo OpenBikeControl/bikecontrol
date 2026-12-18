@@ -1,5 +1,8 @@
-8.2.0
-(Base) Erkunde deinen Controller in 3D. Tippe auf eine Taste, um ihre Aktion für einfachen Klick, Doppelklick oder langes Drücken anzusehen oder zu ändern.
-(Base) Wähle für jede Taste und Druckart, ob du 1 bis 4 Gänge auf einmal schaltest.
-(Pro) Auf Tacx NEO spürst du in Zwift und TrainingPeaks Virtual den Straßenbelag.
-(Pro) Vergleiche nach der Fahrt Leistung, Herzfrequenz oder Trittfrequenz aus zwei Quellen.
+8.3.0
+- Drücke die Schaltflächen in MyWhoosh mit deinem Controller auf demselben Gerät (ab Android 11): Kreuzungen, Workout-Intensität, ERG, Wenden, Menüs und Emotes.
+- Ändere die Overlay-Größe mit zwei Fingern.
+- Gib Controllern Namen. Belege zwei rechte Click V2 getrennt.
+- Warnung bei fast leerem Sensor-Akku.
+- HEADWIND-Tastenschritt: 5, 10 oder 25 %.
+- Einheiten folgen der Region des Geräts.
+- Korrekturen für Zwift Click V2, ROUVY, Elite-Trainer und das Schließen der App.

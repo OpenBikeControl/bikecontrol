@@ -1,3 +1,4 @@
+import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_left_side.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/click_v2_onboarding.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
@@ -8,6 +9,7 @@ import 'package:bike_control/widgets/unlock_toggle.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:universal_ble/universal_ble.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -143,6 +145,14 @@ void main() {
         expect(find.text(AppLocalizations.current.unlock_mode), findsNothing);
         expect(find.text('Set up again'), findsNothing);
       });
+
+      // Riders looked for "Unlock now" on the card and found nothing at all.
+      testWidgets('${app.name}: says the app unlocks it instead', (tester) async {
+        core.settings.setTrainerApp(app);
+        await core.settings.setZwiftMdnsEmulatorEnabled(true);
+        await pump(tester);
+        expect(find.text(AppLocalizations.current.unlock_trainerAppUnlocksClickV2(app.name)), findsOneWidget);
+      });
     }
 
     testWidgets('keeps the way back from right-side-only', (tester) async {
@@ -150,6 +160,55 @@ void main() {
       await core.settings.setClickV2RightSideOnly(true);
       await pump(tester);
       expect(find.text('Set up again'), findsOneWidget);
+    });
+  });
+
+  // Only the left puck is locked to Zwift. Riders on the right puck's card
+  // looked there for "Unlock now", which only the left one carries.
+  group('on the right puck in unlock-with-Zwift mode', () {
+    tearDown(() => core.connection.devices.clear());
+
+    Future<void> pump(WidgetTester tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      await tester.pumpWidget(
+        ShadcnApp(
+          localizationsDelegates: const [AppLocalizations.delegate],
+          supportedLocales: const [Locale('en')],
+          home: Scaffold(child: const UnlockToggle(onRightSide: true, children: [])),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('says this side needs no unlock and links to the left puck', (tester) async {
+      await core.settings.setUnlockWithZwift(true);
+      core.connection.devices.add(
+        ZwiftClickV2LeftSide(BleDevice(deviceId: 'left-puck', name: 'Zwift Click'))..isConnected = true,
+      );
+      await pump(tester);
+
+      expect(find.text(AppLocalizations.current.unlock_rightSideNoUnlock), findsOneWidget);
+      expect(find.byKey(const ValueKey('click-v2-open-left-side')), findsOneWidget);
+      expect(find.text('Set up again'), findsOneWidget);
+    });
+
+    testWidgets('with the left puck switched off: where unlocking happens, and still the link', (tester) async {
+      await core.settings.setUnlockWithZwift(true);
+      core.connection.devices.add(ZwiftClickV2LeftSide(BleDevice(deviceId: 'left-puck', name: 'Zwift Click')));
+      await pump(tester);
+
+      expect(find.text(AppLocalizations.current.unlock_zwiftNeedsLeftSide), findsOneWidget);
+      expect(find.byKey(const ValueKey('click-v2-open-left-side')), findsOneWidget);
+    });
+
+    testWidgets('no left puck known at all: no link to nowhere', (tester) async {
+      await core.settings.setUnlockWithZwift(true);
+      await pump(tester);
+
+      expect(find.text(AppLocalizations.current.unlock_zwiftNeedsLeftSide), findsOneWidget);
+      expect(find.byKey(const ValueKey('click-v2-open-left-side')), findsNothing);
     });
   });
 }

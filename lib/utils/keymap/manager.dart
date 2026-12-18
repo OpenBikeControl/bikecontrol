@@ -33,6 +33,7 @@ class KeymapManager {
           controller: controller,
           hintText: context.i18n.profileName,
           autofocus: true,
+          onSubmitted: (value) => Navigator.pop(context, value),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: Text(context.i18n.cancel)),
@@ -151,6 +152,7 @@ class KeymapManager {
           controller: controller,
           hintText: context.i18n.profileName,
           autofocus: true,
+          onSubmitted: (value) => Navigator.pop(context, value),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: Text(context.i18n.cancel)),
@@ -171,6 +173,7 @@ class KeymapManager {
           placeholder: Text(context.i18n.newProfileName),
           hintText: context.i18n.newProfileName,
           autofocus: true,
+          onSubmitted: (value) => Navigator.pop(context, value),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: Text(context.i18n.cancel)),

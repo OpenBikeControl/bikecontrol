@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/utils/actions/android.dart';
 import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/widgets/ui/connection_method.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
@@ -28,11 +29,13 @@ class _LocalTileState extends State<LocalTile> {
   bool? _isRunningAndroidService;
   bool _showAutoRotationWarning = false;
   bool _showMiuiWarning = false;
+  bool _screenAccessMissing = false;
   StreamSubscription<bool>? _autoRotateStream;
 
   @override
   void initState() {
     super.initState();
+    unawaited(_checkScreenAccess());
     if (core.logic.canRunAndroidService) {
       core.logic.isAndroidServiceRunning().then((isRunning) {
         core.connection.signalNotification(LogNotification('Local Control: $isRunning'));
@@ -65,6 +68,22 @@ class _LocalTileState extends State<LocalTile> {
         _checkMiuiDevice();
       }
     }
+  }
+
+  /// Whether pressing MyWhoosh's on-screen buttons still needs the rider's OK.
+  Future<void> _checkScreenAccess() async {
+    var missing = false;
+    if (core.logic.showScreenActions && core.settings.getLocalEnabled()) {
+      try {
+        // Without its service Android has its own notice.
+        missing = HostPlatform.isAndroid
+            ? !core.settings.getScreenActionsConsent()
+            : !await core.screenActions.driver.hasPermission();
+      } catch (e, s) {
+        recordError(e, s, context: 'screenAccess');
+      }
+    }
+    if (mounted && missing != _screenAccessMissing) setState(() => _screenAccessMissing = missing);
   }
 
   @override
@@ -164,6 +183,23 @@ class _LocalTileState extends State<LocalTile> {
             ),
           ],
         ),
+      if (_screenAccessMissing)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Warning(
+            important: false,
+            children: [
+              Text(context.i18n.screenActionsAllowHint).small,
+              OutlineButton(
+                onPressed: () async {
+                  await enableScreenActions(context);
+                  await _checkScreenAccess();
+                },
+                child: Text(context.i18n.allow),
+              ),
+            ],
+          ),
+        ),
       if (_isRunningAndroidService == false)
         Warning(
           children: [
@@ -220,6 +256,7 @@ class _LocalTileState extends State<LocalTile> {
       onChange: (value) {
         core.settings.setLocalEnabled(value);
         setState(() {});
+        unawaited(_checkScreenAccess());
         if (core.logic.canRunAndroidService) {
           core.logic.isAndroidServiceRunning().then((isRunning) {
             core.connection.signalNotification(LogNotification('Local Control: $isRunning'));

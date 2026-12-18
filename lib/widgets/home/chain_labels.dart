@@ -163,7 +163,11 @@ ChainStepText chainStepText(BuildContext context, SetupStep step, {String? appNa
     // with two phones on one network, "pick BikeControl" leaves the rider
     // guessing which of two lookalike tiles is theirs.
     SetupStepId.appConnected => step.done
-        ? ChainStepText(l.chainStepAppConnected(app))
+        ? ChainStepText(
+            core.settings.isInitialized && core.logic.onlyLocalConnected
+                ? l.localReadyForApp(app)
+                : l.chainStepAppConnected(app),
+          )
         : step.variant == SetupStepVariant.controllerLinkMissing
         ? ChainStepText(l.chainStepAppControllerPending(app), l.chainStepAppControllerHint(app, _controllerTile()))
         : ChainStepText(

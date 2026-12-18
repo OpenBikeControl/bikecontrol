@@ -17,6 +17,20 @@ class WahooKickrHeadwind extends BluetoothDevice with Accessory {
   /// The speeds the page offers in manual mode, in percent.
   static const allowedSpeeds = [0, 25, 50, 75, 100];
 
+  /// The steps a speed up/down button can move the fan by, in percent.
+  static const buttonSteps = [5, 10, 25];
+  static const defaultButtonStep = 25;
+
+  /// How far one speed up/down press (and the cyclic ones) moves the fan.
+  final ValueNotifier<int> buttonStep = ValueNotifier(defaultButtonStep);
+
+  /// Sets and remembers [buttonStep]; steps outside [buttonSteps] are ignored.
+  Future<void> setButtonStep(int percent) async {
+    if (!buttonSteps.contains(percent)) return;
+    buttonStep.value = percent;
+    if (core.settings.isInitialized) await core.settings.setHeadwindButtonStep(percent);
+  }
+
   /// What the fan reports (or was last told) it is doing — the page's direct
   /// controls render from these.
   final ValueNotifier<HeadwindMode> mode = ValueNotifier(HeadwindMode.unknown);
@@ -278,6 +292,8 @@ class WahooKickrHeadwind extends BluetoothDevice with Accessory {
       fullPowerWatts.value = core.settings.getHeadwindFullPowerWatts();
       startHeartRate.value = core.settings.getHeadwindStartHeartRate();
       fullHeartRate.value = core.settings.getHeadwindFullHeartRate();
+      final step = core.settings.getHeadwindButtonStep();
+      buttonStep.value = buttonSteps.contains(step) ? step : defaultButtonStep;
       final saved = HeadwindFollow.values.asNameMap()[core.settings.getHeadwindFollow()] ?? HeadwindFollow.none;
       if (saved != HeadwindFollow.none) {
         follow.value = saved;
@@ -412,7 +428,7 @@ class WahooKickrHeadwind extends BluetoothDevice with Accessory {
           keyPair.inGameAction == InGameAction.headwindSpeedDec ||
           keyPair.inGameAction == InGameAction.headwindSpeedCyclicInc ||
           keyPair.inGameAction == InGameAction.headwindSpeedCyclicDec) {
-        final step = 25;
+        final step = buttonStep.value;
         int speed = 0;
         switch (keyPair.inGameAction) {
           case InGameAction.headwindSpeedInc:

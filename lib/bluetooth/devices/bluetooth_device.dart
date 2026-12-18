@@ -640,16 +640,22 @@ abstract class BluetoothDevice extends BaseDevice {
       // dropped before handleServices and reconnected in a loop.
       try {
         final batteryData = await readUpstream(batteryService!.uuid, batteryCharacteristic.uuid);
-        if (batteryData.isNotEmpty) {
-          batteryLevel = batteryData.first;
-          core.connection.signalChange(this);
-        }
+        if (batteryData.isNotEmpty) updateBatteryLevel(batteryData.first);
       } catch (e, s) {
         recordError(e, s, context: 'BluetoothDevice.connect battery level ${device.name ?? device.deviceId}');
       }
     }
 
     await handleServices(services!);
+  }
+
+  /// Stores a battery reading from the standard Battery Level
+  /// characteristic and tells the UI. `BleSensorDevice` also checks it for a
+  /// low-battery alert.
+  @protected
+  void updateBatteryLevel(int level) {
+    batteryLevel = level;
+    core.connection.signalChange(this);
   }
 
   Future<void> handleServices(List<BleService> services);
@@ -757,21 +763,27 @@ abstract class BluetoothDevice extends BaseDevice {
             builder: (context, rssiValue) {
               final currentRssi = rssiValue.data ?? rssi!;
               if (showFull || currentRssi < -70) {
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(LucideIcons.signal, size: 14, color: foregroundColor),
-                    const Gap(4),
-                    Text(
-                      switch (currentRssi) {
-                        >= -50 => 'Strong',
-                        >= -70 => 'Good',
-                        >= -85 => 'Fair',
-                        _ => 'Weak',
-                      },
-                      style: TextStyle(fontSize: fontSize, color: foregroundColor),
-                    ),
-                  ],
+                final l = context.i18n;
+                // "Fair" alone read as a fault on a strap that kept sending
+                // data: it says it still works, and the label explains.
+                return Tooltip(
+                  tooltip: (context) => TooltipContainer(child: Text(l.signalExplanation)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(LucideIcons.signal, size: 14, color: foregroundColor),
+                      const Gap(4),
+                      Text(
+                        switch (currentRssi) {
+                          >= -50 => l.signalStrong,
+                          >= -70 => l.signalGood,
+                          >= -85 => l.signalFair,
+                          _ => l.signalWeak,
+                        },
+                        style: TextStyle(fontSize: fontSize, color: foregroundColor),
+                      ),
+                    ],
+                  ),
                 );
               } else {
                 return const SizedBox.shrink();

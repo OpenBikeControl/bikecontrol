@@ -1,5 +1,8 @@
-8.2.0
-(Base) Explora tu mando en 3D. Toca un botón para ver o cambiar su acción de pulsación simple, doble o larga.
-(Base) Elige entre 1 y 4 marchas por pulsación para cada botón y tipo de pulsación.
-(Pro) Siente el firme de la carretera en rodillos Tacx NEO con Zwift y TrainingPeaks Virtual.
-(Pro) Compara potencia, frecuencia cardíaca o cadencia de dos fuentes tras la sesión.
+8.3.0
+- Pulsa los botones en pantalla de MyWhoosh con tu mando en el mismo dispositivo (Android 11+): cruces, intensidad, ERG, cambio de sentido, menús y emotes.
+- Pellizca el overlay para cambiar su tamaño.
+- Pon nombre a tus mandos. Configura dos Click V2 derechos por separado.
+- Aviso de batería baja de los sensores.
+- Paso de botón del HEADWIND: 5, 10 o 25 %.
+- Las unidades siguen la región del dispositivo.
+- Correcciones para Zwift Click V2, ROUVY, rodillos Elite y el cierre de la app.

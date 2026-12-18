@@ -332,8 +332,8 @@ Widget _slotRow(BuildContext context, IconData icon, String slot, String entryNa
 /// One guide screenshot — a URL or a bundled asset — with the gap above it.
 ///
 /// Takes no space at all when the image can't be loaded: offline for a URL,
-/// or an asset a Shorebird patch couldn't ship (patches carry code only), so
-/// the step reads as if it never had one.
+/// or an asset a Shorebird patch couldn't ship (code only on a computer and for
+/// releases before 8.3), so the step reads as if it never had one.
 class GuideScreenshot extends StatelessWidget {
   const GuideScreenshot(this.source, {super.key});
 

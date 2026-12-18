@@ -16,6 +16,7 @@ void main() {
     TrainerMode mode = TrainerMode.simMode,
     bool frontShiftEnabled = false,
     bool frontRingLarge = false,
+    String? bikeGear,
   }) {
     return ValueNotifier(
       TrainerOverlayState(
@@ -29,6 +30,7 @@ void main() {
         fields: fields,
         frontShiftEnabled: frontShiftEnabled,
         frontRingLarge: frontRingLarge,
+        bikeGear: bikeGear,
       ),
     );
   }
@@ -73,6 +75,36 @@ void main() {
     );
     expect(find.text('2×14'), findsOneWidget);
     expect(find.text('14'), findsNothing);
+  });
+
+  testWidgets('shows the bike gear (50×17) in place of the gear number, GEAR under it', (tester) async {
+    await tester.pumpWidget(
+      ShadcnApp(
+        home: Scaffold(
+          child: TrainerOverlayView(
+            state: mkState(frontShiftEnabled: true, frontRingLarge: true, bikeGear: '50×17'),
+            onModeToggle: null,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('50×17'), findsOneWidget);
+    expect(find.text('2×14'), findsNothing);
+    expect(find.text('GEAR'), findsOneWidget);
+  });
+
+  testWidgets('ERG shows the target watts, not the bike gear', (tester) async {
+    await tester.pumpWidget(
+      ShadcnApp(
+        home: Scaffold(
+          child: TrainerOverlayView(
+            state: mkState(mode: TrainerMode.ergMode, bikeGear: '50×17'),
+            onModeToggle: null,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('50×17'), findsNothing);
   });
 
   testWidgets('hides power when not selected', (tester) async {
@@ -146,14 +178,14 @@ void main() {
   });
 
   group('the Android pill', () {
-    Future<RenderBox> pumpPill(WidgetTester tester, Set<OverlayField> fields) async {
+    Future<RenderBox> pumpPill(WidgetTester tester, Set<OverlayField> fields, {String? bikeGear}) async {
       await tester.pumpWidget(
         ShadcnApp(
           home: Scaffold(
             child: Center(
               child: TrainerOverlayView(
                 key: const ValueKey('pill'),
-                state: mkState(fields: fields),
+                state: mkState(fields: fields, bikeGear: bikeGear),
                 pill: true,
                 onPrimaryDecrement: () {},
                 onPrimaryIncrement: () {},
@@ -183,6 +215,17 @@ void main() {
         expect(tester.takeException(), isNull, reason: 'and nothing overflows');
       });
     }
+
+    testWidgets('keeps room for the widest bike gear', (tester) async {
+      const all = {OverlayField.controls, OverlayField.power, OverlayField.cadence, OverlayField.gearRatio};
+      final box = await pumpPill(tester, all, bikeGear: '52×36');
+      final ctx = tester.element(find.byKey(const ValueKey('pill')));
+      final fit = TrainerOverlayView.fitWindowSizeOf(ctx, mkState(fields: all, bikeGear: '52×36').value, drag: false);
+      expect(box.size.width, fit.width);
+      expect(fit.width, greaterThan(TrainerOverlayView.fitWindowSizeOf(ctx, mkState(fields: all).value, drag: false).width));
+      expect(find.text('52×36'), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: 'nothing overflows');
+    });
   });
 
   group('room for watts', () {

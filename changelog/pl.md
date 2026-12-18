@@ -1,3 +1,26 @@
+### 8.3.0 (20-12-2026)
+**Features**:
+- (Base) Na komputerze naciskaj przyciski na ekranie MyWhoosh kontrolerem. Wybieraj drogę na skrzyżowaniach, zmieniaj intensywność treningu, włączaj i wyłączaj ERG, zawracaj, pomijaj, wstrzymuj i poruszaj się po menu.
+- (Base) Przyciski MyWhoosh działają też w systemie Android 11 lub nowszym, gdy obie aplikacje są na tym samym urządzeniu.
+- (Base) Na komputerze nowe działanie przycisku „Przełącz aplikację” przenosi cię z aplikacji treningowej do ostatniej aplikacji, na przykład YouTube, i z powrotem. Tam kontroler wysyła strzałki i Enter, a biegi nadal zmieniasz w jeździe.
+- (Pro) Zmień rozmiar nakładki: suwakiem w ustawieniach, przeciągając jej róg na komputerze albo rozsuwając palce na Androidzie.
+- (Base) Nadaj kontrolerom własne nazwy. Dwa prawe Zwift Click V2 można skonfigurować osobno.
+- (Pro) BikeControl ostrzega, gdy bateria miernika mocy, pasa tętna lub czujnika kadencji jest bliska wyczerpania.
+- (Pro) Poczuj nawierzchnię drogi w Tacx Training przez most trenażera BikeControl, na trenażerach, które to obsługują.
+- (Base) Wybierz krok przycisków HEADWIND: 5, 10 lub 25%.
+- (Base) Uruchamiaj emotki MyWhoosh kontrolerem na Androidzie.
+
+**Improvements**:
+- (Pro) Przy biegach „Jak mój rower” nakładka pokazuje bieg jak na rowerze, na przykład 50×17.
+- (Base) Odległości, prędkości i wagi są zgodne z regionem urządzenia. Urządzenie z USA pokazuje mile.
+- (Pro) Trenażery Elite używają teraz łańcucha ustawionego dla trenażera, więc wirtualne biegi nie są już za lekkie ani za ciężkie.
+
+**Fixes**:
+- (Base) Zwift pozostaje połączony, gdy Zwift Click V2 na chwilę traci połączenie.
+- (Pro) Wirtualna zmiana biegów działa dalej po tym, jak inna aplikacja, na przykład Zwift, użyła trenażera i została zamknięta.
+- (Pro) Wirtualna zmiana biegów znów działa, gdy ROUVY wraca ze stałej mocy docelowej do nachylenia drogi.
+- (Base) Na Androidzie Zamknij całkowicie kończy aplikację, więc przy następnym otwarciu kontrolery łączą się ponownie.
+
 ### 8.2.0 (13-12-2026)
 **Features**:
 - (Base) Obejrzyj kontroler w 3D. Dotknij przycisku, aby zobaczyć lub zmienić działanie dla pojedynczego kliknięcia, podwójnego kliknięcia lub przytrzymania. W Pro możesz przypisać różne działania do wszystkich trzech rodzajów naciśnięcia tego samego przycisku.

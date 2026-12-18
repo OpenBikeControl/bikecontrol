@@ -1792,6 +1792,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   ],
                 ),
               ),
+            // A controller is here: the card that offered the on-screen
+            // buttons is gone, so they stay reachable as one quiet link.
+            if (manualLabel != null && shown.isNotEmpty && !shown.every((d) => awayLabel(d) != null))
+              Align(
+                key: const ValueKey('ride-trainer-controls-slot'),
+                alignment: AlignmentDirectional.centerStart,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Button.ghost(
+                    key: const ValueKey('ride-trainer-controls'),
+                    style: const ButtonStyle.ghost(size: ButtonSize.small),
+                    leading: const Icon(LucideIcons.monitor, size: 14),
+                    onPressed: () => context.push(const ButtonSimulator()),
+                    child: Text(l.simulateButtons),
+                  ),
+                ),
+              ),
           ],
         ),
       ],
@@ -2029,15 +2046,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     ];
   }
 
-  /// For an unlocked Click V2, when its unlock runs out — which is worth more
-  /// than "Connected", because that is the fact about to stop being true.
-  /// Null for anything else, including a Click that is currently locked: the
+  /// For an unlocked Click V2 or Ride V2, when its unlock runs out — which is
+  /// worth more than "Connected", because that is the fact about to stop being
+  /// true. Null for anything else, including one that is currently locked: the
   /// checklist step carries that, and a stale deadline would contradict it.
   String? _unlockStatusLabel(BaseDevice device) {
     // Store renders don't carry an expiry date.
-    if (screenshotMode || _unlockState(device) != true) return null;
+    if (screenshotMode || _unlockState(device) == null) return null;
     final until = _unlockedUntil(device);
     if (until == null) return null;
+    // A stored unlock that is still valid but waits for a first press: the
+    // checklist asks for the press, and the deadline stays in view, so the
+    // rider doesn't read "Connected" as the unlock having ended.
+    if (_unlockState(device) == false) {
+      final awaitsPress = device is ZwiftUnlock && device.unlockAwaitsPress;
+      return awaitsPress ? context.i18n.chainStatusConnectedUnlockedUntil(until) : null;
+    }
     return _unlockUncertain(device)
         ? context.i18n.chainStepUnlockedLikelyUntil(until)
         : context.i18n.chainStepUnlockedUntil(until);
@@ -2297,7 +2321,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
     final String statusLabel;
     if (link.status == LinkStatus.ready) {
-      statusLabel = l.chainStatusReceivingCommands;
+      statusLabel = app != null && core.logic.onlyLocalConnected
+          ? l.localReadyForApp(app.name)
+          : l.chainStatusReceivingCommands;
     } else if (app != null) {
       // Name what is actually outstanding. Reporting "waiting for the app"
       // while a permission is missing points the rider at the wrong device,

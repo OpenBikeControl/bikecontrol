@@ -29,6 +29,9 @@ struct GearSnapshot {
     var zoneBackLabel: String = "Back to SIM"
     /// The ERG target in % FTP while the rider sets ERG in percent; nil in watts.
     var ergTargetPct: Int? = nil
+    /// The gear as on the rider's bike, chainring × cog ("50×17"), while the
+    /// gears are the ones "Like my bike" made; empty otherwise.
+    var bikeGear: String = ""
 
     var isErg: Bool { mode == "erg" }
 
@@ -61,6 +64,7 @@ struct GearSnapshot {
     var primaryText: String {
         if isErg, let pct = ergTargetPct { return "\(pct) %" }
         if isErg { return ergTargetW.map { "\($0) W" } ?? "-- W" }
+        if !bikeGear.isEmpty { return bikeGear }
         if frontShiftEnabled { return positionGear }
         return "\(gear)/\(maxGear)"
     }
@@ -68,6 +72,7 @@ struct GearSnapshot {
     var compactTrailing: String {
         if isErg, let pct = ergTargetPct { return "\(pct)%" }
         if isErg { return ergTargetW.map { "\($0)W" } ?? "--W" }
+        if !bikeGear.isEmpty { return bikeGear }
         if frontShiftEnabled { return positionGear }
         return "\(gear)/\(maxGear)"
     }
@@ -88,6 +93,7 @@ struct GearSnapshot {
         h.combine(showErgTarget); h.combine(showGearRatio); h.combine(showControls)
         h.combine(frontShiftEnabled); h.combine(frontRingLarge)
         h.combine(zonePhase); h.combine(zoneEdge); h.combine(zoneRemainingS)
+        h.combine(bikeGear)
         return h.finalize()
     }
 }
@@ -120,6 +126,7 @@ extension GearSnapshot {
         snapshot.zoneLabel = m["zoneLabel"] as? String ?? "ZONE"
         snapshot.zoneBackLabel = m["zoneBackLabel"] as? String ?? "Back to SIM"
         snapshot.ergTargetPct = optInt("ergTargetPct").flatMap { $0 >= 0 ? $0 : nil }
+        snapshot.bikeGear = m["bikeGear"] as? String ?? ""
         return snapshot
     }
 }

@@ -1,3 +1,26 @@
+### 8.3.0 (20-12-2026)
+**Features**:
+- (Base) Sur ordinateur, appuie sur les boutons à l’écran de MyWhoosh avec ta manette. Choisis ta route aux intersections, modifie l’intensité de l’entraînement, active ou désactive l’ERG, fais demi-tour, passe une étape, mets en pause et parcours les menus.
+- (Base) Les boutons de MyWhoosh fonctionnent aussi sur Android 11 ou plus récent quand les deux apps tournent sur le même appareil.
+- (Base) Sur ordinateur, la nouvelle action de bouton « Changer d’app » te fait passer de ton app d’entraînement à la dernière app, par exemple YouTube, et retour. Là, ta manette envoie les flèches et Entrée, et tu changes toujours de vitesse dans la sortie.
+- (Pro) Change la taille de l’overlay : avec un curseur dans les réglages, en tirant son coin sur ordinateur ou en pinçant sur Android.
+- (Base) Donne un nom à tes manettes. Deux Zwift Click V2 droits peuvent être configurés séparément.
+- (Pro) BikeControl te prévient quand la batterie d’un capteur de puissance, d’une ceinture cardio ou d’un capteur de cadence est faible.
+- (Pro) Ressens le revêtement de la route dans Tacx Training via le pont home trainer de BikeControl, sur les home trainers compatibles.
+- (Base) Choisis un pas de 5, 10 ou 25 % pour les boutons du HEADWIND.
+- (Base) Lance les emotes de MyWhoosh avec ta manette sur Android.
+
+**Improvements**:
+- (Pro) Avec les vitesses « Comme mon vélo », l’overlay affiche la vitesse comme sur ton vélo, par exemple 50×17.
+- (Base) Les distances, vitesses et poids suivent la région de ton appareil. Un appareil américain affiche des miles.
+- (Pro) Les home trainers Elite utilisent maintenant la chaîne réglée pour le home trainer : les vitesses virtuelles ne semblent plus trop faciles ou trop dures.
+
+**Fixes**:
+- (Base) Zwift reste connecté quand un Zwift Click V2 perd brièvement la connexion.
+- (Pro) Le changement de vitesse virtuel continue de fonctionner après qu’une autre app, comme Zwift, a utilisé le home trainer puis a été fermée.
+- (Pro) Le changement de vitesse virtuel fonctionne de nouveau dès que ROUVY revient d’une puissance cible fixe à la pente de la route.
+- (Base) Sur Android, Fermer arrête complètement l’app : les manettes se reconnectent à la prochaine ouverture.
+
 ### 8.2.0 (13-12-2026)
 **Features**:
 - (Base) Explore ta manette en 3D. Touche un bouton pour voir ou modifier son action pour un appui simple, double ou long. Avec Pro, tu peux attribuer une action différente à chaque type d’appui sur le même bouton.

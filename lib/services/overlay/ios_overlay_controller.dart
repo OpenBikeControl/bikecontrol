@@ -5,6 +5,7 @@ import 'package:bike_control/main.dart';
 import 'package:bike_control/services/overlay/overlay_primary_control.dart';
 import 'package:bike_control/services/overlay/ios_pip_controller.dart';
 import 'package:bike_control/services/overlay/overlay_definition_binding.dart';
+import 'package:bike_control/services/overlay/overlay_bike_gear.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/services/overlay/trainer_overlay_controller.dart';
 import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
@@ -219,6 +220,12 @@ class IosOverlayController implements TrainerOverlayController {
   }
 
   @override
+  void updateScale(double scale) {
+    // The Live Activity is sized by the system, and the rider resizes the
+    // Picture-in-Picture window with a pinch; its content scales with it.
+  }
+
+  @override
   Future<void> reassert() async {
     // iOS overlays are a Live Activity / PiP window, not a re-stackable system
     // overlay — the OS owns their elevation. Nothing to re-top.
@@ -255,6 +262,7 @@ class IosOverlayController implements TrainerOverlayController {
       frontRingLarge: def.frontRing.value == FrontRing.large,
       zone: core.zoneMode.config.enabled ? core.zoneMode.status.value : const ZoneModeStatus.off(),
       trainerGear: trainerGearLabel(def),
+      bikeGear: overlayBikeGear(def),
     );
   }
 

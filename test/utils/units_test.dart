@@ -1,9 +1,10 @@
-import 'dart:ui';
-
 import 'package:bike_control/utils/units.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  unitSystemOfTests();
+
   group('unitSystemFor', () {
     test('en_US is imperial', () {
       expect(unitSystemFor(const Locale('en', 'US')), UnitSystem.imperial);
@@ -62,6 +63,42 @@ void main() {
       expect(UnitSystem.imperial.distanceSymbol, 'mi');
       expect(UnitSystem.metric.weightSymbol, 'kg');
       expect(UnitSystem.imperial.weightSymbol, 'lb');
+    });
+  });
+}
+
+void unitSystemOfTests() {
+  // The app's own locale is language-only (en, de, …): Flutter resolves the
+  // device's en_US to the supported `en`, which carries no region. The unit
+  // system has to come from the device's region instead.
+  Future<UnitSystem> resolve(WidgetTester tester, {required Locale device, required Locale app}) async {
+    tester.platformDispatcher.localeTestValue = device;
+    tester.platformDispatcher.localesTestValue = [device];
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    late UnitSystem result;
+    await tester.pumpWidget(
+      Localizations(
+        locale: app,
+        delegates: const [DefaultWidgetsLocalizations.delegate],
+        child: Builder(
+          builder: (context) {
+            result = unitSystemOf(context);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    return result;
+  }
+
+  group('unitSystemOf', () {
+    testWidgets('a US device is imperial although the app locale is just en', (tester) async {
+      expect(await resolve(tester, device: const Locale('en', 'US'), app: const Locale('en')), UnitSystem.imperial);
+    });
+
+    testWidgets('a German device is metric with the app in English', (tester) async {
+      expect(await resolve(tester, device: const Locale('de', 'DE'), app: const Locale('en')), UnitSystem.metric);
     });
   });
 }

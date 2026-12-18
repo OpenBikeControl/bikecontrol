@@ -456,8 +456,8 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          _buildProfileBar(context),
           viewport,
+          _buildProfileBar(context),
           filters,
           list,
         ],
@@ -468,8 +468,8 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 16,
       children: [
-        _buildProfileBar(context),
         viewport,
+        _buildProfileBar(context),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

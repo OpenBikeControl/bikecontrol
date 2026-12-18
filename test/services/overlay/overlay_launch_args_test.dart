@@ -51,4 +51,26 @@ void main() {
     expect(r.position, const Offset(120, 40));
     expect(r.opacity, 0.4);
   });
+
+  test('the saved size travels with the payload', () {
+    final r = decodeOverlayLaunchArgs([
+      jsonEncode({'x': 1, 'y': 2, 'opacity': 0.5, 'scale': 1.75}),
+      'trainer-overlay',
+      'dark',
+    ]);
+    expect(r.scale, 1.75);
+  });
+
+  test('no saved size decodes to null', () {
+    final r = decodeOverlayLaunchArgs([payload, 'trainer-overlay', 'dark']);
+    expect(r.scale, isNull);
+  });
+
+  test('encodeOverlayLaunchArgs carries position, opacity and size', () {
+    final raw = encodeOverlayLaunchArgs(position: const Offset(3, 4), opacity: 0.8, scale: 1.5);
+    final r = decodeOverlayLaunchArgs(['trainer-overlay', 'dark', raw]);
+    expect(r.position, const Offset(3, 4));
+    expect(r.opacity, 0.8);
+    expect(r.scale, 1.5);
+  });
 }

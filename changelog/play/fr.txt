@@ -1,5 +1,8 @@
-8.2.0
-(Base) Explore ta manette en 3D. Touche un bouton pour voir ou modifier son action pour un appui simple, double ou long.
-(Base) Choisis de 1 à 4 vitesses par appui, pour chaque bouton et type d’appui.
-(Pro) Ressens le revêtement de la route sur les Tacx NEO dans Zwift et TrainingPeaks Virtual.
-(Pro) Compare la puissance, la fréquence cardiaque ou la cadence de deux sources après la sortie.
+8.3.0
+- Appuie sur les boutons à l’écran de MyWhoosh avec ta manette sur le même appareil (Android 11+) : intersections, intensité, ERG, demi-tour, menus et emotes.
+- Pince l’overlay pour changer sa taille.
+- Nomme tes manettes. Configure deux Click V2 droits séparément.
+- Alerte de batterie faible des capteurs.
+- Pas des boutons HEADWIND : 5, 10 ou 25 %.
+- Les unités suivent la région de l’appareil.
+- Corrections pour Zwift Click V2, ROUVY, les home trainers Elite et la fermeture de l’app.

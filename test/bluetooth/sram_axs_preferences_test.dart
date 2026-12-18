@@ -3,6 +3,7 @@ import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prop/prop.dart' show SramReactionTrigger;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:universal_ble/universal_ble.dart';
@@ -75,5 +76,40 @@ void main() {
     expect(capped, findsOneWidget);
     expect(tester.getSize(capped).width, lessThanOrEqualTo(480));
     expect(tester.getCenter(capped).dx, closeTo(720, 1)); // centred in 1440px
+  });
+
+  // With its shifting handed to BikeControl but no live bond (after a
+  // reconnect, say), the card offered only "Set up SRAM control" and riders
+  // could not find how to get their shifting back.
+  testWidgets('shifting off without a live bond still offers the restore', (tester) async {
+    final device = SramAxs(BleDevice(deviceId: 'dev1', name: 'SRAM 42'))..isConnected = true;
+    await core.settings.setSramShiftingDisabled('dev1', true);
+    await core.settings.setSramBackup('dev1', {
+      'd9050028-90aa-4c7c-b036-1e01fb8eb7ee': const SramReactionTrigger([0], [1]),
+    });
+    expect(device.isBonded, isFalse);
+    await tester.pumpWidget(wrap(device));
+
+    expect(find.text(AppLocalizations.current.sramRestore), findsOneWidget);
+    expect(find.textContaining('Set up SRAM control'), findsOneWidget);
+  });
+
+  testWidgets('no backup to put back: no restore', (tester) async {
+    final device = SramAxs(BleDevice(deviceId: 'dev1', name: 'SRAM 42'));
+    await core.settings.setSramShiftingDisabled('dev1', true);
+    await tester.pumpWidget(wrap(device));
+
+    expect(find.text(AppLocalizations.current.sramRestore), findsNothing);
+  });
+
+  testWidgets('out of range: no restore that could not reach it', (tester) async {
+    final device = SramAxs(BleDevice(deviceId: 'dev1', name: 'SRAM 42'));
+    await core.settings.setSramShiftingDisabled('dev1', true);
+    await core.settings.setSramBackup('dev1', {
+      'd9050028-90aa-4c7c-b036-1e01fb8eb7ee': const SramReactionTrigger([0], [1]),
+    });
+    await tester.pumpWidget(wrap(device));
+
+    expect(find.text(AppLocalizations.current.sramRestore), findsNothing);
   });
 }

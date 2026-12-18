@@ -22,7 +22,11 @@ const _imperialCountries = {'US', 'LR', 'MM'};
 UnitSystem unitSystemFor(Locale locale) =>
     _imperialCountries.contains(locale.countryCode?.toUpperCase()) ? UnitSystem.imperial : UnitSystem.metric;
 
-UnitSystem unitSystemOf(BuildContext context) => unitSystemFor(Localizations.localeOf(context));
+/// The unit system for the device's region. Not the app's locale: that is
+/// language-only (en, de, …), so a US device resolves to plain `en` there and
+/// would always read metric.
+UnitSystem unitSystemOf(BuildContext context) =>
+    unitSystemFor((View.maybeOf(context)?.platformDispatcher ?? PlatformDispatcher.instance).locale);
 
 UnitSystem get platformUnitSystem => unitSystemFor(PlatformDispatcher.instance.locale);
 

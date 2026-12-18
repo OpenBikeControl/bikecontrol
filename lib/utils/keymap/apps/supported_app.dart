@@ -129,8 +129,8 @@ abstract class SupportedApp {
 
   /// Where to fetch the logo when [logoAsset] isn't bundled in this build.
   ///
-  /// An over-the-air patch can't add assets, so a logo introduced after a
-  /// build shipped is missing there; see `TrainerAppLogo`.
+  /// An over-the-air patch can't add assets on a computer or to a release
+  /// before 8.3, so a logo introduced after a build shipped is missing there; see `TrainerAppLogo`.
   String? get logoUrl => null;
 
   /// Official website for this trainer app, surfaced as an external-link button
@@ -205,6 +205,10 @@ abstract class SupportedApp {
     }
     return known ? actions : null;
   }
+
+  /// OpenBikeControl actions this app lists but doesn't react to properly, so
+  /// they are not offered.
+  bool ignoresObpAction(InGameAction action) => false;
 
   /// Zwift Ride controls this app has nothing for, so they are not offered.
   Set<InGameAction> get unsupportedControllerActions => emulatesZwiftRide ? const {} : rideOnlyActions;

@@ -7,8 +7,10 @@ import 'package:bike_control/bluetooth/devices/gyroscope/gyroscope_steering.dart
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obp_mdns_backend.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.dart';
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
+import 'package:bike_control/services/overlay/overlay_scale.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/services/settings_sync_service.dart';
+import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/ble_device_ids.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
@@ -86,6 +88,9 @@ class Settings {
         // and it's not needed for the app to function — so never let startup
         // wait on it at all. The guard still logs if it stalls.
         unawaited(_guardedInitStep('notifications', () => NotificationRequirement.setup()));
+      }
+      if (!screenshotMode && (HostPlatform.isMacOS || HostPlatform.isAndroid)) {
+        unawaited(_guardedInitStep('screenActions', core.screenActions.checkSupport));
       }
       initializeActions(getLastTarget()?.connectionType ?? ConnectionType.unknown);
 
@@ -257,6 +262,10 @@ class Settings {
   int getHeadwindFullPowerWatts() => prefs.getInt('headwind_full_power_watts') ?? 300;
   Future<void> setHeadwindFullPowerWatts(int watts) => prefs.setInt('headwind_full_power_watts', watts);
 
+  /// How far one Headwind speed up/down button press moves the fan, in percent.
+  int getHeadwindButtonStep() => prefs.getInt('headwind_button_step') ?? 25;
+  Future<void> setHeadwindButtonStep(int percent) => prefs.setInt('headwind_button_step', percent);
+
   /// The heart-rate ramp of a heart-rate-following Headwind.
   int getHeadwindStartHeartRate() => prefs.getInt('headwind_start_heart_rate') ?? 100;
   Future<void> setHeadwindStartHeartRate(int bpm) => prefs.setInt('headwind_start_heart_rate', bpm);
@@ -338,6 +347,30 @@ class Settings {
   Future<void> setSensorAutoConnect(String deviceId, bool autoConnect) async {
     await prefs.setBool(_sensorAutoConnectKey(deviceId), autoConnect);
   }
+
+  static String _deviceNameKey(String deviceId) => 'device_name_$deviceId';
+
+  /// The name the rider gave a controller, or null for its own.
+  String? getDeviceName(String deviceId) => _initialized ? prefs.getString(_deviceNameKey(deviceId)) : null;
+
+  /// A blank [name] goes back to the controller's own.
+  Future<void> setDeviceName(String deviceId, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      await prefs.remove(_deviceNameKey(deviceId));
+    } else {
+      await prefs.setString(_deviceNameKey(deviceId), trimmed);
+    }
+  }
+
+  static const _clickV2PlainButtonsKey = 'click_v2_right_plain_buttons_id';
+
+  /// The right Click V2 whose buttons carry no device id, so it keeps the
+  /// mappings made before a second one was possible. Any other right Click V2
+  /// has buttons, and a mapping, of its own.
+  String? getClickV2PlainButtonsId() => _initialized ? prefs.getString(_clickV2PlainButtonsKey) : null;
+
+  Future<void> setClickV2PlainButtonsId(String deviceId) => prefs.setString(_clickV2PlainButtonsKey, deviceId);
 
   static String _sensorSelectionKey(String quantityName) => 'sensor_selection_$quantityName';
 
@@ -983,6 +1016,12 @@ class Settings {
     prefs.setBool('local_control_enabled', value);
   }
 
+  /// Android: the rider agreed to screenshots of MyWhoosh, which find the
+  /// button to press (see ScreenActions).
+  bool getScreenActionsConsent() => prefs.getBool('screen_actions_consent') ?? false;
+
+  Future<void> setScreenActionsConsent(bool value) => prefs.setBool('screen_actions_consent', value);
+
   // Button Simulator Hotkey Settings
   Map<InGameAction, String> getButtonSimulatorHotkeys() {
     final json = prefs.getString('button_simulator_hotkeys');
@@ -1147,9 +1186,8 @@ class Settings {
   /// ran offline. Until it's pushed, the local copy wins over the account's.
   bool getSramCloudDirty(String serial) => prefs.getBool('sram_cloud_dirty_$serial') ?? false;
 
-  Future<void> setSramCloudDirty(String serial, bool dirty) async => dirty
-      ? prefs.setBool('sram_cloud_dirty_$serial', true)
-      : prefs.remove('sram_cloud_dirty_$serial');
+  Future<void> setSramCloudDirty(String serial, bool dirty) async =>
+      dirty ? prefs.setBool('sram_cloud_dirty_$serial', true) : prefs.remove('sram_cloud_dirty_$serial');
 
   bool getSramShiftingDisabled(String serial) => prefs.getBool('sram_disabled_$serial') ?? false;
 
@@ -1454,6 +1492,24 @@ class Settings {
       'overlay_opacity',
       value.clamp(minOverlayOpacity, 1.0),
     );
+  }
+
+  /// The overlay's size (see [kMinOverlayScale]): the whole card and its
+  /// window grow by it. `1.0`, the size the overlay always had, is the default.
+  static const double minOverlayScale = kMinOverlayScale;
+  static const double maxOverlayScale = kMaxOverlayScale;
+
+  double getOverlayScale() => clampOverlayScale(prefs.getDouble('overlay_scale') ?? 1.0);
+
+  /// Fires with every size [setOverlayScale] keeps, whichever way the rider
+  /// set it (the settings slider, the desktop grip or window frame, the
+  /// Android pinch), so the settings slider can follow.
+  final ValueNotifier<double> overlayScaleListenable = ValueNotifier<double>(1.0);
+
+  Future<void> setOverlayScale(double value) async {
+    final v = clampOverlayScale(value);
+    await prefs.setDouble('overlay_scale', v);
+    overlayScaleListenable.value = v;
   }
 
   Future<void> setShowExperimental(bool value) async {

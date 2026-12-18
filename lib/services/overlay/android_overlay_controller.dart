@@ -13,6 +13,8 @@ import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/services/overlay/overlay_entry_point.dart';
 import 'package:bike_control/services/overlay/overlay_definition_binding.dart';
 import 'package:bike_control/services/overlay/overlay_primary_control.dart';
+import 'package:bike_control/services/overlay/overlay_scale.dart';
+import 'package:bike_control/services/overlay/overlay_bike_gear.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/services/overlay/trainer_overlay_controller.dart';
 import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
@@ -100,6 +102,10 @@ class AndroidOverlayController implements TrainerOverlayController {
   );
   Set<OverlayField> _fields = {OverlayField.power, OverlayField.cadence};
 
+  /// The rider's overlay size, sent to the overlay with every state push
+  /// (see [kOverlayScaleKey]).
+  double _scale = 1.0;
+
   Timer? _pushDebounce;
   TrainerOverlayState? _lastPushed;
   DateTime _lastPushAt = DateTime.fromMillisecondsSinceEpoch(0);
@@ -136,6 +142,7 @@ class AndroidOverlayController implements TrainerOverlayController {
     }
 
     _fields = fields;
+    _scale = core.settings.getOverlayScale();
     _binding.attach(def, live: liveDef);
     _installMainHandler();
 
@@ -154,6 +161,7 @@ class AndroidOverlayController implements TrainerOverlayController {
       state: _stateFor(def),
       drag: false,
       textScaler: TextScaler.linear(WidgetsBinding.instance.platformDispatcher.textScaleFactor),
+      scale: _scale,
     );
 
     // Android requires a foreground-service notification for SYSTEM_ALERT_WINDOW
@@ -277,12 +285,20 @@ class AndroidOverlayController implements TrainerOverlayController {
         }
         return null;
       }
+      final action = call.arguments;
+      if (action is! String) return null;
+      // The rider pinched the overlay: keep its new size. The overlay has
+      // already drawn it.
+      final scale = decodeOverlayScaleAction(action);
+      if (scale != null) {
+        _scale = scale;
+        await core.settings.setOverlayScale(scale);
+        return null;
+      }
       // The binding follows the trainer onto the definition each reconnect
       // builds, so this is never a stale one.
       final live = _binding.current;
       if (live == null) return null; // overlay hidden — drop
-      final action = call.arguments;
-      if (action is! String) return null;
       switch (action) {
         case 'zoneRelease':
           core.zoneMode.release();
@@ -310,6 +326,13 @@ class AndroidOverlayController implements TrainerOverlayController {
   @override
   void updateOpacity(double opacity) {
     // The Android system overlay window has no adjustable alpha here.
+  }
+
+  @override
+  void updateScale(double scale) {
+    _scale = clampOverlayScale(scale);
+    // The overlay applies it from the next push and resizes its window.
+    if (_showing.value) _push(force: true);
   }
 
   @override
@@ -350,7 +373,10 @@ class AndroidOverlayController implements TrainerOverlayController {
     if (!force && s == _lastPushed) return;
     _lastPushed = s;
     _lastPushAt = DateTime.now();
-    await FlutterOverlayWindow.shareData(jsonEncode(s.toJson()));
+    // The size rides along with every push rather than in a message of its
+    // own, so an overlay engine that starts after the first one still gets
+    // it. The overlay only acts on a change (see overlay_entry_point.dart).
+    await FlutterOverlayWindow.shareData(jsonEncode({...s.toJson(), kOverlayScaleKey: _scale}));
   }
 
   TrainerOverlayState _stateFor(FitnessBikeDefinition def) => TrainerOverlayState(
@@ -367,5 +393,6 @@ class AndroidOverlayController implements TrainerOverlayController {
     frontRingLarge: def.frontRing.value == FrontRing.large,
     zone: core.zoneMode.config.enabled ? core.zoneMode.status.value : const ZoneModeStatus.off(),
     trainerGear: trainerGearLabel(def),
+      bikeGear: overlayBikeGear(def),
   );
 }

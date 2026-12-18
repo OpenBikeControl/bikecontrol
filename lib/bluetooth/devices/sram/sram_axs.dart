@@ -597,6 +597,19 @@ class SramAxs extends BluetoothDevice {
     final l = context.i18n;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final hasBackup = isUsableSramBackup(core.settings.getSramBackup(_serialKey));
+    // The way back to the derailleur's own shifting, whenever there is one to
+    // put back — also while the bond isn't live, where the card otherwise only
+    // offers setup and riders could not find it.
+    Widget restoreButton({required bool primary}) {
+      final icon = const Icon(LucideIcons.rotateCcw, size: 16);
+      void onPressed() => unawaited(showGuidedRestore(context));
+      return SizedBox(
+        width: double.infinity,
+        child: primary
+            ? PrimaryButton(leading: icon, onPressed: onPressed, child: Text(l.sramRestore))
+            : SecondaryButton(leading: icon, onPressed: onPressed, child: Text(l.sramRestore)),
+      );
+    }
 
     // This renders inside the device card, which already shows the device header
     // and the mappable-button list — so keep it to just the current status and
@@ -630,6 +643,11 @@ class SramAxs extends BluetoothDevice {
               child: Text(l.sramSetup),
             ),
           ),
+          // Only with the derailleur here: restoring talks to it over BLE.
+          if (isShiftingDisabled && hasBackup && isConnected) ...[
+            const Gap(8),
+            restoreButton(primary: false),
+          ],
         ],
       );
     }
@@ -659,14 +677,7 @@ class SramAxs extends BluetoothDevice {
         ),
         if (hasBackup) ...[
           const Gap(12),
-          SizedBox(
-            width: double.infinity,
-            child: SecondaryButton(
-              leading: const Icon(LucideIcons.rotateCcw, size: 16),
-              onPressed: () => unawaited(showGuidedRestore(context)),
-              child: Text(l.sramRestore),
-            ),
-          ),
+          restoreButton(primary: true),
         ],
       ],
     );

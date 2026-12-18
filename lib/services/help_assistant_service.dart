@@ -456,6 +456,7 @@ List<String> activeConnectionMethods() {
     if (logic.isObpMdnsEnabled) 'OpenBikeControl (network)',
     if (logic.isObpBleEnabled) 'OpenBikeControl (Bluetooth)',
     if (logic.isObpBrowserEnabled) 'Browser extension',
+    if (logic.isBc2BleEnabled) 'Bluetooth (CYCPLUS BC2)',
     if (logic.isRemoteControlEnabled) 'Remote control (Bluetooth)',
   ];
 }

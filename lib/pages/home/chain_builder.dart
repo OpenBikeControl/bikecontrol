@@ -66,6 +66,12 @@ List<ChainLink> _controllerLinks(ChainInputs inputs) {
     ];
   }
 
+  // A Bluetooth controller connected right now proves Bluetooth is on, even
+  // while the platform still reports it as unknown or off (iOS can lag).
+  final bluetoothReady =
+      inputs.bluetoothReady ||
+      inputs.controllers.any((c) => c.requiresBluetooth && c.presence == DevicePresence.connected);
+
   // Another controller already has actions: an unmapped media remote beside
   // it is an offer, not something standing between the rider and riding.
   final anotherMapped = inputs.controllers.any((c) => !c.isMediaRemote && c.hasMappedButtons);
@@ -80,12 +86,12 @@ List<ChainLink> _controllerLinks(ChainInputs inputs) {
     final steps = controller.needsUnlockModeChoice
         ? <SetupStep>[
             if (controller.requiresBluetooth)
-              SetupStep(id: SetupStepId.controllerBluetoothReady, done: inputs.bluetoothReady),
+              SetupStep(id: SetupStepId.controllerBluetoothReady, done: bluetoothReady),
             const SetupStep(id: SetupStepId.controllerClickV2Setup, done: false),
           ]
         : <SetupStep>[
             if (controller.requiresBluetooth)
-              SetupStep(id: SetupStepId.controllerBluetoothReady, done: inputs.bluetoothReady),
+              SetupStep(id: SetupStepId.controllerBluetoothReady, done: bluetoothReady),
             // Pairing is history: once done it stays ticked even while the device is
             // away. A device we have merely discovered has no such history yet.
             SetupStep(

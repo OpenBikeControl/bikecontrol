@@ -327,7 +327,7 @@ class FitnessBikeDefinition extends BleDefinition {
   /// The rider's real chain on the trainer (chainring / cog).
   double _realChainRatio = 2.0;
   double get realChainRatio => _realChainRatio;
-  void setRealChainRatio(double ratio) {
+  void setRealChainRatio(double ratio, {bool? setByRider}) {
     _realChainRatio = ratio;
   }
 

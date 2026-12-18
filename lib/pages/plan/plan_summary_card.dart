@@ -204,6 +204,15 @@ class PlanSummaryCard extends StatelessWidget {
         onPressed: () => _run(context, 'Plan: see plans', () => iap.purchaseSubscription(context)),
         child: Text(l10n.planSeePlans),
       ),
+      // Registered devices are Pro-only, so there is no "Register this
+      // device" here yet; riders looked for it.
+      const Gap(12),
+      Text(
+        l10n.planTrialRegisterHint,
+        key: const ValueKey('plan-trial-register-hint'),
+        textAlign: TextAlign.center,
+        style: context.typography.xSmall.copyWith(color: cs.mutedForeground),
+      ),
       if (onBoughtBefore != null && HostPlatform.isAndroid) ...[const Gap(14), _boughtBefore(context)],
       _questions(context),
     ];

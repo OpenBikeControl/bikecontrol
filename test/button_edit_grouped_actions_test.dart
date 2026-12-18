@@ -145,18 +145,15 @@ void main() {
     expect(find.textContaining('Now: '), findsOneWidget);
   });
 
-  testWidgets('MyWhoosh\'s weak actions are marked, with one note per group, not one per card', (tester) async {
+  testWidgets('what MyWhoosh does not react to properly is not offered', (tester) async {
     core.settings.setTrainerApp(MyWhoosh());
     await core.settings.setObpBleEnabled(true);
     core.actionHandler.init(MyWhoosh());
     await pumpEditor(tester);
-    final notes = find.text(AppLocalizations.current.markedActionsNotWellSupportedByMyWhoosh);
-    expect(notes, findsWidgets);
-    expect(
-      notes.evaluate().length,
-      lessThanOrEqualTo(tester.widgetList(find.byType(ActionGroupTitle)).length),
-    );
-    expect(find.text(AppLocalizations.current.notWellSupportedByMyWhoosh), findsNothing);
+    expect(find.text(InGameAction.steerLeft.title), findsOneWidget);
+    for (final action in [InGameAction.gearSet, InGameAction.up, InGameAction.menu, InGameAction.home]) {
+      expect(find.text(action.title), findsNothing, reason: action.name);
+    }
   });
 
   testWidgets('the head names the button the way a rider reads it, not its code name', (tester) async {
@@ -211,14 +208,13 @@ void main() {
     expect(find.textContaining(' actions'), findsWidgets);
   });
 
-  testWidgets('with nothing assigned the first destination opens', (tester) async {
+  testWidgets('on a phone too, the trainer app and this device start open', (tester) async {
     await pumpEditor(tester);
     final panels = tester.widgetList<ActionDestinationPanel>(find.byType(ActionDestinationPanel)).toList();
     expect(panels.first.initiallyExpanded, isTrue);
-    expect(
-      panels.skip(1).where((p) => p.band.destination != ActionDestination.trainerApp).every((p) => !p.initiallyExpanded),
-      isTrue,
-    );
+    for (final destination in [ActionDestination.trainerApp, ActionDestination.thisDevice]) {
+      expect(panels.firstWhere((p) => p.band.destination == destination).initiallyExpanded, isTrue);
+    }
   });
 
   testWidgets('a destination with three actions or fewer starts open', (tester) async {

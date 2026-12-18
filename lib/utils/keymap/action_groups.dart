@@ -25,7 +25,10 @@ enum ActionGroup {
     InGameAction.ergSetTargetPct ||
     InGameAction.increaseResistance ||
     InGameAction.decreaseResistance ||
+    InGameAction.ergToggle ||
     InGameAction.changeMode => ActionGroup.trainer,
+    InGameAction.workoutIntensityUp ||
+    InGameAction.workoutIntensityDown ||
     InGameAction.workoutPauseResume ||
     InGameAction.skipInterval ||
     InGameAction.previousInterval ||
@@ -36,6 +39,7 @@ enum ActionGroup {
     InGameAction.steerLeft ||
     InGameAction.steerRight ||
     InGameAction.uturn ||
+    InGameAction.junctionNext ||
     InGameAction.tuck ||
     InGameAction.brake ||
     InGameAction.usePowerUp ||
@@ -71,7 +75,8 @@ enum ActionGroup {
     InGameAction.inclineZero ||
     InGameAction.inclineAutoMode ||
     InGameAction.calibratePhoneSteering ||
-    InGameAction.screenRecording => ActionGroup.system,
+    InGameAction.screenRecording ||
+    InGameAction.switchApp => ActionGroup.system,
   };
 }
 
@@ -90,6 +95,8 @@ const _displayOrder = <InGameAction>[
   InGameAction.increaseResistance,
   InGameAction.decreaseResistance,
   InGameAction.changeMode,
+  InGameAction.workoutIntensityUp,
+  InGameAction.workoutIntensityDown,
   InGameAction.workoutPauseResume,
   InGameAction.pause,
   InGameAction.resume,
@@ -97,6 +104,7 @@ const _displayOrder = <InGameAction>[
   InGameAction.previousInterval,
   InGameAction.lap,
   InGameAction.takeBreak,
+  InGameAction.junctionNext,
   InGameAction.up,
   InGameAction.down,
   InGameAction.navigateLeft,

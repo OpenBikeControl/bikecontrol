@@ -443,7 +443,7 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                           runSpacing: 8,
                           children: [
                             for (final q
-                                in (_screen == null ? null : assistantSuggestionsFor(l10n, _screen!.id)) ??
+                                in (_screen == null ? null : assistantSuggestionsFor(l10n, _screen!)) ??
                                     [l10n.helpAssistantExample1, l10n.helpAssistantExample2, l10n.helpAssistantExample3])
                               Button(
                                 style: BkPillButton.shape(const ButtonStyle.secondary(size: ButtonSize.small)),

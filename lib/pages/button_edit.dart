@@ -11,6 +11,7 @@ import 'package:bike_control/main.dart' show shownKeymapName;
 import 'package:bike_control/pages/help_assistant/assistant_entry.dart';
 import 'package:bike_control/pages/touch_area.dart';
 import 'package:bike_control/services/assistant_screen.dart';
+import 'package:bike_control/services/screen_actions/screen_actions.dart';
 import 'package:bike_control/utils/actions/android.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/actions/screenshot_folder.dart';
@@ -26,6 +27,7 @@ import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/keymap/action_groups.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
+import 'package:bike_control/utils/keymap/my_whoosh_emotes.dart';
 import 'package:bike_control/widgets/custom_keymap_selector.dart';
 import 'package:bike_control/widgets/go_pro_dialog.dart';
 import 'package:bike_control/widgets/keymap/action_group_title.dart';
@@ -294,7 +296,10 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
   @override
   Widget build(BuildContext context) => widget.embedded
       ? _buildPage(context)
-      : AssistantScreen(screen: _assistantScreen, child: Builder(builder: _buildPage));
+      : AssistantScreen(
+          screen: _assistantScreen,
+          child: Builder(builder: _buildPage),
+        );
 
   /// What the assistant gets from this drawer: the button, the trigger, what
   /// it does now and for which trainer app, and the warnings it shows.
@@ -461,6 +466,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                 isActive:
                     _keyPair.physicalKey != null &&
                     !_keyPair.isSpecialKey &&
+                    _keyPair.myWhooshEmote == null &&
                     (core.settings.getLocalEnabled() || core.settings.getRemoteKeyboardControlEnabled()),
                 value: _keyPair.label,
                 onPressed: () async {
@@ -681,6 +687,33 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                   );
                 },
               ),
+            ),
+          ),
+        if (core.logic.showAppSwitch)
+          Builder(
+            builder: (context) => SelectableCard(
+              icon: InGameAction.switchApp.icon,
+              title: Text(context.i18n.actionSwitchApp),
+              subtitle: Text(context.i18n.switchAppDescription),
+              isActive: _keyPair.inGameAction == InGameAction.switchApp && core.settings.getLocalEnabled(),
+              onPressed: () async {
+                if (!core.settings.getLocalEnabled()) {
+                  final enabled = await _promptEnableLocal(context);
+                  if (!enabled || !context.mounted) return;
+                }
+                _keyPair.inGameAction = InGameAction.switchApp;
+                _keyPair.inGameActionValue = null;
+                _keyPair.physicalKey = null;
+                _keyPair.logicalKey = null;
+                _keyPair.modifiers = [];
+                _keyPair.touchPosition = Offset.zero;
+                _keyPair.androidAction = null;
+                _keyPair.androidIntentAction = null;
+                _keyPair.command = null;
+                _keyPair.screenshotPath = null;
+                if (mounted) setState(() {});
+                widget.onUpdate();
+              },
             ),
           ),
         if (core.logic.showLocalControl && core.actionHandler is AndroidActions)
@@ -1165,38 +1198,71 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     final zwift = _zwiftEmulatorListed && _zwiftEmulatorEnabled
         ? appControllerActions(core.zwiftEmulator.supportedActions)
         : const <InGameAction>[];
+    // MyWhoosh on another device over Bluetooth, BikeControl as its BC2 shifter.
+    final bc2 = core.logic.isBc2BleEnabled ? core.bc2BluetoothEmulator.supportedActions : const <InGameAction>[];
     final obpButtons = core.logic.showObpActions
-        ? core.logic.obpSupportedButtons.where((b) => b.action != null).toList()
+        ? core.logic.obpSupportedButtons
+              .where((b) => b.action != null && !(core.settings.getTrainerApp()?.ignoresObpAction(b.action!) ?? false))
+              .toList()
         : const <ControllerButton>[];
-    final isMyWhooshTrainer = core.settings.getTrainerApp() is MyWhoosh;
-
-    // The cards that got a "not well supported by MyWhoosh" mark.
-    final marked = <InGameAction>{};
+    // MyWhoosh's own buttons, which BikeControl presses on its screen.
+    final onScreen = core.logic.showScreenActions ? ScreenActions.offeredActions.toList() : const <InGameAction>[];
+    final emoteConnected = [
+      ...whoosh,
+      ...zwift,
+      ...bc2,
+      ...obpButtons.map((b) => b.action!),
+    ].contains(InGameAction.emote);
+    final emotes = _myWhooshEmotes(connected: emoteConnected);
     Widget card(InGameAction action) {
-      for (final source in [trainerDirect, whoosh, zwift]) {
+      // MyWhoosh's menus react to these on its screen only, so that comes
+      // before a connection that has them too.
+      if (onScreen.contains(action) && ScreenActions.offeredMenuActions.contains(action)) {
+        return _screenAction(
+          action,
+          elsewhere: [whoosh, zwift, bc2].any((s) => s.contains(action)),
+        );
+      }
+      for (final source in [trainerDirect, whoosh, zwift, bc2]) {
         if (source.contains(action)) return _trainerConnectionAction(action, source);
       }
-      final button = obpButtons.firstWhere((b) => b.action == action);
-      final poorlySupported = isMyWhooshTrainer && _myWhooshPoorlySupportedObpActions.contains(action);
-      if (poorlySupported) marked.add(action);
-      return _obpControllerButtonAction(button, action, poorlySupported);
+      final button = obpButtons.where((b) => b.action == action).firstOrNull;
+      if (button == null) return _screenAction(action);
+      return _obpControllerButtonAction(button, action);
     }
 
     List<Widget> grouped(Iterable<InGameAction> actions) => [
       for (final (:group, :actions) in groupActions(actions)) ...[
         ActionGroupTitle(group: group),
-        for (final action in actions) ...[
-          _keyPair.isShift && _keyPair.inGameAction == action ? _withGearsPerPress(card(action)) : card(action),
-          ..._holdWarningAfter(action, isActive: displayedControllerAction(_keyPair.inGameAction) == action),
-        ],
-        if (actions.any(marked.contains)) _myWhooshPoorSupportNote(),
+        for (final action in actions)
+          if (action == InGameAction.emote && emotes.isNotEmpty)
+            for (final emote in emotes) _emoteAction(emote, connected: emoteConnected)
+          else ...[
+            _keyPair.isShift && _keyPair.inGameAction == action ? _withGearsPerPress(card(action)) : card(action),
+            ..._holdWarningAfter(action, isActive: displayedControllerAction(_keyPair.inGameAction) == action),
+          ],
+        if (onScreen.isNotEmpty && actions.any(ScreenActions.offeredMenuActions.contains))
+          _groupNote(
+            LucideIcons.scanEye,
+            [
+              context.i18n.screenActionsMenuHint(
+                InGameAction.up.title,
+                InGameAction.down.title,
+                InGameAction.select.title,
+              ),
+              if (core.logic.screenActionsEnabled) context.i18n.screenActionsDpadHint,
+            ].join(' '),
+          ),
       ],
     ];
 
     final appActions = [
       ...whoosh,
       ...zwift,
+      ...bc2,
       ...obpButtons.map((b) => b.action!),
+      ...onScreen,
+      if (emotes.isNotEmpty) InGameAction.emote,
     ].where((a) => !trainerDirect.contains(a)).toList();
     final hints = _buildConnectionHints();
     final app = core.settings.getTrainerApp();
@@ -1252,13 +1318,14 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
   /// The button's action is a key, tap, media key, shortcut, command,
   /// screenshot or system action on this phone or computer.
   bool get _keyPairRunsOnThisDevice =>
-      _keyPair.physicalKey != null ||
+      (_keyPair.physicalKey != null && _keyPair.myWhooshEmote == null) ||
       _keyPair.touchPosition != Offset.zero ||
       _keyPair.androidAction != null ||
       _keyPair.androidIntentAction != null ||
       _keyPair.command?.trim().isNotEmpty == true ||
       _keyPair.screenshotPath?.trim().isNotEmpty == true ||
-      _keyPair.inGameAction == InGameAction.screenRecording;
+      _keyPair.inGameAction == InGameAction.screenRecording ||
+      _keyPair.inGameAction == InGameAction.switchApp;
 
   /// The band over a connected fan's or incline device's actions.
   Widget _accessoryBand() => ActionDestinationBand(
@@ -1280,15 +1347,14 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     },
   );
 
-  /// Once under a group: the cards marked with a warning sign are ones
-  /// MyWhoosh doesn't handle well yet.
-  Widget _myWhooshPoorSupportNote() {
+  /// Once under a group: what the rider should know about its cards.
+  Widget _groupNote(IconData icon, String text) {
     final cs = Theme.of(context).colorScheme;
     return Row(
       spacing: 6,
       children: [
-        Icon(LucideIcons.triangleAlert, size: 12, color: cs.mutedForeground),
-        Expanded(child: Text(context.i18n.markedActionsNotWellSupportedByMyWhoosh).xSmall.muted),
+        Icon(icon, size: 12, color: cs.mutedForeground),
+        Expanded(child: Text(text).xSmall.muted),
       ],
     );
   }
@@ -1304,6 +1370,78 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
       _ => null,
     };
   }
+
+  /// MyWhoosh's emotes by name: each has a key, or is picked on its screen on
+  /// Android. A connection that carries them takes the numbers the action knows.
+  List<KeyPair> _myWhooshEmotes({required bool connected}) {
+    final app = core.settings.getTrainerApp();
+    if (app is! MyWhoosh) return const [];
+    final onThisDevice = core.logic.showLocalKeyboardCard || core.logic.showEmotesOnScreen;
+    return app.additionalKeyPairs
+        .where(
+          (kp) =>
+              kp.inGameAction == InGameAction.emote &&
+              (onThisDevice || (connected && InGameAction.emote.possibleValues!.contains(kp.inGameActionValue))),
+        )
+        .toList();
+  }
+
+  Widget _emoteAction(KeyPair emote, {required bool connected}) => Builder(
+    builder: (context) => SelectableCard(
+      title: Text(MyWhooshEmote.of(emote.inGameActionValue)!.label),
+      isActive: _keyPair.inGameAction == InGameAction.emote && _keyPair.inGameActionValue == emote.inGameActionValue,
+      onPressed: () async {
+        final withKey = core.logic.showLocalKeyboardCard;
+        final carried = connected && InGameAction.emote.possibleValues!.contains(emote.inGameActionValue);
+        if (core.logic.showEmotesOnScreen) {
+          if (!core.logic.screenActionsEnabled && !await enableScreenActions(context) && !carried) return;
+        } else if (!connected &&
+            !core.settings.getLocalEnabled() &&
+            !core.settings.getRemoteKeyboardControlEnabled() &&
+            !await _promptEnableLocal(context)) {
+          return;
+        }
+        _keyPair.touchPosition = Offset.zero;
+        _keyPair.physicalKey = withKey ? emote.physicalKey : null;
+        _keyPair.logicalKey = withKey ? emote.logicalKey : null;
+        _keyPair.modifiers = [];
+        _keyPair.androidAction = null;
+        _keyPair.androidIntentAction = null;
+        _keyPair.command = null;
+        _keyPair.screenshotPath = null;
+        _keyPair.inGameAction = InGameAction.emote;
+        _keyPair.inGameActionValue = emote.inGameActionValue;
+        widget.onUpdate();
+        if (mounted) setState(() {});
+      },
+    ),
+  );
+
+  /// Asks for what pressing on MyWhoosh's screen needs the first time one is
+  /// chosen. Without it an action that a connection carries [elsewhere] can
+  /// still be picked.
+  Widget _screenAction(InGameAction action, {bool elsewhere = false}) => Builder(
+    builder: (context) => SelectableCard(
+      icon: action.icon,
+      title: Text(action.title),
+      isActive: (elsewhere || core.logic.screenActionsEnabled) && _keyPair.inGameAction == action,
+      onPressed: () async {
+        if (!core.logic.screenActionsEnabled && !await enableScreenActions(context) && !elsewhere) return;
+        _keyPair.touchPosition = Offset.zero;
+        _keyPair.physicalKey = null;
+        _keyPair.logicalKey = null;
+        _keyPair.modifiers = [];
+        _keyPair.androidAction = null;
+        _keyPair.androidIntentAction = null;
+        _keyPair.command = null;
+        _keyPair.screenshotPath = null;
+        _keyPair.inGameAction = action;
+        _keyPair.inGameActionValue = null;
+        widget.onUpdate();
+        if (mounted) setState(() {});
+      },
+    ),
+  );
 
   Widget _trainerConnectionAction(InGameAction action, List<InGameAction> supportedActions) {
     return Builder(
@@ -1391,10 +1529,10 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     );
   }
 
-  Widget _obpControllerButtonAction(ControllerButton button, InGameAction action, bool showMyWhooshWarning) {
+  Widget _obpControllerButtonAction(ControllerButton button, InGameAction action) {
     return Builder(
       builder: (context) {
-        final card = SelectableCard(
+        return SelectableCard(
           attachedBelow: _keyPair.isShift && _keyPair.inGameAction == action,
           icon: button.icon ?? action.icon,
           title: Text(action.title),
@@ -1445,25 +1583,6 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
               setState(() {});
             }
           },
-        );
-        if (!showMyWhooshWarning) return card;
-        // In the corner, not as a trailing widget: half a row has no width
-        // to spare for the name.
-        return Stack(
-          children: [
-            card,
-            PositionedDirectional(
-              top: 8,
-              end: 8,
-              child: IgnorePointer(
-                child: Icon(
-                  LucideIcons.triangleAlert,
-                  size: 12,
-                  color: Theme.of(context).colorScheme.mutedForeground,
-                ),
-              ),
-            ),
-          ],
         );
       },
     );
@@ -1560,19 +1679,6 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     controller.dispose();
     return result;
   }
-
-  static const Set<InGameAction> _myWhooshPoorlySupportedObpActions = {
-    InGameAction.gearSet,
-    InGameAction.up,
-    InGameAction.down,
-    InGameAction.navigateLeft,
-    InGameAction.navigateRight,
-    InGameAction.select,
-    InGameAction.back,
-    InGameAction.menu,
-    InGameAction.home,
-    InGameAction.cameraAngle,
-  };
 
   Future<void> _showCommandDialog(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
@@ -1937,7 +2043,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                   children: [
                     Text(
                       keyPairAction.inGameActionValue != null
-                          ? keyPairAction.buttons.first.displayName
+                          ? keyPairAction.myWhooshEmote?.label ?? keyPairAction.buttons.first.displayName
                           : keyPairAction.inGameAction?.title ?? '',
                     ),
                     Text(switch (supportedMode) {
@@ -2142,7 +2248,7 @@ class _EmbeddedPicker extends StatelessWidget {
             panels.last.$2.add(child);
           }
         }
-        // The trainer app always opens, as does the destination holding the
+        // The trainer app and this device always open, as does the destination holding the
         // current action and one so small (three actions or fewer) that a
         // summary would hide no more than it says; with nothing assigned yet,
         // so does the first one.
@@ -2165,6 +2271,7 @@ class _EmbeddedPicker extends StatelessWidget {
                     initiallyExpanded:
                         band.holdsCurrentAction ||
                         band.destination == ActionDestination.trainerApp ||
+                        band.destination == ActionDestination.thisDevice ||
                         items.where(_isTile).length <= _openUpTo ||
                         (!anyHolds && i == 0),
                     child: PickerChips(

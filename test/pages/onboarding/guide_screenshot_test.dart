@@ -1,5 +1,5 @@
-// A guide screenshot that can't load leaves no trace: Shorebird patches ship
-// code only, so a newly bundled screenshot is missing on a patched build.
+// A guide screenshot that can't load leaves no trace: on a computer
+// Shorebird patches ship code only, so a newly bundled screenshot is missing on a patched build.
 import 'package:bike_control/pages/onboarding/onboarding_app_guides.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';

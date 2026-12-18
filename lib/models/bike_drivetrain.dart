@@ -94,6 +94,32 @@ class BikeDrivetrain {
     return true;
   }
 
+  /// Whether the gears ridden are still the ones [applyTo] made: the same
+  /// curve ([matches]), and for a 2× the virtual front derailleur on on
+  /// these two rings, for a 1× off. Otherwise a cog and ring from here
+  /// would name a gear the rider is not in.
+  bool ridesOn({
+    required List<double> gearRatios,
+    required bool frontShiftEnabled,
+    required int smallChainringTeeth,
+    required int largeChainringTeeth,
+  }) {
+    if (!matches(gearRatios)) return false;
+    if (!isDouble) return !frontShiftEnabled;
+    return frontShiftEnabled &&
+        smallChainringTeeth == chainrings.last &&
+        largeChainringTeeth == chainrings.first;
+  }
+
+  /// Gear [gear] (1 = easiest, the largest cog) as on the bike, chainring ×
+  /// cog: "50×17". [largeRing] picks the ring of a 2×. Null for a gear this
+  /// drivetrain doesn't have.
+  String? gearLabel({required int gear, required bool largeRing}) {
+    if (gear < 1 || gear > cogs.length) return null;
+    final ring = isDouble && !largeRing ? chainrings.last : chainrings.first;
+    return '$ring×${cogs[cogs.length - gear]}';
+  }
+
   /// "50/34" or "42".
   String get chainringLabel => chainrings.join('/');
 

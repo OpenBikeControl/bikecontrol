@@ -5,7 +5,7 @@
 // [ZwiftUnlock.isUnlockedForStatus].
 import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
-import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart' show zwiftUnlockProofWindow;
+import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart' show zwiftLockedPressWindow, zwiftUnlockProofWindow;
 import 'package:bike_control/main.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
@@ -86,6 +86,36 @@ void main() {
 
   test('no stored unlock: locked, and Zwift is what it takes', () {
     final click = _click()..debugStartUnlockProof(longAgo);
+    expect(click.setupNeed, DeviceSetupNeed.unlock);
+  });
+
+  // Unlocked straight in the Zwift app (BikeControl closed meanwhile), then
+  // back in BikeControl: there is no stored unlock, yet the presses come
+  // through. A locked controller only sends for its first minute or so, so a
+  // press well past that is proof — without it the card says "locked" and the
+  // rider goes back to Zwift in a loop.
+  test('no stored unlock, a press long after connecting: recorded as likely unlocked', () async {
+    final click = _click()..debugStartUnlockProof(DateTime.now().subtract(zwiftLockedPressWindow * 2));
+    await click.handleButtonsClicked([ZwiftButtons.a]);
+    expect(click.isPersistedUnlocked, isTrue);
+    expect(click.isLikelyUnlocked, isTrue, reason: 'when Zwift unlocked it is a guess');
+    expect(click.isUnlockedForStatus, isTrue);
+    expect(click.setupNeed, isNull);
+  });
+
+  test('no stored unlock, a press right after a late start proves nothing', () async {
+    final click = _click()
+      ..debugStartUnlockProof(DateTime.now().subtract(zwiftLockedPressWindow * 2))
+      ..initializationTime = DateTime.now().subtract(zwiftLockedPressWindow ~/ 2);
+    await click.handleButtonsClicked([ZwiftButtons.a]);
+    expect(click.isPersistedUnlocked, isFalse);
+    expect(click.setupNeed, DeviceSetupNeed.unlock);
+  });
+
+  test('no stored unlock, a press right after connecting proves nothing', () async {
+    final click = _click()..debugStartUnlockProof(DateTime.now().subtract(zwiftLockedPressWindow ~/ 2));
+    await click.handleButtonsClicked([ZwiftButtons.a]);
+    expect(click.isPersistedUnlocked, isFalse);
     expect(click.setupNeed, DeviceSetupNeed.unlock);
   });
 }

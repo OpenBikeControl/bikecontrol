@@ -40,6 +40,23 @@ class KeyboardRequirement extends PlatformRequirement {
   }
 }
 
+/// Lets BikeControl look at MyWhoosh's window, for its on-screen buttons.
+class ScreenRecordingRequirement extends PlatformRequirement {
+  ScreenRecordingRequirement() : super(AppLocalizations.current.screenRecordingAccess, icon: LucideIcons.scanEye);
+
+  @override
+  Future<void> call(BuildContext context, VoidCallback onUpdate) async {
+    buildToast(title: AppLocalizations.current.enableScreenRecordingAccessMessage);
+    await core.screenActions.driver.requestPermission();
+  }
+
+  @override
+  Future<bool> getStatus() async {
+    status = await core.screenActions.driver.hasPermission();
+    return status;
+  }
+}
+
 class BluetoothAdvertiseRequirement extends PlatformRequirement {
   BluetoothAdvertiseRequirement()
     : super(AppLocalizations.current.bluetoothAdvertiseAccess, icon: LucideIcons.headphones);

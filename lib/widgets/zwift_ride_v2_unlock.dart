@@ -96,6 +96,19 @@ class ZwiftRideV2UnlockSection extends StatelessWidget {
   }
 }
 
+/// On a Zwift Ride V2's card when the trainer app (Zwift, Rouvy) unlocks it
+/// itself: there is no unlock action in BikeControl, and riders look for one.
+class ZwiftRideV2TrainerAppUnlocksNote extends StatelessWidget {
+  const ZwiftRideV2TrainerAppUnlocksNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = core.settings.getTrainerApp();
+    if (app == null) return const SizedBox.shrink();
+    return Text(context.i18n.rideV2TrainerAppUnlocks(shownTrainerAppName(app.name))).xSmall.muted;
+  }
+}
+
 /// Toast for a Zwift Ride V2 that connected while Zwift has it locked. Runs
 /// from the connect flow, outside any widget, like [buildToast] itself.
 void showZwiftRideV2LockedToast(ZwiftUnlock device) {

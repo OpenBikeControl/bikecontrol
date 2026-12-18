@@ -722,11 +722,35 @@ void main() {
 
     test('Bluetooth being off leaves the first step as the active one', () {
       final chain = buildChain(
-        ChainInputs(bluetoothReady: false, controllers: [controller()], app: _readyApp),
+        ChainInputs(
+          bluetoothReady: false,
+          controllers: [controller(presence: DevicePresence.remembered)],
+          app: _readyApp,
+        ),
       );
       final link = chain.byKey(ChainLinkKey.controller);
       expect(link.activeStep!.id, SetupStepId.controllerBluetoothReady);
       expect(link.status, LinkStatus.attention);
+    });
+
+    // The platform's Bluetooth state can lag behind (iOS reports "unknown"
+    // for a while): riders read "Turn on Bluetooth" beside a controller that
+    // was connected and shifting.
+    test('a connected Bluetooth controller proves Bluetooth is on', () {
+      final chain = buildChain(
+        ChainInputs(
+          bluetoothReady: false,
+          controllers: [
+            controller(deviceId: 'click'),
+            controller(deviceId: 'play', presence: DevicePresence.remembered),
+          ],
+          app: _readyApp,
+        ),
+      );
+      for (final link in chain.allOf(ChainLinkKey.controller)) {
+        expect(_stepDone(link, SetupStepId.controllerBluetoothReady), isTrue, reason: link.id);
+      }
+      expect(chain.firstWhere((l) => l.id == 'controller:click').status, LinkStatus.ready);
     });
 
     test('a non-Bluetooth controller has no Bluetooth step at all', () {

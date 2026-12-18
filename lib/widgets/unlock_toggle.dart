@@ -2,7 +2,9 @@ import 'package:bike_control/utils/click_v2_onboarding.dart';
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
 import 'package:bike_control/widgets/ui/colors.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
+import 'package:bike_control/main.dart' show shownTrainerAppName;
 import 'package:bike_control/pages/click_v2_onboarding.dart';
+import 'package:bike_control/pages/controller_settings.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -20,7 +22,12 @@ import 'package:url_launcher/url_launcher_string.dart';
 class UnlockToggle extends StatefulWidget {
   /// Shown only in unlock-with-Zwift mode — the warnings that mode implies.
   final List<Widget> children;
-  const UnlockToggle({super.key, required this.children});
+
+  /// On the right puck's card. Zwift locks only the left puck, so this card
+  /// never carries "Unlock now": it says so, and leads to the left one.
+  final bool onRightSide;
+
+  const UnlockToggle({super.key, required this.children, this.onRightSide = false});
 
   @override
   State<UnlockToggle> createState() => _UnlockToggleState();
@@ -42,14 +49,24 @@ class _UnlockToggleState extends State<UnlockToggle> {
   /// rider is told where unlocking happens rather than shown an empty card.
   bool get _hasConnectedLeftSide => core.connection.devices.whereType<ZwiftClickV2>().any((d) => d.isConnected);
 
+  /// The puck that carries "Unlock now" — connected first, else one known
+  /// but switched off, whose page says how to bring it back.
+  ZwiftClickV2? get _leftSide {
+    final pucks = core.connection.devices.whereType<ZwiftClickV2>();
+    return pucks.where((d) => d.isConnected).firstOrNull ?? pucks.firstOrNull;
+  }
+
   @override
   Widget build(BuildContext context) {
     // Zwift and Rouvy unlock the controller themselves: there is no mode to
     // pick or name. A rider who chose right-side-only keeps the way back.
+    // Riders still look for "Unlock now" here, so say who does it instead.
     if (ClickV2Onboarding.trainerAppUnlocks && _readMode() != _UnlockMode.rightSideOnly) {
-      return const SizedBox.shrink();
+      final app = core.settings.getTrainerApp();
+      if (app == null) return const SizedBox.shrink();
+      return Text(context.i18n.unlock_trainerAppUnlocksClickV2(shownTrainerAppName(app.name))).xSmall.muted;
     }
-    final showsUnlockAction = _mode == _UnlockMode.zwift && _hasConnectedLeftSide;
+    final showsUnlockAction = !widget.onRightSide && _mode == _UnlockMode.zwift && _hasConnectedLeftSide;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 8,
@@ -91,7 +108,28 @@ class _UnlockToggleState extends State<UnlockToggle> {
         ),
 
         if (_mode == _UnlockMode.zwift) ...[
-          if (showsUnlockAction) ...widget.children else Text(context.i18n.unlock_zwiftNeedsLeftSide).xSmall.muted,
+          if (showsUnlockAction)
+            ...widget.children
+          else if (widget.onRightSide && _hasConnectedLeftSide)
+            Text(context.i18n.unlock_rightSideNoUnlock).xSmall.muted
+          else
+            Text(context.i18n.unlock_zwiftNeedsLeftSide).xSmall.muted,
+          if (widget.onRightSide && _leftSide != null)
+            Button.ghost(
+              key: const ValueKey('click-v2-open-left-side'),
+              style: const ButtonStyle.ghost(size: ButtonSize.small),
+              trailing: const Icon(LucideIcons.chevronRight, size: 14),
+              onPressed: () async {
+                final left = _leftSide;
+                if (left == null) return;
+                await context.push(ControllerSettingsPage(device: left));
+                if (mounted) setState(() {});
+              },
+              child: Text(
+                context.i18n.unlock_openLeftSide,
+                style: TextStyle(color: bkAccentText(context), fontWeight: FontWeight.w600),
+              ),
+            ),
         ],
       ],
     );

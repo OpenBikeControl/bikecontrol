@@ -11,6 +11,8 @@ import 'package:bike_control/pages/proxy_device_details/self_test_page.dart';
 import 'package:bike_control/services/trainer_self_test/self_test_result.dart';
 import 'package:bike_control/pages/proxy_device_details/vs_calibration_page.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
+import 'package:bike_control/widgets/ui/bk_icon_button.dart';
+import 'package:bike_control/utils/window_size.dart';
 import 'package:bike_control/utils/keymap/apps/training_peaks.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:intl/intl.dart' show NumberFormat;
@@ -178,7 +180,7 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
     def.setGradeSmoothingEnabled(cfg.gradeSmoothing);
     def.setCadenceFilterEnabled(cfg.cadenceFilterEnabled);
     def.setDifficultyPct(cfg.difficultyPct);
-    def.setRealChainRatio(cfg.realChainRatio);
+    def.setRealChainRatio(cfg.realChainRatio, setByRider: cfg.hasRealChain);
     def.setErgPreferences(
       stepW: cfg.ergStepW,
       stepPct: cfg.ergStepPct,
@@ -279,14 +281,24 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
         BkPageHeader(
           title: l10n.rideVirtualShifting,
           actions: [
-            Button.ghost(
-              key: const ValueKey('vs-reset'),
-              onPressed: _confirmReset,
-              child: Text(
-                l10n.reset,
-                style: TextStyle(color: cs.primary, fontWeight: FontWeight.w600),
+            // Spelled out only where it fits: on a phone the word takes the
+            // title's width, more so with enlarged text.
+            if (MediaQuery.sizeOf(context).width < MediaQuery.textScalerOf(context).scale(Breakpoints.compact))
+              BkIconButton.ghost(
+                key: const ValueKey('vs-reset'),
+                icon: Icon(LucideIcons.rotateCcw, size: 20, color: cs.primary),
+                label: l10n.reset,
+                onPressed: _confirmReset,
+              )
+            else
+              Button.ghost(
+                key: const ValueKey('vs-reset'),
+                onPressed: _confirmReset,
+                child: Text(
+                  l10n.reset,
+                  style: TextStyle(color: cs.primary, fontWeight: FontWeight.w600),
+                ),
               ),
-            ),
           ],
         ),
       ],
@@ -642,7 +654,8 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
     final ratio = NumberFormat('0.00', Localizations.localeOf(context).toString()).format(config.realChainRatio);
 
     Future<void> set({int? chainring, int? cog}) async {
-      def.setRealChainRatio(config.copyWith(realChainringTeeth: chainring, realCogTeeth: cog).realChainRatio);
+      final next = config.copyWith(realChainringTeeth: chainring, realCogTeeth: cog);
+      def.setRealChainRatio(next.realChainRatio, setByRider: next.hasRealChain);
       await _update((c) => c.copyWith(realChainringTeeth: chainring, realCogTeeth: cog));
     }
 

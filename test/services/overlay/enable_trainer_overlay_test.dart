@@ -52,6 +52,9 @@ class _FakeOverlayController implements TrainerOverlayController {
   void updateOpacity(double opacity) {}
 
   @override
+  void updateScale(double scale) {}
+
+  @override
   Future<void> reassert() async {}
 }
 

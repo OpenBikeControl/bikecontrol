@@ -1,3 +1,4 @@
+import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
@@ -58,6 +59,7 @@ class AccessibilityDisclosureDialog extends StatelessWidget {
                   if (!keysOnly) ...[
                     Text(context.i18n.accessibilityUsageGestures.replaceAll('• ', '')).li,
                     Text(context.i18n.accessibilityUsageMonitor.replaceAll('• ', '')).li,
+                    if (core.logic.showScreenActions) Text(context.i18n.screenActionsConsentAndroid).li,
                   ],
                   Text(context.i18n.accessibilityUsageKeys.replaceAll('• ', '')).li,
                   Text(context.i18n.accessibilityUsageNoData.replaceAll('• ', '')).li,
