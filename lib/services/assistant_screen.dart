@@ -34,7 +34,12 @@ class AssistantScreenContext {
   final String name;
   final List<String> details;
 
-  const AssistantScreenContext({required this.id, required this.name, this.details = const []});
+  /// The questions to suggest, when they depend on what the screen shows
+  /// rather than on [id] alone (a sensor's page has no buttons to ask about).
+  /// Empty: the general examples. Null: the ones for [id].
+  final List<String>? suggestions;
+
+  const AssistantScreenContext({required this.id, required this.name, this.details = const [], this.suggestions});
 
   /// Where the assistant was opened from, stored with each question.
   String get entryPoint => 'screen_${id.wire}';
