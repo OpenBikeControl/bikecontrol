@@ -101,16 +101,49 @@ void main() {
       }
     });
 
-    test('the analog paddles look around, both ways, and do nothing else', () {
-      for (final b in [
-        ZwiftButtons.paddleLeftInward,
-        ZwiftButtons.paddleLeftOutward,
-        ZwiftButtons.paddleRightInward,
-        ZwiftButtons.paddleRightOutward,
-      ]) {
+    test('the left paddle looks around, both ways, and does nothing else', () {
+      for (final b in [ZwiftButtons.paddleLeftInward, ZwiftButtons.paddleLeftOutward]) {
         expect(carriesLookAround(b), isTrue, reason: b.name);
         expect(panoroad().keymap.getKeyPairs(b).map((kp) => kp.inGameAction), [InGameAction.lookAround]);
       }
+    });
+
+    test('the right paddle brakes, both ways, while held, and does nothing else', () {
+      for (final b in [ZwiftButtons.paddleRightInward, ZwiftButtons.paddleRightOutward]) {
+        expect(panoroad().keymap.getKeyPairs(b).map((kp) => kp.inGameAction), [InGameAction.brake], reason: b.name);
+        expect(action(b, ButtonTrigger.longPress), InGameAction.brake, reason: b.name);
+      }
+    });
+
+    test('a Zwift Ride has both paddles; of two Zwift Play pods the left looks and the right brakes', () {
+      InGameAction? only(ControllerButton b) => panoroad().keymap.getKeyPairs(b).single.inGameAction;
+      final ride = ZwiftRide(BleDevice(name: 'Zwift Ride', deviceId: 'ride'));
+      final left = ZwiftPlay(
+        BleDevice(name: 'Zwift Play', deviceId: 'l'),
+        deviceType: ZwiftDeviceType.playLeft,
+      );
+      final right = ZwiftPlay(
+        BleDevice(name: 'Zwift Play', deviceId: 'r'),
+        deviceType: ZwiftDeviceType.playRight,
+      );
+      Map<String, InGameAction?> paddles(dynamic controller) => {
+        for (final ControllerButton b in controller.availableButtons)
+          if (ZwiftPaddle.isPaddle(b)) b.name: only(b),
+      };
+      expect(paddles(ride), {
+        'paddleLeftInward': InGameAction.lookAround,
+        'paddleLeftOutward': InGameAction.lookAround,
+        'paddleRightInward': InGameAction.brake,
+        'paddleRightOutward': InGameAction.brake,
+      });
+      expect(paddles(left), {
+        'paddleLeftInward': InGameAction.lookAround,
+        'paddleLeftOutward': InGameAction.lookAround,
+      });
+      expect(paddles(right), {
+        'paddleRightInward': InGameAction.brake,
+        'paddleRightOutward': InGameAction.brake,
+      });
     });
 
     test('Look Around is on nothing but the paddles', () {
