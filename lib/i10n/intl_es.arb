@@ -122,6 +122,7 @@
   "screenActionsNoBackButton": "Esta página no tiene botón para volver",
   "screenActionsMenuHint": "En los menús de MyWhoosh, «{up}», «{down}» o «{select}» muestra un marco naranja. Muévelo con estas acciones y pulsa «{select}».",
   "screenActionsDpadHint": "La cruceta de un mando lo hace sin asignarla.",
+  "screenActionsRightClickHint": "Si solo usas el Zwift Click V2 derecho, sus cuatro botones redondos mueven el marco. + selecciona y mantener pulsado + vuelve atrás.",
   "actionTrainerSwitchMode": "Rodillo: cambiar ERG/SIM",
   "actionTrainerIntensityUp": "Rodillo: subir intensidad",
   "actionTrainerIntensityDown": "Rodillo: bajar intensidad",

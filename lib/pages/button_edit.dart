@@ -53,6 +53,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 import '../bluetooth/devices/base_device.dart';
+import '../bluetooth/devices/zwift/zwift_clickv2_right_side.dart';
 
 class ButtonEditPage extends StatefulWidget {
   final Keymap keymap;
@@ -1258,7 +1259,10 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                 InGameAction.down.title,
                 InGameAction.select.title,
               ),
-              if (core.logic.screenActionsEnabled) context.i18n.screenActionsDpadHint,
+              if (core.logic.screenActionsEnabled)
+                widget.device is ZwiftClickV2RightSide
+                    ? context.i18n.screenActionsRightClickHint
+                    : context.i18n.screenActionsDpadHint,
             ].join(' '),
           ),
       ],

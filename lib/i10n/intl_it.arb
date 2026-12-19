@@ -122,6 +122,7 @@
   "screenActionsNoBackButton": "Questa pagina non ha un pulsante indietro",
   "screenActionsMenuHint": "Nei menu di MyWhoosh, «{up}», «{down}» o «{select}» mostra una cornice arancione. Spostala con queste azioni e premi «{select}».",
   "screenActionsDpadHint": "La croce direzionale di un controller lo fa senza assegnarla.",
+  "screenActionsRightClickHint": "Con il solo Zwift Click V2 destro, i quattro pulsanti rotondi spostano la cornice. + seleziona e tenendo premuto + si torna indietro.",
   "actionTrainerSwitchMode": "Rullo: cambia ERG/SIM",
   "actionTrainerIntensityUp": "Rullo: aumenta intensità",
   "actionTrainerIntensityDown": "Rullo: riduci intensità",
