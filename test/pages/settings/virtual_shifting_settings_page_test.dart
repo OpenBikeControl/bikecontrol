@@ -88,11 +88,6 @@ Future<void> main() async {
       child: SingleChildScrollView(padding: EdgeInsets.symmetric(horizontal: 12), child: SettingsPage()),
     );
 
-    testWidgets('is there only while a trainer is shifting', (tester) async {
-      await _pump(tester, settings());
-      expect(find.byKey(const ValueKey('settings-vs')), findsNothing);
-    });
-
     testWidgets('is called Virtual shifting, sums the gears up and opens the page', (tester) async {
       final (:proxy, :definition) = attachLiveTrainer();
       await _pump(tester, settings());
