@@ -1028,6 +1028,7 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
       // Back from connecting Strava / intervals.icu in the browser.
       unawaited(core.activitySync.refresh());
       unawaited(core.helpAssistantAvailability.refresh());
+      unawaited(core.mediaKeyHandler.onAppResumed());
     }
     NetworkRecovery.instance.onLifecycleState(state);
     core.connection.onLifecycleState(state);
