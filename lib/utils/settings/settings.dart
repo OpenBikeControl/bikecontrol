@@ -489,7 +489,7 @@ class Settings {
     if (stored == null) return null;
     return stored
         .mapNotNull((s) => int.tryParse(s))
-        .mapNotNull((id) => OpenBikeProtocolParser.BUTTON_NAMES[id])
+        .mapNotNull(OpenBikeProtocolParser.appButton)
         .toList();
   }
 

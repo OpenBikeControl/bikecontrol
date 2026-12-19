@@ -99,6 +99,11 @@ enum InGameAction {
   mapToggle('Map Toggle', icon: LucideIcons.map),
   spectateRider('Spectate Rider', icon: LucideIcons.eye),
 
+  /// OpenBikeControl `0x1C`: turns the rider's view left / right by how far
+  /// an analog input is pulled. A value, never a press — only an input with
+  /// analog travel (the Zwift paddles) can carry it.
+  lookAround('Look Around', icon: LucideIcons.binoculars),
+
   // on-screen buttons of the trainer app
   junctionNext('Junction: Next Direction', icon: LucideIcons.split),
   ergToggle('ERG On/Off', icon: LucideIcons.zap),
@@ -208,6 +213,7 @@ enum InGameAction {
       InGameAction.changeRoute => l.actionChangeRoute,
       InGameAction.mapToggle => l.actionMapToggle,
       InGameAction.spectateRider => l.actionSpectateRider,
+      InGameAction.lookAround => l.actionLookAround,
       InGameAction.junctionNext => l.actionJunctionNext,
       InGameAction.ergToggle => l.actionErgToggle,
       InGameAction.workoutIntensityUp => l.actionWorkoutIntensityUp,

@@ -25,6 +25,7 @@ import 'package:bike_control/utils/keymap/apps/biketerra.dart';
 import 'package:bike_control/utils/keymap/apps/fulgaz.dart';
 import 'package:bike_control/utils/keymap/apps/kinomap.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
+import 'package:bike_control/utils/keymap/apps/panoroad.dart';
 import 'package:bike_control/utils/keymap/apps/openbikecontrol_trainer_apps.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
 import 'package:bike_control/utils/keymap/apps/tacx.dart';
@@ -79,8 +80,8 @@ class OnboardingAppTile extends StatelessWidget {
                   // Wide logos (icTrainer) stay clear of the corner seal.
                   padding: EdgeInsets.symmetric(horizontal: showOfficialBadge ? 20 : 0),
                   child: Center(
-                    child: app.logoAsset != null
-                        ? TrainerAppLogo(asset: app.logoAsset!, url: app.logoUrl, height: 36, fit: BoxFit.contain)
+                    child: app.hasLogo
+                        ? TrainerAppLogo(asset: app.logoAsset, svg: app.logoSvg, url: app.logoUrl, height: 36, fit: BoxFit.contain)
                         : Container(
                             width: 40,
                             height: 40,
@@ -277,6 +278,7 @@ Widget _verifiedBadge(BuildContext context) => Container(
 
 /// The big platforms shown in the "Big platforms" group.
 bool _isBigPlatform(SupportedApp a) =>
+    a is Panoroad ||
     a is MyWhoosh ||
     a is Zwift ||
     (a is OpenBikeControlTrainerApp && a.name == 'icTrainer') ||
@@ -286,6 +288,14 @@ bool _isBigPlatform(SupportedApp a) =>
     a is Tacx ||
     a is FulGaz ||
     a is Kinomap;
+
+/// The first group of the grid in display order: Panoroad leads, then the
+/// other official integrations, then the rest.
+List<SupportedApp> trainerAppGridLead(Iterable<SupportedApp> apps) => [
+  ...apps.where((a) => a is Panoroad),
+  ...apps.where((a) => a is! Panoroad && a.officialIntegration),
+  ...apps.where((a) => a is! Panoroad && !a.officialIntegration),
+];
 
 /// Every supported trainer app as a grid of tiles: the big platforms first
 /// (official ones marked with the OpenBikeControl badge), then the other
@@ -304,7 +314,7 @@ class TrainerAppGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     // Official integrations first, so the seals line up on the first row.
     final bigApps = SupportedApp.supportedApps.where(_isBigPlatform);
-    final big = [...bigApps.where((a) => a.officialIntegration), ...bigApps.where((a) => !a.officialIntegration)];
+    final big = trainerAppGridLead(bigApps);
     final rest = SupportedApp.supportedApps.where((a) => !_isBigPlatform(a));
     // Apps with a rider deal (Grimpa) lead the group.
     final officialRest = rest.where((a) => a.officialIntegration);
@@ -757,8 +767,8 @@ class _AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (app.logoAsset != null) {
-      return TrainerAppLogo(asset: app.logoAsset!, url: app.logoUrl, height: size, fit: BoxFit.contain);
+    if (app.hasLogo) {
+      return TrainerAppLogo(asset: app.logoAsset, svg: app.logoSvg, url: app.logoUrl, height: size, fit: BoxFit.contain);
     }
     return Container(
       width: size,

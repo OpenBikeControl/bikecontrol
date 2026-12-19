@@ -97,6 +97,8 @@
   "actionChangeRoute": "Zmień trasę",
   "actionMapToggle": "Przełącz mapę",
   "actionSpectateRider": "Obserwuj kolarza",
+  "actionLookAround": "Rozglądanie się",
+  "actionLookAroundHint": "Obraca widok w lewo lub w prawo zależnie od wychylenia dźwigni",
   "actionJunctionNext": "Skrzyżowanie: następny kierunek",
   "actionErgToggle": "ERG wł./wył.",
   "actionWorkoutIntensityUp": "Trening: zwiększ intensywność",

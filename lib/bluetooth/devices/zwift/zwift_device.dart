@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_look_around.dart';
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/firmware_support.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_haptics.dart';
@@ -199,13 +200,79 @@ abstract class ZwiftDevice extends BluetoothDevice implements HapticTarget {
       case ZwiftConstants.PLAY_NOTIFICATION_MESSAGE_TYPE:
       case ZwiftConstants.RIDE_NOTIFICATION_MESSAGE_TYPE:
         try {
-          final buttonsClicked = processClickNotification(message);
-          handleButtonsClicked(buttonsClicked);
+          handleClickNotification(message);
         } catch (e) {
           actionStreamInternal.add(LogNotification(e.toString()));
         }
         break;
     }
+  }
+
+  /// Acts on a keypad notification: the buttons it presses, and how far the
+  /// paddles assigned to Look Around are pulled.
+  @protected
+  void handleClickNotification(Uint8List message) {
+    _paddleLeft = 0;
+    _paddleRight = 0;
+    final buttonsClicked = processClickNotification(message);
+    handleButtonsClicked(_takeLookAround(buttonsClicked));
+  }
+
+  /// Signed analog values of the paddles in the notification being parsed; a
+  /// paddle it doesn't mention is at rest.
+  int _paddleLeft = 0;
+  int _paddleRight = 0;
+
+  /// Whether this device's travel is with the Look Around broadcaster.
+  bool _lookReported = false;
+
+  late final List<ControllerButton> _paddleButtons = availableButtons.where(ZwiftPaddle.isPaddle).toList();
+
+  /// Notes the signed analog [value] of the [right] (or left) paddle while a
+  /// notification is parsed: the raw travel, before any press threshold.
+  @protected
+  void paddleTravel({required bool right, required int value}) {
+    if (right) {
+      _paddleRight = value;
+    } else {
+      _paddleLeft = value;
+    }
+  }
+
+  /// A paddle direction assigned to Look Around is read as travel only: its
+  /// travel goes to the broadcaster and its button leaves [buttonsClicked],
+  /// so it presses nothing. Every other assignment is left as it was.
+  List<ControllerButton> _takeLookAround(List<ControllerButton> buttonsClicked) {
+    if (!_paddleButtons.any(isAssignedToLookAround)) {
+      _stopLookAround();
+      return buttonsClicked;
+    }
+    final looking = <ControllerButton>{};
+    double travel({required bool right, required int value}) {
+      if (value == 0) return 0;
+      final button = ZwiftPaddle.button(right: right, value: value);
+      if (!isAssignedToLookAround(button)) return 0;
+      looking.add(button);
+      return ZwiftPaddle.travel(value);
+    }
+
+    final left = travel(right: false, value: _paddleLeft);
+    final right = travel(right: true, value: _paddleRight);
+    _lookReported = true;
+    core.obcLookAround.setTravel(this, left: left, right: right);
+    return looking.isEmpty ? buttonsClicked : buttonsClicked.where((b) => !looking.contains(b)).toList();
+  }
+
+  void _stopLookAround() {
+    if (!_lookReported) return;
+    _lookReported = false;
+    core.obcLookAround.remove(this);
+  }
+
+  @override
+  Future<void> disconnect() async {
+    _stopLookAround();
+    await super.disconnect();
   }
 
   @override

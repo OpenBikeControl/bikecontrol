@@ -97,6 +97,8 @@
   "actionChangeRoute": "Route ändern",
   "actionMapToggle": "Karte umschalten",
   "actionSpectateRider": "Fahrer zuschauen",
+  "actionLookAround": "Umsehen",
+  "actionLookAroundHint": "Dreht den Blick nach links oder rechts, je nachdem, wie weit du den Hebel ziehst",
   "actionJunctionNext": "Kreuzung: Nächste Richtung",
   "actionErgToggle": "ERG ein/aus",
   "actionWorkoutIntensityUp": "Workout: Intensität erhöhen",
