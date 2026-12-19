@@ -1533,10 +1533,7 @@ class Settings {
   /// This is the third Click V2 state, alongside [getUnlockWithZwift]: the
   /// right side needs no unlock and never restarts, so it connects on its own
   /// and the left side — the only one Zwift locks — is held out of the connect
-  /// queue. Keeping the two sides apart is what makes this mode work at all:
-  /// `ClickLogic` drives the left side's restart loop from a single shared
-  /// timer that the right side's handshake cancels, so the restart mode and the
-  /// right side cannot be live at the same time.
+  /// queue.
   ///
   /// Guarded like [getUseNewUnlockMethod] because the connect gates that read
   /// it run during device detection, which can precede [init].

@@ -50,5 +50,7 @@ class ClickLogic {
 
   static Future<void> setupHandshake(List<BleService> services, String deviceId, {required bool isRight}) async {}
 
+  static void stopRestarts(String deviceId) {}
+
   static void resetTimer() {}
 }
