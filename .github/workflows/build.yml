@@ -273,6 +273,9 @@ jobs:
     name: Build & Release on Windows
     runs-on: windows-2025
 
+    outputs:
+      unsigned: ${{ steps.unsigned.outputs.artifact-id }}
+
     permissions:
       contents: write
 
@@ -317,7 +320,7 @@ jobs:
           platform: windows
           args: "--obfuscate --split-debug-info=symbols-win -- --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}"
 
-      - name: Zip Windows release
+      - name: Add the Visual C++ runtime
         shell: pwsh
         run: |
           $source = "C:\Windows\System32"
@@ -338,11 +341,22 @@ jobs:
               Write-Warning "$dll not found in $source"
             }
           }
-          $zipPath = "build/windows/bike_control.windows.zip"
-          if (Test-Path $zipPath) {
-            Remove-Item $zipPath -Force
-          }
-          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath $zipPath
+
+      # The windows-sign job makes the download from it. The Store signs the
+      # MSIX itself, so that one is packed here as it is.
+      - name: Upload unsigned app
+        id: unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          overwrite: true
+          name: windows-unsigned
+          path: |
+            build/windows/x64/runner/Release
+            !build/windows/x64/runner/Release/*.pdb
+          # Flutter assets may start with a dot.
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Create Store MSIX package
         run: dart run msix:create --store --output-name bike_control.store
@@ -353,13 +367,6 @@ jobs:
           overwrite: true
           name: BikeControl Store
           path: build/windows/x64/runner/Release/bike_control.store.msix
-
-      - name: Upload Windows artifact
-        uses: actions/upload-artifact@v4
-        with:
-          overwrite: true
-          name: Windows Release
-          path: build/windows/bike_control.windows.zip
 
       - name: Zip Windows Symbols
         shell: pwsh
@@ -372,17 +379,6 @@ jobs:
           file: symbols-win.zip
           name: release-windows.zip
           token: ${{ secrets.SYMBOLS_UPLOAD_TOKEN }}
-
-      - name: Create Release (Windows zip)
-        if: inputs.build_github
-        uses: ncipollo/release-action@v1
-        with:
-          artifacts: "build/windows/bike_control.windows.zip"
-          allowUpdates: true
-          prerelease: true
-          replacesArtifacts: false
-          tag: v${{ env.VERSION }}
-          token: ${{ github.token }}
 
       # Partner Center submission API (scripts/msstore_submission.py): a copy of
       # the last published submission with the new MSIX and the Windows release
@@ -407,6 +403,65 @@ jobs:
           python scripts/msstore_submission.py \
             --msix build/windows/x64/runner/Release/bike_control.store.msix \
             --release-notes store_notes/msstore.txt
+
+  # Signs the Windows download. A job of its own, so that nothing the build
+  # runs (packages, Shorebird, Flutter) can sign in our name.
+  windows-sign:
+    needs: windows
+    # Also when a later step of that job failed, like the Store submission.
+    if: ${{ !cancelled() && needs.windows.outputs.unsigned }}
+    name: Sign Windows download
+    runs-on: windows-2025
+    environment: windows-signing
+
+    permissions:
+      contents: write
+      id-token: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Extract version from pubspec.yaml (Windows)
+        shell: pwsh
+        run: |
+          $version = Select-String '^version: ' pubspec.yaml | ForEach-Object {
+            ($_ -split ' ')[1].Trim()
+          }
+          echo "VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Download unsigned app
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-unsigned
+          path: app
+
+      - name: Sign the app
+        uses: ./.github/actions/sign-windows
+        with:
+          folder: app
+
+      - name: Zip Windows release
+        shell: pwsh
+        run: Compress-Archive -Path app/* -DestinationPath bike_control.windows.zip
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          overwrite: true
+          name: Windows Release
+          path: bike_control.windows.zip
+
+      - name: Create Release (Windows zip)
+        if: inputs.build_github
+        uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1
+        with:
+          artifacts: "bike_control.windows.zip"
+          allowUpdates: true
+          prerelease: true
+          replacesArtifacts: false
+          tag: v${{ env.VERSION }}
+          token: ${{ github.token }}
 
   linux:
     if: inputs.build_linux
