@@ -118,13 +118,17 @@ void main() {
       expect(core.rouvyMdnsEmulator.clickEmulator.pendingChallenge, _challenge);
     });
 
-    test('an already unlocked Click sends nothing to Rouvy', () async {
+    test('a challenge after the answer means it is still locked: Rouvy gets it', () async {
       final click = _connectedClick();
-      click.isUnlocked.value = true;
+      await _receiveChallenge(click);
+      core.rouvyMdnsEmulator.clickEmulator.onAuthResponse!(_longReply);
+      await Future<void>.delayed(Duration.zero);
+      expect(click.isUnlocked.value, isTrue);
 
       await _receiveChallenge(click);
 
-      expect(core.rouvyMdnsEmulator.clickEmulator.pendingChallenge, isNull);
+      expect(click.isUnlocked.value, isFalse);
+      expect(core.rouvyMdnsEmulator.clickEmulator.pendingChallenge, _challenge);
     });
 
     test('disconnecting the Click withdraws its challenge', () async {

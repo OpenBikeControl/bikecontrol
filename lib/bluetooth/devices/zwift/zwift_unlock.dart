@@ -134,6 +134,10 @@ const zwiftLockedPressWindow = Duration(minutes: 2);
 /// not land on the new connection.
 Duration zwiftReconnectPause = const Duration(seconds: 2);
 
+/// How long a controller keeps its link after Rouvy's unlock answer was
+/// written, before it is connected again: time to receive and store it.
+Duration zwiftUnlockSettleTime = const Duration(seconds: 2);
+
 /// How long the bridge keeps a controller's place after its Bluetooth link
 /// dropped. Taking it off restarts the bridge, which drops the trainer app's
 /// connection; a flaky link that drops and comes back within this time costs
@@ -566,7 +570,8 @@ mixin ZwiftUnlock on ZwiftDevice {
   /// controller as the bridge writes Zwift's. The long form unlocks it — the
   /// same rule [ZwiftClickDefinition] applies to Zwift's answer. The controller
   /// is already started (BikeControl ran RideOn for Rouvy before the challenge
-  /// went out), so its live session is unlocked in place and the presses flow.
+  /// went out), so no RideOn follows; but an answer that came late only takes
+  /// effect on the next connection, see [_restartAfterRouvyAnswer].
   void _onRouvyUnlockReply(Uint8List reply) {
     _forwardRouvyUnlockReply(reply).catchError((Object e, StackTrace s) {
       recordError(e, s, context: '$runtimeType.rouvyUnlockReply');
@@ -583,6 +588,34 @@ mixin ZwiftUnlock on ZwiftDevice {
     propPrefs.setNotSureIfUnlocked(scanResult.deviceId, false, keyPrefix: unlockKeyPrefix);
     core.rouvyMdnsEmulator.clearUnlockChallenge(_onRouvyUnlockReply);
     // No RideOn here: it would restart the controller and lock it again.
+    await _restartAfterRouvyAnswer();
+  }
+
+  /// Connects the controller again once Rouvy's answer is written. Rouvy often
+  /// connects long after the controller asked, and a controller answered that
+  /// late stayed silent, yet asked for no unlock on its next connection
+  /// (support chat 5d263f85). Should it still be locked, it asks again on the
+  /// new connection, with Rouvy there to answer at once. That answer falls
+  /// within the two minutes between restarts, so this cannot loop.
+  Future<void> _restartAfterRouvyAnswer() async {
+    final connection = _servicesReadyAt;
+    bool due() {
+      final last = _lastChallengeRestart;
+      return isConnected &&
+          isUnlocked.value &&
+          _relaysUnlockThroughRouvy &&
+          !_restartingForChallenge &&
+          !_pressProvesUnlock &&
+          (last == null || DateTime.now().difference(last) >= const Duration(minutes: 2));
+    }
+
+    if (!due()) return;
+    await Future<void>.delayed(zwiftUnlockSettleTime);
+    // Dropped, removed or connected again by itself meanwhile.
+    if (!due() || _servicesReadyAt != connection) return;
+    _lastChallengeRestart = DateTime.now();
+    actionStreamInternal.add(LogNotification('$this: connecting again after the unlock answer from Rouvy'));
+    await _restartForFreshChallenge(leaveStartToZwift: false);
   }
 
   /// Whether the controller was successfully unlocked within the last 24
@@ -802,6 +835,11 @@ mixin ZwiftUnlock on ZwiftDevice {
       _vendorMessage = Uint8List.fromList(bytes);
       _challengeAt = DateTime.now();
       _clickDef?.vendorMessage = _vendorMessage;
+      if (isUnlocked.value && _relaysUnlockThroughRouvy) {
+        // Only a locked controller asks: Rouvy's answer did not unlock it.
+        actionStreamInternal.add(LogNotification('$this: still locked after the unlock answer from Rouvy'));
+        isUnlocked.value = false;
+      }
       _offerChallengeToRouvy();
     }
 
