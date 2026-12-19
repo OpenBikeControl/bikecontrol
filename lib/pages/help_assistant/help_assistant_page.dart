@@ -345,7 +345,10 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
   /// A tab closes the assistant and switches the shell to it; a settings
   /// screen or an action opens above the assistant, so back returns to the
   /// answer.
-  void _openAppLink(AssistantAppLink link) {
+  ///
+  /// [context] has to be one from inside the page's [Scaffold]: a device's
+  /// setup opens in a drawer, and the Scaffold hosts it.
+  void _openAppLink(BuildContext context, AssistantAppLink link) {
     final override = widget.onOpenAppLink;
     if (override != null) return override(link);
     if (link == AssistantAppLink.deviceSetup) {
@@ -465,10 +468,12 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                           widthFactor: 0.85,
                           child: turn.fromRider
                               ? SelectableText(turn.text)
-                              : AssistantMessageText(
-                                  turn.text,
-                                  onOpenUrl: _openUrl,
-                                  onOpenAppLink: _openAppLink,
+                              : Builder(
+                                  builder: (context) => AssistantMessageText(
+                                    turn.text,
+                                    onOpenUrl: _openUrl,
+                                    onOpenAppLink: (link) => _openAppLink(context, link),
+                                  ),
                                 ),
                         ),
                       ),
@@ -481,12 +486,14 @@ class _HelpAssistantPageState extends State<HelpAssistantPage> {
                               runSpacing: 8,
                               children: [
                                 for (final (label, link) in actions)
-                                  BkPillButton.secondary(
-                                    key: ValueKey('help-assistant-action-${link.path}'),
-                                    expand: false,
-                                    trailing: const Icon(LucideIcons.chevronRight, size: 16),
-                                    onPressed: () => _openAppLink(link),
-                                    child: Text(label),
+                                  Builder(
+                                    builder: (context) => BkPillButton.secondary(
+                                      key: ValueKey('help-assistant-action-${link.path}'),
+                                      expand: false,
+                                      trailing: const Icon(LucideIcons.chevronRight, size: 16),
+                                      onPressed: () => _openAppLink(context, link),
+                                      child: Text(label),
+                                    ),
                                   ),
                               ],
                             ),

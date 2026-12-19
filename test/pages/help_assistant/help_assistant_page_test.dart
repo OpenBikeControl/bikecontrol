@@ -1,15 +1,20 @@
 import 'dart:async';
 
+import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/help_assistant/assistant_message_text.dart';
 import 'package:bike_control/pages/help_assistant/help_assistant_page.dart';
+import 'package:bike_control/pages/unlock.dart';
 import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/services/help_assistant_service.dart';
+import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prop/prop.dart' show propPrefs;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
+import 'package:universal_ble/universal_ble.dart' show BleDevice;
 
 class _FakeService implements HelpAssistantService {
   final List<List<HelpAssistantTurn>> calls = [];
@@ -351,6 +356,40 @@ Future<void> main() async {
     await tester.tap(button);
     expect(screens, [AssistantAppLink.deviceSetup]);
   });
+
+  // The drawer is hosted by the page's own Scaffold: opened from a context above
+  // it, every tap died on a null check and nothing appeared.
+  for (final (name, tapLink) in <(String, Future<void> Function(WidgetTester))>[
+    ('link', (tester) => tester.tapOnText(find.textRange.ofSubstring('Unlock now').first)),
+    ('button', (tester) => tester.tap(find.byKey(const ValueKey('help-assistant-action-device-setup')))),
+  ]) {
+    testWidgets('the setup $name in an answer opens the unlock drawer of a locked Click V2', (tester) async {
+      propPrefs.initialize(core.settings.prefs);
+      core.actionHandler = StubActions();
+      await core.settings.setClickV2OnboardingDone(true);
+      await core.settings.setUnlockWithZwift(true);
+      final click = ZwiftClickV2(BleDevice(deviceId: 'assistant-click', name: 'Zwift Click'))..isConnected = true;
+      expect(click.setupNeed, isNotNull);
+      core.connection.devices.add(click);
+      addTearDown(() => core.connection.devices.remove(click));
+
+      final service = _FakeService()
+        ..replies.add(
+          () => const HelpAssistantReply(
+            text: 'Your Click is locked.\n\n1. Tap [Unlock now](bikecontrol://app/device-setup).',
+            suggestSupport: false,
+          ),
+        );
+      await pump(tester, HelpAssistantPage(service: service));
+      await ask(tester, 'Click dead');
+
+      await tapLink(tester);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      expect(find.byType(UnlockPage), findsOneWidget);
+    });
+  }
 
   testWidgets('the AI disclaimer sits on top until closed, then stays closed', (tester) async {
     SharedPreferences.setMockInitialValues({});
