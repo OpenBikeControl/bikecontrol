@@ -1299,7 +1299,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         return const TrainerMark();
       case ChainLinkKey.app:
         final app = core.settings.getTrainerApp();
-        return app == null ? null : TrainerAppMark(name: app.name, logoAsset: app.logoAsset, logoUrl: app.logoUrl);
+        return app == null ? null : TrainerAppMark(name: app.name, logoAsset: app.logoAsset, logoSvg: app.logoSvg, logoUrl: app.logoUrl);
       case ChainLinkKey.sensors:
         return const BkIconTile(icon: LucideIcons.heartPulse);
     }
@@ -2344,7 +2344,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       highlight: _highlights.tickFor(link.id),
       appName: inputs.app.name,
       leading: app != null
-          ? TrainerAppMark(name: app.name, logoAsset: logo, logoUrl: app.logoUrl, size: deviceMarkSize)
+          ? TrainerAppMark(name: app.name, logoAsset: logo, logoSvg: app.logoSvg, logoUrl: app.logoUrl, size: deviceMarkSize)
           : _tile(LucideIcons.monitor, live: false),
       title: link.title.isEmpty ? l.chainAppTitle : link.title,
       subtitle: app == null ? null : connectionMethodSummary(context),

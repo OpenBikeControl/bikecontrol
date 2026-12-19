@@ -128,6 +128,13 @@ abstract class SupportedApp {
   /// Optional asset path for the trainer app logo (only for officially supported apps).
   String? get logoAsset => null;
 
+  /// The logo as SVG source, for an app added by an over-the-air patch: a
+  /// patch can't add assets, but it can carry the drawing in code.
+  String? get logoSvg => null;
+
+  /// Whether the app has a logo of either kind.
+  bool get hasLogo => logoAsset != null || logoSvg != null;
+
   /// Where to fetch the logo when [logoAsset] isn't bundled in this build.
   ///
   /// An over-the-air patch can't add assets on a computer or to a release

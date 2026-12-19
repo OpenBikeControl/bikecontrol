@@ -18,8 +18,10 @@ class Panoroad extends SupportedApp {
     (AppConnectionMethod.obpMdns, ConnectionSupport.supported),
   ];
 
+  /// Drawn from code rather than a bundled file, so the logo also shows in
+  /// builds that receive Panoroad through an over-the-air patch.
   @override
-  String? get logoAsset => 'assets/panoroad.png';
+  String? get logoSvg => _logoSvg;
 
   @override
   String? get officialUrl => 'https://panoroad.cc';
@@ -128,3 +130,12 @@ class Panoroad extends SupportedApp {
     _press([WahooKickrShiftButtons.rightSteer], InGameAction.steerRight, hold: true),
   ];
 }
+
+const _logoSvg = '''
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#1B2532"/>
+  <path fill="#EEF2F6" d="M6 48L22.5 22l4.4 5.5c-2.5 1.3-4.6 3.1-5.8 5.2L12.6 48z"/>
+  <path fill="#EEF2F6" d="M41.5 16L58 48H40.6c-0.4-6.4-9.8-8.8-10.2-13.8-0.2-2 1.1-3.9 2.6-5.5z"/>
+  <path fill="#E5A55D" d="M24.2 48c2.8-4.4-2.8-7.8-0.6-13.2 1.2-2.9 3.6-4.7 6.5-6l1 1.2c-2.2 1.2-3.9 2.7-4.2 4.7-0.6 5.2 10.6 7.3 10.6 13.3z"/>
+</svg>
+''';

@@ -9,6 +9,7 @@ import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_click.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_play.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_ride.dart';
+import 'package:bike_control/pages/onboarding/steps/step_app.dart';
 import 'package:bike_control/utils/keymap/apps/panoroad.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
@@ -40,11 +41,13 @@ void main() {
     expect(app.reachedOverBluetoothOnly, isFalse);
   });
 
-  test('Panoroad ships a bundled logo and links to panoroad.cc', () {
+  test('Panoroad draws its logo from code, needs no asset, and links to panoroad.cc', () {
     final app = panoroad();
-    expect(app.logoAsset, 'assets/panoroad.png');
-    expect(File('assets/panoroad.png').existsSync(), isTrue);
-    expect(File('pubspec.yaml').readAsStringSync(), contains('- assets/panoroad.png'));
+    expect(app.logoAsset, isNull);
+    expect(app.logoSvg, startsWith('<svg'));
+    expect(app.hasLogo, isTrue);
+    expect(File('pubspec.yaml').readAsStringSync(), isNot(contains('panoroad')));
+    expect(trainerAppGridLead(SupportedApp.supportedApps).first, isA<Panoroad>());
     expect(app.officialUrl, 'https://panoroad.cc');
   });
 

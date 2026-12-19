@@ -219,12 +219,13 @@ class TrainerAppCard extends StatelessWidget {
       decoration: BoxDecoration(color: cs.card, borderRadius: radius, boxShadow: bkCardShadow(context)),
       child: Row(
         children: [
-          if (logo != null && (!screenshotMode || showRealName))
+          if (app != null && app.hasLogo && (!screenshotMode || showRealName))
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: TrainerAppLogo(
                 asset: logo,
-                url: app?.logoUrl,
+                svg: app.logoSvg,
+                url: app.logoUrl,
                 width: BkIconTile.defaultSize,
                 height: BkIconTile.defaultSize,
               ),

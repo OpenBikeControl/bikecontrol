@@ -1298,6 +1298,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
               : TrainerAppMark(
                   name: app.name,
                   logoAsset: app.logoAsset,
+                  logoSvg: app.logoSvg,
                   logoUrl: app.logoUrl,
                   size: ActionDestinationBand.markSize,
                 ),
