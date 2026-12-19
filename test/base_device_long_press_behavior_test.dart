@@ -1,4 +1,5 @@
 import 'package:bike_control/bluetooth/devices/base_device.dart';
+import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
@@ -286,6 +287,31 @@ Future<void> main() async {
       );
 
       await device.handleButtonsClicked([]);
+    });
+
+    test('the log tells a repeating hold from a tap', () {
+      fakeAsync((async) {
+        core.actionHandler.init(buildApp(hasSingle: true, hasDouble: false, hasLong: false));
+        final device = _ProTestDevice(button: testButton);
+        activeDevices.add(device);
+        final log = <String>[];
+        device.actionStream.listen((n) {
+          if (n is LogNotification) log.add(n.message);
+        });
+
+        device.handleButtonsClicked([testButton]);
+        async.elapse(const Duration(milliseconds: 100));
+        device.handleButtonsClicked([]);
+        async.elapse(const Duration(seconds: 1));
+        expect(log, ['Buttons released']);
+
+        // 550 ms until the hold counts as one, then every 250 ms.
+        device.handleButtonsClicked([testButton]);
+        async.elapse(const Duration(milliseconds: 2100));
+        device.handleButtonsClicked([]);
+        async.elapse(const Duration(seconds: 1));
+        expect(log.last, matches(RegExp(r'^Buttons released after [0-9.]+ s, fired 7 times$')));
+      });
     });
 
     test('stops repeating on its own when the release never arrives', () {
