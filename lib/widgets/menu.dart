@@ -232,6 +232,9 @@ String describeProxyDevice(ProxyDevice device) {
       final age = DateTime.now().difference(ctl.at).inSeconds;
       parts.add('lastCtl=${ctl.ok ? 'ok' : 'fail'}·${age}s');
     }
+    // How long commands take to reach the trainer and how old its data is on
+    // arrival: tells a slow Bluetooth link from a trainer that ignores commands.
+    if (def.trainerLinkSummary case final link?) parts.add(link);
     selfTest = SelfTestResult.tryParse(core.settings.getSelfTestResultJson(device.trainerKey));
     if (selfTest != null) parts.add('selfTest=${selfTest.toBundleString()}');
   }
