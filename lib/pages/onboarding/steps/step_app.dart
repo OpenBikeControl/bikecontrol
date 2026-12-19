@@ -1,37 +1,37 @@
 import 'dart:math' as math;
 
 import 'package:bike_control/main.dart' show recordError, screenshotMotionPinned;
-import 'package:bike_control/utils/reduced_motion.dart';
-import 'package:bike_control/widgets/ui/app_theme.dart';
-import 'package:bike_control/pages/onboarding/widgets/onboarding_headline.dart';
-import 'package:bike_control/utils/window_size.dart';
-import 'package:bike_control/pages/onboarding/widgets/onboarding_theme.dart';
-import 'package:bike_control/pages/onboarding/widgets/onboarding_reveal.dart';
-import 'package:bike_control/pages/onboarding/widgets/onboarding_viewport.dart';
-import 'package:bike_control/pages/onboarding/widgets/onboarding_update_banner.dart';
 import 'package:bike_control/pages/onboarding/widgets/onboarding_group_label.dart';
-import 'package:bike_control/utils/requirements/multi.dart';
-import 'package:bike_control/widgets/ui/type_scale.dart';
+import 'package:bike_control/pages/onboarding/widgets/onboarding_headline.dart';
+import 'package:bike_control/pages/onboarding/widgets/onboarding_reveal.dart';
+import 'package:bike_control/pages/onboarding/widgets/onboarding_theme.dart';
+import 'package:bike_control/pages/onboarding/widgets/onboarding_update_banner.dart';
+import 'package:bike_control/pages/onboarding/widgets/onboarding_viewport.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
-import 'package:bike_control/utils/keymap/apps/supported_app.dart';
-import 'package:bike_control/utils/keymap/apps/smart_trainer_apps.dart';
-import 'package:bike_control/widgets/ui/toast.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
-import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter/rendering.dart' show RenderProxyBox;
-import 'package:bike_control/widgets/ui/trainer_app_logo.dart';
-import 'package:bike_control/widgets/ui/openbikecontrol_logo.dart';
 import 'package:bike_control/utils/keymap/apps/biketerra.dart';
 import 'package:bike_control/utils/keymap/apps/fulgaz.dart';
 import 'package:bike_control/utils/keymap/apps/kinomap.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
-import 'package:bike_control/utils/keymap/apps/panoroad.dart';
 import 'package:bike_control/utils/keymap/apps/openbikecontrol_trainer_apps.dart';
+import 'package:bike_control/utils/keymap/apps/panoroad.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
+import 'package:bike_control/utils/keymap/apps/smart_trainer_apps.dart';
+import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/apps/tacx.dart';
 import 'package:bike_control/utils/keymap/apps/training_peaks.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
+import 'package:bike_control/utils/reduced_motion.dart';
+import 'package:bike_control/utils/requirements/multi.dart';
+import 'package:bike_control/utils/window_size.dart';
+import 'package:bike_control/widgets/ui/app_theme.dart';
+import 'package:bike_control/widgets/ui/openbikecontrol_logo.dart';
+import 'package:bike_control/widgets/ui/toast.dart';
+import 'package:bike_control/widgets/ui/trainer_app_logo.dart';
+import 'package:bike_control/widgets/ui/type_scale.dart';
+import 'package:flutter/rendering.dart' show RenderProxyBox;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// 10 padding + 40 logo + 9 gap + two xSmall caption lines + 10 padding, with
 /// a little slack.
@@ -81,7 +81,13 @@ class OnboardingAppTile extends StatelessWidget {
                   padding: EdgeInsets.symmetric(horizontal: showOfficialBadge ? 20 : 0),
                   child: Center(
                     child: app.hasLogo
-                        ? TrainerAppLogo(asset: app.logoAsset, svg: app.logoSvg, url: app.logoUrl, height: 36, fit: BoxFit.contain)
+                        ? TrainerAppLogo(
+                            asset: app.logoAsset,
+                            svg: app.logoSvg,
+                            url: app.logoUrl,
+                            height: 36,
+                            fit: BoxFit.contain,
+                          )
                         : Container(
                             width: 40,
                             height: 40,
@@ -278,7 +284,6 @@ Widget _verifiedBadge(BuildContext context) => Container(
 
 /// The big platforms shown in the "Big platforms" group.
 bool _isBigPlatform(SupportedApp a) =>
-    a is Panoroad ||
     a is MyWhoosh ||
     a is Zwift ||
     (a is OpenBikeControlTrainerApp && a.name == 'icTrainer') ||
@@ -292,9 +297,8 @@ bool _isBigPlatform(SupportedApp a) =>
 /// The first group of the grid in display order: Panoroad leads, then the
 /// other official integrations, then the rest.
 List<SupportedApp> trainerAppGridLead(Iterable<SupportedApp> apps) => [
-  ...apps.where((a) => a is Panoroad),
-  ...apps.where((a) => a is! Panoroad && a.officialIntegration),
-  ...apps.where((a) => a is! Panoroad && !a.officialIntegration),
+  ...apps.where((a) => a.officialIntegration),
+  ...apps.where((a) => !a.officialIntegration),
 ];
 
 /// Every supported trainer app as a grid of tiles: the big platforms first
@@ -317,8 +321,9 @@ class TrainerAppGrid extends StatelessWidget {
     final big = trainerAppGridLead(bigApps);
     final rest = SupportedApp.supportedApps.where((a) => !_isBigPlatform(a));
     // Apps with a rider deal (Grimpa) lead the group.
-    final officialRest = rest.where((a) => a.officialIntegration);
+    final officialRest = rest.where((a) => a.officialIntegration && a is! Panoroad);
     final official = [
+      Panoroad(),
       ...officialRest.where((a) => riderDealFor(a) != null),
       ...officialRest.where((a) => riderDealFor(a) == null),
     ];
@@ -768,7 +773,13 @@ class _AppLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (app.hasLogo) {
-      return TrainerAppLogo(asset: app.logoAsset, svg: app.logoSvg, url: app.logoUrl, height: size, fit: BoxFit.contain);
+      return TrainerAppLogo(
+        asset: app.logoAsset,
+        svg: app.logoSvg,
+        url: app.logoUrl,
+        height: size,
+        fit: BoxFit.contain,
+      );
     }
     return Container(
       width: size,
@@ -912,7 +923,9 @@ class _SelectedAppSpotlight extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (deal != null) ...[
-                  Center(child: _RiderDealCard(app: app, deal: deal)),
+                  Center(
+                    child: _RiderDealCard(app: app, deal: deal),
+                  ),
                   Gap(6),
                 ],
                 if (directoryUrl != null)
