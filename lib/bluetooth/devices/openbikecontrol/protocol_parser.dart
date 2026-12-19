@@ -40,6 +40,7 @@ class OpenBikeProtocolParser {
     0x17: ControllerButton('Home', identifier: 0x17, action: InGameAction.home),
     0x18: ControllerButton('Steer Left', identifier: 0x18, action: InGameAction.steerLeft),
     0x19: ControllerButton('Steer Right', identifier: 0x19, action: InGameAction.steerRight),
+    0x1A: ControllerButton('Brake', identifier: 0x1A, action: InGameAction.brake),
     // Social/Emotes (0x20-0x2F)
     0x20: ControllerButton('Emote', identifier: 0x20, action: InGameAction.emote),
     0x21: ControllerButton('Push to Talk', identifier: 0x21, action: InGameAction.pushToTalk),
