@@ -66,6 +66,8 @@
   "actionChangeRoute": "更换路线",
   "actionMapToggle": "切换地图",
   "actionSpectateRider": "观看骑手",
+  "actionLookAround": "环顾四周",
+  "actionLookAroundHint": "根据拨片的拨动幅度向左或向右转动视角",
   "actionJunctionNext": "路口：下一个方向",
   "actionErgToggle": "ERG 开/关",
   "actionWorkoutIntensityUp": "训练：提高强度",

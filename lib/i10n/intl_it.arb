@@ -97,6 +97,8 @@
   "actionChangeRoute": "Cambia percorso",
   "actionMapToggle": "Mostra/nascondi mappa",
   "actionSpectateRider": "Osserva ciclista",
+  "actionLookAround": "Guardati intorno",
+  "actionLookAroundHint": "Gira la visuale a sinistra o a destra in base a quanto tiri la leva",
   "actionJunctionNext": "Incrocio: direzione successiva",
   "actionErgToggle": "ERG on/off",
   "actionWorkoutIntensityUp": "Allenamento: aumenta intensità",

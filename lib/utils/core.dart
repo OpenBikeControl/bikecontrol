@@ -9,6 +9,7 @@ import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_ble_emulator.
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_browser_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_mdns_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_gear.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_look_around.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_steering_angle.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.dart';
 import 'package:bike_control/bluetooth/devices/trainer_connection.dart';
@@ -172,6 +173,12 @@ class Core {
   late ObcSteeringAngleBroadcaster obcSteeringAngle = ObcSteeringAngleBroadcaster(
     sinks: () => logic.connectedTrainerConnections.whereType<SteeringAngleSink>(),
     isAllowed: obcSteeringAngleAllowed,
+  );
+
+  /// Sends how far the paddles assigned to Look Around are pulled to connected
+  /// OpenBikeControl apps as `0x1C`. Not final: tests swap in their own.
+  late ObcLookAroundBroadcaster obcLookAround = ObcLookAroundBroadcaster(
+    sinks: () => logic.connectedTrainerConnections.whereType<LookAroundSink>(),
   );
 
   /// The bridged trainer's virtual gear, as connected OpenBikeControl apps get it.

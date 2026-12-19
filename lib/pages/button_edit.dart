@@ -1,3 +1,4 @@
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_look_around.dart';
 import 'package:bike_control/bluetooth/devices/zwift/ride_controller_press.dart';
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
 import 'package:bike_control/utils/erg_power_stepping.dart';
@@ -1203,6 +1204,13 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     final obpButtons = core.logic.showObpActions
         ? core.logic.obpSupportedButtons
               .where((b) => b.action != null && !(core.settings.getTrainerApp()?.ignoresObpAction(b.action!) ?? false))
+              // Look Around is a value: only an input with analog travel (a
+              // Zwift paddle) can carry it, a plain button has none to send.
+              .where(
+                (b) =>
+                    b.action != InGameAction.lookAround ||
+                    (_keyPair.buttons.isNotEmpty && _keyPair.buttons.every(carriesLookAround)),
+              )
               .toList()
         : const <ControllerButton>[];
     // MyWhoosh's own buttons, which BikeControl presses on its screen.
@@ -1538,6 +1546,8 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
           title: Text(action.title),
           subtitle: (action.possibleValues != null && action == _keyPair.inGameAction)
               ? Text(_keyPair.inGameActionValue!.toString())
+              : action == InGameAction.lookAround
+              ? Text(context.i18n.actionLookAroundHint)
               : action.alternativeTitle != null
               ? Text(action.alternativeTitle!)
               : null,

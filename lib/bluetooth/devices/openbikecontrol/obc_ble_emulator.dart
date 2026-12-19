@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:bike_control/bluetooth/ble.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/app_info_reassembler.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_gear.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_look_around.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_steering_angle.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/openbikecontrol_device.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.dart';
@@ -29,7 +30,7 @@ import 'package:universal_ble/universal_ble.dart';
 
 class OpenBikeControlBluetoothEmulator extends TrainerConnection
     with PeripheralAdvertisingRecovery
-    implements SteeringAngleSink, GearStateSink {
+    implements SteeringAngleSink, LookAroundSink, GearStateSink {
   final PeripheralServer _server;
   @override
   final ValueNotifier<AppInfo?> connectedApp = ValueNotifier<AppInfo?>(null);
@@ -401,6 +402,10 @@ class OpenBikeControlBluetoothEmulator extends TrainerConnection
       );
     }
 
+    if (inGameAction == InGameAction.lookAround) {
+      return NotHandled(lookAroundNeedsAnalogInput, button: keyPair.buttons.firstOrNull);
+    }
+
     final mappedButtons = app.supportedButtons.filter(
       (supportedButton) => supportedButton.action == inGameAction,
     );
@@ -459,6 +464,16 @@ class OpenBikeControlBluetoothEmulator extends TrainerConnection
   Future<void> sendSteeringAngle(int value) => _server.notify(
     characteristicId: OpenBikeControlConstants.BUTTON_STATE_CHARACTERISTIC_UUID,
     value: OpenBikeProtocolParser.encodeSteeringAngleState(value),
+    deviceId: _currentDeviceId,
+  );
+
+  @override
+  bool get canSendLookAround => canSendSteeringAngle;
+
+  @override
+  Future<void> sendLookAround(int value) => _server.notify(
+    characteristicId: OpenBikeControlConstants.BUTTON_STATE_CHARACTERISTIC_UUID,
+    value: OpenBikeProtocolParser.encodeLookAroundState(value),
     deviceId: _currentDeviceId,
   );
 
