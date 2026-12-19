@@ -1,6 +1,7 @@
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
 import 'package:bike_control/bluetooth/emulation/emulated_ble_platform.dart';
+import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
@@ -140,6 +141,18 @@ void main() {
       expect(core.rouvyMdnsEmulator.clickEmulator.pendingChallenge, isNull);
     });
 
+    test('switching to Rouvy long after the challenge does not offer it', () async {
+      core.settings.setTrainerApp(Zwift());
+      final click = _connectedClick();
+      await _receiveChallenge(click);
+      click.debugSetChallengeAt(DateTime.now().subtract(const Duration(seconds: 38)));
+
+      core.settings.setTrainerApp(Rouvy());
+      click.onTrainerAppChanged();
+
+      expect(core.rouvyMdnsEmulator.clickEmulator.pendingChallenge, isNull);
+    });
+
     test('switching to Rouvy after the challenge came in still relays it', () async {
       core.settings.setTrainerApp(Zwift());
       final click = _connectedClick();
@@ -151,6 +164,13 @@ void main() {
 
       expect(core.rouvyMdnsEmulator.clickEmulator.pendingChallenge, _challenge);
     });
+  });
+
+  test('the log names the controller a press came from', () {
+    expect(
+      ButtonNotification(device: _connectedClick(), buttonsClicked: [ZwiftButtons.shiftUpLeft]).toString(),
+      'Buttons: Shift Up Left (Zwift Click V2)',
+    );
   });
 
   test('with Zwift selected the Rouvy endpoint is left alone', () async {
