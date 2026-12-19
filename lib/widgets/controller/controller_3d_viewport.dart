@@ -671,7 +671,7 @@ class _Controller3DViewportState extends State<Controller3DViewport> with Ticker
           fit: BoxFit.scaleDown,
           child: Text(
             pin.anchor.short,
-            style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w700),
+            style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700),
           ),
         ),
       ),
