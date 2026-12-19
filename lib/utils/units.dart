@@ -1,5 +1,6 @@
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:bike_control/utils/system_measurement.dart';
 import 'package:flutter/widgets.dart';
 
 enum UnitSystem {
@@ -22,13 +23,20 @@ const _imperialCountries = {'US', 'LR', 'MM'};
 UnitSystem unitSystemFor(Locale locale) =>
     _imperialCountries.contains(locale.countryCode?.toUpperCase()) ? UnitSystem.imperial : UnitSystem.metric;
 
-/// The unit system for the device's region. Not the app's locale: that is
-/// language-only (en, de, …), so a US device resolves to plain `en` there and
-/// would always read metric.
+/// The unit system set on the device. Where the platform has no such setting,
+/// the device's locale decides. Not the app's locale: that is language-only
+/// (en, de, …), so a US device resolves to plain `en` there and would always
+/// read metric.
 UnitSystem unitSystemOf(BuildContext context) =>
-    unitSystemFor((View.maybeOf(context)?.platformDispatcher ?? PlatformDispatcher.instance).locale);
+    _deviceUnitSystem((View.maybeOf(context)?.platformDispatcher ?? PlatformDispatcher.instance).locale);
 
-UnitSystem get platformUnitSystem => unitSystemFor(PlatformDispatcher.instance.locale);
+UnitSystem get platformUnitSystem => _deviceUnitSystem(PlatformDispatcher.instance.locale);
+
+UnitSystem _deviceUnitSystem(Locale locale) => switch (systemUsesMetric()) {
+  true => UnitSystem.metric,
+  false => UnitSystem.imperial,
+  null => unitSystemFor(locale),
+};
 
 extension UnitFormatting on double {
   String asSpeed(BuildContext c, {int decimals = 1}) {

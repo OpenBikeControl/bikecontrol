@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:bike_control/utils/system_measurement.dart';
 import 'package:bike_control/utils/units.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,5 +103,21 @@ void unitSystemOfTests() {
     testWidgets('a German device is metric with the app in English', (tester) async {
       expect(await resolve(tester, device: const Locale('de', 'DE'), app: const Locale('en')), UnitSystem.metric);
     });
+
+    testWidgets('the metric setting wins over an English (US) device language', (tester) async {
+      debugSystemUsesMetric = () => true;
+      addTearDown(() => debugSystemUsesMetric = null);
+      expect(await resolve(tester, device: const Locale('en', 'US'), app: const Locale('en')), UnitSystem.metric);
+    });
+
+    testWidgets('the US setting wins over an English (Australia) device language', (tester) async {
+      debugSystemUsesMetric = () => false;
+      addTearDown(() => debugSystemUsesMetric = null);
+      expect(await resolve(tester, device: const Locale('en', 'AU'), app: const Locale('en')), UnitSystem.imperial);
+    });
   });
+
+  test('the measurement system can be read from the operating system', () {
+    expect(readSystemUsesMetric(), isNotNull);
+  }, skip: !(Platform.isMacOS || Platform.isWindows));
 }

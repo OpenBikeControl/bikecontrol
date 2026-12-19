@@ -2,6 +2,7 @@
 // every label on that screen uses the same generic name — a "Trainer app"
 // keymap under a "for MyWhoosh" header gave the real name away and read as a
 // mismatch. Outside screenshot mode the real name shows everywhere.
+import 'package:bike_control/bluetooth/devices/sram/sram_axs.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show OtherLocalizationsDelegate, screenshotMode, screenshotTrainerAppName;
@@ -11,7 +12,9 @@ import 'package:bike_control/pages/shell/app_shell.dart' show AppSection;
 import 'package:bike_control/pages/trainer_connection_settings.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
+import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/requirements/multi.dart';
+import 'package:bike_control/widgets/controller/controller_3d_model.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prop/utils/prefs.dart';
@@ -27,6 +30,11 @@ Future<void> main() async {
     ..firmwareVersion = '1.2.0'
     ..isConnected = true
     ..batteryLevel = 81;
+  // No drawing for this one, so its page shows the plain button list under a
+  // "for <app>" header instead of the 3D guide.
+  final listedDevice = SramAxs(BleDevice(name: 'SRAM AXS', deviceId: 'names-axs'))
+    ..availableButtons.add(ControllerButton('Wired switch'))
+    ..isConnected = true;
 
   setUp(() async {
     core.connection.devices
@@ -78,18 +86,24 @@ Future<void> main() async {
     });
   }
 
-  testWidgets('controller settings: the mapping header names the same app as the keymap', (tester) async {
-    screenshotMode = true;
-    await pump(tester, ControllerSettingsPage(device: device));
-    expect(find.text(AppLocalizations.current.mappingForApp(screenshotTrainerAppName)), findsOneWidget);
-  });
+  for (final (mode, name) in [(true, screenshotTrainerAppName), (false, 'MyWhoosh')]) {
+    testWidgets('controller settings: the 3D guide names the app "$name"', (tester) async {
+      screenshotMode = mode;
+      addTearDown(() => screenshotMode = true);
+      expect(Controller3DRegistry.assetFor(device), isNotNull);
+      await pump(tester, ControllerSettingsPage(device: device));
+      expect(find.text(name), findsOneWidget);
+    });
 
-  testWidgets('controller settings: outside screenshot mode the real name shows', (tester) async {
-    screenshotMode = false;
-    addTearDown(() => screenshotMode = true);
-    await pump(tester, ControllerSettingsPage(device: device));
-    expect(find.text(AppLocalizations.current.mappingForApp('MyWhoosh')), findsOneWidget);
-  });
+    testWidgets('controller settings: the button list header and the keymap both name "$name"', (tester) async {
+      screenshotMode = mode;
+      addTearDown(() => screenshotMode = true);
+      expect(Controller3DRegistry.assetFor(listedDevice), isNull);
+      await pump(tester, ControllerSettingsPage(device: listedDevice));
+      expect(find.text(AppLocalizations.current.mappingForApp(name)), findsOneWidget);
+      expect(find.text(name), findsOneWidget);
+    });
+  }
 
   testWidgets('the generic name is in the rider\'s language', (tester) async {
     await AppLocalizations.load(const Locale('de'));
