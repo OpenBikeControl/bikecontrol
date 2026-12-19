@@ -1,11 +1,7 @@
-import 'dart:async';
-
-import 'package:bike_control/bluetooth/devices/base_device.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_paced_value.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.dart';
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
-import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/utils/core.dart';
-import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:flutter/foundation.dart';
 
@@ -36,10 +32,13 @@ bool carriesLookAround(ControllerButton button) => ZwiftPaddle.isPaddle(button);
 /// Whether the active keymap puts Look Around on [button], on any trigger.
 /// Such an input is read as travel only: it presses nothing and steers
 /// nothing (the protocol forbids both for an input assigned to `0x1C`).
-bool isAssignedToLookAround(ControllerButton button) {
+bool isAssignedToLookAround(ControllerButton button) => isAssignedTo(button, InGameAction.lookAround);
+
+/// Whether the active keymap puts [action] on [button], on any trigger.
+bool isAssignedTo(ControllerButton button, InGameAction action) {
   final keymap = core.actionHandler.supportedApp?.keymap;
   if (keymap == null) return false;
-  return keymap.getKeyPairs(button).any((kp) => kp.inGameAction == InGameAction.lookAround);
+  return keymap.getKeyPairs(button).any((kp) => kp.inGameAction == action);
 }
 
 /// What a *press* mapped to Look Around comes to: nothing. `0x1C` is a value,
@@ -48,172 +47,60 @@ bool isAssignedToLookAround(ControllerButton button) {
 /// Look Around they stream their travel instead of pressing.
 const lookAroundNeedsAnalogInput = 'Look Around needs a paddle with analog travel';
 
-/// The look amount of a left and a right input pulled [left] and [right] of
-/// their full travel (0..1 each): right minus left, −1 (fully left) to +1
-/// (fully right).
-double lookAmount({required double left, required double right}) => (right - left).clamp(-1.0, 1.0);
+/// The look amount of paddles tilted by [amounts], each its own signed
+/// travel (−1 fully left, +1 fully right): their sum, kept within −1..+1.
+double lookAmount(Iterable<double> amounts) => amounts.fold(0.0, (sum, a) => sum + a).clamp(-1.0, 1.0);
 
 /// The same budget a button press runs on: looking stops once the daily
 /// command limit is used up. Updates themselves don't spend commands.
-bool obcLookAroundAllowed() {
-  try {
-    return IAPManager.instance.canExecuteCommand;
-  } catch (_) {
-    return true;
-  }
-}
+bool obcLookAroundAllowed() => obcAnalogValueAllowed();
 
 /// Sends how far the rider looks to the side to the connected OpenBikeControl
 /// apps as `0x1C` Look Around — only to apps that listed `0x1C`.
 ///
-/// The amount is right travel minus left travel over every source (a Zwift
-/// Ride reports both paddles, two Zwift Play pods one each), see [lookAmount].
+/// One paddle looks both ways: each source reports the signed travel of its
+/// paddles assigned to Look Around, tilted left negative and right positive.
+/// Several sources (two Zwift Play pods) add up, see [lookAmount].
 ///
-/// Sent whenever the encoded value changes, at most once per [minInterval]
-/// (≤ 30 Hz); a value that changes inside the window is sent when the window
-/// closes, so the app always ends on the settled value. Released paddles send
+/// Paced as [ObcPacedValueBroadcaster] describes. Released paddles send
 /// `0x80`; `0x00` goes out when the last source goes away or looking is no
-/// longer allowed. The protocol needs no heartbeat, so a held value is not
-/// repeated unless a [refreshInterval] is given.
-class ObcLookAroundBroadcaster {
+/// longer allowed.
+class ObcLookAroundBroadcaster extends ObcPacedValueBroadcaster<LookAroundSink> {
   ObcLookAroundBroadcaster({
-    required Iterable<LookAroundSink> Function() sinks,
-    bool Function() isAllowed = obcLookAroundAllowed,
-    this.minInterval = const Duration(milliseconds: 34),
-    this.refreshInterval,
-  }) : _sinks = sinks,
-       _isAllowed = isAllowed;
+    required super.sinks,
+    super.isAllowed = obcLookAroundAllowed,
+    super.minInterval,
+    super.refreshInterval,
+  });
 
-  final Iterable<LookAroundSink> Function() _sinks;
-  final bool Function() _isAllowed;
+  /// Reports where [source] looks: [amount] from −1 (fully left) to +1 (fully
+  /// right), 0 at rest, which keeps looking straight ahead.
+  void setLook(Object source, double amount) => report(source, amount.isFinite ? amount.clamp(-1.0, 1.0) : 0.0);
 
-  /// 34 ms rather than 33.3 so no one-second window can hold a 31st message.
-  final Duration minInterval;
+  @override
+  int get noneValue => OpenBikeProtocolParser.LOOK_AROUND_NONE;
 
-  /// How often a held, off-centre value is repeated; null never repeats.
-  /// Longer than [minInterval], so a repeat never breaks the rate limit.
-  final Duration? refreshInterval;
+  @override
+  int encode(Iterable<double> amounts) => OpenBikeProtocolParser.encodeLookAround(lookAmount(amounts));
 
-  final Map<Object, ({double left, double right})> _travel = {};
-  final List<VoidCallback> _disposers = [];
+  @override
+  bool isActive(int value) => value >= 0x02 && value <= 0xFE;
 
-  /// The last value that went out; null until the first one did.
-  int? _lastSent;
+  @override
+  bool isRepeated(int value) => isActive(value) && value != OpenBikeProtocolParser.LOOK_AROUND_CENTER;
 
-  /// The newest value waiting for the rate-limit window to close.
-  int? _pending;
-  Timer? _cooldown;
-  Timer? _refresh;
+  @override
+  ValueListenable<AppInfo?> appOf(LookAroundSink sink) => sink.connectedApp;
 
-  /// The last value that went out, for tests and diagnostics.
-  @visibleForTesting
-  int? get lastSent => _lastSent;
-
-  /// Reports how far [source]'s left and right inputs are pulled, each 0
-  /// (at rest) to 1 (full travel). At rest it keeps looking straight ahead.
-  void setTravel(Object source, {double left = 0, double right = 0}) {
-    _travel[source] = (left: _unit(left), right: _unit(right));
-    _offer(_target());
-  }
-
-  /// [source] no longer looks around: it disconnected, or its inputs were
-  /// given another action.
-  void remove(Object source) {
-    if (_travel.remove(source) == null) return;
-    _offer(_target());
-  }
-
-  /// Follows the connection's device events: a device that is no longer
-  /// connected stops looking.
-  void watchDevices(Stream<BaseDevice> deviceChanges) {
-    final sub = deviceChanges.listen((device) {
-      if (!device.isConnected) remove(device);
-    });
-    _disposers.add(sub.cancel);
-  }
-
-  /// An app connecting later gets the current value at once instead of
-  /// waiting for a paddle to move.
-  void watchApps(Iterable<LookAroundSink> sinks) {
-    for (final sink in sinks) {
-      void onApp() {
-        final value = _lastSent;
-        if (value == null || !_isLook(value) || !_reaches(sink)) return;
-        _sendTo(sink, value);
-      }
-
-      sink.connectedApp.addListener(onApp);
-      _disposers.add(() => sink.connectedApp.removeListener(onApp));
-    }
-  }
-
-  void dispose() {
-    _cooldown?.cancel();
-    _refresh?.cancel();
-    _travel.clear();
-    _pending = null;
-    for (final d in _disposers) {
-      d();
-    }
-    _disposers.clear();
-  }
-
-  int _target() {
-    if (_travel.isEmpty || !_isAllowed()) return OpenBikeProtocolParser.LOOK_AROUND_NONE;
-    var left = 0.0;
-    var right = 0.0;
-    for (final travel in _travel.values) {
-      left += travel.left;
-      right += travel.right;
-    }
-    return OpenBikeProtocolParser.encodeLookAround(lookAmount(left: left, right: right));
-  }
-
-  void _offer(int value) {
-    _pending = value;
-    if (!(_cooldown?.isActive ?? false)) _flush();
-  }
-
-  void _flush() {
-    final value = _pending;
-    _pending = null;
-    if (value == null || value == _lastSent) return;
-    // Nothing was ever announced, so there is nothing to retract.
-    if (_lastSent == null && value == OpenBikeProtocolParser.LOOK_AROUND_NONE) return;
-    _send(value);
-  }
-
-  void _send(int value) {
-    _lastSent = value;
-    for (final sink in _sinks()) {
-      if (_reaches(sink)) _sendTo(sink, value);
-    }
-    _cooldown?.cancel();
-    _cooldown = Timer(minInterval, _flush);
-    _refresh?.cancel();
-    final refresh = refreshInterval;
-    _refresh = refresh == null || !_isLook(value) || value == OpenBikeProtocolParser.LOOK_AROUND_CENTER
-        ? null
-        : Timer(refresh > minInterval ? refresh : minInterval, () {
-            // A change is already waiting for its window; it goes out first.
-            if (_pending == null && _lastSent == value) _send(value);
-          });
-  }
-
-  bool _reaches(LookAroundSink sink) {
+  @override
+  bool reaches(LookAroundSink sink) {
     final app = sink.connectedApp.value;
     return app != null && sink.canSendLookAround && appWantsLookAround(app);
   }
 
-  void _sendTo(LookAroundSink sink, int value) {
-    unawaited(
-      sink.sendLookAround(value).catchError((Object e, StackTrace s) {
-        recordError(e, s, context: 'ObcLookAround.send');
-      }),
-    );
-  }
+  @override
+  Future<void> sendTo(LookAroundSink sink, int value) => sink.sendLookAround(value);
 
-  static double _unit(double travel) => travel.isFinite ? travel.clamp(0.0, 1.0) : 0.0;
-
-  static bool _isLook(int value) => value >= 0x02 && value <= 0xFE;
+  @override
+  String get errorContext => 'ObcLookAround.send';
 }

@@ -250,6 +250,12 @@ abstract final class ZwiftPaddle {
   /// to 1 ([full]). The raw travel, before any press threshold.
   static double travel(int value) => (value.abs() / full).clamp(0.0, 1.0);
 
+  /// Where a paddle reporting [value] is tilted, as seen by the rider: −1
+  /// (fully left) to +1 (fully right), 0 at rest. Both paddles report a tilt
+  /// to the left as negative: outward on the left one, inward on the right
+  /// one. The raw travel, before any press threshold.
+  static double signedTravel(int value) => (value / full).clamp(-1.0, 1.0);
+
   /// Whether [button] is one of the four paddle directions, on any device.
   static bool isPaddle(ControllerButton button) =>
       button.name == ZwiftButtons.paddleLeftInward.name ||

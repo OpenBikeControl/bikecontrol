@@ -6,6 +6,7 @@ import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/bluetooth/devices/cycplus/cycplus_bc2_ble_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_ble_emulator.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_brake.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_browser_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_mdns_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_gear.dart';
@@ -179,6 +180,13 @@ class Core {
   /// OpenBikeControl apps as `0x1C`. Not final: tests swap in their own.
   late ObcLookAroundBroadcaster obcLookAround = ObcLookAroundBroadcaster(
     sinks: () => logic.connectedTrainerConnections.whereType<LookAroundSink>(),
+  );
+
+  /// Sends how far the paddles assigned to Brake are pulled to connected
+  /// OpenBikeControl apps as the strength of `0x1A`. Not final: tests swap in
+  /// their own.
+  late ObcBrakeBroadcaster obcBrake = ObcBrakeBroadcaster(
+    sinks: () => logic.connectedTrainerConnections.whereType<BrakeSink>(),
   );
 
   /// The bridged trainer's virtual gear, as connected OpenBikeControl apps get it.

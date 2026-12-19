@@ -1250,6 +1250,10 @@ class Connection {
     core.obcLookAround
       ..watchDevices(connectionStream)
       ..watchApps([core.obpMdnsEmulator, core.obpBluetoothEmulator, core.obpBrowserEmulator]);
+    // Paddles assigned to Brake ride to them as the strength of 0x1A.
+    core.obcBrake
+      ..watchDevices(connectionStream)
+      ..watchApps([core.obpMdnsEmulator, core.obpBluetoothEmulator, core.obpBrowserEmulator]);
     // The bridged trainer's virtual gear rides to them as 0x03 Gear Set.
     core.obcBridgeGear.watchDevices(connectionStream);
     core.obcGear.watchApps([core.obpMdnsEmulator, core.obpBluetoothEmulator, core.obpBrowserEmulator]);
