@@ -122,6 +122,7 @@
   "screenActionsNoBackButton": "Cette page n'a pas de bouton retour",
   "screenActionsMenuHint": "Dans les menus de MyWhoosh, « {up} », « {down} » ou « {select} » affiche un cadre orange. Déplace-le avec ces actions, puis appuie sur « {select} ».",
   "screenActionsDpadHint": "La croix directionnelle d’une manette le fait sans être attribuée.",
+  "screenActionsRightClickHint": "Avec seulement le Zwift Click V2 droit, ses quatre boutons ronds déplacent le cadre. + sélectionne, et un appui long sur + revient en arrière.",
   "actionTrainerSwitchMode": "Home-trainer : basculer ERG/SIM",
   "actionTrainerIntensityUp": "Home-trainer : augmenter l’intensité",
   "actionTrainerIntensityDown": "Home-trainer : réduire l’intensité",
