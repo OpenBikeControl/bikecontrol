@@ -87,6 +87,14 @@ class ZwiftClickV2LeftSide extends ZwiftClickV2 {
   }
 
   @override
+  Future<void> disconnect() async {
+    // Its next handshake starts the loop again. Until then there is nothing to
+    // restart, and every attempt would tell the rider it is restarting.
+    ClickLogic.stopRestarts(device.deviceId);
+    await super.disconnect();
+  }
+
+  @override
   Future<void> processData(Uint8List bytes) async {
     if (!ClickV2Onboarding.unlocksWithZwift) {
       ClickLogic.processData(bytes, services: services!, deviceId: device.deviceId);
