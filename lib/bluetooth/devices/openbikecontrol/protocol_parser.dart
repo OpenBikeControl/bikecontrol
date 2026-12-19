@@ -147,6 +147,27 @@ class OpenBikeProtocolParser {
   static Uint8List encodeLookAroundState(int value) =>
       Uint8List.fromList([MSG_TYPE_BUTTON_STATE, LOOK_AROUND_BUTTON_ID, value & 0xFF]);
 
+  /// Button `0x1A` Brake. A press sends `0x01` (full braking); an analog input
+  /// sends its strength instead, see [encodeBrake].
+  static const int BRAKE_BUTTON_ID = 0x1A;
+
+  /// `0x1A` value for a released brake.
+  static const int BRAKE_RELEASED = 0x00;
+
+  /// Encodes a braking [strength] for `0x1A`: 0 (released) to 1 (one brake
+  /// fully applied) as whole percent + 1, so `0x02` (1 %) to `0x65` (100 %).
+  /// Below half a percent, null and non-finite are [BRAKE_RELEASED]. Never
+  /// yields `0x01`, the digital press.
+  static int encodeBrake(double? strength) {
+    if (strength == null || !strength.isFinite) return BRAKE_RELEASED;
+    final percent = (strength.clamp(0.0, 1.0) * 100).round();
+    return percent == 0 ? BRAKE_RELEASED : percent + 1;
+  }
+
+  /// A button-state message carrying only the `0x1A` [value].
+  static Uint8List encodeBrakeState(int value) =>
+      Uint8List.fromList([MSG_TYPE_BUTTON_STATE, BRAKE_BUTTON_ID, value & 0xFF]);
+
   /// The button an app means by [id] in its App Information: a press from
   /// [BUTTON_NAMES], or the Look Around value. Null for an id that is neither
   /// (`0x1B` Steering Angle and the gear ids are read from
@@ -386,6 +407,10 @@ class AppInfo {
   /// The app steers from `0x1B` Steering Angle, so Steer Left / Right presses
   /// from an angle input may be left out for it.
   bool get supportsSteeringAngle => supportedButtonIds.contains(OpenBikeProtocolParser.STEERING_ANGLE_BUTTON_ID);
+
+  /// The app listed `0x1A` Brake itself, so an analog input may send it a
+  /// braking strength instead of a press.
+  bool get listsBrake => supportedButtonIds.contains(OpenBikeProtocolParser.BRAKE_BUTTON_ID);
 
   /// The app listed `0x1C` Look Around, the only apps it is sent to.
   bool get supportsLookAround => supportedButtonIds.contains(OpenBikeProtocolParser.LOOK_AROUND_BUTTON_ID);

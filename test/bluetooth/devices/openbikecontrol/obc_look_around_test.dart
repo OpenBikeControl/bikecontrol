@@ -93,16 +93,20 @@ void main() {
   });
 
   group('lookAmount', () {
-    test('is right travel minus left travel', () {
-      expect(lookAmount(left: 0, right: 0), 0);
-      expect(lookAmount(left: 1, right: 0), -1);
-      expect(lookAmount(left: 0, right: 1), 1);
-      expect(lookAmount(left: 0.25, right: 0.75), 0.5);
-      expect(lookAmount(left: 1, right: 1), 0);
+    test('one paddle is its own signed travel', () {
+      expect(lookAmount([0]), 0);
+      expect(lookAmount([-1]), -1);
+      expect(lookAmount([1]), 1);
+      expect(lookAmount([-0.25]), -0.25);
+    });
+    test('several paddles add up', () {
+      expect(lookAmount([]), 0);
+      expect(lookAmount([-0.25, 0.75]), 0.5);
+      expect(lookAmount([-1, 1]), 0);
     });
     test('stays within −1..+1', () {
-      expect(lookAmount(left: 0, right: 2), 1);
-      expect(lookAmount(left: 2, right: 0), -1);
+      expect(lookAmount([1, 1]), 1);
+      expect(lookAmount([-1, -0.5]), -1);
     });
   });
 
@@ -158,40 +162,56 @@ void main() {
         async.elapse(_step);
         expect(sink.sent, isEmpty);
 
-        b.setTravel(ride);
+        b.setLook(ride, 0);
         async.elapse(_step);
         expect(sink.sent, [0x80]);
         b.dispose();
       });
     });
 
-    test('left is negative, right positive, both are right minus left', () {
+    test('one source looks both ways: left is negative, right positive', () {
       fakeAsync((async) {
         final b = build();
-        b.setTravel(ride, left: 1);
+        b.setLook(ride, -1);
         async.elapse(_step);
-        b.setTravel(ride, right: 0.5);
+        b.setLook(ride, 0.5);
         async.elapse(_step);
-        b.setTravel(ride, left: 0.25, right: 0.75);
+        b.setLook(ride, -0.5);
         async.elapse(_step);
-        b.setTravel(ride, left: 1, right: 1);
+        b.setLook(ride, 0);
         async.elapse(_step);
-        // 0.75 − 0.25 is the same +0.5 as before, so it is not sent again.
-        expect(sink.sent, [0x02, 0xBF, 0x80]);
+        expect(sink.sent, [0x02, 0xBF, 0x41, 0x80]);
         b.dispose();
       });
     });
 
-    test('two pods, one paddle each, add up to one amount', () {
+    test('an amount beyond full travel, or none, is kept in range', () {
       fakeAsync((async) {
         final b = build();
-        b.setTravel('left pod', left: 1);
+        b.setLook(ride, 3);
         async.elapse(_step);
-        b.setTravel('right pod', right: 0.5);
+        b.setLook(ride, -3);
         async.elapse(_step);
-        b.setTravel('left pod');
+        b.setLook(ride, double.nan);
+        async.elapse(_step);
+        expect(sink.sent, [0xFE, 0x02, 0x80]);
+        b.dispose();
+      });
+    });
+
+    test('two sources add up to one amount, within ±1', () {
+      fakeAsync((async) {
+        final b = build();
+        b.setLook('left pod', -1);
+        async.elapse(_step);
+        b.setLook('right pod', 0.5);
+        async.elapse(_step);
+        b.setLook('left pod', 0);
         async.elapse(_step);
         expect(sink.sent, [0x02, 0x41, 0xBF]);
+        b.setLook('left pod', 1);
+        async.elapse(_step);
+        expect(sink.sent.last, 0xFE, reason: '1 + 0.5 stops at fully right');
         b.dispose();
       });
     });
@@ -199,9 +219,9 @@ void main() {
     test('a released paddle sends 0x80', () {
       fakeAsync((async) {
         final b = build();
-        b.setTravel(ride, right: 1);
+        b.setLook(ride, 1);
         async.elapse(_step);
-        b.setTravel(ride);
+        b.setLook(ride, 0);
         async.elapse(_step);
         expect(sink.sent, [0xFE, 0x80]);
         b.dispose();
@@ -211,11 +231,11 @@ void main() {
     test('only sends when the encoded value changes', () {
       fakeAsync((async) {
         final b = build();
-        b.setTravel(ride, right: 0.5);
+        b.setLook(ride, 0.5);
         async.elapse(_step);
-        b.setTravel(ride, right: 0.501);
+        b.setLook(ride, 0.501);
         async.elapse(_step);
-        b.setTravel(ride, right: 0.5);
+        b.setLook(ride, 0.5);
         async.elapse(_step);
         expect(sink.sent, [0xBF]);
         b.dispose();
@@ -225,17 +245,17 @@ void main() {
     test('rate-limits to at most 30 a second and always sends the settled value', () {
       fakeAsync((async) {
         final b = build();
-        b.setTravel(ride);
+        b.setLook(ride, 0);
         async.elapse(const Duration(seconds: 1));
         sink.sent.clear();
         sink.clock = () => async.elapsed;
 
         // 1 kHz of changing travel for one second.
         for (var i = 0; i < 1000; i++) {
-          b.setTravel(ride, right: (i % 100) / 100);
+          b.setLook(ride, (i % 100) / 100);
           async.elapse(const Duration(milliseconds: 1));
         }
-        b.setTravel(ride, left: 0.3);
+        b.setLook(ride, -0.3);
         async.elapse(const Duration(seconds: 1));
 
         final start = sink.sentAt.first;
@@ -253,11 +273,11 @@ void main() {
     test('a change inside the window goes out when the window closes', () {
       fakeAsync((async) {
         final b = build();
-        b.setTravel(ride, right: 1);
+        b.setLook(ride, 1);
         async.elapse(const Duration(milliseconds: 5));
-        b.setTravel(ride, right: 0.5);
+        b.setLook(ride, 0.5);
         async.elapse(const Duration(milliseconds: 5));
-        b.setTravel(ride);
+        b.setLook(ride, 0);
         expect(sink.sent, [0xFE]);
         async.elapse(b.minInterval);
         expect(sink.sent, [0xFE, 0x80], reason: 'the release must not get stuck behind the rate limit');
@@ -269,12 +289,12 @@ void main() {
       fakeAsync((async) {
         final b = build(refresh: const Duration(milliseconds: 100));
         sink.clock = () => async.elapsed;
-        b.setTravel(ride, right: 1);
+        b.setLook(ride, 1);
         async.elapse(const Duration(milliseconds: 350));
         expect(sink.sent, [0xFE, 0xFE, 0xFE, 0xFE]);
         expect(sink.sentAt.map((t) => t.inMilliseconds), [0, 100, 200, 300]);
 
-        b.setTravel(ride);
+        b.setLook(ride, 0);
         async.elapse(const Duration(seconds: 1));
         expect(sink.sent, [0xFE, 0xFE, 0xFE, 0xFE, 0x80]);
         b.dispose();
@@ -287,7 +307,7 @@ void main() {
         sink.clock = () => async.elapsed;
         for (var i = 0; i < 2000; i++) {
           // Mostly held still, moved now and then.
-          b.setTravel(ride, right: i % 97 == 0 ? 0.4 : 0.8);
+          b.setLook(ride, i % 97 == 0 ? 0.4 : 0.8);
           async.elapse(const Duration(milliseconds: 1));
         }
         for (var i = 1; i < sink.sentAt.length; i++) {
@@ -304,9 +324,9 @@ void main() {
         final allButtons = _FakeSink(_app(const []));
         final noAppInfo = _FakeSink(null);
         final b = build(sinks: [listed, notListed, allButtons, noAppInfo], refresh: const Duration(milliseconds: 100));
-        b.setTravel(ride, left: 1);
+        b.setLook(ride, -1);
         async.elapse(const Duration(milliseconds: 250));
-        b.setTravel(ride);
+        b.setLook(ride, 0);
         async.elapse(_step);
         b.remove(ride);
         async.elapse(_step);
@@ -323,7 +343,7 @@ void main() {
       fakeAsync((async) {
         final b = build();
         sink.connected = false;
-        b.setTravel(ride, right: 1);
+        b.setLook(ride, 1);
         async.elapse(_step);
         expect(sink.sent, isEmpty);
         b.dispose();
@@ -333,8 +353,8 @@ void main() {
     test('the last source going away sends 0x00', () {
       fakeAsync((async) {
         final b = build();
-        b.setTravel('left pod', left: 1);
-        b.setTravel('right pod');
+        b.setLook('left pod', -1);
+        b.setLook('right pod', 0);
         async.elapse(_step);
         b.remove('left pod');
         async.elapse(_step);
@@ -359,10 +379,10 @@ void main() {
     test('once looking is no longer allowed the view is given back', () {
       fakeAsync((async) {
         final b = build();
-        b.setTravel(ride, right: 1);
+        b.setLook(ride, 1);
         async.elapse(_step);
         allowed = false;
-        b.setTravel(ride, right: 0.5);
+        b.setLook(ride, 0.5);
         async.elapse(_step);
         expect(sink.sent, [0xFE, 0x00]);
         b.dispose();
@@ -373,7 +393,7 @@ void main() {
       fakeAsync((async) {
         sink.connectedApp.value = null;
         final b = build()..watchApps([sink]);
-        b.setTravel(ride, right: 0.5);
+        b.setLook(ride, 0.5);
         async.elapse(_step);
         expect(sink.sent, isEmpty);
 

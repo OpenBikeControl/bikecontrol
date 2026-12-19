@@ -62,13 +62,24 @@ AppInfo _app(List<int> ids) => OpenBikeProtocolParser.parseAppInfo(_appInfo(ids)
 KeyPair _pair(ControllerButton button, InGameAction action) =>
     KeyPair(buttons: [button], physicalKey: null, logicalKey: null, inGameAction: action);
 
-/// The paddles' outward tilt looks around; inward keeps a plain press.
-List<KeyPair> _outwardLooks() => [
+/// The left paddle looks around, both ways; the right paddle presses.
+List<KeyPair> _leftLooks() => [
   _pair(ZwiftButtons.paddleLeftOutward, InGameAction.lookAround),
-  _pair(ZwiftButtons.paddleRightOutward, InGameAction.lookAround),
-  _pair(ZwiftButtons.paddleLeftInward, InGameAction.brake),
-  _pair(ZwiftButtons.paddleRightInward, InGameAction.brake),
+  _pair(ZwiftButtons.paddleLeftInward, InGameAction.lookAround),
+  _pair(ZwiftButtons.paddleRightOutward, InGameAction.shiftUp),
+  _pair(ZwiftButtons.paddleRightInward, InGameAction.shiftDown),
   _pair(ZwiftButtons.a, InGameAction.select),
+];
+
+/// Every direction of both paddles looks around.
+List<KeyPair> _bothLook() => [
+  for (final b in [
+    ZwiftButtons.paddleLeftOutward,
+    ZwiftButtons.paddleLeftInward,
+    ZwiftButtons.paddleRightOutward,
+    ZwiftButtons.paddleRightInward,
+  ])
+    _pair(b, InGameAction.lookAround),
 ];
 
 /// The minimum gap the broadcaster keeps between two messages, and some.
@@ -92,7 +103,7 @@ Future<void> main() async {
     await env.resetState();
     actions = StubActions();
     core.actionHandler = actions;
-    useKeymap(_outwardLooks());
+    useKeymap(_leftLooks());
     sink = _Sink();
     sinks = [sink];
     previous = core.obcLookAround;
@@ -134,33 +145,36 @@ Future<void> main() async {
       });
     });
 
-    test('left paddle outward looks left, by how far it is pulled', () async {
+    test('one paddle tilted left looks left, by how far', () async {
       await notify(left: -50);
       expect(sink.sent, [0x80 - 63]);
       await notify(left: -100);
       expect(sink.sent.last, 0x02);
     });
 
-    test('right paddle outward looks right', () async {
-      await notify(right: 50);
+    test('the same paddle tilted right looks right', () async {
+      await notify(left: 50);
       expect(sink.sent, [0x80 + 63]);
-      await notify(right: 100);
+      await notify(left: 100);
       expect(sink.sent.last, 0xFE);
     });
 
     test('travel below the press threshold already looks', () async {
-      await notify(right: ZwiftRide.analogPaddleThreshold - 15);
+      await notify(left: ZwiftRide.analogPaddleThreshold - 15);
       expect(sink.sent, [0x80 + 13], reason: '10 of 100 → round(12.6)');
     });
 
-    test('both paddles: right minus left', () async {
-      await notify(left: -100, right: 100);
-      expect(sink.sent, [0x80]);
-      await notify(left: -20, right: 100);
-      expect(sink.sent.last, 0x80 + 101, reason: '0.8 × 126 = 100.8');
+    test('the other paddle does not change the look, and keeps its press', () async {
+      await notify(left: -50, right: 100);
+      expect(sink.sent, [0x80 - 63]);
+      expect(presses.single.buttonsClicked, [ZwiftButtons.paddleRightOutward]);
+      await notify(left: -50, right: -100);
+      expect(sink.sent, [0x80 - 63]);
+      await notify(right: -100);
+      expect(sink.sent, [0x80 - 63, 0x80], reason: 'the left paddle is at rest');
     });
 
-    test('released paddles send 0x80', () async {
+    test('a released paddle sends 0x80', () async {
       await notify(left: -100);
       await notify();
       expect(sink.sent, [0x02, 0x80]);
@@ -168,7 +182,7 @@ Future<void> main() async {
 
     test('a paddle that looks around presses nothing', () async {
       await notify(left: -100);
-      await notify(right: 100);
+      await notify(left: 100);
       await notify();
       expect(presses, isEmpty);
       expect(actions.performedActions, isEmpty);
@@ -181,13 +195,32 @@ Future<void> main() async {
       expect(sink.sent, [0x02]);
     });
 
-    test('the direction not assigned to Look Around keeps its press and threshold', () async {
+    test('with one direction assigned only that side looks; the other keeps its press and threshold', () async {
+      useKeymap([
+        _pair(ZwiftButtons.paddleLeftOutward, InGameAction.lookAround),
+        _pair(ZwiftButtons.paddleLeftInward, InGameAction.shiftUp),
+      ]);
       await notify(left: ZwiftRide.analogPaddleThreshold - 1); // inward, short of a press
       expect(presses, isEmpty);
       expect(sink.sent, [0x80], reason: 'not a look direction: straight ahead');
       await notify(left: 60);
       expect(presses.single.buttonsClicked, [ZwiftButtons.paddleLeftInward]);
       expect(sink.sent, [0x80]);
+      await notify(left: -60);
+      expect(sink.sent.last, 0x80 - 76, reason: '0.6 × 126 = 75.6');
+    });
+
+    test('both paddles assigned: their travel adds up, within ±1', () async {
+      useKeymap(_bothLook());
+      await notify(left: -100, right: 100);
+      expect(sink.sent, [0x80]);
+      await notify(left: -20, right: 100);
+      expect(sink.sent.last, 0x80 + 101, reason: '0.8 × 126 = 100.8');
+      await notify(left: 60, right: 60);
+      expect(sink.sent.last, 0xFE, reason: '1.2 stops at fully right');
+      await notify(right: -100);
+      expect(sink.sent.last, 0x02, reason: 'the right paddle tilted left looks left too');
+      expect(presses, isEmpty);
     });
 
     test('paddles with another action behave as before and send no look', () async {
@@ -202,17 +235,17 @@ Future<void> main() async {
       expect(sink.sent, isEmpty);
     });
 
-    test('reassigning the paddles away from Look Around ends the look with 0x00', () async {
-      await notify(right: 100);
+    test('reassigning the paddle away from Look Around ends the look with 0x00', () async {
+      await notify(left: 100);
       expect(sink.sent, [0xFE]);
-      useKeymap([_pair(ZwiftButtons.paddleRightOutward, InGameAction.shiftUp)]);
-      await notify(right: 100);
+      useKeymap([_pair(ZwiftButtons.paddleLeftInward, InGameAction.shiftUp)]);
+      await notify(left: 100);
       expect(sink.sent, [0xFE, 0x00]);
-      expect(presses.single.buttonsClicked, [ZwiftButtons.paddleRightOutward]);
+      expect(presses.single.buttonsClicked, [ZwiftButtons.paddleLeftInward]);
     });
 
     test('disconnecting ends the look with 0x00', () async {
-      await notify(right: 100);
+      await notify(left: 100);
       await ride.disconnect();
       await Future<void>.delayed(_window);
       expect(sink.sent, [0xFE, 0x00]);
@@ -246,22 +279,31 @@ Future<void> main() async {
       }
     });
 
-    test('left pod outward looks left, right pod outward looks right', () async {
+    test('the left pod alone looks left and right', () async {
       await notify(left, -100);
       expect(sink.sent, [0x02]);
       await notify(left, 0);
       expect(sink.sent.last, 0x80);
-      await notify(right, 100);
+      await notify(left, 100);
       expect(sink.sent.last, 0xFE);
       expect(presses, isEmpty);
     });
 
     test('partial travel looks, where a press needs the full tilt', () async {
-      await notify(right, 40);
+      await notify(left, 40);
       expect(sink.sent, [0x80 + 50], reason: '0.4 × 126 = 50.4');
     });
 
-    test('the two pods add up: right minus left', () async {
+    test('the right pod does not change the look, and keeps its press at a full tilt', () async {
+      await notify(left, -100);
+      await notify(right, 100);
+      await notify(right, -60);
+      expect(sink.sent, [0x02]);
+      expect(presses.single.buttonsClicked, [ZwiftButtons.paddleRightOutward]);
+    });
+
+    test('both pods assigned: they add up', () async {
+      useKeymap(_bothLook());
       await notify(left, -100);
       await notify(right, 100);
       expect(sink.sent, [0x02, 0x80]);
@@ -270,6 +312,7 @@ Future<void> main() async {
     });
 
     test('a pod going away leaves the other one looking', () async {
+      useKeymap(_bothLook());
       await notify(left, -100);
       await notify(right, 100);
       await left.disconnect();
@@ -278,12 +321,6 @@ Future<void> main() async {
       await right.disconnect();
       await Future<void>.delayed(_window);
       expect(sink.sent.last, 0x00);
-    });
-
-    test('inward keeps its press at a full tilt', () async {
-      await notify(left, 100);
-      expect(presses.single.buttonsClicked, [ZwiftButtons.paddleLeftInward]);
-      expect(sink.sent, [0x80]);
     });
   });
 
@@ -321,7 +358,7 @@ Future<void> main() async {
 
     test('an app listing 0x1C gets [0x01, 0x1C, value], and 0x80 on release', () async {
       emulator.onAppInfoWrite('central-1', _appInfo([0x01, 0x02, 0x1C]));
-      await pull(right: 100);
+      await pull(left: 100);
       await pull(left: -50);
       await pull();
       expect(sent(), [
@@ -334,7 +371,7 @@ Future<void> main() async {
 
     test('an app that does not list 0x1C gets nothing — no look, no press, no steering', () async {
       emulator.onAppInfoWrite('central-1', _appInfo([0x01, 0x02, 0x18, 0x19, 0x1B]));
-      await pull(right: 100);
+      await pull(left: 100);
       await pull(left: -100);
       await pull();
       expect(sent(), isEmpty);
@@ -342,7 +379,7 @@ Future<void> main() async {
 
     test('an app that sent an empty list ("all buttons") did not ask for it either', () async {
       emulator.onAppInfoWrite('central-1', _appInfo([]));
-      await pull(right: 100);
+      await pull(left: 100);
       await pull();
       expect(sent(), isEmpty);
     });

@@ -86,14 +86,11 @@ class Panoroad extends SupportedApp {
       ZwiftButtons.shiftDownRight,
       ZwiftButtons.sideButtonRight,
     ], InGameAction.shiftUp),
-    // The analog paddles turn the view: left paddle left, right paddle
-    // right, by how far they are pulled, whichever way.
-    _press([
-      ZwiftButtons.paddleLeftInward,
-      ZwiftButtons.paddleLeftOutward,
-      ZwiftButtons.paddleRightInward,
-      ZwiftButtons.paddleRightOutward,
-    ], InGameAction.lookAround),
+    // The left paddle turns the view: tilted left it looks left, tilted
+    // right it looks right, by how far. The right paddle brakes, by how far
+    // it is tilted, whichever way.
+    _press([ZwiftButtons.paddleLeftInward, ZwiftButtons.paddleLeftOutward], InGameAction.lookAround),
+    _press([ZwiftButtons.paddleRightInward, ZwiftButtons.paddleRightOutward], InGameAction.brake, hold: true),
     // Held, the pad steers; in the menu the same presses move left and right.
     _press([ZwiftButtons.navigationLeft], InGameAction.steerLeft, hold: true),
     _press([ZwiftButtons.navigationRight], InGameAction.steerRight, hold: true),
