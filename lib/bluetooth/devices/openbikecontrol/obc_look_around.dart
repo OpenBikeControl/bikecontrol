@@ -73,15 +73,14 @@ bool obcLookAroundAllowed() {
 /// (≤ 30 Hz); a value that changes inside the window is sent when the window
 /// closes, so the app always ends on the settled value. Released paddles send
 /// `0x80`; `0x00` goes out when the last source goes away or looking is no
-/// longer allowed. While the view is held off centre the value is repeated
-/// every [refreshInterval], for apps that return to centre when a sender
-/// goes quiet.
+/// longer allowed. The protocol needs no heartbeat, so a held value is not
+/// repeated unless a [refreshInterval] is given.
 class ObcLookAroundBroadcaster {
   ObcLookAroundBroadcaster({
     required Iterable<LookAroundSink> Function() sinks,
     bool Function() isAllowed = obcLookAroundAllowed,
     this.minInterval = const Duration(milliseconds: 34),
-    this.refreshInterval = const Duration(milliseconds: 100),
+    this.refreshInterval,
   }) : _sinks = sinks,
        _isAllowed = isAllowed;
 
