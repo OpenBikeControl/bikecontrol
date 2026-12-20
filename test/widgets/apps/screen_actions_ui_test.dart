@@ -220,18 +220,25 @@ Future<void> main() async {
         ..init(MyWhoosh());
     }
 
-    testWidgets('all listed with Local off, with more to come', (tester) async {
+    testWidgets('all listed with Local off', (tester) async {
       core.settings.setLocalEnabled(false);
       await pumpPicker(tester);
       for (final action in ScreenActions.offeredActions) {
         expect(find.text(action.title), findsOneWidget, reason: action.name);
       }
-      expect(soon(), findsOneWidget);
+      expect(soon(), findsNothing);
     });
 
     testWidgets('nothing more to come with Local on', (tester) async {
       await pumpPicker(tester);
       expect(soon(), findsNothing);
+    });
+
+    testWidgets('more to come where the system cannot press on the screen', (tester) async {
+      debugHostPlatformOverride = TargetPlatform.linux;
+      await pumpPicker(tester);
+      expect(find.text(InGameAction.junctionNext.title), findsNothing);
+      expect(soon(), findsOneWidget);
     });
 
     testWidgets('more to come when MyWhoosh runs on another device', (tester) async {
