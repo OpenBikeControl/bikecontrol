@@ -1294,7 +1294,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
         ),
         ...grouped(trainerDirect),
       ],
-      if (appActions.isNotEmpty || hints.isNotEmpty) ...[
+      if (appActions.isNotEmpty || hints.isNotEmpty || core.logic.lacksScreenActions) ...[
         ActionDestinationBand(
           destination: ActionDestination.trainerApp,
           mark: app == null
@@ -1313,6 +1313,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
         ),
         ...hints,
         ...grouped(appActions),
+        if (core.logic.lacksScreenActions) _groupNote(LucideIcons.sparkles, context.i18n.moreActionsSoon),
       ],
     ];
   }
@@ -1407,7 +1408,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
         final withKey = core.logic.showLocalKeyboardCard;
         final carried = connected && InGameAction.emote.possibleValues!.contains(emote.inGameActionValue);
         if (core.logic.showEmotesOnScreen) {
-          if (!core.logic.screenActionsEnabled && !await enableScreenActions(context) && !carried) return;
+          if (!await enableScreenActions(context) && !carried) return;
         } else if (!connected &&
             !core.settings.getLocalEnabled() &&
             !core.settings.getRemoteKeyboardControlEnabled() &&
@@ -1430,7 +1431,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     ),
   );
 
-  /// Asks for what pressing on MyWhoosh's screen needs the first time one is
+  /// Asks for whatever pressing on MyWhoosh's screen still needs when one is
   /// chosen. Without it an action that a connection carries [elsewhere] can
   /// still be picked.
   Widget _screenAction(InGameAction action, {bool elsewhere = false}) => Builder(
@@ -1439,7 +1440,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
       title: Text(action.title),
       isActive: (elsewhere || core.logic.screenActionsEnabled) && _keyPair.inGameAction == action,
       onPressed: () async {
-        if (!core.logic.screenActionsEnabled && !await enableScreenActions(context) && !elsewhere) return;
+        if (!await enableScreenActions(context) && !elsewhere) return;
         _keyPair.touchPosition = Offset.zero;
         _keyPair.physicalKey = null;
         _keyPair.logicalKey = null;

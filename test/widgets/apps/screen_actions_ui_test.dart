@@ -14,7 +14,7 @@ import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/utils/keymap/my_whoosh_emotes.dart';
 import 'package:bike_control/utils/requirements/multi.dart';
 import 'package:bike_control/widgets/apps/local_tile.dart';
-import 'package:flutter/services.dart' show PhysicalKeyboardKey, StandardMethodCodec;
+import 'package:flutter/services.dart' show MethodChannel, PhysicalKeyboardKey, StandardMessageCodec, StandardMethodCodec;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -24,8 +24,19 @@ import '../../widget_snapshot.dart';
 Future<void> main() async {
   await ensureSnapshotHarness();
   late FakeScreen screen;
+  // Whether the system lets BikeControl control other apps.
+  late bool accessibility;
+  final messenger = TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+  const keySimulator = MethodChannel('dev.leanflutter.plugins/keypress_simulator');
+  const androidService = 'dev.flutter.pigeon.accessibility.Accessibility.hasPermission';
 
   setUp(() async {
+    accessibility = true;
+    messenger.setMockMethodCallHandler(keySimulator, (_) async => accessibility);
+    messenger.setMockMessageHandler(
+      androidService,
+      (_) async => const StandardMessageCodec().encodeMessage([accessibility]),
+    );
     screenshotMode = false;
     debugHostPlatformOverride = TargetPlatform.macOS;
     core.settings.setTrainerApp(MyWhoosh());
@@ -39,6 +50,8 @@ Future<void> main() async {
   tearDown(() async {
     screenshotMode = true;
     debugHostPlatformOverride = null;
+    messenger.setMockMethodCallHandler(keySimulator, null);
+    messenger.setMockMessageHandler(androidService, null);
     await core.settings.reset();
   });
 
@@ -175,6 +188,82 @@ Future<void> main() async {
     expect(pair.inGameAction, InGameAction.navigateLeft);
     expect(pair.hasActiveAction, isTrue);
     expect(pair.waitsForConnectionMethod, isFalse);
+  });
+
+  group('MyWhoosh actions in the picker', () {
+    late KeyPair pair;
+
+    Future<void> pumpPicker(WidgetTester tester) async {
+      pair = KeyPair(buttons: [ControllerButton('KEYCODE_VOLUME_UP')], physicalKey: null, logicalKey: null);
+      await pump(
+        tester,
+        ButtonEditPage(
+          device: HidDevice('C10'),
+          keyPair: pair,
+          keymap: MyWhoosh().keymap,
+          trigger: ButtonTrigger.singleClick,
+          onUpdate: () {},
+        ),
+      );
+    }
+
+    Finder soon() => find.text(AppLocalizations.current.moreActionsSoon);
+
+    void mockAndroid(WidgetTester tester) {
+      // Volume buttons are listened to there.
+      tester.binding.defaultBinaryMessenger.setMockMessageHandler(
+        'dev.flutter.pigeon.accessibility.EventChannelMethods.hidKeyPressed',
+        (_) async => const StandardMethodCodec().encodeSuccessEnvelope(null),
+      );
+      debugHostPlatformOverride = TargetPlatform.android;
+      core.actionHandler = StubActions(supportedModes: const [SupportedMode.touch, SupportedMode.media])
+        ..init(MyWhoosh());
+    }
+
+    testWidgets('all listed with Local off, with more to come', (tester) async {
+      core.settings.setLocalEnabled(false);
+      await pumpPicker(tester);
+      for (final action in ScreenActions.offeredActions) {
+        expect(find.text(action.title), findsOneWidget, reason: action.name);
+      }
+      expect(soon(), findsOneWidget);
+    });
+
+    testWidgets('nothing more to come with Local on', (tester) async {
+      await pumpPicker(tester);
+      expect(soon(), findsNothing);
+    });
+
+    testWidgets('more to come when MyWhoosh runs on another device', (tester) async {
+      await core.settings.setLastTarget(Target.otherDevice);
+      await pumpPicker(tester);
+      expect(find.text(InGameAction.junctionNext.title), findsNothing);
+      expect(soon(), findsOneWidget);
+      core.settings.setTrainerApp(Zwift());
+      await pumpPicker(tester);
+      expect(soon(), findsNothing);
+    });
+
+    testWidgets('asks for an accessibility service that was switched off since', (tester) async {
+      accessibility = false;
+      mockAndroid(tester);
+      await core.settings.setScreenActionsConsent(true);
+      expect(core.logic.screenActionsEnabled, isTrue);
+      await pumpPicker(tester);
+      await tester.tap(find.text(InGameAction.junctionNext.title));
+      await tester.pumpAndSettle();
+      expect(find.text(AppLocalizations.current.allowAccessibilityService), findsOneWidget);
+      expect(pair.inGameAction, isNull);
+    });
+
+    testWidgets('asks for nothing once it is on', (tester) async {
+      mockAndroid(tester);
+      await core.settings.setScreenActionsConsent(true);
+      await pumpPicker(tester);
+      await tester.tap(find.text(InGameAction.junctionNext.title));
+      await tester.pumpAndSettle();
+      expect(pair.inGameAction, InGameAction.junctionNext);
+    });
   });
 
   testWidgets('a button can be set to a junction', (tester) async {

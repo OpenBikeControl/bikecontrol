@@ -551,6 +551,11 @@ class CoreLogic {
       core.settings.getLocalEnabled() &&
       (!HostPlatform.isAndroid || core.settings.getScreenActionsConsent());
 
+  /// Whether MyWhoosh takes fewer actions than it could: it runs on another
+  /// device, or Local is off or not possible here.
+  bool get lacksScreenActions =>
+      core.settings.getTrainerApp() is MyWhoosh && !(showScreenActions && core.settings.getLocalEnabled());
+
   /// Whether only Local carries the buttons. It never hears back from the
   /// trainer app, so nothing may call the app connected then.
   bool get onlyLocalConnected {

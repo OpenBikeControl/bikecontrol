@@ -91,6 +91,7 @@
   "screenActionsNoBackButton": "此页面没有返回按钮",
   "screenActionsMenuHint": "在 MyWhoosh 的菜单中，按“{up}”“{down}”或“{select}”会显示橙色边框。用这些操作移动边框，再按“{select}”。",
   "screenActionsDpadHint": "控制器的方向键无需分配即可使用。",
+  "moreActionsSoon": "更多动作即将推出。",
   "screenActionsRightClickHint": "仅使用右侧 Zwift Click V2 时，四个圆形按键移动方框，按 + 选择，长按 + 返回。",
   "actionTrainerSwitchMode": "骑行台：切换 ERG/SIM",
   "actionTrainerIntensityUp": "骑行台：提高强度",

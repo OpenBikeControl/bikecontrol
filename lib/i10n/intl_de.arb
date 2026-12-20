@@ -122,6 +122,7 @@
   "screenActionsNoBackButton": "Auf dieser Seite gibt es keine Zurück-Taste",
   "screenActionsMenuHint": "In den Menüs von MyWhoosh blendet „{up}“, „{down}“ oder „{select}“ einen orangen Rahmen ein. Bewege ihn mit diesen Aktionen und drücke dann „{select}“.",
   "screenActionsDpadHint": "Das Steuerkreuz eines Controllers kann das auch ohne Zuweisung.",
+  "moreActionsSoon": "Weitere Aktionen sind bald verfügbar.",
   "screenActionsRightClickHint": "Nur mit dem rechten Zwift Click V2 bewegen die vier runden Tasten den Rahmen. + wählt aus, + gedrückt halten geht zurück.",
   "actionTrainerSwitchMode": "Trainer: ERG/SIM wechseln",
   "actionTrainerIntensityUp": "Trainer: Intensität erhöhen",
