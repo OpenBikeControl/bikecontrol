@@ -101,6 +101,11 @@ class SmartBikeTrainer extends ProxyDevice {
   @override
   Future<void> disconnectUpstream() async {}
 
+  /// The link is the controller's, so dropping this role would not renew it,
+  /// and nothing would rediscover the role afterwards.
+  @override
+  bool get recoversFromSilence => false;
+
   @override
   Future<void> processCharacteristic(String characteristic, Uint8List bytes) {
     // Notifications are routed by device id, and both roles share one. Hand
