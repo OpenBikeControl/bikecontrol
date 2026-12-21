@@ -682,6 +682,7 @@
   "overlayEnabled": "Show overlay during ride",
   "overlayFieldCadence": "Cadence",
   "overlayFieldControls": "Shift / power buttons",
+  "overlayFieldBikeGear": "Chainring × cog instead of gear",
   "overlayFieldErgTarget": "ERG target",
   "overlayFieldGearRatio": "Gear ratio",
   "overlayFieldPower": "Power",

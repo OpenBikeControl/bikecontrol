@@ -1139,6 +1139,7 @@
     }
   },
   "overlayFieldControls": "Botones de cambio / vatios",
+  "overlayFieldBikeGear": "Plato × piñón en lugar de marcha",
   "connectingToDevice": "Conectando a: {device}",
   "@connectingToDevice": {
     "placeholders": {

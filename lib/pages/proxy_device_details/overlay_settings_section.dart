@@ -281,6 +281,9 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
               _fieldRow(OverlayField.ergTarget, l10n.overlayFieldErgTarget),
               _fieldRow(OverlayField.gearRatio, l10n.overlayFieldGearRatio),
               _fieldRow(OverlayField.controls, l10n.overlayFieldControls),
+              // Only gears set up "Like my bike" have a chainring and cog.
+              if (widget.device.activeShiftingConfig.bikeDrivetrain != null)
+                _fieldRow(OverlayField.bikeGear, l10n.overlayFieldBikeGear),
             ],
           ],
         ),

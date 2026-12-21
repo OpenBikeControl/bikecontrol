@@ -1139,6 +1139,7 @@
     }
   },
   "overlayFieldControls": "Boutons de vitesses / watts",
+  "overlayFieldBikeGear": "Plateau × pignon au lieu de la vitesse",
   "connectingToDevice": "Connexion à : {device}",
   "@connectingToDevice": {
     "placeholders": {

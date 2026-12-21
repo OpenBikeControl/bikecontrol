@@ -663,6 +663,7 @@
   "overlayEnabled": "骑行时显示悬浮窗",
   "overlayFieldCadence": "踏频",
   "overlayFieldControls": "换挡 / 功率按键",
+  "overlayFieldBikeGear": "显示牙盘 × 飞轮齿数，而非档位",
   "overlayFieldErgTarget": "ERG 目标",
   "overlayFieldGearRatio": "齿比",
   "overlayFieldPower": "功率",

@@ -1139,6 +1139,7 @@
     }
   },
   "overlayFieldControls": "Pulsanti cambio / watt",
+  "overlayFieldBikeGear": "Corona × pignone invece della marcia",
   "connectingToDevice": "Connessione a: {device}",
   "@connectingToDevice": {
     "placeholders": {
