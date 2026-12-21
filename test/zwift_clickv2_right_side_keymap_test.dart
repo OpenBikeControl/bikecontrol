@@ -4,11 +4,13 @@ import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/apps/custom_app.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
+import 'package:bike_control/utils/keymap/apps/panoroad.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/utils/keymap/manager.dart';
+import 'package:bike_control/utils/trainer_setup.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -127,6 +129,75 @@ void main() {
       ZwiftClickV2RightSide.repairRightSideShiftingKeymap();
 
       expect(b.physicalKey, isNull);
+    });
+  });
+
+  // A rider set up right-side-only on MyWhoosh, then switched BikeControl to
+  // Panoroad with Panoroad's own buttons. The remap stayed behind on the
+  // MyWhoosh copy, so on Panoroad + shifted up and B went back to Back:
+  // no way to shift down.
+  group('Right-side-only follows the trainer app', () {
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      core.actionHandler = StubActions();
+      core.settings.prefs = await SharedPreferences.getInstance();
+    });
+
+    test('switching to another app with its own buttons keeps B on shift down', () async {
+      await applyTrainerAppSelection(MyWhoosh());
+      await core.settings.setClickV2RightSideOnly(true);
+      ZwiftClickV2RightSide.configureRightSideShiftingKeymap();
+
+      await applyTrainerAppSelection(Panoroad(), keymapChoice: KeymapSwitchChoice.useAppButtons);
+
+      final active = core.actionHandler.supportedApp;
+      expect(active, isA<CustomApp>());
+      expect(active!.name, 'Panoroad (Copy)');
+      expect(core.settings.getCustomKeymapOrigin('Panoroad (Copy)'), 'Panoroad');
+      expect(_action(active, ZwiftButtons.b), InGameAction.shiftDown);
+      expect(_action(active, ZwiftButtons.shiftUpRight), InGameAction.shiftUp);
+
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(_action(core.settings.getKeyMap(), ZwiftButtons.b), InGameAction.shiftDown);
+    });
+
+    test('a built-in app already active when the right side connects gets B on shift down', () async {
+      await core.settings.setClickV2RightSideOnly(true);
+      core.actionHandler.init(Panoroad());
+
+      ZwiftClickV2RightSide.followActiveApp();
+
+      expect(core.actionHandler.supportedApp!.name, 'Panoroad (Copy)');
+      expect(_action(core.actionHandler.supportedApp, ZwiftButtons.b), InGameAction.shiftDown);
+    });
+
+    test('switching back reuses the earlier copy instead of overwriting it', () async {
+      await applyTrainerAppSelection(MyWhoosh());
+      await core.settings.setClickV2RightSideOnly(true);
+      ZwiftClickV2RightSide.configureRightSideShiftingKeymap();
+      // The rider's own edit on the MyWhoosh copy.
+      core.actionHandler.supportedApp!.keymap
+              .getOrCreateKeyPair(ZwiftButtons.y, trigger: ButtonTrigger.singleClick)
+              .inGameAction =
+          InGameAction.uturn;
+      await core.settings.setKeyMap(core.actionHandler.supportedApp!);
+
+      await applyTrainerAppSelection(Panoroad(), keymapChoice: KeymapSwitchChoice.useAppButtons);
+      await applyTrainerAppSelection(MyWhoosh(), keymapChoice: KeymapSwitchChoice.useAppButtons);
+
+      final active = core.actionHandler.supportedApp;
+      expect(active!.name, 'MyWhoosh (Copy)');
+      expect(_action(active, ZwiftButtons.b), InGameAction.shiftDown);
+      expect(_action(active, ZwiftButtons.y), InGameAction.uturn);
+    });
+
+    test('without right-side-only a built-in app keeps its own buttons', () async {
+      await applyTrainerAppSelection(Panoroad());
+
+      ZwiftClickV2RightSide.followActiveApp();
+
+      expect(core.actionHandler.supportedApp, isA<Panoroad>());
+      expect(_action(core.actionHandler.supportedApp, ZwiftButtons.b), InGameAction.back);
     });
   });
 }
