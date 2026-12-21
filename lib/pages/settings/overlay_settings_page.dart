@@ -3,6 +3,7 @@ import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/proxy_device_details.dart';
 import 'package:bike_control/pages/proxy_device_details/overlay_settings_section.dart';
+import 'package:bike_control/services/overlay/overlay_bike_gear.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/services/overlay/trainer_overlay_service.dart';
 import 'package:bike_control/utils/core.dart';
@@ -131,6 +132,7 @@ class _OverlayPreviewState extends State<OverlayPreview> {
     fields: widget.fields,
     frontShiftEnabled: _def.frontShiftEnabled,
     frontRingLarge: _def.frontRing.value == FrontRing.large,
+    bikeGear: overlayBikeGear(_def, widget.fields),
   );
 
   void _refresh() => _state.value = _read();

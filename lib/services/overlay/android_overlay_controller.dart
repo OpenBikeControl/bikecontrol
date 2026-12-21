@@ -393,6 +393,6 @@ class AndroidOverlayController implements TrainerOverlayController {
     frontRingLarge: def.frontRing.value == FrontRing.large,
     zone: core.zoneMode.config.enabled ? core.zoneMode.status.value : const ZoneModeStatus.off(),
     trainerGear: trainerGearLabel(def),
-      bikeGear: overlayBikeGear(def),
+    bikeGear: overlayBikeGear(def, _fields),
   );
 }

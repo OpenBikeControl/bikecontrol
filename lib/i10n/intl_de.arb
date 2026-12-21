@@ -1156,6 +1156,7 @@
     }
   },
   "overlayFieldControls": "Schalt-/Watt-Tasten",
+  "overlayFieldBikeGear": "Kettenblatt × Ritzel statt Gang",
   "connectingToDevice": "Verbinde mit: {device}",
   "@connectingToDevice": {
     "placeholders": {

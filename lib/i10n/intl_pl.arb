@@ -1139,6 +1139,7 @@
     }
   },
   "overlayFieldControls": "Przyciski biegów / mocy",
+  "overlayFieldBikeGear": "Tarcza × zębatka zamiast biegu",
   "connectingToDevice": "Łączenie z: {device}",
   "@connectingToDevice": {
     "placeholders": {
