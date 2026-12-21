@@ -153,8 +153,71 @@ class RideHud {
     return null;
   }
 
-  /// The percentage written in [bar], as a mask of its white writing: the
-  /// scenery shines through, so the pixels alone always change.
+  /// The minus and plus beside a power or heart rate target in the bottom
+  /// right corner, or null while no target is set.
+  late final ({Rect down, Rect up})? target = _findTarget();
+
+  ({Rect down, Rect up})? _findTarget() {
+    bool face(int x, int y) {
+      if (!frame.contains(x, y)) return false;
+      return (frame.r(x, y) - 41).abs() < 10 && (frame.g(x, y) - 49).abs() < 10 && (frame.b(x, y) - 62).abs() < 11;
+    }
+
+    final size = 67 * scale;
+    final middle = menuButton.center.dy - 19 * scale;
+    // Rows clear of the signs, which sit in the middle of the buttons.
+    for (final part in [-0.3, 0.3, -0.2, 0.2]) {
+      final row = (middle + part * size).round();
+      final runs = <(int, int)>[];
+      for (var x = (frame.width * 0.6).round(); x < frame.width; x++) {
+        if (!face(x, row)) continue;
+        if (runs.isNotEmpty && runs.last.$2 == x) {
+          runs.last = (runs.last.$1, x + 1);
+        } else {
+          runs.add((x, x + 1));
+        }
+      }
+      runs.removeWhere((run) => (run.$2 - run.$1 - size).abs() > size * 0.15);
+      if (runs.length < 2) continue;
+      final minus = runs[runs.length - 2], plus = runs.last;
+      final apart = (plus.$1 + plus.$2 - minus.$1 - minus.$2) / 2 / scale;
+      if (apart < 285 || apart > 330 || frame.width - plus.$2 > 50 * scale) continue;
+      // The gear buttons there otherwise are as wide, but twice as tall.
+      Rect? square((int, int) run) {
+        final x = run.$1 + (run.$2 - run.$1) ~/ 5;
+        var top = row, bottom = row;
+        while (face(x, top - 1)) {
+          top--;
+        }
+        while (face(x, bottom)) {
+          bottom++;
+        }
+        final width = run.$2 - run.$1;
+        if ((bottom - top - width).abs() > width * 0.2) return null;
+        final rect = Rect.fromLTRB(run.$1.toDouble(), top.toDouble(), run.$2.toDouble(), bottom.toDouble());
+        var filled = 0, bright = 0, looked = 0;
+        for (var y = top; y < bottom; y++) {
+          for (var x = run.$1; x < run.$2; x++) {
+            looked++;
+            if (face(x, y)) {
+              filled++;
+            } else if ((Offset(x + 0.5, y + 0.5) - rect.center).distance < width * 0.3 && frame.whiteness(x, y) > 150) {
+              bright++;
+            }
+          }
+        }
+        return filled > looked * 0.75 && bright >= 3 ? rect : null;
+      }
+
+      final down = square(minus), up = square(plus);
+      if (down != null && up != null) return (down: down, up: up);
+    }
+    return null;
+  }
+
+  /// The value written in [bar], between its minus and plus, as a mask of its
+  /// white writing: the scenery shines through, so the pixels alone always
+  /// change.
   List<bool> textIn(({Rect down, Rect up}) bar) {
     return [
       for (var y = bar.down.top.round(); y < bar.down.bottom; y++)

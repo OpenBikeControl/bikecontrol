@@ -135,6 +135,49 @@ void paintIntensity(Painting p, {double top = 255, int level = 10, double scale 
   p.fill(Rect.fromLTWH(60, top + 8, level * 3, 4), white);
 }
 
+/// A power or heart rate target in the bottom right corner, [level] marks
+/// long, as it stands there in a ride without a workout.
+void paintTarget(Painting p, {int level = 10, double scale = 0.5}) {
+  const face = Color(0xFF29313E);
+  final size = 67 * scale, y = p.height - 49 * scale - 19 * scale;
+  final minus = Offset(p.width - 367 * scale, y), plus = Offset(p.width - 63 * scale, y);
+  p.fill(Rect.fromLTRB(minus.dx - size, y - size, p.width - 20 * scale, y + size * 0.7), const Color(0xFF1A1F29));
+  for (final center in [minus, plus]) {
+    p.fill(Rect.fromCenter(center: center, width: size, height: size), face);
+    p.fill(Rect.fromCenter(center: center, width: 14, height: 2), white);
+  }
+  p.fill(Rect.fromLTWH(minus.dx + size, y - 6, level * 3, 12), white);
+}
+
+/// The buttons for the gears, which stand in that corner without a target:
+/// as wide, but twice as tall.
+void paintGears(Painting p, {double scale = 0.5}) {
+  final y = p.height - 49 * scale - 30 * scale;
+  for (final x in [p.width - 381 * scale, p.width - 48 * scale]) {
+    p.fill(Rect.fromCenter(center: Offset(x, y), width: 58 * scale, height: 114 * scale), const Color(0xFF252E39));
+    p.fill(Rect.fromCenter(center: Offset(x, y), width: 6, height: 12), white);
+  }
+}
+
+/// The page that says "Tap anywhere to close" after a ride: the level in a
+/// white disc with a coloured ring, over the rewards.
+void paintReward(Painting p) {
+  final center = Offset(p.width / 2, 93);
+  for (var y = 30; y < 160; y++) {
+    for (var x = 410; x < 550; x++) {
+      final d = (Offset(x + 0.5, y + 0.5) - center).distance;
+      if (d < 48) {
+        p.fill(Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1), white);
+      } else if (d < 54) {
+        p.fill(Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1), const Color(0xFF4A5ADC));
+      }
+    }
+  }
+  // The level written in it, and a reward that looks like a button.
+  p.fill(Rect.fromCenter(center: center, width: 30, height: 36), const Color(0xFF303844));
+  p.fill(const Rect.fromLTWH(310, 220, 340, 230), white);
+}
+
 /// A trainer app made of [paint], which draws its current state.
 class FakeScreen implements ScreenDriver {
   ScreenFrame Function() paint;
