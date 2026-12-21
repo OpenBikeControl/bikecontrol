@@ -235,6 +235,11 @@ class ZwiftClickV2RightSide extends ZwiftRide {
     } catch (e, stack) {
       recordError(e, stack, context: 'ZwiftClickV2RightSide.repairRightSideShiftingKeymap');
     }
+    try {
+      followActiveApp();
+    } catch (e, stack) {
+      recordError(e, stack, context: 'ZwiftClickV2RightSide.followActiveApp');
+    }
   }
 
   @override
@@ -360,6 +365,39 @@ class ZwiftClickV2RightSide extends ZwiftRide {
     if (!_copyShiftDownFallback([app.keymap, ?template?.keymap], into: b)) return;
     app.keymap.signalUpdate();
     core.settings.setKeyMap(app);
+  }
+
+  /// Carries right-side-only over to the app the rider uses now. The remap is
+  /// applied once, to the app active when right-side-only was chosen; picking
+  /// another trainer app with its own buttons later brought back that app's
+  /// built-in map, where B is Back, so the right side could shift up only.
+  /// Runs after a trainer app or keymap is picked and when the right side
+  /// connects.
+  ///
+  /// Only built-in maps are changed: a custom profile is the rider's own. An
+  /// earlier copy of this app (e.g. "MyWhoosh (Copy)" when switching back) is
+  /// reused rather than overwritten, so edits made to it stay.
+  static void followActiveApp() {
+    if (!core.settings.getClickV2RightSideOnly()) return;
+    final app = core.actionHandler.supportedApp;
+    if (app == null || app is CustomApp) return;
+    if (app.keymap.getKeyPair(ZwiftButtons.b, trigger: ButtonTrigger.singleClick)?.inGameAction ==
+        InGameAction.shiftDown) {
+      return;
+    }
+
+    final copyName = '${app.name} (Copy)';
+    final saved = core.settings.getCustomAppKeymap(copyName);
+    if (saved != null && core.settings.getCustomKeymapOrigin(copyName) == app.name) {
+      final copy = CustomApp(profileName: copyName)..decodeKeymap(saved);
+      core.actionHandler.init(copy);
+      final b = copy.keymap.getKeyPair(ZwiftButtons.b, trigger: ButtonTrigger.singleClick);
+      if (b?.inGameAction == InGameAction.shiftDown) {
+        core.settings.setKeyMap(copy);
+        return;
+      }
+    }
+    configureRightSideShiftingKeymap();
   }
 
   /// The built-in app a custom profile was forked from, e.g. MyWhoosh for

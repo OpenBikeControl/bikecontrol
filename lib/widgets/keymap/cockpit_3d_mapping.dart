@@ -14,6 +14,7 @@ import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/utils/keymap/manager.dart';
+import 'package:bike_control/utils/trainer_setup.dart';
 import 'package:bike_control/widgets/controller/controller_3d_model.dart';
 import 'package:bike_control/widgets/controller/controller_3d_viewport.dart';
 import 'package:bike_control/widgets/keymap/button_detail.dart';
@@ -283,6 +284,7 @@ class _Cockpit3DMappingViewState extends State<Cockpit3DMappingView> {
               } else {
                 core.actionHandler.init(picked);
                 await core.settings.setKeyMap(picked);
+                followRightSideOnly();
                 if (mounted) setState(() {});
                 widget.onChanged();
               }
