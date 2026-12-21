@@ -17,7 +17,7 @@ import '../../widget_snapshot.dart';
 Future<void> main() async {
   await ensureSnapshotHarness();
 
-  const locales = ['en', 'de', 'es', 'fr', 'it', 'pl'];
+  const locales = ['en', 'de', 'es', 'fr', 'it', 'pl', 'cs'];
 
   // Ride's two-column card on the 853 / 917 px store boards, and the card on
   // a 414 px phone (12 px page margin either side).

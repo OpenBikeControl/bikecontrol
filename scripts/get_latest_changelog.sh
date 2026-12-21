@@ -49,6 +49,7 @@ HEADINGS = {
     "it": {"features": "Novità", "improvements": "Miglioramenti", "fixes": "Correzioni"},
     "pl": {"features": "Nowości", "improvements": "Ulepszenia", "fixes": "Poprawki"},
     "zh": {"features": "新功能", "improvements": "改进", "fixes": "修复"},
+    "cs": {"features": "Novinky", "improvements": "Vylepšení", "fixes": "Opravy"},
 }
 
 def latest(path):

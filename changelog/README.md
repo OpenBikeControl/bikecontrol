@@ -14,7 +14,7 @@ Translate the link label in each changelog and keep the published URL.
 
 A release missing here falls back to English, in the app and in the store
 notes (the release build warns when the newest release has no translation).
-Languages: de, es, fr, it, pl (stores + app), zh (app only).
+Languages: de, es, fr, it, pl (stores + app), zh, cs (app only).
 
 ## Google Play
 

@@ -24,7 +24,7 @@ abstract final class ChangelogSource {
       'https://raw.githubusercontent.com/OpenBikeControl/bikecontrol/refs/heads/main/CHANGELOG.md';
 
   /// The languages with a translated changelog (`changelog/<language>.md`).
-  static const Set<String> translatedLanguages = {'de', 'es', 'fr', 'it', 'pl', 'zh'};
+  static const Set<String> translatedLanguages = {'cs', 'de', 'es', 'fr', 'it', 'pl', 'zh'};
 
   static String translatedAsset(String language) => 'changelog/$language.md';
   static String translatedOnlineUrl(String language) =>

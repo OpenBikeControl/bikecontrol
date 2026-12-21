@@ -472,7 +472,7 @@ Future<void> main() async {
   group('the mode choice at phone width', () {
     setUpAll(loadAppFonts);
 
-    for (final locale in const ['en', 'de', 'fr', 'es', 'it', 'pl']) {
+    for (final locale in const ['en', 'de', 'fr', 'es', 'it', 'pl', 'cs']) {
       testWidgets('never breaks a label mid-word ($locale)', (tester) async {
         await AppLocalizations.load(Locale(locale));
         addTearDown(() => AppLocalizations.load(const Locale('en')));

@@ -18,6 +18,8 @@
 		<string>fr</string>
 		<string>it</string>
 		<string>pl</string>
+		<string>zh</string>
+		<string>cs</string>
 	</array>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>

@@ -10,7 +10,7 @@ import 'widget_snapshot.dart';
 Future<void> main() async {
   await ensureSnapshotHarness();
 
-  for (final locale in const ['en', 'de', 'es', 'fr', 'it', 'pl']) {
+  for (final locale in const ['en', 'de', 'es', 'fr', 'it', 'pl', 'cs']) {
     testWidgets('app tile names break only between words at 380 px ($locale)', (tester) async {
       // 380 px screen minus the wizard body's 16 px padding on either side.
       // Shot twice: the first pass loads the real fonts, the second lays the

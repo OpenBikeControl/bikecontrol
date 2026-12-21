@@ -74,7 +74,7 @@ Future<void> main() async {
     ],
   );
 
-  for (final locale in const ['en', 'de', 'es', 'fr', 'it', 'pl']) {
+  for (final locale in const ['en', 'de', 'es', 'fr', 'it', 'pl', 'cs']) {
     testWidgets('600 px tablet card: every row reads whole, no coordinates, one "waits" note ($locale)', (
       tester,
     ) async {
