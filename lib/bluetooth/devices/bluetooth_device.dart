@@ -53,6 +53,7 @@ import 'sensors/ble_cadence_device.dart';
 import 'sensors/ble_heart_rate_device.dart';
 import 'sensors/ble_power_device.dart';
 import 'stages/stages_smart_bike.dart';
+import 'wattbike/wattbike_atom.dart';
 import 'tacx/tacx_neo_bike.dart';
 import 'muov/muov_bike.dart';
 import 'thinkrider/thinkrider_vs200.dart';
@@ -101,6 +102,7 @@ abstract class BluetoothDevice extends BaseDevice {
     // Stages smart bike buttons — on web a service must be listed here to be
     // accessible at all; matching itself stays name-gated.
     StagesSmartBikeConstants.BUTTON_SERVICE_UUID,
+    WattbikeAtomConstants.SERVICE_UUID,
     TacxNeoBikeConstants.SERVICE_UUID,
     WahooKickrHeadwindConstants.SERVICE_UUID,
     wahooClimbServiceUuid,
@@ -294,6 +296,8 @@ abstract class BluetoothDevice extends BaseDevice {
         // advertises FTMS, but its buttons only work on this class (the
         // trainer role is attached at connect time).
         _ when StagesSmartBikeConstants.matchesName(scanResult.name!) => StagesSmartBike(scanResult),
+        // Same for a Wattbike Atom.
+        _ when WattbikeAtomConstants.matchesName(scanResult.name!) => WattbikeAtom(scanResult),
         // Same for a Tacx NEO Bike: before the 'TACX NEO' trainer rule below.
         _ when TacxNeoBikeConstants.matchesName(scanResult.name!) => TacxNeoBike(scanResult),
         // Same for a MUOV smart bike: it advertises FTMS and Cycling Power, and
@@ -389,6 +393,8 @@ abstract class BluetoothDevice extends BaseDevice {
         // advertises FTMS, but its buttons only work on this class (the
         // trainer role is attached at connect time).
         _ when StagesSmartBikeConstants.matchesName(scanResult.name!) => StagesSmartBike(scanResult),
+        // Same for a Wattbike Atom.
+        _ when WattbikeAtomConstants.matchesName(scanResult.name!) => WattbikeAtom(scanResult),
         // Same for a Tacx NEO Bike: before the 'TACX NEO' trainer rule below.
         _ when TacxNeoBikeConstants.matchesName(scanResult.name!) => TacxNeoBike(scanResult),
         // Same for a MUOV smart bike: it advertises FTMS and Cycling Power, and
