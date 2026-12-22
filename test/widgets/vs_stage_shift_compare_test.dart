@@ -1,3 +1,7 @@
+import 'package:bike_control/utils/keymap/apps/bike_control.dart';
+import 'package:bike_control/utils/keymap/apps/custom_app.dart';
+import 'package:bike_control/utils/keymap/apps/openbikecontrol.dart';
+import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show screenshotMode;
 import 'package:bike_control/pages/onboarding/steps/step_trainer.dart' show onboardingAdvertisesZwiftService;
@@ -122,7 +126,11 @@ void main() {
     final caption = tester.getRect(find.text(l.vsStageAppsLabel));
     final chips = find.text('Wahoo KICKR');
     expect(chips, findsOneWidget);
-    for (final chip in [chips, find.text('Zwift')]) {
+    // The app line starts with the first ride app, whichever that is.
+    final firstApp = SupportedApp.supportedApps
+        .firstWhere((a) => a is! BikeControl && a is! OpenBikeControl && a is! CustomApp)
+        .name;
+    for (final chip in [chips, find.text(firstApp)]) {
       expect(tester.getRect(chip).bottom, lessThanOrEqualTo(caption.top), reason: 'over the caption');
     }
   });

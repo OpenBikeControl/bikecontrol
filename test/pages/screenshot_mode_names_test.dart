@@ -2,6 +2,7 @@
 // every label on that screen uses the same generic name — a "Trainer app"
 // keymap under a "for MyWhoosh" header gave the real name away and read as a
 // mismatch. Outside screenshot mode the real name shows everywhere.
+import 'package:bike_control/bluetooth/devices/wattbike/wattbike_atom.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show OtherLocalizationsDelegate, screenshotMode, screenshotTrainerAppName;
@@ -78,17 +79,40 @@ Future<void> main() async {
     });
   }
 
+  // A controller with a 3D model picks the keymap in the cockpit; one without
+  // names it in the mapping header.
+  final listLayoutDevice = WattbikeAtom(BleDevice(name: 'WattbikeAtom12345', deviceId: 'names-atom'))
+    ..isConnected = true;
+
+  Future<void> pumpListLayout(WidgetTester tester) async {
+    core.connection.devices.add(listLayoutDevice);
+    await pump(tester, ControllerSettingsPage(device: listLayoutDevice));
+  }
+
   testWidgets('controller settings: the mapping header names the same app as the keymap', (tester) async {
     screenshotMode = true;
-    await pump(tester, ControllerSettingsPage(device: device));
+    await pumpListLayout(tester);
     expect(find.text(AppLocalizations.current.mappingForApp(screenshotTrainerAppName)), findsOneWidget);
+    expect(find.textContaining('MyWhoosh'), findsNothing);
   });
 
   testWidgets('controller settings: outside screenshot mode the real name shows', (tester) async {
     screenshotMode = false;
     addTearDown(() => screenshotMode = true);
-    await pump(tester, ControllerSettingsPage(device: device));
+    await pumpListLayout(tester);
     expect(find.text(AppLocalizations.current.mappingForApp('MyWhoosh')), findsOneWidget);
+  });
+
+  testWidgets('controller settings, 3D cockpit: the keymap picker uses the same name', (tester) async {
+    screenshotMode = true;
+    await pump(tester, ControllerSettingsPage(device: device));
+    expect(find.text(screenshotTrainerAppName), findsWidgets);
+    expect(find.textContaining('MyWhoosh'), findsNothing);
+
+    screenshotMode = false;
+    addTearDown(() => screenshotMode = true);
+    await pump(tester, ControllerSettingsPage(device: device));
+    expect(find.text('MyWhoosh'), findsWidgets);
   });
 
   testWidgets('the generic name is in the rider\'s language', (tester) async {
