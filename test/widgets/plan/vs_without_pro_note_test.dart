@@ -78,6 +78,7 @@ Future<void> main() async {
     expect(vsBlogPostUrl('fr'), 'https://bikecontrol.app/fr/blog/passage-de-vitesses-virtuel-bikecontrol/');
     expect(vsBlogPostUrl('es'), 'https://bikecontrol.app/es/blog/cambio-virtual-con-y-sin-bikecontrol/');
     expect(vsBlogPostUrl('it'), 'https://bikecontrol.app/it/blog/cambio-virtuale-con-e-senza-bikecontrol/');
+    expect(vsBlogPostUrl('cs'), 'https://bikecontrol.app/cs/blog/virtualni-razeni-s-bikecontrolem-i-bez-nej/');
     expect(vsBlogPostUrl('pl'), vsBlogPostUrl('en'));
   });
 

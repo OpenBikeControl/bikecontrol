@@ -161,7 +161,7 @@ Future<void> main() async {
       });
     }
 
-    for (final locale in const ['en', 'de', 'es', 'fr', 'it', 'pl']) {
+    for (final locale in const ['en', 'de', 'es', 'fr', 'it', 'pl', 'cs']) {
       for (final width in const [295.0, 390.0]) {
         testWidgets('${width.toInt()} px, $locale: three segments and the strip fit', (tester) async {
           final definition = attachLiveTrainer(register: false).definition

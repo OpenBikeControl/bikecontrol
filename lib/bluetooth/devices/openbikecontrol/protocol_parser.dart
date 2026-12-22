@@ -40,6 +40,7 @@ class OpenBikeProtocolParser {
     0x17: ControllerButton('Home', identifier: 0x17, action: InGameAction.home),
     0x18: ControllerButton('Steer Left', identifier: 0x18, action: InGameAction.steerLeft),
     0x19: ControllerButton('Steer Right', identifier: 0x19, action: InGameAction.steerRight),
+    0x1A: ControllerButton('Brake', identifier: 0x1A, action: InGameAction.brake),
     // Social/Emotes (0x20-0x2F)
     0x20: ControllerButton('Emote', identifier: 0x20, action: InGameAction.emote),
     0x21: ControllerButton('Push to Talk', identifier: 0x21, action: InGameAction.pushToTalk),
@@ -111,6 +112,68 @@ class OpenBikeProtocolParser {
   /// A button-state message carrying only the `0x1B` [value].
   static Uint8List encodeSteeringAngleState(int value) =>
       Uint8List.fromList([MSG_TYPE_BUTTON_STATE, STEERING_ANGLE_BUTTON_ID, value & 0xFF]);
+
+  /// Analog button `0x1C` Look Around: how far the rider's view is turned to
+  /// the side, from an analog input such as a paddle. Never steers.
+  static const int LOOK_AROUND_BUTTON_ID = 0x1C;
+
+  /// `0x1C` as an app lists it in its App Information. Deliberately NOT in
+  /// [BUTTON_NAMES], like `0x1B`: it is a value, never a press, so it is not
+  /// part of "every button" (an app that sends an empty list, or none), not a
+  /// button of an OpenBikeControl controller, and never sent as pressed.
+  static const ControllerButton LOOK_AROUND_BUTTON = ControllerButton(
+    'Look Around',
+    identifier: LOOK_AROUND_BUTTON_ID,
+    action: InGameAction.lookAround,
+  );
+
+  /// `0x1C` value for "not looking" (input lost): the app returns the view to
+  /// straight ahead.
+  static const int LOOK_AROUND_NONE = 0x00;
+
+  /// `0x1C` value for straight ahead; also what a released input sends.
+  static const int LOOK_AROUND_CENTER = 0x80;
+
+  /// Encodes a look amount for `0x1C`: [amountRight] from −1 (fully left) to
+  /// +1 (fully right) as `0x80 + round(126 × amount)`, clamped to
+  /// `0x02`–`0xFE`. Null / non-finite ⇒ [LOOK_AROUND_NONE]. Never yields the
+  /// reserved `0x01` or `0xFF`.
+  static int encodeLookAround(double? amountRight) {
+    if (amountRight == null || !amountRight.isFinite) return LOOK_AROUND_NONE;
+    return (LOOK_AROUND_CENTER + (amountRight.clamp(-1.0, 1.0) * 126).round()).clamp(0x02, 0xFE);
+  }
+
+  /// A button-state message carrying only the `0x1C` [value].
+  static Uint8List encodeLookAroundState(int value) =>
+      Uint8List.fromList([MSG_TYPE_BUTTON_STATE, LOOK_AROUND_BUTTON_ID, value & 0xFF]);
+
+  /// Button `0x1A` Brake. A press sends `0x01` (full braking); an analog input
+  /// sends its strength instead, see [encodeBrake].
+  static const int BRAKE_BUTTON_ID = 0x1A;
+
+  /// `0x1A` value for a released brake.
+  static const int BRAKE_RELEASED = 0x00;
+
+  /// Encodes a braking [strength] for `0x1A`: 0 (released) to 1 (one brake
+  /// fully applied) as whole percent + 1, so `0x02` (1 %) to `0x65` (100 %).
+  /// Below half a percent, null and non-finite are [BRAKE_RELEASED]. Never
+  /// yields `0x01`, the digital press.
+  static int encodeBrake(double? strength) {
+    if (strength == null || !strength.isFinite) return BRAKE_RELEASED;
+    final percent = (strength.clamp(0.0, 1.0) * 100).round();
+    return percent == 0 ? BRAKE_RELEASED : percent + 1;
+  }
+
+  /// A button-state message carrying only the `0x1A` [value].
+  static Uint8List encodeBrakeState(int value) =>
+      Uint8List.fromList([MSG_TYPE_BUTTON_STATE, BRAKE_BUTTON_ID, value & 0xFF]);
+
+  /// The button an app means by [id] in its App Information: a press from
+  /// [BUTTON_NAMES], or the Look Around value. Null for an id that is neither
+  /// (`0x1B` Steering Angle and the gear ids are read from
+  /// [AppInfo.supportedButtonIds]).
+  static ControllerButton? appButton(int id) =>
+      BUTTON_NAMES[id] ?? (id == LOOK_AROUND_BUTTON_ID ? LOOK_AROUND_BUTTON : null);
 
   static const int SHIFT_UP_BUTTON_ID = 0x01;
   static const int SHIFT_DOWN_BUTTON_ID = 0x02;
@@ -307,10 +370,11 @@ class OpenBikeProtocolParser {
     // BLE.md: "0 indicates the app supports all button types". One button per
     // action, since a press sends every supported button of its action (Camera
     // View, not Camera View + Camera 1-3). The 0x1B steering angle stays
-    // opt-in: steering buttons are then sent only as an angle.
+    // opt-in: steering buttons are then sent only as an angle. So does 0x1C
+    // Look Around, which only goes to apps that list it.
     final controllerButtons = buttonCount == 0
         ? BUTTON_NAMES.values.distinctBy((b) => b.action).toList()
-        : buttonIds.mapNotNull((id) => BUTTON_NAMES[id]).toList();
+        : buttonIds.mapNotNull(appButton).toList();
 
     return AppInfo(
       appId: appId,
@@ -343,6 +407,13 @@ class AppInfo {
   /// The app steers from `0x1B` Steering Angle, so Steer Left / Right presses
   /// from an angle input may be left out for it.
   bool get supportsSteeringAngle => supportedButtonIds.contains(OpenBikeProtocolParser.STEERING_ANGLE_BUTTON_ID);
+
+  /// The app listed `0x1A` Brake itself, so an analog input may send it a
+  /// braking strength instead of a press.
+  bool get listsBrake => supportedButtonIds.contains(OpenBikeProtocolParser.BRAKE_BUTTON_ID);
+
+  /// The app listed `0x1C` Look Around, the only apps it is sent to.
+  bool get supportsLookAround => supportedButtonIds.contains(OpenBikeProtocolParser.LOOK_AROUND_BUTTON_ID);
 
   @override
   String toString() =>

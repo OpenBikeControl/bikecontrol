@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:bike_control/bluetooth/devices/openbikecontrol/app_info_reassembler.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_gear.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_brake.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_look_around.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_steering_angle.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/openbikecontrol_device.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.dart';
@@ -57,7 +59,7 @@ class BrowserBridgeTarget {
 /// opened with `?target=<bridge id>` is piped as is to that bridge's local
 /// DirCon port, and the extension speaks DirCon (GATT over TCP) on it — the
 /// same path Zwift and MyWhoosh take to the WiFi bridge.
-class OpenBikeControlBrowserEmulator extends TrainerConnection implements SteeringAngleSink, GearStateSink {
+class OpenBikeControlBrowserEmulator extends TrainerConnection implements SteeringAngleSink, LookAroundSink, BrakeSink, GearStateSink {
   OpenBikeControlBrowserEmulator({
     @visibleForTesting this.port = defaultPort,
     @visibleForTesting List<BrowserBridgeTarget> Function()? bridgeTargets,
@@ -370,6 +372,7 @@ class OpenBikeControlBrowserEmulator extends TrainerConnection implements Steeri
     if (app != null && steersByAngleOnly(app, keyPair)) {
       return Success('${inGameAction.title} sent as steering angle', button: button);
     }
+    if (inGameAction == InGameAction.lookAround) return NotHandled(lookAroundNeedsAnalogInput, button: button);
     // Without App Info the protocol says to assume every button is supported.
     final supported = app?.supportedButtons ?? OpenBikeProtocolParser.BUTTON_NAMES.values;
     final mapped = supported.filter((b) => b.action == inGameAction).toList();
@@ -394,6 +397,18 @@ class OpenBikeControlBrowserEmulator extends TrainerConnection implements Steeri
 
   @override
   Future<void> sendSteeringAngle(int value) async => _send(OpenBikeProtocolParser.encodeSteeringAngleState(value));
+
+  @override
+  bool get canSendLookAround => canSendSteeringAngle;
+
+  @override
+  Future<void> sendLookAround(int value) async => _send(OpenBikeProtocolParser.encodeLookAroundState(value));
+
+  @override
+  bool get canSendBrake => canSendSteeringAngle;
+
+  @override
+  Future<void> sendBrake(int value) async => _send(OpenBikeProtocolParser.encodeBrakeState(value));
 
   @override
   bool get canSendGearState => canSendSteeringAngle;

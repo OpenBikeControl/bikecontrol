@@ -765,7 +765,9 @@ abstract class BaseActions {
     );
     final onlyOnScreen = ScreenActions.isForRide(action) && action != InGameAction.uturn;
     if (!isKeyDown) {
-      return onlyOnScreen || core.screenActions.menuActive ? Ignored('', button: button) : NotHandled('', button: button);
+      return onlyOnScreen || core.screenActions.menuActive
+          ? Ignored('', button: button)
+          : NotHandled('', button: button);
     }
     if (HostPlatform.isAndroid && !core.settings.mayUseAccessibilityGestures()) {
       return Error(l.accessibilityGesturesNeedConsent, type: ErrorType.noConnectionMethod, button: button);
@@ -806,6 +808,15 @@ abstract class BaseActions {
       case ScreenOutcome.noBackButton:
         return Error(l.screenActionsNoBackButton, button: button);
     }
+  }
+
+  /// Steps through MyWhoosh's menus with a button that does something else
+  /// otherwise. Null when no menu took it, so the button is free to do that.
+  Future<ActionResult?> performMenuAction(InGameAction action, ControllerButton button) async {
+    final wasInMenu = core.screenActions.inMenu;
+    final result = await _performScreenAction(action, button, isKeyDown: true);
+    if (result is NotHandled || !wasInMenu && result is! Success) return null;
+    return result;
   }
 
   Future<void> _showMenuFrame() async {

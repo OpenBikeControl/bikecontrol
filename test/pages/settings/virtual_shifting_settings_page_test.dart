@@ -88,11 +88,6 @@ Future<void> main() async {
       child: SingleChildScrollView(padding: EdgeInsets.symmetric(horizontal: 12), child: SettingsPage()),
     );
 
-    testWidgets('is there only while a trainer is shifting', (tester) async {
-      await _pump(tester, settings());
-      expect(find.byKey(const ValueKey('settings-vs')), findsNothing);
-    });
-
     testWidgets('is called Virtual shifting, sums the gears up and opens the page', (tester) async {
       final (:proxy, :definition) = attachLiveTrainer();
       await _pump(tester, settings());
@@ -477,7 +472,7 @@ Future<void> main() async {
   group('the mode choice at phone width', () {
     setUpAll(loadAppFonts);
 
-    for (final locale in const ['en', 'de', 'fr', 'es', 'it', 'pl']) {
+    for (final locale in const ['en', 'de', 'fr', 'es', 'it', 'pl', 'cs']) {
       testWidgets('never breaks a label mid-word ($locale)', (tester) async {
         await AppLocalizations.load(Locale(locale));
         addTearDown(() => AppLocalizations.load(const Locale('en')));

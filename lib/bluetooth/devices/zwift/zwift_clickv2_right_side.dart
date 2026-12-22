@@ -4,11 +4,15 @@ import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_left_side.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_ride.dart';
+import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/pages/click_v2_onboarding.dart';
+import 'package:bike_control/services/screen_actions/screen_actions.dart';
+import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/click_v2_onboarding.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
+import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/apps/custom_app.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
@@ -140,6 +144,88 @@ class ZwiftClickV2RightSide extends ZwiftRide {
       availableButtons.firstWhere((b) => b.name == pressed.name, orElse: () => pressed),
   ];
 
+  /// What the buttons do in MyWhoosh's menus while this puck is used on its
+  /// own: the four round ones move the frame, ＋ selects, or goes back when
+  /// held. See [_takesMenuPress].
+  static final Map<String, InGameAction> _menuMoves = {
+    ZwiftButtons.y.name: InGameAction.up,
+    ZwiftButtons.b.name: InGameAction.down,
+    ZwiftButtons.z.name: InGameAction.navigateLeft,
+    ZwiftButtons.a.name: InGameAction.navigateRight,
+  };
+
+  static const Duration _menuBackDelay = Duration(milliseconds: 550);
+
+  _MenuPress? _menuPress;
+
+  /// Whether [button] goes to MyWhoosh's menu first. Shifting never opens the
+  /// menu frame, nor waits for a look at the screen: a button that shifts only
+  /// joins in once the frame is there.
+  bool _takesMenuPress(ControllerButton button) {
+    if (!core.logic.screenActionsEnabled || core.appSwitcher.away || BaseDevice.inputInterceptor != null) return false;
+    // The left side has the D-pad.
+    if (core.connection.devices.whereType<ZwiftClickV2LeftSide>().any((d) => d.isConnected)) return false;
+    if (!IAPManager.instance.canExecuteCommand) return false;
+    if (core.screenActions.inMenu) {
+      return button.name == ZwiftButtons.shiftUpRight.name || _menuMoves[button.name] != null;
+    }
+    if (_menuMoves[button.name] == null || core.screenActions.rideJustSeen) return false;
+    final mapped = [
+      for (final trigger in ButtonTrigger.values)
+        core.actionHandler.supportedApp?.keymap.getKeyPair(button, trigger: trigger)?.inGameAction,
+    ];
+    return !mapped.any(
+      (a) => a == InGameAction.shiftUp || a == InGameAction.shiftDown || ScreenActions.steering.contains(a),
+    );
+  }
+
+  @override
+  Future<void> handleButtonsClicked(List<ControllerButton>? buttonsClicked, {bool longPress = false}) async {
+    if (buttonsClicked == null || longPress) {
+      return super.handleButtonsClicked(buttonsClicked, longPress: longPress);
+    }
+    final button = buttonsClicked.length == 1 ? buttonsClicked.single : null;
+    final held = _menuPress;
+    if (held != null) {
+      // The puck repeats its messages while a button is down.
+      if (button == held.button) return;
+      _menuPress = null;
+      held.released = true;
+      if (held.backTimer?.isActive ?? false) {
+        held.backTimer!.cancel();
+        await _performMenuPress(held, InGameAction.select);
+      }
+      if (buttonsClicked.isEmpty) return;
+    }
+    if (button == null || !_takesMenuPress(button)) return super.handleButtonsClicked(buttonsClicked);
+
+    final press = _menuPress = _MenuPress(button);
+    actionStreamInternal.add(ButtonNotification(buttonsClicked: buttonsClicked, device: this));
+    final move = _menuMoves[button.name];
+    if (move != null) {
+      await _performMenuPress(press, move);
+    } else {
+      press.backTimer = Timer(_menuBackDelay, () => unawaited(_performMenuPress(press, InGameAction.back)));
+    }
+  }
+
+  /// Without a menu on the screen the press does what it is set to.
+  Future<void> _performMenuPress(_MenuPress press, InGameAction action) async {
+    ActionResult? result;
+    try {
+      result = await core.actionHandler.performMenuAction(action, press.button);
+    } catch (e, s) {
+      recordError(e, s, context: 'ZwiftClickV2RightSide.menuPress');
+    }
+    if (result != null) {
+      if (result.message.isNotEmpty) actionStreamInternal.add(ActionNotification(result));
+      return;
+    }
+    if (identical(_menuPress, press)) _menuPress = null;
+    await super.handleButtonsClicked([press.button]);
+    if (press.released) await super.handleButtonsClicked(const []);
+  }
+
   @override
   Future<void> setupHandshake() async {
     await sendCommandBuffer(Uint8List.fromList(startCommand));
@@ -149,6 +235,11 @@ class ZwiftClickV2RightSide extends ZwiftRide {
     } catch (e, stack) {
       recordError(e, stack, context: 'ZwiftClickV2RightSide.repairRightSideShiftingKeymap');
     }
+    try {
+      followActiveApp();
+    } catch (e, stack) {
+      recordError(e, stack, context: 'ZwiftClickV2RightSide.followActiveApp');
+    }
   }
 
   @override
@@ -156,6 +247,8 @@ class ZwiftClickV2RightSide extends ZwiftRide {
     // Drops this puck's handle only: another right puck stays awake. With the
     // last one, the "connect the left side" prompt goes too.
     ClickLogic.forgetKeepAwake(device.deviceId);
+    _menuPress?.backTimer?.cancel();
+    _menuPress = null;
     await super.disconnect();
   }
 
@@ -274,6 +367,39 @@ class ZwiftClickV2RightSide extends ZwiftRide {
     core.settings.setKeyMap(app);
   }
 
+  /// Carries right-side-only over to the app the rider uses now. The remap is
+  /// applied once, to the app active when right-side-only was chosen; picking
+  /// another trainer app with its own buttons later brought back that app's
+  /// built-in map, where B is Back, so the right side could shift up only.
+  /// Runs after a trainer app or keymap is picked and when the right side
+  /// connects.
+  ///
+  /// Only built-in maps are changed: a custom profile is the rider's own. An
+  /// earlier copy of this app (e.g. "MyWhoosh (Copy)" when switching back) is
+  /// reused rather than overwritten, so edits made to it stay.
+  static void followActiveApp() {
+    if (!core.settings.getClickV2RightSideOnly()) return;
+    final app = core.actionHandler.supportedApp;
+    if (app == null || app is CustomApp) return;
+    if (app.keymap.getKeyPair(ZwiftButtons.b, trigger: ButtonTrigger.singleClick)?.inGameAction ==
+        InGameAction.shiftDown) {
+      return;
+    }
+
+    final copyName = '${app.name} (Copy)';
+    final saved = core.settings.getCustomAppKeymap(copyName);
+    if (saved != null && core.settings.getCustomKeymapOrigin(copyName) == app.name) {
+      final copy = CustomApp(profileName: copyName)..decodeKeymap(saved);
+      core.actionHandler.init(copy);
+      final b = copy.keymap.getKeyPair(ZwiftButtons.b, trigger: ButtonTrigger.singleClick);
+      if (b?.inGameAction == InGameAction.shiftDown) {
+        core.settings.setKeyMap(copy);
+        return;
+      }
+    }
+    configureRightSideShiftingKeymap();
+  }
+
   /// The built-in app a custom profile was forked from, e.g. MyWhoosh for
   /// "MyWhoosh (Copy)".
   static SupportedApp? _templateOf(CustomApp app) {
@@ -303,4 +429,13 @@ class ZwiftClickV2RightSide extends ZwiftRide {
     if (source != null) into.touchPosition = source.touchPosition;
     return source != null;
   }
+}
+
+/// A button held down since it went to MyWhoosh's menu.
+class _MenuPress {
+  final ControllerButton button;
+  Timer? backTimer;
+  bool released = false;
+
+  _MenuPress(this.button);
 }

@@ -25,7 +25,12 @@ Future<void> main() async {
 
   final challenge = Uint8List.fromList([0xFF, 0x03, 0x00, 0x0A, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16]);
 
+  final answer = Uint8List.fromList([0xFF, 0x04, 0x00, 0x0A, 0x15, 0x5B, 0x9A, 0x50, 0xAF, 0xDF, 0x47, 0x41, 0xCA]);
+
   setUp(() async {
+    rouvyChallengeWindow = const Duration(seconds: 10);
+    rouvyHandshakeTime = const Duration(seconds: 5);
+    zwiftChallengeRestartInterval = const Duration(minutes: 2);
     await env.resetState();
     propPrefs.initialize(core.settings.prefs);
     await core.settings.setClickV2OnboardingDone(true);
@@ -91,6 +96,63 @@ Future<void> main() async {
     core.rouvyMdnsEmulator.isConnected.value = true;
     await Future<void>.delayed(const Duration(milliseconds: 800));
     expect(peripheral.connectAttempts, attempts + 1);
+  });
+
+  test('a challenge from half a minute ago is held back and replaced', () async {
+    final (click, peripheral) = await connect();
+    await receiveChallenge(click, ago: const Duration(seconds: 38));
+    final attempts = peripheral.connectAttempts;
+
+    core.rouvyMdnsEmulator.isConnected.value = true;
+
+    // At once: Rouvy's handshake, which fetches it, follows within moments.
+    expect(core.rouvyMdnsEmulator.clickEmulator.pendingChallenge, isNull);
+    await IntegrationEnv.waitFor(
+      () => peripheral.connectAttempts == attempts + 1 && click.isConnected,
+      description: 'Click connected again',
+    );
+
+    // Its new challenge goes to Rouvy, and the answer unlocks it in place.
+    await click.processCharacteristic(FtmsMdnsConstants.ZWIFT_ASYNC_CHARACTERISTIC_UUID, challenge);
+    expect(core.rouvyMdnsEmulator.clickEmulator.pendingChallenge, challenge);
+    core.rouvyMdnsEmulator.clickEmulator.onAuthResponse!(answer);
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    expect(click.isUnlocked.value, isTrue);
+    expect(peripheral.connectAttempts, attempts + 1);
+  });
+
+  test('a challenge nobody fetched in time is taken off the endpoint', () async {
+    rouvyChallengeWindow = const Duration(milliseconds: 100);
+    rouvyHandshakeTime = const Duration(milliseconds: 100);
+    final (click, _) = await connect();
+    await receiveChallenge(click, ago: Duration.zero);
+
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+
+    expect(core.rouvyMdnsEmulator.clickEmulator.pendingChallenge, isNull);
+  });
+
+  test('Rouvy back too soon for another reconnect gets a new challenge later', () async {
+    zwiftChallengeRestartInterval = const Duration(seconds: 3);
+    final (click, peripheral) = await connect();
+    await receiveChallenge(click, ago: const Duration(seconds: 38));
+    final attempts = peripheral.connectAttempts;
+    core.rouvyMdnsEmulator.isConnected.value = true;
+    await IntegrationEnv.waitFor(
+      () => peripheral.connectAttempts == attempts + 1 && click.isConnected && click.clickDef != null,
+      description: 'Click connected again',
+    );
+
+    await receiveChallenge(click, ago: const Duration(seconds: 38));
+    core.rouvyMdnsEmulator.isConnected.value = false;
+    core.rouvyMdnsEmulator.isConnected.value = true;
+    expect(core.rouvyMdnsEmulator.clickEmulator.pendingChallenge, isNull);
+    expect(peripheral.connectAttempts, attempts + 1);
+
+    await IntegrationEnv.waitFor(
+      () => peripheral.connectAttempts == attempts + 2,
+      description: 'Click connected once more',
+    );
   });
 
   test('a fresh challenge is answered as it is: no reconnect', () async {

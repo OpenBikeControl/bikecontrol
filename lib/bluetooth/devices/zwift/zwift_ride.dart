@@ -238,8 +238,7 @@ class ZwiftRide extends ZwiftDevice with ZwiftUnlock {
         break;
       case Opcode.CONTROLLER_NOTIFICATION:
         try {
-          final buttonsClicked = processClickNotification(message);
-          handleButtonsClicked(buttonsClicked);
+          handleClickNotification(message);
         } catch (e) {
           actionStreamInternal.add(LogNotification(e.toString()));
         }
@@ -288,6 +287,13 @@ class ZwiftRide extends ZwiftDevice with ZwiftUnlock {
     try {
       for (final paddle in status.analogPaddles) {
         if (paddle.hasLocation() && paddle.hasAnalogValue()) {
+          // The raw travel, for a paddle assigned to Look Around.
+          switch (paddle.location.value) {
+            case 0:
+              paddleTravel(right: false, value: paddle.analogValue);
+            case 1:
+              paddleTravel(right: true, value: paddle.analogValue);
+          }
           if (paddle.analogValue.abs() >= analogPaddleThreshold) {
             final button = switch (paddle.location.value) {
               0 => ZwiftPaddle.button(right: false, value: paddle.analogValue), // L0 = left paddle

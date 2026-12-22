@@ -18,6 +18,7 @@ void main() {
       'it': File('lib/i10n/intl_it.arb'),
       'pl': File('lib/i10n/intl_pl.arb'),
       'zh': File('lib/i10n/intl_zh.arb'),
+      'cs': File('lib/i10n/intl_cs.arb'),
     };
 
     final arbMaps = <String, Map<String, dynamic>>{};
@@ -39,7 +40,7 @@ void main() {
     );
 
     // Verify all other locales have the same key set
-    for (final locale in ['de', 'es', 'fr', 'it', 'pl', 'zh']) {
+    for (final locale in ['de', 'es', 'fr', 'it', 'pl', 'zh', 'cs']) {
       final localeKeys = arbMaps[locale]!
           .keys
           .where((k) => k.startsWith('clickV2Onboarding_'))
@@ -74,7 +75,7 @@ void main() {
   // the key-set and value verification test above.
   test('onboarding strings resolve at runtime in every shipped language',
       () async {
-    for (final code in ['en', 'de', 'es', 'fr', 'it', 'pl', 'zh']) {
+    for (final code in ['en', 'de', 'es', 'fr', 'it', 'pl', 'zh', 'cs']) {
       final l10n = await AppLocalizations.load(Locale(code));
       final strings = [
         l10n.clickV2Onboarding_cardTitle,

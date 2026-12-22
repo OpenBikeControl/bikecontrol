@@ -448,7 +448,9 @@ ScreenReader::Answer ScreenReader::Tap(const std::string& app, POINT point,
   Sleep(40);
   sent =
       Mouse(point, swapped ? MOUSEEVENTF_RIGHTUP : MOUSEEVENTF_LEFTUP) && sent;
-  Sleep(20);
+  // The click only counts when the pointer is still there on the app's next
+  // frame, and a single frame can take longer than 100 ms.
+  Sleep(100);
   if (known) SetCursorPos(before.x, before.y);
   return [result, sent] {
     if (sent) {

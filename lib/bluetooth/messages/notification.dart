@@ -43,7 +43,8 @@ class ButtonNotification extends BaseNotification {
 
   @override
   String toString() {
-    return 'Buttons: ${buttonsClicked.joinToString(transform: (e) => e.name.splitByUpperCase())}';
+    // Several controllers share button names, so the log says which one it was.
+    return 'Buttons: ${buttonsClicked.joinToString(transform: (e) => e.name.splitByUpperCase())} ($device)';
   }
 
   @override

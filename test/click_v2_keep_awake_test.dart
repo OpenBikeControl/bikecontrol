@@ -52,7 +52,7 @@ void main() {
       'chainStepClickV2KeepAwake',
       'chainStepClickV2KeepAwakeHint',
     ];
-    const locales = ['en', 'de', 'fr', 'es', 'it', 'pl'];
+    const locales = ['en', 'de', 'fr', 'es', 'it', 'pl', 'cs'];
 
     test('are translated in every shipped language', () {
       for (final locale in locales) {

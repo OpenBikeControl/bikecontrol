@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:bike_control/main.dart' show ConnectionType;
+import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_right_side.dart';
+import 'package:bike_control/main.dart' show ConnectionType, recordError;
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/apps/bike_control.dart';
 import 'package:bike_control/utils/keymap/apps/custom_app.dart';
@@ -83,6 +84,7 @@ Future<void> applyTrainerAppSelection(
           (active is! CustomApp || keymapChoice == KeymapSwitchChoice.useAppButtons))) {
     core.actionHandler.init(selectedApp);
     await core.settings.setKeyMap(selectedApp);
+    followRightSideOnly();
   }
   core.logic.startEnabledConnectionMethod();
 
@@ -160,4 +162,15 @@ Future<void> applyTargetSelection(Target target) async {
     core.settings.setLocalEnabled(true);
   }
   core.logic.startEnabledConnectionMethod();
+}
+
+/// Keeps a right-side-only Click v2 able to shift down on the keymap just
+/// picked (see [ZwiftClickV2RightSide.followActiveApp]). A convenience: if it
+/// fails, the pick itself still stands.
+void followRightSideOnly() {
+  try {
+    ZwiftClickV2RightSide.followActiveApp();
+  } catch (e, stack) {
+    recordError(e, stack, context: 'ZwiftClickV2RightSide.followActiveApp');
+  }
 }

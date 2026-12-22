@@ -18,7 +18,7 @@ Future<void> main() async {
   const cardWidth = 366.0;
 
   for (final heart in const [false, true]) {
-    for (final locale in const ['en', 'de', 'es', 'fr', 'it', 'pl']) {
+    for (final locale in const ['en', 'de', 'es', 'fr', 'it', 'pl', 'cs']) {
       final variant = heart ? 'with heart rate' : 'without heart rate';
       testWidgets('stat labels break only between words at 390 px, $variant ($locale)', (tester) async {
         final definition = attachLiveTrainer(register: false).definition;
