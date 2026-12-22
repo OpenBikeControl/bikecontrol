@@ -374,6 +374,17 @@ mixin ZwiftUnlock on ZwiftDevice {
   /// this Rouvy.
   void _onRouvyConnectionChanged() {
     if (!core.rouvyMdnsEmulator.isConnected.value) return;
+    // Its start was held back for Rouvy (see [holdsStartForRouvy]): now its
+    // challenge goes to this Rouvy while it is fresh.
+    if (_waitsForRouvy) {
+      _waitsForRouvy = false;
+      if (isConnected && !_restartingForChallenge && !isUnlocked.value) {
+        setupHandshake().catchError((Object e, StackTrace s) {
+          recordError(e, s, context: '$runtimeType.startForRouvy');
+        });
+      }
+      return;
+    }
     if (!_relaysUnlockThroughRouvy || isUnlocked.value || _vendorMessage == null || !_challengeTooOldForRouvy) return;
     // Before Rouvy's handshake, which would fetch it.
     core.rouvyMdnsEmulator.clearUnlockChallenge(_onRouvyUnlockReply);
@@ -431,6 +442,9 @@ mixin ZwiftUnlock on ZwiftDevice {
       // Removed by the rider meanwhile.
       if (!core.connection.devices.contains(this)) return;
       await core.connection.connectDevice(this);
+      actionStreamInternal.add(
+        LogNotification('$this: ${isConnected ? 'connected again' : 'not connected again'} for a new unlock challenge'),
+      );
     } catch (_) {
       _restartingForChallenge = false;
       // Gone for good until it is found again, like any dropped controller.
@@ -726,12 +740,33 @@ mixin ZwiftUnlock on ZwiftDevice {
   /// unlock challenge only once started, and only once per connection.
   bool _startedThisConnection = false;
 
+  /// Whether this connection's start is held back until Rouvy connects.
+  bool _waitsForRouvy = false;
+
+  /// Whether a locked controller's start waits for Rouvy, called by the
+  /// handshake before it starts the controller. A started controller sends
+  /// its challenge a few seconds later, once more about 15 s after that, and
+  /// then no more; Rouvy's answer to one half a minute old does not unlock
+  /// it. Started before Rouvy is connected, it is left with nothing Rouvy can
+  /// answer (support chat 8fd2f690), so Rouvy connecting starts it instead
+  /// (see [_onRouvyConnectionChanged]).
+  @protected
+  bool holdsStartForRouvy() {
+    if (!_relaysUnlockThroughRouvy || isUnlocked.value || isPersistedUnlocked) return false;
+    // Without the controller endpoint Rouvy never connects to wait for.
+    if (!trainerAppUnlocksZwiftControllers() || core.rouvyMdnsEmulator.isConnected.value) return false;
+    if (!_waitsForRouvy) actionStreamInternal.add(LogNotification('$this: waiting for Rouvy before starting it'));
+    _waitsForRouvy = true;
+    return true;
+  }
+
   /// Starts a locked controller so that its challenge goes to Rouvy. Rouvy
   /// never starts the controller itself: BikeControl's controller endpoint
   /// answers Rouvy's RideOn, so without this the controller stays silent, no
   /// challenge is relayed and it stays locked.
   Future<void> _startForRouvy() async {
     if (_startedThisConnection || !isConnected || isUnlocked.value || customService == null) return;
+    if (holdsStartForRouvy()) return;
     _startedThisConnection = true;
     await sendRideOn();
   }
@@ -749,6 +784,7 @@ mixin ZwiftUnlock on ZwiftDevice {
     _vendorMessage = null;
     _challengeAt = null;
     _startedThisConnection = false;
+    _waitsForRouvy = false;
     _lastPressAt = null;
     _servicesReadyAt = DateTime.now();
     if (_restartingForChallenge) connectionDate = _servicesReadyAt;
