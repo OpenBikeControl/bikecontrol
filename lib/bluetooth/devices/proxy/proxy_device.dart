@@ -5,6 +5,7 @@ import 'dart:io' show Platform;
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
 import 'package:bike_control/bluetooth/devices/proxy/trainer_connected_twice.dart';
 import 'package:bike_control/bluetooth/devices/proxy/stale_bluetooth_link_watch.dart';
+import 'package:bike_control/bluetooth/devices/proxy/trainer_silence_watch.dart';
 import 'package:bike_control/bluetooth/devices/proxy/vs_trial_rules.dart';
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
@@ -1346,6 +1347,74 @@ class ProxyDevice extends BluetoothDevice {
     // The shared emulator can bridge a second trainer; its definition must not
     // ingest this trainer's frames. [fitnessBike] is null in proxy mode.
     emulator.processCharacteristic(characteristic, bytes, from: fitnessBike);
+    _watchForSilence();
+  }
+
+  late final TrainerSilenceWatch _silenceWatch = TrainerSilenceWatch(
+    onSilent: () => unawaited(_onTrainerSilent()),
+  );
+
+  /// Whether a silent trainer may be dropped and rediscovered. Not for a role
+  /// that rides on another device's link and cannot close it.
+  @protected
+  bool get recoversFromSilence => true;
+
+  /// Called after every frame. Reads the trainer's own numbers, not those of
+  /// a separately picked power meter or cadence sensor.
+  void _watchForSilence() {
+    final fbd = fitnessBike;
+    if (fbd == null || !recoversFromSilence) {
+      _silenceWatch.reset();
+      return;
+    }
+    final cadence = fbd.trainerOwnCadenceRpm;
+    _silenceWatch.frame(moving: (fbd.trainerOwnPowerW ?? 0) > 0 && (cadence == null || cadence > 0));
+  }
+
+  /// The rider was pedalling and the trainer stopped sending, without a
+  /// disconnect. Handled as the drop it amounts to: teardown stops the old
+  /// power going to the trainer app, rediscovery reconnects.
+  Future<void> _onTrainerSilent() async {
+    if (!isConnected || fitnessBike == null) return;
+    Logger.event(
+      '$trainerKey: nothing received for ${_silenceWatch.silentTicks} s while pedalling, though still connected',
+    );
+    await _probeSilentTrainer();
+    // The trainer may have come back, or been disconnected, meanwhile.
+    if (!_silenceWatch.isSilent || !isConnected || fitnessBike == null) return;
+    Logger.event('$trainerKey: reconnecting the silent trainer');
+    isConnected = false;
+    _announceUpstreamDropped();
+    try {
+      await core.connection.disconnect(this, forget: false, persistForget: false, dropped: true);
+    } catch (e, s) {
+      recordError(e, s, context: 'ProxyDevice.silentTrainer');
+      // The link refused to close cleanly. Still take this entry off the list,
+      // or rediscovery would never connect the trainer again.
+      await core.connection.disconnect(this, forget: false, persistForget: false);
+    }
+    if (core.connection.isScanning.value) {
+      core.connection.restartBleScan(reason: 'silent trainer: $this');
+    } else {
+      unawaited(core.connection.performScanning());
+    }
+  }
+
+  /// For the support log only: does the trainer still answer a read? Tells a
+  /// dead link from one that merely stopped delivering notifications.
+  Future<void> _probeSilentTrainer() async {
+    for (final service in services ?? const <BleService>[]) {
+      for (final characteristic in service.characteristics) {
+        if (!characteristic.properties.contains(CharacteristicProperty.read)) continue;
+        try {
+          await readUpstream(service.uuid, characteristic.uuid).timeout(const Duration(seconds: 5));
+          Logger.event('$trainerKey: silent trainer still answers a read');
+        } catch (e) {
+          Logger.event('$trainerKey: silent trainer does not answer a read: $e');
+        }
+        return;
+      }
+    }
   }
 
   @override
@@ -1885,15 +1954,20 @@ class ProxyDevice extends BluetoothDevice {
     }
   }
 
+  /// Same key as the notice [Connection] shows for a Bluetooth drop, so a late
+  /// disconnect event replaces this one instead of adding a second.
+  void _announceUpstreamDropped() => core.connection.signalNotification(
+    AlertNotification(
+      LogLevel.LOGLEVEL_WARNING,
+      '$this ${AppLocalizations.current.disconnected.decapitalize()}',
+      replaceKey: AlertNotification.deviceKey(uniqueId),
+    ),
+  );
+
   void _onWifiDisconnected() {
     if (!isConnected) return;
     isConnected = false;
-    core.connection.signalNotification(
-      AlertNotification(
-        LogLevel.LOGLEVEL_WARNING,
-        '$this ${AppLocalizations.current.disconnected.decapitalize()}',
-      ),
-    );
+    _announceUpstreamDropped();
     unawaited(core.connection.disconnect(this, forget: false, persistForget: false, dropped: true));
     // Mirrors the BLE connectionStream listener: rediscovery re-adds us.
     core.connection.performScanning();
@@ -2022,6 +2096,7 @@ class ProxyDevice extends BluetoothDevice {
   Future<void> disconnect() async {
     // The warning is about this trainer's connection; it goes with it.
     _clearTrainerConnectedTwice();
+    _silenceWatch.reset();
     _transportNotificationSub?.cancel();
     _transportNotificationSub = null;
     transport.onDisconnected = null;
