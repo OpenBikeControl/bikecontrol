@@ -943,6 +943,7 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
     );
     unawaited(core.shiftFeedback.prepare());
     core.zoneEngine.start();
+    core.manualTerrain.start();
     ErgPowerStepping.ftpWatts = () => core.rides.prefs.ftpWatts;
     unawaited(core.rides.start());
     core.rides.addRideSavedListener((ride) => unawaited(core.activitySync.onRideSaved(ride)));

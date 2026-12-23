@@ -45,6 +45,7 @@ import 'package:bike_control/services/shift_feedback/shift_feedback_service.dart
 import 'package:bike_control/services/shift_feedback/shift_haptics.dart';
 import 'package:bike_control/services/shift_feedback/sound_players/shift_sound_player_factory.dart';
 import 'package:bike_control/services/sensors/pedalling_simulation.dart';
+import 'package:bike_control/services/terrain/manual_terrain.dart';
 import 'package:bike_control/services/trainer_simulation/trainer_simulation.dart';
 import 'package:bike_control/services/sensors/sensor_hub.dart';
 import 'package:bike_control/services/sensors/sensor_quantity.dart';
@@ -232,6 +233,19 @@ class Core {
       return true;
     },
     trainerAppConnected: () => logic.connectedNonLocalTrainerConnections.isNotEmpty,
+  );
+
+  /// The rider's own slope and wind for riding in SIM without a trainer app
+  /// (Ride → the terrain sheet). Paused while the debug route rides.
+  late final manualTerrain = ManualTerrain(
+    prefs: () => settings.isInitialized ? settings.prefs : null,
+    definition: () => connection.proxyDevices.map((p) => p.fitnessBike).nonNulls.firstOrNull,
+    // An app on the bridge's virtual trainer, or any other app connection:
+    // the terrain never competes with an app.
+    trainerAppConnected: () =>
+        connection.proxyDevices.any((p) => p.isConnectedListenable.value) ||
+        logic.connectedNonLocalTrainerConnections.isNotEmpty ||
+        trainerSimulation.isRunning.value,
   );
 
   late final mediaKeyHandler = MediaKeyHandler();
