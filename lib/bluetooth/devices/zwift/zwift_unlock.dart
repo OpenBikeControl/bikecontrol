@@ -849,8 +849,12 @@ mixin ZwiftUnlock on ZwiftDevice {
     // connection makes it start the controller, and so get its challenge.
     // A controller back from a dropped link needs that only while it is
     // locked and Zwift is there: unlocked, BikeControl starts it itself, and a
-    // Zwift that connects later starts it then.
-    final zwiftMustStartIt = parked == null || (ftmsEmulator.isConnected.value && !isPersistedUnlocked);
+    // Zwift that connects later starts it then. Another app on the bridge
+    // (MyWhoosh) never answers the challenge, so a restart would only drop
+    // its trainer connection, once a minute with the restart workaround.
+    final zwiftOnBridge = trainerAppUnlocksZwiftControllers() || zwiftUnlockInProgress.value;
+    final zwiftMustStartIt =
+        parked == null || (zwiftOnBridge && ftmsEmulator.isConnected.value && !isPersistedUnlocked);
     if (replacedOnBridge && zwiftMustStartIt) {
       await restartZwiftBridge().catchError((Object e, StackTrace s) {
         recordError(e, s, context: '$runtimeType.restartBridge');
