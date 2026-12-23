@@ -46,6 +46,7 @@ import 'package:bike_control/services/shift_feedback/shift_haptics.dart';
 import 'package:bike_control/services/shift_feedback/sound_players/shift_sound_player_factory.dart';
 import 'package:bike_control/services/sensors/pedalling_simulation.dart';
 import 'package:bike_control/services/terrain/manual_terrain.dart';
+import 'package:bike_control/utils/keymap/apps/bike_control.dart';
 import 'package:bike_control/services/trainer_simulation/trainer_simulation.dart';
 import 'package:bike_control/services/sensors/sensor_hub.dart';
 import 'package:bike_control/services/sensors/sensor_quantity.dart';
@@ -246,6 +247,7 @@ class Core {
         connection.proxyDevices.any((p) => p.isConnectedListenable.value) ||
         logic.connectedNonLocalTrainerConnections.isNotEmpty ||
         trainerSimulation.isRunning.value,
+    bikeControlIsTarget: () => settings.getTrainerApp() is BikeControl,
   );
 
   late final mediaKeyHandler = MediaKeyHandler();

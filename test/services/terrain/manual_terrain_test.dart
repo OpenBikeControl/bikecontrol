@@ -10,6 +10,7 @@ void main() {
   late FitnessBikeDefinition? definition;
   late bool appConnected;
   late List<List<int>> writes;
+  late bool bikeControlIsTarget;
 
   FitnessBikeDefinition makeDefinition() => FitnessBikeDefinition(
     connectedDevice: BleDevice(deviceId: 't', name: 'T'),
@@ -21,6 +22,7 @@ void main() {
     prefs: () => prefs,
     definition: () => definition,
     trainerAppConnected: () => appConnected,
+    bikeControlIsTarget: () => bikeControlIsTarget,
     onWrite: writes.add,
   );
 
@@ -29,6 +31,7 @@ void main() {
     prefs = await SharedPreferences.getInstance();
     definition = makeDefinition();
     appConnected = false;
+    bikeControlIsTarget = true;
     writes = [];
   });
 
@@ -157,6 +160,22 @@ void main() {
       definition = makeDefinition();
       terrain.apply();
       expect(definition!.appGrade.value, 300);
+    });
+
+    test('another target trainer app: nothing is sent', () {
+      bikeControlIsTarget = false;
+      final terrain = make()
+        ..setGrade001Pct(300)
+        ..apply();
+      expect(writes, isEmpty);
+      expect(terrain.inCharge, isFalse);
+    });
+
+    test('in charge only with BikeControl as the target and no app connected', () {
+      final terrain = make();
+      expect(terrain.inCharge, isTrue);
+      appConnected = true;
+      expect(terrain.inCharge, isFalse);
     });
 
     test('no trainer: nothing to do', () {

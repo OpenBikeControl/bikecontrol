@@ -13,6 +13,7 @@ void main() {
   late SharedPreferences prefs;
   late FitnessBikeDefinition definition;
   late bool appConnected;
+  late bool bikeControlIsTarget;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -23,12 +24,14 @@ void main() {
       data: ValueNotifier<String>(''),
     );
     appConnected = false;
+    bikeControlIsTarget = true;
   });
 
   ManualTerrain makeTerrain() => ManualTerrain(
     prefs: () => prefs,
     definition: () => definition,
     trainerAppConnected: () => appConnected,
+    bikeControlIsTarget: () => bikeControlIsTarget,
   );
 
   Future<void> pump(WidgetTester tester, Widget child) async {
@@ -86,6 +89,13 @@ void main() {
 
     testWidgets('is gone while a trainer app owns the terrain', (tester) async {
       appConnected = true;
+      await pump(tester, RideTerrainLine(definition: definition, terrain: makeTerrain(), live: false));
+      expect(find.byKey(const ValueKey('ride-terrain-line')), findsNothing);
+      await settle(tester);
+    });
+
+    testWidgets('is gone when the target trainer app is not BikeControl', (tester) async {
+      bikeControlIsTarget = false;
       await pump(tester, RideTerrainLine(definition: definition, terrain: makeTerrain(), live: false));
       expect(find.byKey(const ValueKey('ride-terrain-line')), findsNothing);
       await settle(tester);

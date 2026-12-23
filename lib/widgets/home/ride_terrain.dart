@@ -35,16 +35,17 @@ String rideTerrainSummary(BuildContext context, {required int grade001Pct, requi
 }
 
 /// The terrain line at the foot of Ride's shifting card, in SIM and Zone
-/// mode: the rider's slope and wind, opening the terrain sheet. Only while no
-/// trainer app is connected; an app owns the terrain, and the card then stays
-/// as it always was. Nothing in ERG, where the trainer holds power.
+/// mode: the rider's slope and wind, opening the terrain sheet. Only with
+/// BikeControl itself picked as the trainer app and no app connected (see
+/// [ManualTerrain.inCharge]); otherwise the card stays as it always was.
+/// Nothing in ERG, where the trainer holds power.
 class RideTerrainLine extends StatefulWidget {
   const RideTerrainLine({super.key, required this.definition, required this.terrain, this.live = true});
 
   final FitnessBikeDefinition definition;
   final ManualTerrain terrain;
 
-  /// Re-checks every two seconds whether an app has taken over. Off under the
+  /// Re-checks every two seconds whether the terrain is still BikeControl's. Off under the
   /// screenshot harness, where a periodic timer never lets a frame settle.
   final bool live;
 
@@ -54,15 +55,15 @@ class RideTerrainLine extends StatefulWidget {
 
 class _RideTerrainLineState extends State<RideTerrainLine> {
   Timer? _ticker;
-  late bool _appOwns = widget.terrain.appOwnsTerrain;
+  late bool _inCharge = widget.terrain.inCharge;
 
   @override
   void initState() {
     super.initState();
     if (widget.live) {
       _ticker = Timer.periodic(const Duration(seconds: 2), (_) {
-        final owns = widget.terrain.appOwnsTerrain;
-        if (owns != _appOwns) setState(() => _appOwns = owns);
+        final inCharge = widget.terrain.inCharge;
+        if (inCharge != _inCharge) setState(() => _inCharge = inCharge);
       });
     }
   }
@@ -81,8 +82,9 @@ class _RideTerrainLineState extends State<RideTerrainLine> {
       builder: (context, _) {
         if (definition.trainerMode.value == TrainerMode.ergMode) return const SizedBox.shrink();
         final l = context.i18n;
-        // A trainer app owns the terrain: the card stays as it always was.
-        if (_appOwns) return const SizedBox.shrink();
+        // Another trainer app picked, or one connected: the terrain is the
+        // app's, and the card stays as it always was.
+        if (!_inCharge) return const SizedBox.shrink();
         return RideSettingsLine(
           key: const ValueKey('ride-terrain-line'),
           icon: LucideIcons.mountain,

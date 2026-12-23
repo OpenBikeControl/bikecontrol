@@ -13,17 +13,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// goes through [FitnessBikeDefinition.setTerrainWindMs]: the bridge does not
 /// trust wind in an app's 0x11.
 ///
-/// A connected trainer app always owns the terrain: nothing is sent then, and
-/// the rider's terrain comes back when the app leaves.
+/// Only with BikeControl itself picked as the trainer app. A connected trainer
+/// app always owns the terrain: nothing is sent then, and the rider's terrain
+/// comes back when the app leaves.
 class ManualTerrain extends ChangeNotifier {
   ManualTerrain({
     required SharedPreferences? Function() prefs,
     required FitnessBikeDefinition? Function() definition,
     required bool Function() trainerAppConnected,
+    bool Function()? bikeControlIsTarget,
     void Function(List<int> ftmsControlPointWrite)? onWrite,
   }) : _prefs = prefs,
        _definition = definition,
        _trainerAppConnected = trainerAppConnected,
+       _bikeControlIsTarget = bikeControlIsTarget ?? _always,
        _onWrite = onWrite;
 
   static const _gradeKey = 'terrain_grade_001pct';
@@ -44,6 +47,9 @@ class ManualTerrain extends ChangeNotifier {
   final SharedPreferences? Function() _prefs;
   final FitnessBikeDefinition? Function() _definition;
   final bool Function() _trainerAppConnected;
+  final bool Function() _bikeControlIsTarget;
+
+  static bool _always() => true;
   final void Function(List<int>)? _onWrite;
 
   int _grade = 0;
@@ -72,8 +78,10 @@ class ManualTerrain extends ChangeNotifier {
   }
   bool get isFlat => grade001Pct == 0 && windKph == 0;
 
-  /// Whether a trainer app owns the terrain right now.
-  bool get appOwnsTerrain => _trainerAppConnected();
+  /// Whether the rider's terrain is what the trainer rides right now: only
+  /// with BikeControl itself picked as the trainer app, and while no app is
+  /// connected. Otherwise the terrain is the app's, and nothing is sent.
+  bool get inCharge => _bikeControlIsTarget() && !_trainerAppConnected();
 
   /// The trainer this terrain last put a slope on; it is levelled before it
   /// is let go, so a slope never outlives the rider's choice.
@@ -123,7 +131,7 @@ class ManualTerrain extends ChangeNotifier {
     super.dispose();
   }
 
-  /// One step: the terrain to the trainer, unless a trainer app owns it.
+  /// One step: the terrain to the trainer, while [inCharge].
   void apply() {
     _load();
     final definition = _definition();
@@ -131,7 +139,7 @@ class ManualTerrain extends ChangeNotifier {
       _owned = null;
       return;
     }
-    if (_trainerAppConnected()) {
+    if (!inCharge) {
       definition.setTerrainWindMs(null);
       _owned = null;
       return;
