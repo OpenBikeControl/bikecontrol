@@ -63,6 +63,7 @@ import 'package:bike_control/services/network_self_test/probes/passive_probes.da
 import 'package:bike_control/utils/requirements/local_network.dart';
 import 'package:bike_control/utils/requirements/multi.dart';
 import 'package:bike_control/widgets/drivetrain/drivetrain_controls.dart';
+import 'package:bike_control/widgets/home/ride_terrain.dart';
 import 'package:bike_control/widgets/home/ampel.dart';
 import 'package:bike_control/widgets/home/chain_card.dart';
 import 'package:bike_control/widgets/home/chain_highlight.dart';
@@ -1585,6 +1586,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        RideTerrainLine(
+          definition: definition,
+          terrain: core.manualTerrain,
+          live: !screenshotMode,
+        ),
         AnimatedBuilder(
           animation: Listenable.merge([
             definition.gearRatios,
