@@ -34,27 +34,24 @@ on:
         default: true
         type: boolean
       msstore_submit:
-        description: 'Windows: submit the MSIX + release notes to the Microsoft Store for certification'
+        description: 'Windows: submit the MSIX + release notes to the Microsoft Store (fails while the app uses the advanced Base price, see scripts/msstore_submission.py)'
         required: false
-        default: true
+        default: false
         type: boolean
 
 env:
   SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
   # Pinned, not "latest": Flutter 3.50 crashes on Windows in ANGLE (flutter/flutter#196618).
   # 7.6.1 picked it up the day it came out and crashed as soon as a trainer connected.
-  # 3.50.2 has the fix; move Windows and Linux on once it held up on a real PC.
-  # iOS, Android and macOS are on their own version, see the build job.
+  # 3.50.2 only works around it; the fix (flutter/flutter#197238) comes with the next
+  # stable after 3.50. One version for every platform: Shorebird refuses a release
+  # whose platforms were built with different Flutter versions.
   FLUTTER_VERSION: 3.47.9
 
 jobs:
   build:
     name: Build & Release
     runs-on: macos-26
-    # Shorebird patches can carry assets on iOS and Android, but only for
-    # releases built with Flutter 3.50.2 or newer.
-    env:
-      FLUTTER_VERSION: 3.50.3
 
     permissions:
       id-token: write
@@ -276,6 +273,9 @@ jobs:
     name: Build & Release on Windows
     runs-on: windows-2025
 
+    outputs:
+      unsigned: ${{ steps.unsigned.outputs.artifact-id }}
+
     permissions:
       contents: write
 
@@ -320,7 +320,7 @@ jobs:
           platform: windows
           args: "--obfuscate --split-debug-info=symbols-win -- --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}"
 
-      - name: Zip Windows release
+      - name: Add the Visual C++ runtime
         shell: pwsh
         run: |
           $source = "C:\Windows\System32"
@@ -341,11 +341,22 @@ jobs:
               Write-Warning "$dll not found in $source"
             }
           }
-          $zipPath = "build/windows/bike_control.windows.zip"
-          if (Test-Path $zipPath) {
-            Remove-Item $zipPath -Force
-          }
-          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath $zipPath
+
+      # The windows-sign job makes the download from it. The Store signs the
+      # MSIX itself, so that one is packed here as it is.
+      - name: Upload unsigned app
+        id: unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          overwrite: true
+          name: windows-unsigned
+          path: |
+            build/windows/x64/runner/Release
+            !build/windows/x64/runner/Release/*.pdb
+          # Flutter assets may start with a dot.
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Create Store MSIX package
         run: dart run msix:create --store --output-name bike_control.store
@@ -356,35 +367,6 @@ jobs:
           overwrite: true
           name: BikeControl Store
           path: build/windows/x64/runner/Release/bike_control.store.msix
-
-      # Partner Center submission API (scripts/msstore_submission.py): a copy of
-      # the last published submission with the new MSIX and the Windows release
-      # notes (entries about other platforms left out, 1500-char Store limit),
-      # committed for certification. Credentials: Entra app "uploadmsix" in the
-      # openbikecontrol.onmicrosoft.com tenant, Manager role in Partner Center.
-      - name: Submit to Microsoft Store
-        if: inputs.msstore_submit
-        shell: bash
-        env:
-          MSSTORE_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
-          MSSTORE_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
-          MSSTORE_CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
-        run: |
-          # get_latest_changelog.sh runs python3; the Windows image only has python.
-          command -v python3 >/dev/null || cp "$(command -v python)" "$(dirname "$(command -v python)")/python3.exe"
-          mkdir -p store_notes
-          ./scripts/get_latest_changelog.sh en --windows | ./scripts/truncate_release_notes.sh 1500 > store_notes/msstore.txt
-          cat store_notes/msstore.txt
-          python scripts/msstore_submission.py \
-            --msix build/windows/x64/runner/Release/bike_control.store.msix \
-            --release-notes store_notes/msstore.txt
-
-      - name: Upload Windows artifact
-        uses: actions/upload-artifact@v4
-        with:
-          overwrite: true
-          name: Windows Release
-          path: build/windows/bike_control.windows.zip
 
       - name: Zip Windows Symbols
         shell: pwsh
@@ -398,11 +380,83 @@ jobs:
           name: release-windows.zip
           token: ${{ secrets.SYMBOLS_UPLOAD_TOKEN }}
 
+      # Partner Center submission API (scripts/msstore_submission.py): a copy of
+      # the last published submission with the new MSIX and the Windows release
+      # notes (entries about other platforms left out, 1500-char Store limit),
+      # committed for certification. Credentials: Entra app "uploadmsix" in the
+      # openbikecontrol.onmicrosoft.com tenant, Manager role in Partner Center.
+      - name: Submit to Microsoft Store
+        if: inputs.msstore_submit
+        shell: bash
+        env:
+          # The changelog bullets are UTF-8; Windows Python defaults to cp1252.
+          PYTHONUTF8: "1"
+          MSSTORE_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+        run: |
+          # get_latest_changelog.sh runs python3; the Windows image only has python.
+          command -v python3 >/dev/null || cp "$(command -v python)" "$(dirname "$(command -v python)")/python3.exe"
+          mkdir -p store_notes
+          ./scripts/get_latest_changelog.sh en --windows | ./scripts/truncate_release_notes.sh 1500 > store_notes/msstore.txt
+          cat store_notes/msstore.txt
+          python scripts/msstore_submission.py \
+            --msix build/windows/x64/runner/Release/bike_control.store.msix \
+            --release-notes store_notes/msstore.txt
+
+  # Signs the Windows download. A job of its own, so that nothing the build
+  # runs (packages, Shorebird, Flutter) can sign in our name.
+  windows-sign:
+    needs: windows
+    # Also when a later step of that job failed, like the Store submission.
+    if: ${{ !cancelled() && needs.windows.outputs.unsigned }}
+    name: Sign Windows download
+    runs-on: windows-2025
+    environment: windows-signing
+
+    permissions:
+      contents: write
+      id-token: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Extract version from pubspec.yaml (Windows)
+        shell: pwsh
+        run: |
+          $version = Select-String '^version: ' pubspec.yaml | ForEach-Object {
+            ($_ -split ' ')[1].Trim()
+          }
+          echo "VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Download unsigned app
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-unsigned
+          path: app
+
+      - name: Sign the app
+        uses: ./.github/actions/sign-windows
+        with:
+          folder: app
+
+      - name: Zip Windows release
+        shell: pwsh
+        run: Compress-Archive -Path app/* -DestinationPath bike_control.windows.zip
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          overwrite: true
+          name: Windows Release
+          path: bike_control.windows.zip
+
       - name: Create Release (Windows zip)
         if: inputs.build_github
-        uses: ncipollo/release-action@v1
+        uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1
         with:
-          artifacts: "build/windows/bike_control.windows.zip"
+          artifacts: "bike_control.windows.zip"
           allowUpdates: true
           prerelease: true
           replacesArtifacts: false

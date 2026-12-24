@@ -53,6 +53,8 @@ import 'sensors/ble_cadence_device.dart';
 import 'sensors/ble_heart_rate_device.dart';
 import 'sensors/ble_power_device.dart';
 import 'stages/stages_smart_bike.dart';
+import 'tacx/tacx_alpine.dart';
+import 'tacx/tacx_alpine_protocol.dart';
 import 'wattbike/wattbike_atom.dart';
 import 'tacx/tacx_neo_bike.dart';
 import 'muov/muov_bike.dart';
@@ -107,6 +109,7 @@ abstract class BluetoothDevice extends BaseDevice {
     WahooKickrHeadwindConstants.SERVICE_UUID,
     wahooClimbServiceUuid,
     SterzoConstants.SERVICE_UUID,
+    tacxAlpineSettingsServiceUuid,
     CycplusBc2Constants.SERVICE_UUID,
     ShimanoDi2Constants.SERVICE_UUID,
     ShimanoDi2Constants.SERVICE_UUID_ALTERNATIVE,
@@ -288,6 +291,7 @@ abstract class BluetoothDevice extends BaseDevice {
         _ when scanResult.name!.toUpperCase().startsWith('HEADWIND') => WahooKickrHeadwind(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('STERZO') => EliteSterzo(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('RIZER') => EliteRizer(scanResult),
+        _ when isTacxAlpineName(scanResult.name!) => TacxAlpine(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('KICKR BIKE SHIFT') => WahooKickrBikeShift(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('KICKR BIKE PRO') => WahooKickrBikePro(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('KICKR BIKE') => WahooKickrBikeShift(scanResult),
@@ -385,6 +389,7 @@ abstract class BluetoothDevice extends BaseDevice {
         _ when SquareConstants.matchesName(scanResult.name!) => EliteSquare(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('STERZO') => EliteSterzo(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('RIZER') => EliteRizer(scanResult),
+        _ when isTacxAlpineName(scanResult.name!) => TacxAlpine(scanResult),
         _ when scanResult.name!.toUpperCase().contains('KICKR BIKE SHIFT') => WahooKickrBikeShift(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('KICKR BIKE PRO') => WahooKickrBikePro(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('KICKR BIKE') => WahooKickrBikeShift(scanResult),

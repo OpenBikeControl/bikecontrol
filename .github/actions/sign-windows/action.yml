@@ -1,0 +1,60 @@
+name: Sign Windows files
+description: >
+  Signs every unsigned .exe and .dll in a folder as OpenBikeControl UG with
+  Microsoft Artifact Signing, and checks the result. The job needs
+  `environment: windows-signing` and `id-token: write`: GitHub signs in to
+  Azure (app "github-bikecontrol-windows") without a stored password, and the
+  environment only accepts our own branches.
+
+inputs:
+  folder:
+    description: Folder to sign, with everything below it
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # Files that already carry a signature, like Microsoft's runtime, keep it.
+    - name: Find unsigned files
+      shell: pwsh
+      env:
+        FOLDER: ${{ inputs.folder }}
+      run: |
+        $files = @(Get-ChildItem -LiteralPath $env:FOLDER -Recurse -File -Include *.exe, *.dll |
+          Where-Object { (Get-AuthenticodeSignature -LiteralPath $_.FullName).Status -eq 'NotSigned' })
+        if (!$files) { throw "Nothing to sign in $env:FOLDER" }
+        $catalog = Join-Path $env:RUNNER_TEMP 'sign-windows.txt'
+        $files | ForEach-Object { [IO.Path]::GetRelativePath($env:RUNNER_TEMP, $_.FullName) } | Set-Content -LiteralPath $catalog
+        Get-Content -LiteralPath $catalog
+
+    - name: Sign in to Azure
+      uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+      with:
+        client-id: a9f848cb-fb91-440c-9f70-b251e8aefea0
+        tenant-id: fa4883c7-cb80-4299-a803-30ea16fa22d6
+        allow-no-subscriptions: true
+
+    - name: Sign
+      uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+      with:
+        endpoint: https://neu.codesigning.azure.net/
+        signing-account-name: OpenBikeControl
+        certificate-profile-name: OpenBikeControlPublic
+        files-catalog: ${{ runner.temp }}\sign-windows.txt
+        file-digest: SHA256
+        # The certificate lives for days; the timestamp keeps the signature valid.
+        timestamp-rfc3161: http://timestamp.acs.microsoft.com
+        timestamp-digest: SHA256
+
+    - name: Check the signatures
+      shell: pwsh
+      run: |
+        foreach ($path in Get-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'sign-windows.txt')) {
+          $file = Join-Path $env:RUNNER_TEMP $path
+          $signature = Get-AuthenticodeSignature -LiteralPath $file
+          if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate -or
+              $signature.SignerCertificate.Subject -notmatch 'O=OpenBikeControl UG') {
+            throw "$file is $($signature.Status): $($signature.StatusMessage)"
+          }
+          Write-Output "Signed $(Split-Path -Leaf $file)"
+        }

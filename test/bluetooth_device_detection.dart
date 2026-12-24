@@ -1,3 +1,4 @@
+import 'package:bike_control/bluetooth/devices/tacx/tacx_alpine.dart';
 import 'dart:typed_data';
 
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
@@ -112,6 +113,18 @@ void main() {
     test('Elite Sterzo', () {
       final device = _createBleDevice(name: 'STERZO 1337');
       expect(BluetoothDevice.fromScanResult(device), isInstanceOf<EliteSterzo>());
+    });
+  });
+
+  group('Detect Tacx devices', () {
+    test('Alpine', () {
+      expect(BluetoothDevice.fromScanResult(_createBleDevice(name: 'Alpine 12345')), isInstanceOf<TacxAlpine>());
+    });
+    test('another product called Alpine is not claimed', () {
+      expect(
+        BluetoothDevice.fromScanResult(_createBleDevice(name: 'Alpine Car Audio')),
+        isNot(isInstanceOf<TacxAlpine>()),
+      );
     });
   });
 

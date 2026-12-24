@@ -33,6 +33,7 @@ List<EmulationProfile> get allEmulationProfiles => [
   shimanoDi2Profile,
   eliteSterzoProfile,
   eliteRizerProfile,
+  tacxAlpineProfile,
   wahooKickrClimbProfile,
   wahooKickrHeadwindProfile,
   heartRateStrapProfile,
