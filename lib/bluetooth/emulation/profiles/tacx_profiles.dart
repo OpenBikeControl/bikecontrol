@@ -4,6 +4,7 @@ import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 import 'package:prop/prop.dart' show Logger;
 import 'package:universal_ble/universal_ble.dart';
 
+import '../../devices/tacx/tacx_alpine_protocol.dart';
 import '../../devices/tacx/tacx_neo_bike.dart';
 import '../emulated_ble_platform.dart';
 import '../emulated_peripherals.dart';
@@ -133,5 +134,66 @@ final tacxNeo2TProfile = EmulationProfile(
       Logger.info('Emulated NEO 2T: road feel ${value.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ')}');
       ble.notify(peripheral.deviceId, FitnessBikeDefinition.TACX_ROAD_FEEL_UUID, [0x20, value[0], 0x01]);
     };
+  },
+);
+
+/// A steering frame as the Alpine sends it: percent of full lock, right positive.
+List<int> tacxAlpineSteeringFrame(double percent) {
+  final data = ByteData(3)..setInt16(1, (percent * 10).round(), Endian.little);
+  return data.buffer.asUint8List().toList();
+}
+
+FakePeripheral buildTacxAlpine({String deviceId = 'emulated:tacx-alpine'}) {
+  final peripheral = FakePeripheral(deviceId: deviceId, name: 'Alpine 12345', advertisedServices: const []);
+  peripheral.services.addAll([
+    BleService(tacxAlpineStatusServiceUuid, [
+      bleChar(tacxAlpineSetpointUuid, [CharacteristicProperty.notify]),
+      bleChar(tacxAlpineSteeringUuid, [CharacteristicProperty.notify]),
+    ]),
+    BleService(tacxAlpineSettingsServiceUuid, [
+      bleChar(tacxAlpineControlPointUuid, [CharacteristicProperty.write, CharacteristicProperty.indicate]),
+    ]),
+    ...deviceInfoServices(peripheral),
+  ]);
+  return peripheral;
+}
+
+final tacxAlpineProfile = EmulationProfile(
+  name: 'Tacx Alpine',
+  category: EmulationCategory.steering,
+  build: buildTacxAlpine,
+  onRegistered: (ble, peripheral) {
+    peripheral.onWrite = (service, characteristic, value) {
+      if (characteristic.toLowerCase() != tacxAlpineControlPointUuid || value.isEmpty) return;
+      final opcode = value[0];
+      ble.notify(peripheral.deviceId, tacxAlpineControlPointUuid, [
+        tacxAlpineResponseOpcode,
+        opcode,
+        kTacxAlpineSuccess,
+      ]);
+      if (opcode != tacxAlpineSetInclineOpcode || value.length != 4) return;
+      final level = ByteData.sublistView(Uint8List.fromList(value)).getInt16(2, Endian.little) ~/ 10;
+      ble.notify(peripheral.deviceId, tacxAlpineSetpointUuid, [0x02, 0x02, level & 0xff, (level >> 8) & 0xff]);
+    };
+  },
+  inputs: (session) {
+    void steer(double percent) => session.notify(tacxAlpineSteeringUuid, tacxAlpineSteeringFrame(percent));
+    return [
+      EmulatedAction('Calibrate (center)', run: () {
+        for (var i = 0; i < 10; i++) {
+          steer(0);
+        }
+      }),
+      EmulatedAction('Steer left', run: () => steer(-35)),
+      EmulatedAction('Center', run: () => steer(0)),
+      EmulatedAction('Steer right', run: () => steer(35)),
+      EmulatedAction('Full right', run: () => steer(100)),
+    ];
+  },
+  decodeWrite: (characteristicUuid, value) {
+    if (characteristicUuid != tacxAlpineControlPointUuid) return null;
+    if (value.length != 4 || value[0] != tacxAlpineSetInclineOpcode) return null;
+    final grade = ByteData.sublistView(Uint8List.fromList(value)).getInt16(2, Endian.little);
+    return 'Set incline ${(grade / 100).toStringAsFixed(1)}%';
   },
 );
