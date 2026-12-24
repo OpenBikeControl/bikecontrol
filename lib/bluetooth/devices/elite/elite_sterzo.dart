@@ -341,6 +341,9 @@ class EliteSterzo extends BluetoothDevice implements SteeringDevice, Recalibrata
       _scheduleRepeatedKeypresses(button, levels);
     } else {
       // Center position - release any held buttons
+      // Presses still pending would hold the button down again.
+      _keypressGeneration++;
+      _isProcessingKeypresses = false;
       handleButtonsClicked([]);
     }
   }

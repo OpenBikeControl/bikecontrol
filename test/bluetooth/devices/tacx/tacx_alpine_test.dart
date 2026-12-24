@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:bike_control/bluetooth/devices/tacx/tacx_alpine.dart';
 import 'package:bike_control/bluetooth/devices/tacx/tacx_alpine_protocol.dart';
 import 'package:bike_control/bluetooth/emulation/profiles/tacx_profiles.dart';
+import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,6 +78,22 @@ void main() {
       await steer(100);
       await Future<void>.delayed(const Duration(milliseconds: 250));
       expect(device.steeringAngle.value, lessThan(-40));
+    });
+
+    test('back at the center, presses still pending are dropped', () async {
+      final presses = <ButtonNotification>[];
+      final subscription = device.actionStream
+          .where((event) => event is ButtonNotification)
+          .cast<ButtonNotification>()
+          .listen(presses.add);
+      await steer(38);
+      await steer(-1);
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(presses, isEmpty);
+      await steer(38);
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(presses, isNotEmpty, reason: 'the next turn steers again');
+      await subscription.cancel();
     });
 
     test('recalibrate learns a new center', () async {

@@ -199,6 +199,9 @@ class TacxAlpine extends BluetoothDevice
     if (_lastRoundedAngle == rounded) return;
     _lastRoundedAngle = rounded;
     if (rounded.abs() <= steeringThreshold) {
+      // Presses still pending would hold the button down again.
+      _keypressGeneration++;
+      _isProcessingKeypresses = false;
       unawaited(handleButtonsClicked([]));
       return;
     }
