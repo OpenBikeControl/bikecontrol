@@ -15,7 +15,7 @@ void main() {
     Set<OverlayField> fields = const {OverlayField.power, OverlayField.cadence},
     TrainerMode mode = TrainerMode.simMode,
     bool frontShiftEnabled = false,
-    bool frontRingLarge = false,
+    int frontPosition = 1,
     String? bikeGear,
   }) {
     return ValueNotifier(
@@ -29,7 +29,7 @@ void main() {
         ergTargetW: null,
         fields: fields,
         frontShiftEnabled: frontShiftEnabled,
-        frontRingLarge: frontRingLarge,
+        frontPosition: frontPosition,
         bikeGear: bikeGear,
       ),
     );
@@ -67,7 +67,7 @@ void main() {
       ShadcnApp(
         home: Scaffold(
           child: TrainerOverlayView(
-            state: mkState(frontShiftEnabled: true, frontRingLarge: true),
+            state: mkState(frontShiftEnabled: true, frontPosition: 2),
             onModeToggle: null,
           ),
         ),
@@ -82,7 +82,7 @@ void main() {
       ShadcnApp(
         home: Scaffold(
           child: TrainerOverlayView(
-            state: mkState(frontShiftEnabled: true, frontRingLarge: true, bikeGear: '50×17'),
+            state: mkState(frontShiftEnabled: true, frontPosition: 2, bikeGear: '50×17'),
             onModeToggle: null,
           ),
         ),

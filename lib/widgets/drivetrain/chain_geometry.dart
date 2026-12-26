@@ -35,6 +35,10 @@ const double kRearMinRadius = 10;
 /// Radius per tooth — keeps a 34T and a 50T ring in true proportion.
 const double kRadiusPerTooth = 0.78;
 
+/// [kRadiusPerTooth], or less where the largest of [rings] would outgrow the
+/// box: they all shrink together and keep their proportion.
+double radiusPerToothFor(List<double> rings) => kRadiusPerTooth * math.min(1, 60 / rings.reduce(math.max));
+
 /// The neutral single ring drawn when front shifting is off.
 const double kSingleRingRadius = 36;
 

@@ -259,12 +259,33 @@ class FitnessBikeDefinition extends BleDefinition {
   }
 
   bool _frontShiftEnabled = false;
-  int _smallChainringTeeth = 34;
-  int _largeChainringTeeth = 50;
+  static const double minChainringTeeth = 20;
+  static const double maxChainringTeeth = 99;
+  double _smallChainringTeeth = 34;
+  double? _middleChainringTeeth;
+  double _largeChainringTeeth = 50;
   final ValueNotifier<FrontRing> _frontRingN = ValueNotifier<FrontRing>(FrontRing.small);
   ValueListenable<FrontRing> get frontRing => _frontRingN;
-  int get smallChainringTeeth => _smallChainringTeeth;
-  int get largeChainringTeeth => _largeChainringTeeth;
+  double get smallChainringTeeth => _smallChainringTeeth;
+  double? get middleChainringTeeth => _middleChainringTeeth;
+  double get largeChainringTeeth => _largeChainringTeeth;
+
+  List<FrontRing> get _frontRings => [
+    FrontRing.small,
+    if (_middleChainringTeeth != null) FrontRing.middle,
+    FrontRing.large,
+  ];
+
+  /// The rings' teeth, smallest first: two or three.
+  List<double> get chainringTeeth => [
+    _smallChainringTeeth,
+    if (_middleChainringTeeth case final middle?) middle,
+    _largeChainringTeeth,
+  ];
+
+  /// The ring in use, counted from 1 at the smallest.
+  int get frontPosition => _frontRings.indexOf(_frontRingN.value) + 1;
+  double get activeChainringTeeth => chainringTeeth[frontPosition - 1];
   bool get frontShiftEnabled => _frontShiftEnabled;
 
   void setFrontShiftEnabled(bool enabled) {
@@ -272,9 +293,10 @@ class FitnessBikeDefinition extends BleDefinition {
     if (!enabled) _frontRingN.value = FrontRing.small;
   }
 
-  void setChainringTeeth(int small, int large) {
-    _smallChainringTeeth = small;
-    _largeChainringTeeth = large;
+  void setChainringTeeth(num small, num large, {num? middle}) {
+    _smallChainringTeeth = small.toDouble();
+    _middleChainringTeeth = middle?.toDouble();
+    _largeChainringTeeth = large.toDouble();
     _frontRingN.value = FrontRing.small;
   }
 
@@ -358,7 +380,7 @@ class FitnessBikeDefinition extends BleDefinition {
 
   bool toggleFrontChainring({bool keepErg = false}) {
     if (!_frontShiftEnabled) return false;
-    _frontRingN.value = _frontRingN.value == FrontRing.small ? FrontRing.large : FrontRing.small;
+    _frontRingN.value = _frontRings[frontPosition % _frontRings.length];
     return true;
   }
 }
@@ -384,7 +406,7 @@ enum ZwiftGearEchoVerdict {
   riderOverrideKept,
 }
 
-enum FrontRing { small, large }
+enum FrontRing { small, middle, large }
 
 /// Where the rider's real chain sits on the trainer, when it is far enough off
 /// the middle to hurt virtual shifting.

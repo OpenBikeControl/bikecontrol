@@ -5,8 +5,9 @@ import 'package:bike_control/models/shifting_config.dart';
 import 'package:bike_control/pages/proxy_device_details/drivetrain_catalog.dart';
 import 'package:bike_control/pages/proxy_device_details/gear_ratio_curve.dart';
 import 'package:bike_control/utils/core.dart';
-import 'package:bike_control/widgets/ui/stepper_control.dart';
+import 'package:bike_control/widgets/ui/number_stepper_field.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -60,10 +61,12 @@ Future<void> applyRealBikeDrivetrain(
 ) async {
   final next = drivetrain.applyTo(device.activeShiftingConfig);
   definition.setMaxGear(next.maxGear);
-  if (drivetrain.isDouble &&
-      (definition.smallChainringTeeth != next.smallChainringTeeth ||
-          definition.largeChainringTeeth != next.largeChainringTeeth)) {
-    definition.setChainringTeeth(next.smallChainringTeeth, next.largeChainringTeeth);
+  if (drivetrain.hasFrontRings && !listEquals(definition.chainringTeeth, next.chainringTeeth)) {
+    definition.setChainringTeeth(
+      next.smallChainringTeeth,
+      next.largeChainringTeeth,
+      middle: next.middleChainringTeeth,
+    );
   }
   if (definition.frontShiftEnabled != next.frontShiftEnabled) {
     definition.setFrontShiftEnabled(next.frontShiftEnabled);
@@ -87,10 +90,18 @@ class RealBikePresetForm extends StatefulWidget {
 class _RealBikePresetFormState extends State<RealBikePresetForm> {
   /// Index into [cranksets], or null for custom rings.
   int? _crank = 0;
-  bool _customDouble = true;
-  int _customLarge = ShiftingConfig.largeChainringDefault;
-  int _customSmall = ShiftingConfig.smallChainringDefault;
-  int _customSingle = 42;
+
+  /// The custom rings for each number of them, largest first; null while what
+  /// is typed is no ring.
+  final Map<int, List<double?>> _customRings = {
+    1: [42],
+    2: [ShiftingConfig.largeChainringDefault, ShiftingConfig.smallChainringDefault],
+    3: [50, 39, 30],
+  };
+  int _ringCount = 2;
+
+  /// In cm; null while what is typed is no wheel.
+  double? _wheel = BikeDrivetrain.defaultWheelCircumferenceCm;
 
   /// A [CassetteOption.id], or null for custom cogs.
   String? _cassette = 'shimano-12-11-34';
@@ -101,20 +112,16 @@ class _RealBikePresetFormState extends State<RealBikePresetForm> {
     super.initState();
     final initial = widget.initial;
     if (initial == null) return;
-    final crank = cranksets.indexWhere((k) => _sameList(k.chainrings, initial.chainrings));
+    _wheel = initial.wheelCircumferenceCm;
+    final crank = cranksets.indexWhere((k) => listEquals(k.chainrings, initial.chainrings));
     if (crank >= 0) {
       _crank = crank;
     } else {
       _crank = null;
-      _customDouble = initial.isDouble;
-      if (initial.isDouble) {
-        _customLarge = initial.chainrings.first;
-        _customSmall = initial.chainrings.last;
-      } else {
-        _customSingle = initial.chainrings.single;
-      }
+      _ringCount = initial.chainrings.length;
+      _customRings[_ringCount] = List.of(initial.chainrings);
     }
-    final cassette = cassettes.where((c) => _sameList(c.cogs, initial.cogs)).firstOrNull;
+    final cassette = cassettes.where((c) => listEquals(c.cogs, initial.cogs)).firstOrNull;
     _cassette = cassette?.id;
     if (cassette == null) _cogsController.text = initial.cogs.join('-');
   }
@@ -125,18 +132,13 @@ class _RealBikePresetFormState extends State<RealBikePresetForm> {
     super.dispose();
   }
 
-  static bool _sameList(List<int> a, List<int> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
-  }
-
-  List<int> get _rings {
+  /// Null while a ring is not one, or two are the same.
+  List<double>? get _rings {
     final crank = _crank;
     if (crank != null) return cranksets[crank].chainrings;
-    return _customDouble ? [_customLarge, _customSmall] : [_customSingle];
+    final custom = _customRings[_ringCount]!;
+    final rings = custom.nonNulls.toList();
+    return rings.length == custom.length && BikeDrivetrain.validRings(rings) ? rings : null;
   }
 
   List<int>? get _cogs {
@@ -146,8 +148,11 @@ class _RealBikePresetFormState extends State<RealBikePresetForm> {
   }
 
   BikeDrivetrain? get _drivetrain {
+    final rings = _rings;
     final cogs = _cogs;
-    return cogs == null ? null : BikeDrivetrain.tryCreate(_rings, cogs);
+    final wheel = _wheel;
+    if (rings == null || cogs == null || wheel == null) return null;
+    return BikeDrivetrain.tryCreate(rings, cogs, wheelCircumferenceCm: wheel);
   }
 
   @override
@@ -155,7 +160,11 @@ class _RealBikePresetFormState extends State<RealBikePresetForm> {
     final l10n = AppLocalizations.of(context);
     final cs = Theme.of(context).colorScheme;
     final drivetrain = _drivetrain;
-    final customCogsInvalid = _cassette == null && _cogsController.text.trim().isNotEmpty && drivetrain == null;
+    final cogs = _cogs;
+    final customCogsInvalid =
+        _cassette == null &&
+        _cogsController.text.trim().isNotEmpty &&
+        (cogs == null || BikeDrivetrain.tryCreate(const [42], cogs) == null);
     // "11-34" names a cassette rather than listing it: say so, instead of the
     // general limits.
     final customCogsRange = customCogsInvalid && BikeDrivetrain.looksLikeRange(_cogsController.text);
@@ -194,7 +203,8 @@ class _RealBikePresetFormState extends State<RealBikePresetForm> {
         ),
         if (_crank == null) ...[
           const Gap(10),
-          _customRings(context, l10n),
+          _customRingRows(context, l10n),
+          if (_rings == null) _error(context, 'real-bike-rings-invalid', l10n.realBikeRingsInvalid),
         ],
         const Gap(18),
         _label(context, l10n.realBikeCassette),
@@ -211,15 +221,30 @@ class _RealBikePresetFormState extends State<RealBikePresetForm> {
             keyboardType: TextInputType.text,
             onChanged: (_) => setState(() {}),
           ),
-          if (customCogsInvalid) ...[
-            const Gap(6),
-            Text(
-              customCogsRange ? l10n.realBikeCogsRange : l10n.realBikeCogsInvalid,
-              key: ValueKey(customCogsRange ? 'real-bike-cogs-range' : 'real-bike-cogs-invalid'),
-              style: context.typography.xSmall.copyWith(color: cs.destructive),
-            ),
-          ],
+          if (customCogsInvalid)
+            customCogsRange
+                ? _error(context, 'real-bike-cogs-range', l10n.realBikeCogsRange)
+                : _error(context, 'real-bike-cogs-invalid', l10n.realBikeCogsInvalid),
         ],
+        const Gap(18),
+        _label(context, l10n.realBikeWheel),
+        const Gap(8),
+        _numberRow(
+          context,
+          key: 'real-bike-wheel',
+          label: l10n.realBikeWheelCircumference,
+          value: _wheel,
+          min: BikeDrivetrain.wheelCircumferenceMinCm,
+          max: BikeDrivetrain.wheelCircumferenceMaxCm,
+          unit: 'cm',
+          onChanged: (v) => _wheel = v,
+        ),
+        const Gap(6),
+        Text(
+          l10n.realBikeWheelHint,
+          style: context.typography.xSmall.copyWith(height: 1.4, color: cs.mutedForeground),
+        ),
+        if (_wheel == null) _error(context, 'real-bike-wheel-invalid', l10n.realBikeWheelInvalid),
         const Gap(18),
         if (drivetrain != null) ...[
           GearRatioCurveView(ratios: drivetrain.ratios, currentGear: (drivetrain.cogs.length / 2).ceil()),
@@ -266,63 +291,80 @@ class _RealBikePresetFormState extends State<RealBikePresetForm> {
         child: Text(label),
       );
 
-  Widget _customRings(BuildContext context, AppLocalizations l10n) {
-    // The two rings stay at least a tooth apart: equal rings are no 2×, and
-    // clamping one onto the other left Apply off with nothing to say why.
-    Widget row(
-      String label,
-      int value,
-      ValueChanged<int> onChanged, {
-      Key? key,
-      int min = ShiftingConfig.chainringTeethMin,
-      int max = ShiftingConfig.chainringTeethMax,
-    }) => Row(
-          key: key,
-          children: [
-            Expanded(child: Text(label, style: context.typography.small)),
-            StepperControl(
-              value: value.toDouble(),
-              step: 1,
-              min: min.toDouble(),
-              max: max.toDouble(),
-              format: (v) => v.toStringAsFixed(0),
-              onChanged: (v) => setState(() => onChanged(v.toInt())),
-            ),
-          ],
-        );
+  Widget _error(BuildContext context, String key, String text) => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(
+          text,
+          key: ValueKey(key),
+          style: context.typography.xSmall.copyWith(color: Theme.of(context).colorScheme.destructive),
+        ),
+      );
+
+  Widget _numberRow(
+    BuildContext context, {
+    required String key,
+    required String label,
+    required double? value,
+    required double min,
+    required double max,
+    String? unit,
+    required ValueChanged<double?> onChanged,
+  }) =>
+      Row(
+        key: ValueKey(key),
+        children: [
+          Expanded(child: Text(label, style: context.typography.small)),
+          NumberStepperField(
+            label: label,
+            value: value,
+            min: min,
+            max: max,
+            unit: unit,
+            onChanged: (v) => setState(() => onChanged(v)),
+          ),
+        ],
+      );
+
+  Widget _customRingRows(BuildContext context, AppLocalizations l10n) {
+    final rings = _customRings[_ringCount]!;
+    final large = ('real-bike-large', l10n.realBikeLargeRing);
+    final small = ('real-bike-small', l10n.realBikeSmallRing);
+    final rows = switch (_ringCount) {
+      1 => [('real-bike-single', l10n.realBikeSingleRing)],
+      2 => [large, small],
+      _ => [large, ('real-bike-middle', l10n.realBikeMiddleRing), small],
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
       children: [
         Row(
           children: [
-            Expanded(child: Text(l10n.realBikeTwoRings, style: context.typography.small)),
-            Switch(value: _customDouble, onChanged: (v) => setState(() => _customDouble = v)),
+            Expanded(child: Text(l10n.chainringCount, style: context.typography.small)),
+            RingCountPicker(
+              counts: const [1, 2, 3],
+              value: _ringCount,
+              onChanged: (v) => setState(() => _ringCount = v),
+            ),
           ],
         ),
-        if (_customDouble) ...[
-          row(
-            l10n.realBikeLargeRing,
-            _customLarge,
-            (v) {
-              _customLarge = v;
-              if (_customSmall >= v) _customSmall = v - 1;
-            },
-            key: const ValueKey('real-bike-large'),
-            min: ShiftingConfig.chainringTeethMin + 1,
+        for (final (i, (key, label)) in rows.indexed)
+          _numberRow(
+            context,
+            key: key,
+            label: label,
+            value: rings[i],
+            min: ShiftingConfig.chainringTeethMin,
+            max: ShiftingConfig.chainringTeethMax,
+            onChanged: (v) => rings[i] = v,
           ),
-          row(
-            l10n.realBikeSmallRing,
-            _customSmall,
-            (v) {
-              _customSmall = v;
-              if (_customLarge <= v) _customLarge = v + 1;
-            },
-            key: const ValueKey('real-bike-small'),
-            max: ShiftingConfig.chainringTeethMax - 1,
+        Text(
+          l10n.realBikeRingsHint,
+          style: context.typography.xSmall.copyWith(
+            height: 1.4,
+            color: Theme.of(context).colorScheme.mutedForeground,
           ),
-        ] else
-          row(l10n.realBikeSingleRing, _customSingle, (v) => _customSingle = v, key: const ValueKey('real-bike-single')),
+        ),
       ],
     );
   }
@@ -366,8 +408,14 @@ class _RealBikePresetFormState extends State<RealBikePresetForm> {
     final fmt = NumberFormat('0.00', Localizations.localeOf(context).toString());
     // Word joiners keep "1,47–4,55" on one line: a line may break after an
     // en dash, which split a range in the narrower locales.
-    String range(int ring) => '${fmt.format(ring / d.cogs.last)}\u2060–\u2060${fmt.format(ring / d.cogs.first)}';
-    if (!d.isDouble) return l10n.realBikeSummary(d.cogs.length, range(d.chainrings.single));
-    return l10n.realBikeSummaryDouble(d.cogs.length, range(d.chainrings.last), range(d.chainrings.first));
+    String range(double ring) =>
+        '${fmt.format(d.ratioOf(ring, d.cogs.last))}\u2060–\u2060${fmt.format(d.ratioOf(ring, d.cogs.first))}';
+    final gears = d.cogs.length;
+    return switch (d.chainrings) {
+      [final large, final middle, final small] =>
+        l10n.realBikeSummaryTriple(gears, range(small), range(middle), range(large)),
+      [final large, final small] => l10n.realBikeSummaryDouble(gears, range(small), range(large)),
+      _ => l10n.realBikeSummary(gears, range(d.chainrings.single)),
+    };
   }
 }

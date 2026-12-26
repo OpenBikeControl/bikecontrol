@@ -35,7 +35,9 @@ class TrainerOverlayState {
   final int? ergTargetPct;
   final Set<OverlayField> fields;
   final bool frontShiftEnabled;
-  final bool frontRingLarge;
+
+  /// The chainring in use with front shifting, counted from 1 at the smallest.
+  final int frontPosition;
 
   /// Zone mode, while it is on: the pill reads ZONE, and while it holds a
   /// limit the label line counts down to the hand-back.
@@ -62,7 +64,7 @@ class TrainerOverlayState {
     this.ergTargetPct,
     required this.fields,
     this.frontShiftEnabled = false,
-    this.frontRingLarge = false,
+    this.frontPosition = 1,
     this.zone = const ZoneModeStatus.off(),
     this.trainerGear,
     this.bikeGear,
@@ -79,7 +81,7 @@ class TrainerOverlayState {
     if (ergTargetPct != null) 'ergTargetPct': ergTargetPct,
     'fields': fields.map((f) => f.name).toList(),
     'frontShiftEnabled': frontShiftEnabled,
-    'frontRingLarge': frontRingLarge,
+    'frontPosition': frontPosition,
     'zone': zone.toJson(),
     if (trainerGear != null) 'trainerGear': trainerGear,
     if (bikeGear != null) 'bikeGear': bikeGear,
@@ -109,7 +111,7 @@ class TrainerOverlayState {
       ergTargetPct: (json['ergTargetPct'] as num?)?.toInt(),
       fields: fields,
       frontShiftEnabled: (json['frontShiftEnabled'] as bool?) ?? false,
-      frontRingLarge: (json['frontRingLarge'] as bool?) ?? false,
+      frontPosition: (json['frontPosition'] as num?)?.toInt() ?? 1,
       zone: ZoneModeStatus.fromJson(json['zone']),
       trainerGear: json['trainerGear'] is String ? json['trainerGear'] as String : null,
       bikeGear: json['bikeGear'] is String ? json['bikeGear'] as String : null,
@@ -129,7 +131,7 @@ class TrainerOverlayState {
         other.ergTargetW == ergTargetW &&
         other.ergTargetPct == ergTargetPct &&
         other.frontShiftEnabled == frontShiftEnabled &&
-        other.frontRingLarge == frontRingLarge &&
+        other.frontPosition == frontPosition &&
         other.zone == zone &&
         other.trainerGear == trainerGear &&
         other.bikeGear == bikeGear &&
@@ -148,7 +150,7 @@ class TrainerOverlayState {
     ergTargetPct,
     Object.hashAllUnordered(fields),
     frontShiftEnabled,
-    frontRingLarge,
+    frontPosition,
     zone,
     trainerGear,
     bikeGear,
@@ -176,11 +178,10 @@ String? bikeGearLabel(FitnessBikeDefinition def, BikeDrivetrain? drivetrain) {
   final ridesOn = drivetrain.ridesOn(
     gearRatios: def.gearRatios.value,
     frontShiftEnabled: def.frontShiftEnabled,
-    smallChainringTeeth: def.smallChainringTeeth,
-    largeChainringTeeth: def.largeChainringTeeth,
+    chainringTeeth: def.chainringTeeth,
   );
   if (!ridesOn) return null;
-  return drivetrain.gearLabel(gear: def.currentGear.value, largeRing: def.frontRing.value == FrontRing.large);
+  return drivetrain.gearLabel(gear: def.currentGear.value, frontPosition: def.frontPosition);
 }
 
 /// Serialize overlay state to the map shape consumed by the iOS Live Activity
@@ -209,7 +210,7 @@ Map<String, dynamic> overlayStateToActivityMap(
     'showControls': s.fields.contains(OverlayField.controls),
     'gearRatio': s.gearRatio,
     'frontShiftEnabled': s.frontShiftEnabled,
-    'frontRingLarge': s.frontRingLarge,
+    'frontPosition': s.frontPosition,
   };
   if (s.powerW != null) m['powerW'] = s.powerW;
   if (s.cadenceRpm != null) m['cadenceRpm'] = s.cadenceRpm;

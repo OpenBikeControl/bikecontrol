@@ -91,8 +91,7 @@ void main() {
         gear: 3,
         gearCount: 12,
         frontShift: true,
-        largeRingActive: true,
-        largeChainringTeeth: 50,
+        frontPosition: 2,
         moving: false,
       ),
     );
