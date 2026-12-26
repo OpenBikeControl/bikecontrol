@@ -123,17 +123,18 @@ void main() {
     });
   });
 
-  test('switching to Rouvy while a locked Ride V2 is connected starts it', () async {
+  test('switching to Rouvy reuses the Ride session started for status', () async {
     core.settings.setTrainerApp(MyWhoosh());
     final ride = _lockedRideV2();
     await ride.setupHandshake();
-    expect(startedWithRideOn(), isFalse);
+    expect(startedWithRideOn(), isTrue);
+    ble.writes.clear();
 
     core.settings.setTrainerApp(Rouvy());
     ride.onTrainerAppChanged();
     await Future<void>.delayed(Duration.zero);
 
-    expect(startedWithRideOn(), isTrue);
+    expect(startedWithRideOn(), isFalse);
   });
 
   test('switching to Rouvy does not start it a second time', () async {
@@ -151,7 +152,19 @@ void main() {
     expect(startedWithRideOn(), isFalse);
   });
 
-  group('unchanged for apps Rouvy is not', () {
+  group('other trainer apps', () {
+    test('switching away from Zwift starts an idle controller for status', () async {
+      core.settings.setTrainerApp(Zwift());
+      final ride = _lockedRideV2();
+      await ride.setupHandshake();
+      expect(startedWithRideOn(), isFalse);
+
+      core.settings.setTrainerApp(MyWhoosh());
+      ride.onTrainerAppChanged();
+      await Future<void>.delayed(Duration.zero);
+      expect(startedWithRideOn(), isTrue);
+    });
+
     test('Zwift starts a locked Ride V2 itself through the bridge', () async {
       core.settings.setTrainerApp(Zwift());
       final ride = _lockedRideV2();
@@ -161,13 +174,13 @@ void main() {
       expect(startedWithRideOn(), isFalse);
     });
 
-    test('another app leaves a locked Ride V2 for the unlock page', () async {
+    test('another app starts a fresh Ride to obtain its status', () async {
       core.settings.setTrainerApp(MyWhoosh());
       final ride = _lockedRideV2();
 
       await ride.setupHandshake();
 
-      expect(startedWithRideOn(), isFalse);
+      expect(startedWithRideOn(), isTrue);
     });
   });
 }

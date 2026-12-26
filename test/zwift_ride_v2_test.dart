@@ -3,7 +3,7 @@ import 'package:bike_control/utils/keymap/apps/rouvy.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 // A Zwift Ride that reports firmware 1.3 or newer is a "Zwift Ride V2": Zwift
 // locks it to its own app, and it is unlocked the same way as a Click V2 —
-// through Zwift, for about 24 hours at a time.
+// through Zwift when needed.
 import 'dart:typed_data';
 
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
@@ -148,15 +148,7 @@ void main() {
 
       propPrefs.setZwiftClickV2LastUnlock('ride-1', DateTime.now(), keyPrefix: ride.unlockKeyPrefix);
       expect(ride.isPersistedUnlocked, isTrue);
-      expect(ride.unlockedUntil, isNotNull);
-    });
-
-    test('marking a Ride V2 unlocked by hand writes its own key', () {
-      final ride = _ride('1.3.0');
-      ride.markUnlockedManually();
-      expect(propPrefs.getZwiftClickV2LastUnlock('ride-1', keyPrefix: ride.unlockKeyPrefix), isNotNull);
-      expect(propPrefs.getZwiftClickV2LastUnlock('ride-1'), isNull);
-      expect(ride.isLikelyUnlocked, isTrue);
+      expect(ride.buttonState.value.phase, ZwiftButtonPhase.checking);
     });
 
     test('an unlock older than a day has run out', () {
@@ -171,7 +163,7 @@ void main() {
   });
 
   group('a locked Ride V2 hiding the Zwift service', () {
-    test('connects without throwing and reports itself locked', () async {
+    test('connects without throwing and reports the missing service', () async {
       final ride = _ride('1.3.0');
       final logs = <BaseNotification>[];
       final sub = ride.actionStream.listen(logs.add);
@@ -182,7 +174,7 @@ void main() {
       await sub.cancel();
 
       expect(ride.unlockServiceHidden, isTrue);
-      // Hidden means locked, whatever the stored timestamp says.
+      expect(ride.buttonState.value.phase, ZwiftButtonPhase.hidden);
       expect(ride.isPersistedUnlocked, isFalse);
       // Not the old "firmware may not work" alert.
       expect(

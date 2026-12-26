@@ -21,8 +21,6 @@ ControllerInput controller({
   bool hasKnownButtons = true,
   bool requiresBluetooth = true,
   bool? unlocked,
-  String? unlockedUntil,
-  bool unlockUncertain = false,
   bool unlockIsRideV2 = false,
   bool? sramSetupDone,
   bool? shimanoSetupDone,
@@ -39,8 +37,6 @@ ControllerInput controller({
     hasKnownButtons: hasKnownButtons,
     requiresBluetooth: requiresBluetooth,
     unlocked: unlocked,
-    unlockedUntil: unlockedUntil,
-    unlockUncertain: unlockUncertain,
     unlockIsRideV2: unlockIsRideV2,
     sramSetupDone: sramSetupDone,
     shimanoSetupDone: shimanoSetupDone,
@@ -278,10 +274,7 @@ void main() {
       expect(_stepDone(link, SetupStepId.controllerInRange), isTrue);
     });
 
-    // Zwift locks the Click V2 to their own app and it stops sending presses a
-    // minute later, which is indistinguishable from a flat battery unless the
-    // chain says so. Every other controller must not grow a line it can never
-    // tick.
+    // A controller that reports a lock needs an unlock step.
     test('a locked controller carries an outstanding unlock step', () {
       final chain = buildChain(ChainInputs(controllers: [controller(unlocked: false)], app: _readyApp));
       final link = chain.byKey(ChainLinkKey.controller);
@@ -290,27 +283,6 @@ void main() {
       expect(link.activeStep?.id, SetupStepId.controllerUnlocked);
       // A card with work outstanding is never green.
       expect(link.status, LinkStatus.attention);
-    });
-
-    test('an unlock on record that no press has confirmed: the step asks for a press, not for Zwift', () {
-      final chain = buildChain(
-        ChainInputs(
-          controllers: [
-            ControllerInput(
-              deviceId: 'aa:bb',
-              name: 'Zwift Click V2',
-              presence: DevicePresence.connected,
-              hasMappedButtons: true,
-              unlocked: false,
-              unlockAwaitsPress: true,
-            ),
-          ],
-          app: _readyApp,
-        ),
-      );
-      final step = chain.byKey(ChainLinkKey.controller).activeStep!;
-      expect(step.id, SetupStepId.controllerUnlocked);
-      expect(step.variant, SetupStepVariant.unlockUnconfirmed);
     });
 
     test('a Zwift Ride V2 gets the same unlock step, marked as the Ride V2 so its hint names it', () {
@@ -336,44 +308,6 @@ void main() {
       expect(_stepDone(link, SetupStepId.controllerUnlocked), isTrue);
       expect(link.remainingSteps, 0);
       expect(link.status, LinkStatus.ready);
-    });
-
-    // Deliberately the one done step that carries detail: an unlock expires, so
-    // a bare tick would hide that it comes back tomorrow.
-    test('a finished unlock step carries its deadline and its certainty', () {
-      final chain = buildChain(
-        ChainInputs(
-          controllers: [controller(unlocked: true, unlockedUntil: 'Friday, 14:30', unlockUncertain: true)],
-          app: _readyApp,
-        ),
-      );
-      final step = chain
-          .byKey(ChainLinkKey.controller)
-          .steps
-          .firstWhere(
-            (s) => s.id == SetupStepId.controllerUnlocked,
-          );
-      expect(step.done, isTrue);
-      expect(step.hintArg, 'Friday, 14:30');
-      // BikeControl cannot read the lock state back, so "unlocked" is a guess
-      // and the label has to say so.
-      expect(step.uncertain, isTrue);
-    });
-
-    test('a confirmed unlock is not marked uncertain', () {
-      final chain = buildChain(
-        ChainInputs(
-          controllers: [controller(unlocked: true, unlockedUntil: 'Friday, 14:30')],
-          app: _readyApp,
-        ),
-      );
-      final step = chain
-          .byKey(ChainLinkKey.controller)
-          .steps
-          .firstWhere(
-            (s) => s.id == SetupStepId.controllerUnlocked,
-          );
-      expect(step.uncertain, isFalse);
     });
 
     // A Di2 whose button mode is not on yet shifts by itself and sends nothing,

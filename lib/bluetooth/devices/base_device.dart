@@ -34,13 +34,8 @@ enum DeviceSetupNeed {
   /// such a controller turns up.
   setup,
 
-  /// A recurring unlock: a controller Zwift locks to its own app, until it has
-  /// been unlocked again. A chore every day, so it is shown, never pushed.
+  /// The controller reported a lock or requires direct setup in Zwift.
   unlock,
-
-  /// Such a controller with an unlock on record that nothing has confirmed
-  /// since it connected: it most likely works, and one button press tells.
-  confirmUnlock,
 }
 
 abstract class BaseDevice {

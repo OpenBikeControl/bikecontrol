@@ -1,3 +1,4 @@
+import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart';
 import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
@@ -88,15 +89,24 @@ List<String> controllerState(BaseDevice device) => [
   if (device is BluetoothDevice && device.batteryLevel != null) 'battery ${device.batteryLevel}%',
   if (device is ZwiftDevice && device.hasNewerFirmwareVersion)
     'firmware ${device.firmwareVersion} (update to ${device.latestFirmwareVersion} shown)'
-  else if (device is ZwiftDevice && device.hasFirmwareBeyondSupported)
+  else if (device is ZwiftDevice && device.hasFirmwareBeyondSupported && !(device is ZwiftUnlock && device.isRideV2))
     'firmware ${device.firmwareVersion}, newer than the last supported ${device.latestFirmwareVersion}'
   else if (device is BluetoothDevice && device.firmwareVersion != null)
     'firmware ${device.firmwareVersion}',
+  if (device is ZwiftUnlock && device.showsButtonState) ...[
+    if (device.buttonState.value.phase == ZwiftButtonPhase.hidden)
+      'button status unknown, Zwift service unavailable'
+    else if (device.buttonState.value.active)
+      'buttons active'
+    else
+      'button state: ${device.buttonState.value.phase.name}',
+    if (device.buttonState.value.deadline case final deadline?)
+      '${device.buttonState.value.phase == ZwiftButtonPhase.expiring ? "possible lock" : "next check"} at $deadline',
+  ],
   if (device.setupNeed case final need?)
     switch (need) {
       DeviceSetupNeed.setup => 'waiting for its setup',
       DeviceSetupNeed.unlock => 'waiting for unlock',
-      DeviceSetupNeed.confirmUnlock => 'unlocked, not confirmed by a button press yet',
     },
 ];
 

@@ -112,7 +112,7 @@ class ZwiftClickV2LeftSide extends ZwiftClickV2 {
   @override
   List<Widget> showAdditionalInformation(BuildContext context) {
     return [
-      UnlockToggle(children: unlockWarnings(context)),
+      UnlockToggle(device: this),
     ];
   }
 }

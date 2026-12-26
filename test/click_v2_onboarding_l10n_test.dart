@@ -27,16 +27,16 @@ void main() {
       arbMaps[entry.key] = jsonDecode(content);
     }
 
-    // Get the reference set from English (exactly 27 keys)
+    // Get the reference set from English (exactly 26 keys)
     final enKeys = arbMaps['en']!
         .keys
         .where((k) => k.startsWith('clickV2Onboarding_'))
         .toSet();
     expect(
       enKeys.length,
-      27,
+      26,
       reason:
-          'English arb should have exactly 27 clickV2Onboarding_ keys, but has ${enKeys.length}',
+          'English arb should have exactly 26 clickV2Onboarding_ keys, but has ${enKeys.length}',
     );
 
     // Verify all other locales have the same key set
@@ -91,7 +91,6 @@ void main() {
         l10n.clickV2Onboarding_zwiftPro1,
         l10n.clickV2Onboarding_zwiftPro2,
         l10n.clickV2Onboarding_zwiftCon1,
-        l10n.clickV2Onboarding_zwiftCon2,
         l10n.clickV2Onboarding_zwiftCta,
         l10n.clickV2Onboarding_alternativesLink,
         l10n.clickV2Onboarding_setUpAgain,

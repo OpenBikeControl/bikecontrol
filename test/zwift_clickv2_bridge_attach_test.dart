@@ -1,4 +1,5 @@
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart' show ZwiftButtonPhase;
 import 'package:bike_control/bluetooth/emulation/emulated_ble_platform.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
@@ -116,6 +117,7 @@ void main() {
     expect(ftmsEmulator.composite.children, contains(def));
 
     click.isUnlocked.value = true;
+    expect(click.buttonState.value.phase, ZwiftButtonPhase.verifying);
     await Future<void>.delayed(Duration.zero);
 
     expect(ftmsEmulator.composite.children, isNot(contains(def)));

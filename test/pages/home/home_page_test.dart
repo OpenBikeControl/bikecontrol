@@ -45,11 +45,11 @@ import 'package:bike_control/widgets/home/chain_card.dart';
 import 'package:bike_control/widgets/scan.dart';
 import 'package:bike_control/widgets/ui/bk_status_dot.dart';
 import 'package:bike_control/widgets/home/ready_banner.dart';
+import 'package:bike_control/widgets/home/your_buttons.dart' show ControllerButtonsCard;
 import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_ride.dart';
-import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart' show zwiftUnlockProofWindow;
-import 'package:intl/intl.dart' show DateFormat;
+import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart' show ZwiftButtonPhase, ZwiftButtonState;
 import 'package:prop/prop.dart' show propPrefs;
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 import 'package:prop/emulators/dircon_emulator.dart';
@@ -220,7 +220,7 @@ Future<void> main() async {
   _droppedAppTests();
   _asleepControllerTests();
   _bluetoothStateTests();
-  _unlockExpiryTests();
+  _controllerStatusTests();
 }
 
 // ── The banner lists the outstanding steps ───────────────────────────────
@@ -259,14 +259,14 @@ void _bannerStepTests() {
 
       expect(find.text(l.chainReadyTitle), findsOneWidget);
       expect(tester.widget<ReadyBanner>(find.byType(ReadyBanner)).steps, isEmpty);
-      // Its own row keeps what it would take, as optional.
+      // Its row can offer waking the controller, but has no live status yet.
       final row = find.byWidgetPredicate((w) => w is ChainLinkRow && w.link.deviceId == click.uniqueId);
       expect(row, findsOneWidget);
       expect(find.descendant(of: row, matching: find.text(l.chainStepWakePending)), findsOneWidget);
-      expect(
-        find.descendant(of: row, matching: find.textContaining(l.chainOptional, findRichText: true)),
-        findsWidgets,
-      );
+      final link = tester.widget<ChainLinkRow>(row).link;
+      expect(link.standby, isTrue);
+      expect(link.pendingSteps.single.optional, isTrue);
+      expect(find.descendant(of: row, matching: find.text(l.chainStepUnlockedPending)), findsNothing);
     });
 
     // Right after launch the steps would flip as the scan finds things and
@@ -2247,34 +2247,70 @@ void _bluetoothStateTests() {
   });
 }
 
-// ── The unlock deadline stays next to "Connected" ─────────────────────────
-//
-// A Ride V2 whose stored unlock is still valid, but that has not sent a press
-// since it connected, drops from "Unlocked until …" to "Connected" while it
-// waits for that press. Riders read it as the unlock having ended.
+void _controllerStatusTests() {
+  testWidgets('Ride only promises working buttons after confirmation, and updates in place', (tester) async {
+    final wasScreenshotMode = screenshotMode;
+    screenshotMode = false;
+    addTearDown(() => screenshotMode = wasScreenshotMode);
+    await core.settings.setRideV2ExplainerShown(true);
+    core.actionHandler.init(MyWhoosh());
+    core.obpMdnsEmulator.isConnected.value = true;
+    addTearDown(() => core.obpMdnsEmulator.isConnected.value = false);
+    final ride = ZwiftRide(BleDevice(deviceId: 'live-ride', name: 'Zwift Ride'))
+      ..firmwareVersion = '1.3.0'
+      ..isConnected = true;
+    core.connection.devices.add(ride);
+    await _pumpHome(tester);
+    final l = AppLocalizations.current;
+    Finder bannerText(String text) => find.descendant(of: find.byType(ReadyBanner), matching: find.text(text));
+    expect(bannerText(l.zwiftStatusChecking), findsOneWidget);
+    expect(bannerText(l.chainReadyTitle), findsNothing);
 
-void _unlockExpiryTests() {
-  group('a Ride V2 waiting for its first press', () {
-    testWidgets('keeps the unlock deadline in its status', (tester) async {
-      final wasScreenshotMode = screenshotMode;
-      screenshotMode = false;
-      addTearDown(() => screenshotMode = wasScreenshotMode);
-      final ride = ZwiftRide(BleDevice(deviceId: 'expiry-ride', name: 'Zwift Ride'))
-        ..firmwareVersion = '1.3.0'
-        ..isConnected = true;
-      final unlockedAt = DateTime.now().subtract(const Duration(hours: 2));
-      propPrefs.setZwiftClickV2LastUnlock(ride.scanResult.deviceId, unlockedAt, keyPrefix: ride.unlockKeyPrefix);
-      ride.debugStartUnlockProof(DateTime.now().subtract(zwiftUnlockProofWindow * 2));
-      expect(ride.unlockAwaitsPress, isTrue);
-      core.connection.devices.add(ride);
+    Future<void> change(ZwiftButtonPhase phase, {DateTime? deadline}) async {
+      ride.buttonState.value = ZwiftButtonState(phase, deadline: deadline);
+      core.connection.signalChange(ride);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+    }
 
-      await _pumpHome(tester);
+    await change(ZwiftButtonPhase.active);
+    expect(bannerText(l.chainReadyTitle), findsOneWidget);
+    await change(ZwiftButtonPhase.expiring, deadline: DateTime.now().add(const Duration(seconds: 38)));
+    expect(bannerText(l.unlock_unlockNow), findsOneWidget);
+    final countdown = find.textContaining('May lock in');
+    expect(find.descendant(of: find.byType(ReadyBanner), matching: countdown), findsOneWidget);
+    expect(find.descendant(of: find.byType(ChainLinkRow), matching: countdown), findsOneWidget);
+    expect(countdown, findsNWidgets(2)); // Once per tab.
+    await change(ZwiftButtonPhase.unavailable);
+    expect(countdown, findsNothing);
+    expect(bannerText(l.chainReadyTitle), findsNothing);
+    expect(bannerText(l.zwiftStatusUnknown), findsOneWidget);
+    await change(ZwiftButtonPhase.locked);
+    expect(find.text(l.rideControllerLocked), findsWidgets);
+    final unlock = find.text(l.unlock_unlockNow);
+    expect(find.descendant(of: find.byType(ControllerButtonsCard), matching: unlock), findsOneWidget);
+    expect(find.descendant(of: find.byType(ChainLinkRow), matching: unlock), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
 
-      final until = DateFormat('EEEE, HH:mm').format(unlockedAt.add(const Duration(days: 1)));
-      final row = find.byWidgetPredicate((w) => w is ChainLinkRow && w.link.deviceId == ride.uniqueId);
-      expect(row, findsOneWidget);
-      expect(tester.widget<ChainLinkRow>(row).statusLabel, contains(until));
-      await tester.pumpWidget(const SizedBox());
-    });
+  testWidgets('Devices shows the live check time even with a cached unlock', (tester) async {
+    final wasScreenshotMode = screenshotMode;
+    screenshotMode = false;
+    addTearDown(() => screenshotMode = wasScreenshotMode);
+    final ride = ZwiftRide(BleDevice(deviceId: 'expiry-ride', name: 'Zwift Ride'))
+      ..firmwareVersion = '1.3.0'
+      ..isConnected = true;
+    propPrefs.setZwiftClickV2LastUnlock(ride.scanResult.deviceId, DateTime.now(), keyPrefix: ride.unlockKeyPrefix);
+    ride.buttonState.value = ZwiftButtonState(
+      ZwiftButtonPhase.active,
+      deadline: DateTime.now().add(const Duration(minutes: 5)),
+    );
+    core.connection.devices.add(ride);
+    await _pumpHome(tester);
+
+    final row = find.byWidgetPredicate((w) => w is ChainLinkRow && w.link.deviceId == ride.uniqueId);
+    expect(tester.widget<ChainLinkRow>(row).statusLabel, AppLocalizations.current.zwiftButtonsActive);
+    expect(find.descendant(of: row, matching: find.textContaining('Next check')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 }

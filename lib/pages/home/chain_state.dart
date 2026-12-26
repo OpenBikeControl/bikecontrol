@@ -95,11 +95,6 @@ enum SetupStepVariant {
   /// Ride V2 instead of the Click V2.
   zwiftRideV2,
 
-  /// [SetupStepId.controllerUnlocked] for a controller with an unlock on
-  /// record that no button press has confirmed since it connected: the step
-  /// asks for a press, not for Zwift.
-  unlockUnconfirmed,
-
   /// [SetupStepId.controllerInRange] for a controller remembered from an
   /// earlier ride that has not connected in this session. It is almost always
   /// just asleep: the step asks to wake it rather than to bring it back in
@@ -148,7 +143,6 @@ class SetupStep {
     required this.id,
     required this.done,
     this.hintArg,
-    this.uncertain = false,
     this.optional = false,
     this.secondaryHintArg,
     this.variant = SetupStepVariant.standard,
@@ -173,13 +167,6 @@ class SetupStep {
   /// [SetupStepId.trainerGearOverlay] in the chain builder.
   final bool optional;
 
-  /// Whether [done] is a best guess rather than a fact. Only
-  /// [SetupStepId.controllerUnlocked] uses it: BikeControl cannot read a Click
-  /// V2's lock state back, so after an unlock it knows when the 24 hours ought
-  /// to run out but not whether the unlock actually took — and the step has to
-  /// say "likely" instead of claiming more than it knows.
-  final bool uncertain;
-
   /// Optional runtime detail folded into the step's hint, e.g. the gear count
   /// and ratio on [SetupStepId.trainerGears]. Kept as raw data so the
   /// localized sentence is assembled in the widget layer.
@@ -195,11 +182,10 @@ class SetupStep {
   /// See [SetupStepVariant].
   final SetupStepVariant variant;
 
-  SetupStep copyWith({bool? done, String? hintArg, bool? uncertain, bool? optional}) => SetupStep(
+  SetupStep copyWith({bool? done, String? hintArg, bool? optional}) => SetupStep(
     id: id,
     done: done ?? this.done,
     hintArg: hintArg ?? this.hintArg,
-    uncertain: uncertain ?? this.uncertain,
     optional: optional ?? this.optional,
     secondaryHintArg: secondaryHintArg,
     variant: variant,
