@@ -52,23 +52,22 @@ Future<void> main() async {
     );
   });
 
-  test('Climb: requests control on connect and logs incline writes', () async {
+  test('Climb: repeats the grade command until the Climb arrives, then stops', () async {
     final device = await connect<WahooKickrClimb>(wahooKickrClimbProfile);
     final session = core.emulation.sessionFor('emulated:kickr-climb')!;
+    await IntegrationEnv.waitFor(() => device.direct, description: 'direct control chosen');
 
+    await device.writeInclineRaw(500); // +5.00% → [0x30, 0x12, 0x14, 0x50]
+    await IntegrationEnv.waitFor(() => device.inclineReported.value == 500, description: 'arrival reported');
     await IntegrationEnv.waitFor(
-      () => session.peripheral.writes.any((w) => w.value.length == 1 && w.value[0] == 0x67),
-      description: 'request-control write',
+      () => session.peripheral.writes.last.value.length == 2 && session.peripheral.writes.last.value[1] == 0x09,
+      description: 'stop write',
     );
 
-    await device.writeInclineRaw(500); // +5.00% → [0x66, 0xF4, 0x01]
-    await IntegrationEnv.waitFor(
-      () => session.peripheral.writes.any(
-        (w) => w.value.length == 3 && w.value[0] == 0x66 && w.value[1] == 0xf4 && w.value[2] == 0x01,
-      ),
-      description: 'incline write',
-    );
-    expect(session.writeLog.value, contains('Set incline 5.0%'));
+    final grades = session.peripheral.writes.where((w) => w.value.length == 4).map((w) => w.value.toList());
+    expect(grades, List.filled(3, [0x30, 0x12, 0x14, 0x50]));
+    expect(session.writeLog.value, contains('Go to grade 5.0%'));
+    expect(session.writeLog.value, contains('Stop'));
   });
 
   test('Headwind: setSpeed writes manual mode then the speed, both logged', () async {
