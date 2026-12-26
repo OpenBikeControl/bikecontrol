@@ -94,16 +94,17 @@ Future<void> main() async {
     startAdvertising(strap);
     await core.connection.performScanning();
 
-    for (var i = 0; i < 3; i++) {
+    // Wait for each new connect, not for the gap before it: the strap keeps
+    // advertising, so on a busy machine it is back before a poll sees it gone.
+    for (var i = 1; i <= 3; i++) {
       await IntegrationEnv.waitFor(
-        () => strap.isConnected && core.connection.devices.whereType<BleHeartRateDevice>().any((d) => d.isConnected),
-        description: 'connect #${i + 1}',
+        () =>
+            strap.connectAttempts >= i &&
+            strap.isConnected &&
+            core.connection.devices.whereType<BleHeartRateDevice>().any((d) => d.isConnected),
+        description: 'connect #$i',
       );
       env.ble.dropConnection(strap.deviceId);
-      await IntegrationEnv.waitFor(
-        () => !core.connection.devices.whereType<BleHeartRateDevice>().any((d) => d.isConnected),
-        description: 'drop #${i + 1}',
-      );
     }
 
     await IntegrationEnv.waitFor(() => gaveUpAlerts().isNotEmpty, description: 'give-up alert');
