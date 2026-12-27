@@ -136,6 +136,22 @@ void main() {
     });
   });
 
+  test('a momentary refusal ends this move, the next grade goes out again', () {
+    fakeAsync((async) {
+      climb.writeInclineRaw(500);
+      async.flushMicrotasks();
+      notify([0x01, 0x30, 0x02]);
+      async.elapse(const Duration(seconds: 5));
+      expect(writes, [wahooClimbDirectGradeToBytes(500)]);
+
+      bool? ok;
+      climb.writeInclineRaw(700).then((v) => ok = v);
+      async.flushMicrotasks();
+      expect(ok, isTrue);
+      expect(writes.last, wahooClimbDirectGradeToBytes(700));
+    });
+  });
+
   test('disconnecting ends the repeats', () {
     fakeAsync((async) {
       climb.writeInclineRaw(500);

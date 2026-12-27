@@ -1391,7 +1391,11 @@ class ProxyDevice extends BluetoothDevice {
       recordError(e, s, context: 'ProxyDevice.silentTrainer');
       // The link refused to close cleanly. Still take this entry off the list,
       // or rediscovery would never connect the trainer again.
-      await core.connection.disconnect(this, forget: false, persistForget: false);
+      try {
+        await core.connection.disconnect(this, forget: false, persistForget: false);
+      } catch (e, s) {
+        recordError(e, s, context: 'ProxyDevice.silentTrainer.fallback');
+      }
     }
     if (core.connection.isScanning.value) {
       core.connection.restartBleScan(reason: 'silent trainer: $this');

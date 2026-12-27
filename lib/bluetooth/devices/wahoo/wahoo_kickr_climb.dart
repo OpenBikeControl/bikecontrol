@@ -110,7 +110,9 @@ class WahooKickrClimb extends BluetoothDevice with Accessory, ManualInclineDevic
         await _endMove();
       case WahooClimbDirectGradeReply.refused:
         if (_refused) return;
-        _refused = true;
+        // 0x05 "unsupported" is for good. Any other refusal can be momentary
+        // (the motor still stopping): this move ends, the next grade tries again.
+        if (bytes[2] == 0x05) _refused = true;
         _cancelRepeat();
         actionStreamInternal.add(
           LogNotification(

@@ -6,12 +6,20 @@ import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:flutter/foundation.dart';
 
+bool _analogBudgetErrorReported = false;
+
 /// The same budget a button press runs on: an analog value stops once the
 /// daily command limit is used up. Updates themselves don't spend commands.
 bool obcAnalogValueAllowed() {
   try {
     return IAPManager.instance.canExecuteCommand;
-  } catch (_) {
+  } catch (e, s) {
+    // Not ready yet (e.g. before the purchase state is known): let it through,
+    // as a press would be. Values go out every few milliseconds: report once.
+    if (!_analogBudgetErrorReported) {
+      _analogBudgetErrorReported = true;
+      recordError(e, s, context: 'obcAnalogValueAllowed');
+    }
     return true;
   }
 }

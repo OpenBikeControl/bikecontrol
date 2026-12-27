@@ -1964,7 +1964,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
 
     final connected = device.isConnected;
-    final status = device is ZwiftUnlock && device.showsButtonState ? device.buttonState.value : null;
+    // A setup still to finish shows its own step, not the button state.
+    final status = device is ZwiftUnlock && device.showsButtonState && device.setupNeed != DeviceSetupNeed.setup
+        ? device.buttonState.value
+        : null;
     return ChainLinkRow(
       key: ValueKey('devices-controller-${device.uniqueId}'),
       link: link,
