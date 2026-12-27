@@ -1,8 +1,10 @@
-8.3.0
-- Drücke die Schaltflächen in MyWhoosh mit deinem Controller auf demselben Gerät (ab Android 11): Kreuzungen, Workout-Intensität, ERG, Wenden, Menüs und Emotes.
-- Ändere die Overlay-Größe mit zwei Fingern.
-- Gib Controllern Namen. Belege zwei rechte Click V2 getrennt.
-- Warnung bei fast leerem Sensor-Akku.
-- HEADWIND-Tastenschritt: 5, 10 oder 25 %.
-- Einheiten folgen der Region des Geräts.
-- Korrekturen für Zwift Click V2, ROUVY, Elite-Trainer und das Schließen der App.
+8.4.0
+- Steigung und Wind selbst einstellen, mit BikeControl als Trainer-App.
+- „Wie mein Rad“: Radumfang, drei Kettenblätter, Zähne mit Komma.
+- Garmin Tacx Alpine und Wattbike-Atom-Schalthebel (Beta).
+- Panoroad: Zwift-Paddles und Gamepads schauen sich um und bremsen.
+- KICKR CLIMB folgt der Steigung auch allein.
+- Das Overlay zeigt wieder die Gangnummer.
+- BikeControl auf Tschechisch.
+- Ein verstummter Trainer verbindet sich neu.
+- Fixes für Zwift Click V2, SRAM AXS vorne und Rizer/Sterzo.

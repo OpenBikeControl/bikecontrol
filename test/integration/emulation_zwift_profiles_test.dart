@@ -23,13 +23,8 @@ Future<void> main() async {
 
   setUp(() async {
     await env.resetState();
-    // ZwiftClickV2 (and thus its left/right sides) reads `propPrefs` — a
-    // separate global from the `prop` package — on every button click
-    // (isLikelyUnlocked). IntegrationEnv.resetState() only wires up
-    // core.settings.prefs, not this second prefs instance (only
-    // Settings.init(), which production startup calls but the harness
-    // doesn't, does that). Initialize it here so Click V2 button presses
-    // don't hit a LateInitializationError.
+    // Session setup also reads the controller preferences initialized by
+    // Settings.init() in production.
     propPrefs.initialize(core.settings.prefs);
     // These tests exercise a *connected* Click V2's button/profile behaviour;
     // which unlock mode the rider picked is orthogonal to that. env.resetState()

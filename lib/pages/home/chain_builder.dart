@@ -85,13 +85,11 @@ List<ChainLink> _controllerLinks(ChainInputs inputs) {
     // false, and neither is what the rider has to do.
     final steps = controller.needsUnlockModeChoice
         ? <SetupStep>[
-            if (controller.requiresBluetooth)
-              SetupStep(id: SetupStepId.controllerBluetoothReady, done: bluetoothReady),
+            if (controller.requiresBluetooth) SetupStep(id: SetupStepId.controllerBluetoothReady, done: bluetoothReady),
             const SetupStep(id: SetupStepId.controllerClickV2Setup, done: false),
           ]
         : <SetupStep>[
-            if (controller.requiresBluetooth)
-              SetupStep(id: SetupStepId.controllerBluetoothReady, done: bluetoothReady),
+            if (controller.requiresBluetooth) SetupStep(id: SetupStepId.controllerBluetoothReady, done: bluetoothReady),
             // Pairing is history: once done it stays ticked even while the device is
             // away. A device we have merely discovered has no such history yet.
             SetupStep(
@@ -134,13 +132,7 @@ List<ChainLink> _controllerLinks(ChainInputs inputs) {
               SetupStep(
                 id: SetupStepId.controllerUnlocked,
                 done: controller.unlocked!,
-                hintArg: controller.unlockedUntil,
-                uncertain: controller.unlockUncertain,
-                variant: controller.unlockAwaitsPress
-                    ? SetupStepVariant.unlockUnconfirmed
-                    : controller.unlockIsRideV2
-                    ? SetupStepVariant.zwiftRideV2
-                    : SetupStepVariant.standard,
+                variant: controller.unlockIsRideV2 ? SetupStepVariant.zwiftRideV2 : SetupStepVariant.standard,
               ),
             // An offer, not work: once the derailleur's config has been updated
             // its own shifting is off, and the rider can hand it back at any

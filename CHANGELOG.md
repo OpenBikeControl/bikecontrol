@@ -1,3 +1,29 @@
+### 8.4.0 (27-12-2026)
+**Features**:
+- (Pro) Ride your own terrain: with BikeControl as the trainer app, set the slope from -10 to +20 % and a head- or tailwind on the Ride tab.
+- (Pro) "Like my bike" gears: set your wheel circumference, up to three chainrings and teeth up to 99, also with decimals.
+- (Base) Garmin Tacx Alpine (beta): steer with it and let it follow your trainer app's incline.
+- (Base) Wattbike Atom (beta): use the Atom's shifters as a controller.
+- (Base) Panoroad is now a supported app. A Zwift paddle or a gamepad stick can look left and right, and a paddle or trigger set to Brake brakes as hard as you push it.
+- (Pro) The gear overlay now works on Linux.
+- (Base) BikeControl is now available in Czech.
+
+**Improvements**:
+- (Base) KICKR CLIMB follows the gradient when it is connected to BikeControl on its own.
+- (Pro) The overlay shows the gear number again. Chainring × cog, such as 50×17, can be switched on in the overlay settings.
+- (Base) A right Zwift Click V2 on its own moves through MyWhoosh's menus.
+- (Base) On a computer, MyWhoosh's on-screen buttons no longer miss clicks. Your controller can also close the reward page and change a power or heart rate target.
+
+**Fixes**:
+- (Pro) A trainer that stops sending data mid-ride without disconnecting now reconnects by itself.
+- (Pro) Apple Watch heart rate reaches BikeControl again on iOS 26 and later.
+- (Base) SRAM AXS: pressing both levers at once shifts the front derailleur reliably.
+- (Base) Zwift Click V2: MyWhoosh no longer loses the trainer once a minute, ROUVY connects the Click more reliably, and the left Click connects again after you remove it from Ignored devices.
+- (Base) Elite Rizer, Sterzo and Tacx Alpine stop steering as soon as the bars are back in the center.
+- (Base) iOS: the volume buttons of media remotes work again.
+- (Base) Units follow the measurement system set on iPhone, iPad, Mac and Windows, not the country of the device language.
+- (Base) "Restart to update" opens BikeControl again on Android and on a computer, instead of only closing it.
+
 ### 8.3.0 (20-12-2026)
 **Features**:
 - (Base) On a computer, press MyWhoosh's on-screen buttons with your controller. Choose the way at junctions, change the workout intensity, switch ERG on or off, make a U-turn, skip, pause and move through the menus.

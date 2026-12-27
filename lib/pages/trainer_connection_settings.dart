@@ -167,6 +167,7 @@ class _LanguageSelectState extends State<LanguageSelect> {
     'it': 'Italiano',
     'fr': 'Français',
     'pl': 'Polski',
+    'cs': 'Čeština',
     'zh': '简体中文',
   };
 

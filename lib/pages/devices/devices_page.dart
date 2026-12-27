@@ -245,22 +245,22 @@ class _OtherInputsSectionState extends State<OtherInputsSection> {
               ),
             ),
           if (HostPlatform.isAndroid) const AndroidMediaRemotesRow(),
-          if (held > 0)
-            BkGroupedRow(
-              key: const ValueKey('devices-ignored'),
-              icon: LucideIcons.eyeOff,
-              quietIcon: true,
-              title: l10n.ignoredDevices,
-              trailing: Text('$held'),
-              chevron: true,
-              onPressed: () async {
-                await showDialog(context: context, builder: (_) => const IgnoredDevicesDialog());
-                widget.onUpdate();
-                if (mounted) setState(() {});
-              },
-            ),
+          // Always there, also at 0: riders are sent here to get a device back,
+          // and a missing row reads like a missing feature.
+          BkGroupedRow(
+            key: const ValueKey('devices-ignored'),
+            icon: LucideIcons.eyeOff,
+            quietIcon: true,
+            title: l10n.ignoredDevices,
+            trailing: Text('$held'),
+            chevron: true,
+            onPressed: () async {
+              await showDialog(context: context, builder: (_) => const IgnoredDevicesDialog());
+              widget.onUpdate();
+              if (mounted) setState(() {});
+            },
+          ),
         ];
-        if (rows.isEmpty) return const SizedBox.shrink();
         return BkGroupedSection(
           key: const ValueKey('devices-other-inputs'),
           header: l10n.devicesOtherInputs,

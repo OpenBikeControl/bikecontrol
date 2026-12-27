@@ -91,14 +91,12 @@ class ZwiftRide extends ZwiftDevice with ZwiftUnlock {
   @override
   String toString() => isRideV2 ? rideV2Label : super.toString();
 
-  /// A locked Ride V2 hides its Zwift service. That is its normal state until
-  /// it has been unlocked in Zwift, so tell the rider how to unlock it instead
-  /// of failing the connect.
+  /// A missing service prevents a live reading. Offer the direct connection steps.
   @override
   bool handleHiddenUnlockService() {
     if (!isRideV2) return false;
     actionStreamInternal.add(
-      LogNotification('$this is locked: its Zwift service is hidden until it is unlocked in Zwift.'),
+      LogNotification('$this has no visible Zwift service.'),
     );
     showZwiftRideV2LockedToast(this);
     return true;
@@ -109,7 +107,11 @@ class ZwiftRide extends ZwiftDevice with ZwiftUnlock {
     // Zwift and Rouvy unlock it themselves, so there is no unlock action
     // here — riders still look for one, so say who does it.
     if (isRideV2 && !screenshotMode && trainerAppUnlocksZwiftControllers()) {
-      return [const ZwiftRideV2TrainerAppUnlocksNote(), ...super.showAdditionalInformation(context)];
+      return [
+        ...unlockWarnings(context),
+        const ZwiftRideV2TrainerAppUnlocksNote(),
+        ...super.showAdditionalInformation(context),
+      ];
     }
     if (!requiresZwiftUnlock || screenshotMode) return super.showAdditionalInformation(context);
     return [ZwiftRideV2UnlockSection(device: this)];
@@ -170,7 +172,7 @@ class ZwiftRide extends ZwiftDevice with ZwiftUnlock {
     Opcode? opcode = Opcode.valueOf(bytes[0]);
     Uint8List message = bytes.sublist(1);
 
-    if (kDebugMode) {
+    if (kDebugMode && opcode != Opcode.VENDOR_MESSAGE) {
       print(
         '${DateTime.now().toString().split(" ").last} Received $opcode: ${bytes.map((e) => e.toRadixString(16).padLeft(2, '0')).join(' ')}',
       );
@@ -238,8 +240,7 @@ class ZwiftRide extends ZwiftDevice with ZwiftUnlock {
         break;
       case Opcode.CONTROLLER_NOTIFICATION:
         try {
-          final buttonsClicked = processClickNotification(message);
-          handleButtonsClicked(buttonsClicked);
+          handleClickNotification(message);
         } catch (e) {
           actionStreamInternal.add(LogNotification(e.toString()));
         }
@@ -288,6 +289,13 @@ class ZwiftRide extends ZwiftDevice with ZwiftUnlock {
     try {
       for (final paddle in status.analogPaddles) {
         if (paddle.hasLocation() && paddle.hasAnalogValue()) {
+          // The raw travel, for a paddle assigned to Look Around.
+          switch (paddle.location.value) {
+            case 0:
+              paddleTravel(right: false, value: paddle.analogValue);
+            case 1:
+              paddleTravel(right: true, value: paddle.analogValue);
+          }
           if (paddle.analogValue.abs() >= analogPaddleThreshold) {
             final button = switch (paddle.location.value) {
               0 => ZwiftPaddle.button(right: false, value: paddle.analogValue), // L0 = left paddle

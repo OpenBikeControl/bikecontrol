@@ -25,18 +25,18 @@ abstract interface class GearStateSink {
 }
 
 /// The OBC position of [currentGear]. With front shifting the flat index
-/// concatenates the rings: the small ring is gears 1..[maxGear], the large
-/// ring [maxGear]+1..2×[maxGear].
+/// concatenates the rings: the small ring is gears 1..[maxGear], the next
+/// ring [maxGear]+1..2×[maxGear], and so on.
 ObcGearPosition obcGearPosition({
   required int currentGear,
   required int maxGear,
   required bool frontShiftEnabled,
-  required bool largeRing,
+  required int frontPosition,
 }) {
   if (!frontShiftEnabled) return ObcGearPosition(flat: currentGear);
   return ObcGearPosition(
-    flat: largeRing ? maxGear + currentGear : currentGear,
-    chainring: largeRing ? 2 : 1,
+    flat: (frontPosition - 1) * maxGear + currentGear,
+    chainring: frontPosition,
     cassette: currentGear,
   );
 }
@@ -351,7 +351,7 @@ class BridgeGearPosition extends ValueNotifier<ObcGearPosition?> {
             currentGear: def.currentGear.value,
             maxGear: def.maxGear,
             frontShiftEnabled: def.frontShiftEnabled,
-            largeRing: def.frontRing.value == FrontRing.large,
+            frontPosition: def.frontPosition,
           );
   }
 

@@ -28,7 +28,7 @@ import 'package:bike_control/widgets/ignored_devices_nearby_hint.dart';
 import 'package:bike_control/widgets/ui/bk_motion.dart';
 import 'package:bike_control/widgets/ui/bk_touch_target.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
-import 'package:intl/intl.dart';
+import 'package:bike_control/widgets/zwift_button_status.dart';
 import 'package:bike_control/pages/home/trainer_connected_twice_banner.dart';
 import 'package:bike_control/pages/home/chain_builder.dart';
 import 'package:bike_control/pages/home/chain_inputs.dart';
@@ -63,6 +63,7 @@ import 'package:bike_control/services/network_self_test/probes/passive_probes.da
 import 'package:bike_control/utils/requirements/local_network.dart';
 import 'package:bike_control/utils/requirements/multi.dart';
 import 'package:bike_control/widgets/drivetrain/drivetrain_controls.dart';
+import 'package:bike_control/widgets/home/ride_terrain.dart';
 import 'package:bike_control/widgets/home/ampel.dart';
 import 'package:bike_control/widgets/home/chain_card.dart';
 import 'package:bike_control/widgets/home/chain_highlight.dart';
@@ -694,31 +695,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   BaseDevice? _controllerById(String? uniqueId) =>
       uniqueId == null ? null : _knownControllers.firstOrNullWhere((d) => d.uniqueId == uniqueId);
 
-  /// Whether [device] is unlocked, or null when unlocking does not apply.
-  ///
-  /// Only controllers Zwift locks to its own app need it — the Zwift Click V2
-  /// in the modes that actually use Zwift to unlock (the legacy unified
-  /// controller, which has no other way, and the left puck when the rider chose
-  /// unlock-with-Zwift) and the Zwift Ride V2. The left puck on the restart
-  /// workaround never unlocks — it reboots itself instead — so a step telling
-  /// the rider to open Zwift would be wrong there, and the right puck was never
-  /// locked at all. See [ZwiftUnlock.requiresZwiftUnlock].
+  // Unreported status is neither a failed setup step nor a verified unlock.
   bool? _unlockState(BaseDevice device) {
-    if (device is! ZwiftUnlock || !device.requiresZwiftUnlock) return null;
-    return device.isUnlockedForStatus;
+    if (device is! ZwiftUnlock || !device.showsButtonState || !device.requiresZwiftUnlock) return null;
+    final state = device.buttonState.value;
+    if (state.needsUnlock) return false;
+    return state.active ? true : null;
   }
-
-  /// When this controller's unlock runs out, or null if it isn't unlocked.
-  /// Formatted here, next to the other display concerns — the chain model
-  /// itself stays free of locales and date formats.
-  String? _unlockedUntil(BaseDevice device) {
-    if (device is! ZwiftUnlock || !device.requiresZwiftUnlock) return null;
-    final until = device.unlockedUntil;
-    return until == null ? null : DateFormat('EEEE, HH:mm').format(until);
-  }
-
-  bool _unlockUncertain(BaseDevice device) =>
-      device is ZwiftUnlock && device.requiresZwiftUnlock && device.isLikelyUnlocked;
 
   DevicePresence _presenceOf(BaseDevice device, {required bool isStandIn}) {
     if (device.isConnected) return DevicePresence.connected;
@@ -856,10 +839,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             hasKnownButtons: device.availableButtons.isNotEmpty,
             requiresBluetooth: device is BluetoothDevice,
             unlocked: _unlockState(device),
-            unlockedUntil: _unlockedUntil(device),
-            unlockUncertain: _unlockUncertain(device),
             unlockIsRideV2: device is ZwiftUnlock && device.isRideV2,
-            unlockAwaitsPress: device is ZwiftUnlock && device.requiresZwiftUnlock && device.unlockAwaitsPress,
             sramSetupDone: device is SramAxs ? !device.needsGuidedSetup : null,
             shimanoSetupDone: device is ShimanoDi2 ? device.buttonModeSetupDone : null,
             sramCanRestore: device is SramAxs && device.canRestoreShifting,
@@ -1066,6 +1046,45 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   static bool _rideTwoColumns({required double window, required double content}) =>
       window >= Breakpoints.medium && content >= 520;
 
+  /// A completed setup alone cannot confirm that a controller is sending buttons.
+  ZwiftUnlock? _controllerNeedingAttention() {
+    ZwiftUnlock? selected;
+    int priority = 0;
+    for (final device in core.connection.controllerDevices.whereType<ZwiftUnlock>()) {
+      if (!device.showsButtonState) continue;
+      final rank = switch (device.buttonState.value.phase) {
+        ZwiftButtonPhase.locked || ZwiftButtonPhase.hidden => 4,
+        ZwiftButtonPhase.expiring => 3,
+        ZwiftButtonPhase.unavailable => 2,
+        ZwiftButtonPhase.checking || ZwiftButtonPhase.verifying => 1,
+        ZwiftButtonPhase.active => 0,
+      };
+      if (rank > priority) {
+        selected = device;
+        priority = rank;
+      }
+    }
+    return selected;
+  }
+
+  ControllerNotice _controllerNotice(ZwiftUnlock device) {
+    final state = device.buttonState.value;
+    return (
+      name: device.displayName(context),
+      action: state.phase == ZwiftButtonPhase.expiring && device.requiresZwiftUnlock
+          ? ZwiftUnlockButton(device: device)
+          : null,
+      detail: state.phase == ZwiftButtonPhase.expiring && state.deadline != null
+          ? ZwiftButtonCountdown(deadline: state.deadline!, possibleLock: true)
+          : Text(state.label(context)).small.muted,
+      status: switch (state.phase) {
+        ZwiftButtonPhase.locked => LinkStatus.problem,
+        ZwiftButtonPhase.hidden || ZwiftButtonPhase.expiring => LinkStatus.attention,
+        _ => LinkStatus.off,
+      },
+    );
+  }
+
   Widget _buildRide(ChainInputs inputs, List<ChainLink> links, ChainBanner banner) {
     final trial = _trialState();
     final vsBudget = vsBudgetCardState(
@@ -1116,6 +1135,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       scanning: core.connection.isScanning.value,
     );
 
+    final noticeDevice = shownBanner.kind == ChainBannerKind.ready ? _controllerNeedingAttention() : null;
     final status = <Widget>[
       // Trainer app paired to the real trainer instead of BikeControl: shifting
       // can't work, so it leads the stack until fixed. Carries its own gap.
@@ -1124,6 +1144,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         valueListenable: core.helpAssistantAvailability.available,
         builder: (context, assistantAvailable, _) => ReadyBanner(
           banner: shownBanner,
+          controllerNotice: noticeDevice == null ? null : _controllerNotice(noticeDevice),
           appName: inputs.app.name,
           brokenLinkName: _linkName(links, shownBanner.targetLinkId),
           onAction: shownBanner.hasAction
@@ -1195,6 +1216,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           );
           final vs = _vsSlot(inputs, links, stacked: twoColumns);
           final buttons = _yourButtons(
+            noticeDevice: noticeDevice,
             wide: !twoColumns && constraints.maxWidth >= Breakpoints.compact,
             // On a desktop the button list is the map at a glance; the right
             // column puts it under the pods (see [ControllerButtonsCard]).
@@ -1299,7 +1321,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         return const TrainerMark();
       case ChainLinkKey.app:
         final app = core.settings.getTrainerApp();
-        return app == null ? null : TrainerAppMark(name: app.name, logoAsset: app.logoAsset, logoUrl: app.logoUrl);
+        return app == null ? null : TrainerAppMark(name: app.name, logoAsset: app.logoAsset, logoSvg: app.logoSvg, logoUrl: app.logoUrl);
       case ChainLinkKey.sensors:
         return const BkIconTile(icon: LucideIcons.heartPulse);
     }
@@ -1585,6 +1607,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        RideTerrainLine(
+          definition: definition,
+          terrain: core.manualTerrain,
+          live: !screenshotMode,
+        ),
         AnimatedBuilder(
           animation: Listenable.merge([
             definition.gearRatios,
@@ -1669,7 +1696,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// [wide] lets a controller list its buttons beside its picture;
   /// [showButtonList] lists them at all — beside the picture where the column
   /// has room, else under it.
-  Widget? _yourButtons({required bool wide, required bool showButtonList}) {
+  Widget? _yourButtons({required bool wide, required bool showButtonList, required ZwiftUnlock? noticeDevice}) {
     final l = context.i18n;
     // Right after launch the remembered controllers stand in until they are
     // back (see [Connection.startupReconnecting]) — on the cards they will
@@ -1757,6 +1784,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   onUpdate: _update,
                   onEdit: () => _openController(device),
                   showDeviceHeader: single == null,
+                  statusInBanner: identical(noticeDevice, device),
                   // Held back for its setup is not on its way.
                   connecting: reconnecting.contains(device.uniqueId) && !device.isConnected && device.setupNeed == null,
                   awayLabel: awayLabel(device),
@@ -1936,6 +1964,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
 
     final connected = device.isConnected;
+    // A setup still to finish shows its own step, not the button state.
+    final status = device is ZwiftUnlock && device.showsButtonState && device.setupNeed != DeviceSetupNeed.setup
+        ? device.buttonState.value
+        : null;
     return ChainLinkRow(
       key: ValueKey('devices-controller-${device.uniqueId}'),
       link: link,
@@ -1944,12 +1976,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       leading: ControllerMark(device: device, live: connected, size: deviceMarkSize),
       title: link.title,
       subtitle: _controllerSubtitle(device),
-      statusLabel: _controllerStatusLabel(link, device),
-      statusDetail: _batteryReadout(device),
+      statusLabel: status?.label(context) ?? _controllerStatusLabel(link, device),
+      statusTone: status?.tone,
+      statusBelowTitle: status != null,
+      titleTrailing: status == null ? null : _batteryReadout(device),
+      statusDetail: status == null
+          ? _batteryReadout(device)
+          : status.deadline == null
+          ? null
+          : ZwiftButtonCountdown(deadline: status.deadline!, possibleLock: status.phase == ZwiftButtonPhase.expiring),
       statusBadges: _controllerBadges(device),
       onTap: () => _openController(device),
       onInstructions: () => _openInstructions(link),
-      instructionsLabel: link.activeStep?.id == SetupStepId.controllerClickV2Setup ? l.chainSetUp : null,
+      instructionsLabel: switch (link.activeStep?.id) {
+        SetupStepId.controllerClickV2Setup => l.chainSetUp,
+        SetupStepId.controllerUnlocked => l.unlock_unlockNow,
+        _ => null,
+      },
     );
   }
 
@@ -2014,7 +2057,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     // one sitting right there connected, and calling that "out of range" is
     // simply false.
     if (device != null && device.isConnected) {
-      return _unlockStatusLabel(device) ?? context.i18n.connected;
+      return context.i18n.connected;
     }
     // Right after launch, on its way back on its own.
     if (device != null && core.connection.startupReconnecting.value.contains(device.uniqueId)) {
@@ -2044,27 +2087,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (device is ZwiftDevice && device.hasNewerFirmwareVersion)
         Icon(LucideIcons.circleArrowUp, size: 13, color: scheme.mutedForeground),
     ];
-  }
-
-  /// For an unlocked Click V2 or Ride V2, when its unlock runs out — which is
-  /// worth more than "Connected", because that is the fact about to stop being
-  /// true. Null for anything else, including one that is currently locked: the
-  /// checklist step carries that, and a stale deadline would contradict it.
-  String? _unlockStatusLabel(BaseDevice device) {
-    // Store renders don't carry an expiry date.
-    if (screenshotMode || _unlockState(device) == null) return null;
-    final until = _unlockedUntil(device);
-    if (until == null) return null;
-    // A stored unlock that is still valid but waits for a first press: the
-    // checklist asks for the press, and the deadline stays in view, so the
-    // rider doesn't read "Connected" as the unlock having ended.
-    if (_unlockState(device) == false) {
-      final awaitsPress = device is ZwiftUnlock && device.unlockAwaitsPress;
-      return awaitsPress ? context.i18n.chainStatusConnectedUnlockedUntil(until) : null;
-    }
-    return _unlockUncertain(device)
-        ? context.i18n.chainStepUnlockedLikelyUntil(until)
-        : context.i18n.chainStepUnlockedUntil(until);
   }
 
   Widget _trainerRow(ChainLink link, ChainInputs inputs) {
@@ -2344,7 +2366,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       highlight: _highlights.tickFor(link.id),
       appName: inputs.app.name,
       leading: app != null
-          ? TrainerAppMark(name: app.name, logoAsset: logo, logoUrl: app.logoUrl, size: deviceMarkSize)
+          ? TrainerAppMark(name: app.name, logoAsset: logo, logoSvg: app.logoSvg, logoUrl: app.logoUrl, size: deviceMarkSize)
           : _tile(LucideIcons.monitor, live: false),
       title: link.title.isEmpty ? l.chainAppTitle : link.title,
       subtitle: app == null ? null : connectionMethodSummary(context),

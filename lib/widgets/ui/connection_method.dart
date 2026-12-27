@@ -556,7 +556,11 @@ Future<bool> enableLocalControl(BuildContext context) async {
 /// Asks for what pressing MyWhoosh's on-screen buttons still needs. Returns
 /// whether it works afterwards.
 Future<bool> enableScreenActions(BuildContext context) async {
-  if (!core.settings.getLocalEnabled() && !await enableLocalControl(context)) return false;
+  // Local can be on without its permission, such as the accessibility service
+  // switched off in the system settings since.
+  final ready = core.settings.getLocalEnabled() && await core.permissions.getLocalControlRequirements().allGranted;
+  if (!context.mounted) return false;
+  if (!ready && !await enableLocalControl(context)) return false;
   if (!context.mounted) return false;
   if (HostPlatform.isAndroid) {
     if (core.settings.getScreenActionsConsent()) return true;

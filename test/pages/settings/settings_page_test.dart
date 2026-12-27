@@ -4,7 +4,9 @@
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show OtherLocalizationsDelegate, screenshotMode;
+import 'package:bike_control/pages/proxy_device_details.dart';
 import 'package:bike_control/pages/settings/settings_page.dart';
+import 'package:bike_control/pages/shell/app_shell.dart';
 import 'package:bike_control/pages/trainer_connection_settings.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
@@ -137,6 +139,35 @@ Future<void> main() async {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(TrainerConnectionSettingsPage), findsOneWidget);
+    });
+
+    testWidgets('virtual shifting without a trainer: the row says so and leads to Devices', (tester) async {
+      final shell = ShellController();
+      ShellController.active = shell;
+      addTearDown(() => ShellController.active = null);
+      shell.select(AppSection.settings);
+      await _pumpSettings(tester);
+
+      final row = find.byKey(const ValueKey('settings-vs'));
+      expect(find.descendant(of: row, matching: find.text(l.noProxyTrainerConnected)), findsOneWidget);
+      await tester.tap(row);
+      await tester.pump();
+      expect(shell.section.value, AppSection.devices);
+    });
+
+    testWidgets('virtual shifting with a connected trainer that does not shift: off, and opens the trainer', (
+      tester,
+    ) async {
+      final trainer = ProxyDevice(BleDevice(deviceId: 'settings-vs-kickr', name: 'Wahoo KICKR'))..isConnected = true;
+      core.connection.devices.add(trainer);
+      await _pumpSettings(tester);
+
+      final row = find.byKey(const ValueKey('settings-vs'));
+      expect(find.descendant(of: row, matching: find.text(l.statusOff)), findsOneWidget);
+      await tester.tap(row);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(ProxyDeviceDetailsPage), findsOneWidget);
     });
 
     testWidgets('one row for the trainer app and its connection, not two to the same page', (tester) async {

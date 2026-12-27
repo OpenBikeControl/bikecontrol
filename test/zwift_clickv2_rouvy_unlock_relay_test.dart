@@ -1,6 +1,7 @@
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
 import 'package:bike_control/bluetooth/emulation/emulated_ble_platform.dart';
+import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
@@ -118,13 +119,17 @@ void main() {
       expect(core.rouvyMdnsEmulator.clickEmulator.pendingChallenge, _challenge);
     });
 
-    test('an already unlocked Click sends nothing to Rouvy', () async {
+    test('a challenge after the answer means it is still locked: Rouvy gets it', () async {
       final click = _connectedClick();
-      click.isUnlocked.value = true;
+      await _receiveChallenge(click);
+      core.rouvyMdnsEmulator.clickEmulator.onAuthResponse!(_longReply);
+      await Future<void>.delayed(Duration.zero);
+      expect(click.isUnlocked.value, isTrue);
 
       await _receiveChallenge(click);
 
-      expect(core.rouvyMdnsEmulator.clickEmulator.pendingChallenge, isNull);
+      expect(click.isUnlocked.value, isFalse);
+      expect(core.rouvyMdnsEmulator.clickEmulator.pendingChallenge, _challenge);
     });
 
     test('disconnecting the Click withdraws its challenge', () async {
@@ -132,6 +137,18 @@ void main() {
       await _receiveChallenge(click);
 
       await click.disconnect();
+
+      expect(core.rouvyMdnsEmulator.clickEmulator.pendingChallenge, isNull);
+    });
+
+    test('switching to Rouvy long after the challenge does not offer it', () async {
+      core.settings.setTrainerApp(Zwift());
+      final click = _connectedClick();
+      await _receiveChallenge(click);
+      click.debugSetChallengeAt(DateTime.now().subtract(const Duration(seconds: 38)));
+
+      core.settings.setTrainerApp(Rouvy());
+      click.onTrainerAppChanged();
 
       expect(core.rouvyMdnsEmulator.clickEmulator.pendingChallenge, isNull);
     });
@@ -147,6 +164,13 @@ void main() {
 
       expect(core.rouvyMdnsEmulator.clickEmulator.pendingChallenge, _challenge);
     });
+  });
+
+  test('the log names the controller a press came from', () {
+    expect(
+      ButtonNotification(device: _connectedClick(), buttonsClicked: [ZwiftButtons.shiftUpLeft]).toString(),
+      'Buttons: Shift Up Left (Zwift Click V2)',
+    );
   });
 
   test('with Zwift selected the Rouvy endpoint is left alone', () async {

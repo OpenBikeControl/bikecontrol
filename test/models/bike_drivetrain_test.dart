@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:bike_control/models/bike_drivetrain.dart';
 import 'package:bike_control/models/shifting_config.dart';
 import 'package:bike_control/pages/proxy_device_details/drivetrain_catalog.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
+import 'package:universal_ble/universal_ble.dart';
 
 void main() {
   final base = ShiftingConfig.defaults(trainerKey: 'kickr');
@@ -12,7 +16,7 @@ void main() {
   group('ratios', () {
     test('1× 42 on an 11-speed 11-34: eleven gears, easiest first, no front shift', () {
       final d = BikeDrivetrain.tryCreate([42], cassette('shimano-11-11-34').cogs)!;
-      expect(d.isDouble, isFalse);
+      expect(d.hasFrontRings, isFalse);
       expect(d.ratios.length, 11);
       expect(d.ratios.first, closeTo(42 / 34, 1e-9));
       expect(d.ratios.last, closeTo(42 / 11, 1e-9));
@@ -33,7 +37,7 @@ void main() {
     test('2× 50/34 on a 12-speed 11-34: small-ring ratios, the big ring lands on 50/cog', () {
       final cogs = cassette('shimano-12-11-34').cogs;
       final d = BikeDrivetrain.tryCreate([50, 34], cogs)!;
-      expect(d.isDouble, isTrue);
+      expect(d.hasFrontRings, isTrue);
       final cfg = d.applyTo(base);
       expect(cfg.maxGear, 12);
       expect(cfg.frontShiftEnabled, isTrue);
@@ -100,6 +104,61 @@ void main() {
     });
   });
 
+  group('three rings, fractions and wheel size', () {
+    const cogs = [11, 13, 15, 18, 21, 24, 28];
+
+    test('3×: ratios on the small ring, all three rings in the config', () {
+      final d = BikeDrivetrain.tryCreate([39, 50, 30], cogs)!;
+      expect(d.chainrings, [50, 39, 30]);
+      expect(d.ratios.first, closeTo(30 / 28, 1e-9));
+      final cfg = d.applyTo(ShiftingConfig.defaults(trainerKey: 'k'));
+      expect(cfg.frontShiftEnabled, isTrue);
+      expect(cfg.chainringTeeth, [30, 39, 50]);
+      // And back to a 2×: no middle ring stays behind.
+      final twoBy = BikeDrivetrain.tryCreate([50, 34], cogs)!.applyTo(cfg);
+      expect(twoBy.chainringTeeth, [34, 50]);
+      expect(d.gearLabel(gear: 1, frontPosition: 2), '39×28');
+    });
+
+    test('a hub gear as a fractional ring', () {
+      final d = BikeDrivetrain.tryCreate([62.75], cogs)!;
+      expect(d.ratios.last, closeTo(62.75 / 11, 1e-9));
+      expect(d.chainringLabel, '62.75');
+      expect(d.gearLabel(gear: 7, frontPosition: 1), '63×11', reason: 'whole teeth at a glance');
+    });
+
+    test('a smaller wheel makes every gear easier by the same share', () {
+      final d = BikeDrivetrain.tryCreate([62.75], [18], wheelCircumferenceCm: 155)!;
+      expect(d.ratios.single, closeTo(62.75 / 18 * 155 / 220, 1e-9));
+      expect(d, isNot(BikeDrivetrain.tryCreate([62.75], [18])));
+      expect(BikeDrivetrain.tryCreate([50], [18], wheelCircumferenceCm: 79), isNull);
+      expect(BikeDrivetrain.tryCreate([50], [18], wheelCircumferenceCm: 251), isNull);
+    });
+
+    test('all of it survives storage, and a bike saved before has the standard wheel', () {
+      final d = BikeDrivetrain.tryCreate([85.21, 62.75, 46.04], cogs, wheelCircumferenceCm: 154.5)!;
+      final cfg = d.applyTo(ShiftingConfig.defaults(trainerKey: 'k'));
+      final back = ShiftingConfig.fromJson(jsonDecode(jsonEncode(cfg.toJson())) as Map<String, dynamic>);
+      expect(back, cfg);
+      expect(back.bikeDrivetrain, d);
+      expect(
+        BikeDrivetrain.fromJson({'chainrings': [50, 34], 'cogs': cogs}),
+        BikeDrivetrain.tryCreate([50, 34], cogs),
+      );
+    });
+
+    test('a ratio the trainer cannot take is capped the way it caps it', () {
+      final d = BikeDrivetrain.tryCreate([99], [9], wheelCircumferenceCm: 250)!;
+      final def = FitnessBikeDefinition(
+        connectedDevice: BleDevice(deviceId: 't', name: 'T'),
+        connectedDeviceServices: const [],
+        data: ValueNotifier(''),
+      )..setMaxGear(1);
+      def.setGearRatios(d.ratios);
+      expect(d.matches(def.gearRatios.value), isTrue);
+    });
+  });
+
   group('limits', () {
     test('1 to 30 cogs', () {
       expect(BikeDrivetrain.tryCreate([42], []), isNull);
@@ -108,12 +167,12 @@ void main() {
       expect(BikeDrivetrain.tryCreate([42], List.generate(31, (i) => 10 + i)), isNull);
     });
 
-    test('chainrings 20 to 60 teeth', () {
+    test('chainrings 20 to 99 teeth', () {
       expect(BikeDrivetrain.tryCreate([19], [17]), isNull);
-      expect(BikeDrivetrain.tryCreate([61], [17]), isNull);
+      expect(BikeDrivetrain.tryCreate([100], [17]), isNull);
       expect(BikeDrivetrain.tryCreate([20], [17]), isNotNull);
-      expect(BikeDrivetrain.tryCreate([60, 20], [17]), isNotNull);
-      expect(BikeDrivetrain.tryCreate([61, 34], [17]), isNull);
+      expect(BikeDrivetrain.tryCreate([99, 20], [17]), isNotNull);
+      expect(BikeDrivetrain.tryCreate([100, 34], [17]), isNull);
     });
 
     test('cogs 9 to 52 teeth', () {
@@ -122,9 +181,11 @@ void main() {
       expect(BikeDrivetrain.tryCreate([42], [9, 52]), isNotNull);
     });
 
-    test('a double needs two different rings, and no more than two', () {
+    test('the rings are all different, and no more than three', () {
       expect(BikeDrivetrain.tryCreate([34, 34], [17]), isNull);
-      expect(BikeDrivetrain.tryCreate([50, 39, 30], [17]), isNull);
+      expect(BikeDrivetrain.tryCreate([50, 39, 39], [17]), isNull);
+      expect(BikeDrivetrain.tryCreate([50, 39, 30], [17]), isNotNull);
+      expect(BikeDrivetrain.tryCreate([50, 44, 39, 30], [17]), isNull);
       expect(BikeDrivetrain.tryCreate([], [17]), isNull);
     });
   });
@@ -141,7 +202,7 @@ void main() {
     test('without one, and with a broken one, it is null', () {
       expect(ShiftingConfig.fromJson(base.toJson()).bikeDrivetrain, isNull);
       expect(base.toJson().containsKey('bikeDrivetrain'), isFalse);
-      final json = base.toJson()..['bikeDrivetrain'] = {'chainrings': [70], 'cogs': [11]};
+      final json = base.toJson()..['bikeDrivetrain'] = {'chainrings': [120], 'cogs': [11]};
       expect(ShiftingConfig.fromJson(json).bikeDrivetrain, isNull);
       final junk = base.toJson()..['bikeDrivetrain'] = 'x';
       expect(ShiftingConfig.fromJson(junk).bikeDrivetrain, isNull);
@@ -185,23 +246,23 @@ void main() {
 
     test('gear 1 is the largest cog, the top gear the smallest', () {
       final d = BikeDrivetrain.tryCreate([42], cogs)!;
-      expect(d.gearLabel(gear: 1, largeRing: false), '42×34');
-      expect(d.gearLabel(gear: 7, largeRing: false), '42×17');
-      expect(d.gearLabel(gear: 12, largeRing: true), '42×11');
-      expect(d.gearLabel(gear: 0, largeRing: false), isNull);
-      expect(d.gearLabel(gear: 13, largeRing: false), isNull);
+      expect(d.gearLabel(gear: 1, frontPosition: 1), '42×34');
+      expect(d.gearLabel(gear: 7, frontPosition: 1), '42×17');
+      expect(d.gearLabel(gear: 12, frontPosition: 2), '42×11');
+      expect(d.gearLabel(gear: 0, frontPosition: 1), isNull);
+      expect(d.gearLabel(gear: 13, frontPosition: 1), isNull);
     });
 
     test('a 2× names the ring the chain is on', () {
       final d = BikeDrivetrain.tryCreate([50, 34], cogs)!;
-      expect(d.gearLabel(gear: 7, largeRing: true), '50×17');
-      expect(d.gearLabel(gear: 5, largeRing: false), '34×21');
+      expect(d.gearLabel(gear: 7, frontPosition: 2), '50×17');
+      expect(d.gearLabel(gear: 5, frontPosition: 1), '34×21');
     });
 
     test('only while the gears are still the ones it made', () {
       final single = BikeDrivetrain.tryCreate([42], cogs)!;
-      bool rides(BikeDrivetrain d, List<double> ratios, {bool front = false, int small = 34, int large = 50}) =>
-          d.ridesOn(gearRatios: ratios, frontShiftEnabled: front, smallChainringTeeth: small, largeChainringTeeth: large);
+      bool rides(BikeDrivetrain d, List<double> ratios, {bool front = false, List<double> rings = const [34, 50]}) =>
+          d.ridesOn(gearRatios: ratios, frontShiftEnabled: front, chainringTeeth: rings);
 
       expect(rides(single, single.ratios), isTrue);
       // The rider switched the virtual front derailleur on afterwards.
@@ -214,7 +275,11 @@ void main() {
       final twoBy = BikeDrivetrain.tryCreate([50, 34], cogs)!;
       expect(rides(twoBy, twoBy.ratios, front: true), isTrue);
       expect(rides(twoBy, twoBy.ratios), isFalse);
-      expect(rides(twoBy, twoBy.ratios, front: true, large: 52), isFalse);
+      expect(rides(twoBy, twoBy.ratios, front: true, rings: [34, 52]), isFalse);
+
+      final threeBy = BikeDrivetrain.tryCreate([50, 39, 30], cogs)!;
+      expect(rides(threeBy, threeBy.ratios, front: true, rings: [30, 39, 50]), isTrue);
+      expect(rides(threeBy, threeBy.ratios, front: true, rings: [30, 50]), isFalse);
     });
   });
 }

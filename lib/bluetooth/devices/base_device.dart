@@ -34,13 +34,8 @@ enum DeviceSetupNeed {
   /// such a controller turns up.
   setup,
 
-  /// A recurring unlock: a controller Zwift locks to its own app, until it has
-  /// been unlocked again. A chore every day, so it is shown, never pushed.
+  /// The controller reported a lock or requires direct setup in Zwift.
   unlock,
-
-  /// Such a controller with an unlock on record that nothing has confirmed
-  /// since it connected: it most likely works, and one button press tells.
-  confirmUnlock,
 }
 
 abstract class BaseDevice {
@@ -107,6 +102,10 @@ abstract class BaseDevice {
   Timer? _singleClickTimer;
   Timer? _repeatTimer;
   bool _repeatInFlight = false;
+
+  /// When the current press began and how often it repeated, for the log.
+  DateTime? _pressedAt;
+  int _repeatCount = 0;
   Set<ControllerButton> _previouslyPressedButtons = <ControllerButton>{};
   // A multi-button press already fired; until every button is up, what is
   // left held is that press being let go, not a new one.
@@ -197,6 +196,8 @@ abstract class BaseDevice {
       if (wasAlreadyPressed) {
         return;
       }
+      _pressedAt = DateTime.now();
+      _repeatCount = 0;
 
       final hasSingleAction = _hasTriggerAction(button, ButtonTrigger.singleClick);
       final hasDoubleAction = _hasTriggerAction(button, ButtonTrigger.doubleClick);
@@ -226,7 +227,16 @@ abstract class BaseDevice {
   }
 
   Future<void> _handleButtonsReleased() async {
-    actionStreamInternal.add(LogNotification('Buttons released'));
+    final pressedAt = _pressedAt;
+    _pressedAt = null;
+    // A repeat turns one press into several: the log has to show how long the
+    // button was down for us, as a late release looks like a long press.
+    final held = pressedAt == null || _repeatCount == 0
+        ? ''
+        : ' after ${(DateTime.now().difference(pressedAt).inMilliseconds / 1000).toStringAsFixed(1)} s'
+              ', fired $_repeatCount times';
+    _repeatCount = 0;
+    actionStreamInternal.add(LogNotification('Buttons released$held'));
 
     _longPressTimer?.cancel();
     _stopRepeatingSingleClick();
@@ -509,6 +519,7 @@ abstract class BaseDevice {
       return;
     }
     _repeatInFlight = true;
+    _repeatCount++;
     try {
       await performClick([button], trigger: ButtonTrigger.singleClick);
     } finally {

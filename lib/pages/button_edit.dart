@@ -1,3 +1,4 @@
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_look_around.dart';
 import 'package:bike_control/bluetooth/devices/zwift/ride_controller_press.dart';
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
 import 'package:bike_control/utils/erg_power_stepping.dart';
@@ -52,6 +53,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 import '../bluetooth/devices/base_device.dart';
+import '../bluetooth/devices/zwift/zwift_clickv2_right_side.dart';
 
 class ButtonEditPage extends StatefulWidget {
   final Keymap keymap;
@@ -1203,6 +1205,13 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     final obpButtons = core.logic.showObpActions
         ? core.logic.obpSupportedButtons
               .where((b) => b.action != null && !(core.settings.getTrainerApp()?.ignoresObpAction(b.action!) ?? false))
+              // Look Around is a value: only an input with analog travel (a
+              // Zwift paddle) can carry it, a plain button has none to send.
+              .where(
+                (b) =>
+                    b.action != InGameAction.lookAround ||
+                    (_keyPair.buttons.isNotEmpty && _keyPair.buttons.every(carriesLookAround)),
+              )
               .toList()
         : const <ControllerButton>[];
     // MyWhoosh's own buttons, which BikeControl presses on its screen.
@@ -1250,7 +1259,10 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                 InGameAction.down.title,
                 InGameAction.select.title,
               ),
-              if (core.logic.screenActionsEnabled) context.i18n.screenActionsDpadHint,
+              if (core.logic.screenActionsEnabled)
+                widget.device is ZwiftClickV2RightSide
+                    ? context.i18n.screenActionsRightClickHint
+                    : context.i18n.screenActionsDpadHint,
             ].join(' '),
           ),
       ],
@@ -1282,7 +1294,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
         ),
         ...grouped(trainerDirect),
       ],
-      if (appActions.isNotEmpty || hints.isNotEmpty) ...[
+      if (appActions.isNotEmpty || hints.isNotEmpty || core.logic.lacksScreenActions) ...[
         ActionDestinationBand(
           destination: ActionDestination.trainerApp,
           mark: app == null
@@ -1290,6 +1302,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
               : TrainerAppMark(
                   name: app.name,
                   logoAsset: app.logoAsset,
+                  logoSvg: app.logoSvg,
                   logoUrl: app.logoUrl,
                   size: ActionDestinationBand.markSize,
                 ),
@@ -1300,6 +1313,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
         ),
         ...hints,
         ...grouped(appActions),
+        if (core.logic.lacksScreenActions) _groupNote(LucideIcons.sparkles, context.i18n.moreActionsSoon),
       ],
     ];
   }
@@ -1394,7 +1408,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
         final withKey = core.logic.showLocalKeyboardCard;
         final carried = connected && InGameAction.emote.possibleValues!.contains(emote.inGameActionValue);
         if (core.logic.showEmotesOnScreen) {
-          if (!core.logic.screenActionsEnabled && !await enableScreenActions(context) && !carried) return;
+          if (!await enableScreenActions(context) && !carried) return;
         } else if (!connected &&
             !core.settings.getLocalEnabled() &&
             !core.settings.getRemoteKeyboardControlEnabled() &&
@@ -1417,7 +1431,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
     ),
   );
 
-  /// Asks for what pressing on MyWhoosh's screen needs the first time one is
+  /// Asks for whatever pressing on MyWhoosh's screen still needs when one is
   /// chosen. Without it an action that a connection carries [elsewhere] can
   /// still be picked.
   Widget _screenAction(InGameAction action, {bool elsewhere = false}) => Builder(
@@ -1426,7 +1440,7 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
       title: Text(action.title),
       isActive: (elsewhere || core.logic.screenActionsEnabled) && _keyPair.inGameAction == action,
       onPressed: () async {
-        if (!core.logic.screenActionsEnabled && !await enableScreenActions(context) && !elsewhere) return;
+        if (!await enableScreenActions(context) && !elsewhere) return;
         _keyPair.touchPosition = Offset.zero;
         _keyPair.physicalKey = null;
         _keyPair.logicalKey = null;
@@ -1538,6 +1552,8 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
           title: Text(action.title),
           subtitle: (action.possibleValues != null && action == _keyPair.inGameAction)
               ? Text(_keyPair.inGameActionValue!.toString())
+              : action == InGameAction.lookAround
+              ? Text(context.i18n.actionLookAroundHint)
               : action.alternativeTitle != null
               ? Text(action.alternativeTitle!)
               : null,

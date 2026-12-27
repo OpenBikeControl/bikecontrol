@@ -1,8 +1,10 @@
-8.3.0
-- Appuie sur les boutons à l’écran de MyWhoosh avec ta manette sur le même appareil (Android 11+) : intersections, intensité, ERG, demi-tour, menus et emotes.
-- Pince l’overlay pour changer sa taille.
-- Nomme tes manettes. Configure deux Click V2 droits séparément.
-- Alerte de batterie faible des capteurs.
-- Pas des boutons HEADWIND : 5, 10 ou 25 %.
-- Les unités suivent la région de l’appareil.
-- Corrections pour Zwift Click V2, ROUVY, les home trainers Elite et la fermeture de l’app.
+8.4.0
+- Règle pente et vent avec BikeControl comme app d'entraînement.
+- « Comme mon vélo » : roue, trois plateaux, dents décimales.
+- Garmin Tacx Alpine et manettes du Wattbike Atom (bêta).
+- Panoroad : les palettes Zwift et les manettes regardent et freinent.
+- Le KICKR CLIMB suit la pente tout seul.
+- L'overlay affiche de nouveau le numéro de vitesse.
+- BikeControl en tchèque.
+- Un home trainer muet se reconnecte seul.
+- Corrections pour Zwift Click V2, SRAM AXS et Rizer/Sterzo.

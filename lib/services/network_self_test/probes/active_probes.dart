@@ -51,7 +51,23 @@ Future<NetworkCheck> resolveOwnHostnameCheck(NetworkProbeContext ctx) async {
     // lookup, and on a later lookup checks that the newest one is still
     // reachable. An address that is not ours and not reachable makes it drop
     // a working connection and reconnect, over and over (measured on 6.2.3).
-    final others = addresses.where((a) => a != expected).toSet();
+    //
+    // Another address of this computer is ours: the responder announces the
+    // name on every network the computer is on, each with that network's
+    // address (a Windows Mobile Hotspot adds 192.168.137.1), and this
+    // computer can reach all of them. Only an address no interface here holds
+    // is a stranger worth a warning.
+    final ownAddresses = {for (final c in ctx.snapshot?.addressReport.candidates ?? const []) c.address};
+    final extra = addresses.where((a) => a != expected).toSet();
+    final thisComputer = extra.where(ownAddresses.contains).toSet();
+    final others = extra.difference(thisComputer);
+    if (others.isEmpty && thisComputer.isNotEmpty) {
+      return NetworkCheck(
+        id: NetworkCheckId.resolveOwnHostname,
+        verdict: NetworkVerdict.pass,
+        detail: {'address': expected, 'thisComputer': thisComputer.join(', '), 'latencyMs': '$latencyMs'},
+      );
+    }
     if (others.isNotEmpty) {
       return NetworkCheck(
         id: NetworkCheckId.resolveOwnHostname,

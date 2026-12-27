@@ -7,6 +7,7 @@ import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/update_track.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:http/http.dart' as http;
 import 'package:in_app_update/in_app_update.dart';
 import 'package:bike_control/widgets/title.dart' show packageInfoValue, isFromPlayStore;
@@ -66,8 +67,7 @@ Future<AppUpdate?> checkForAppUpdate() async {
         final nextPatch = await updater.readNextPatch();
         return AppUpdate(
           type: UpdateType.shorebird,
-          version: Version(current.major, current.minor, current.patch,
-              build: nextPatch?.number.toString() ?? ''),
+          version: Version(current.major, current.minor, current.patch, build: nextPatch?.number.toString() ?? ''),
         );
       }
     } catch (e, s) {
@@ -101,7 +101,8 @@ Future<AppUpdate?> checkForAppUpdate() async {
     } else if (Platform.isWindows) {
       final res = await http.get(
         Uri.parse(
-            'https://raw.githubusercontent.com/OpenBikeControl/bikecontrol/refs/heads/main/WINDOWS_STORE_VERSION.txt'),
+          'https://raw.githubusercontent.com/OpenBikeControl/bikecontrol/refs/heads/main/WINDOWS_STORE_VERSION.txt',
+        ),
         headers: {'User-Agent': 'Mozilla/5.0'},
       );
       if (res.statusCode != 200) return null;
@@ -147,7 +148,10 @@ Future<void> applyAppUpdate(AppUpdate update) async {
       core.connection.stop();
       if (Platform.isIOS) {
         Restart.restartApp(delayBeforeRestart: 1000);
+      } else if (Platform.isAndroid) {
+        await _restartAndroid();
       } else {
+        await _relaunchDesktopAfterExit();
         exit(0);
       }
     case UpdateType.playStore:
@@ -166,6 +170,90 @@ Future<void> applyAppUpdate(AppUpdate update) async {
       );
     case UpdateType.linuxDownload:
       await launchUrlString(linuxDownloadPage, mode: LaunchMode.externalApplication);
+  }
+}
+
+const _androidRestartChannel = MethodChannel('de.jonasbark.swiftcontrol/app_restart');
+
+/// A patch loads with a new process only: Android ends this one and opens the
+/// app again, so "Restart" doesn't leave the rider on the home screen. If that
+/// can't start, the app still closes and loads the patch next time.
+Future<void> _restartAndroid() async {
+  try {
+    if (await _androidRestartChannel.invokeMethod<bool>('restart') == true) return;
+  } on Exception catch (e, s) {
+    recordError(e, s, context: 'Restart after patch');
+  }
+  exit(0);
+}
+
+/// Starts a detached helper that reopens the app once this process is gone,
+/// so "Restart to update" restarts instead of only closing the app. The
+/// Microsoft Store build is left out: its packaged exe can't be started by path.
+Future<void> _relaunchDesktopAfterExit() async {
+  if (Platform.isWindows && !IAPManager.instance.isOutsideStoreWindowsBuild) return;
+  final cmd = relaunchCommand(
+    platform: defaultTargetPlatform,
+    resolvedExecutable: Platform.resolvedExecutable,
+    pid: pid,
+    environment: Platform.environment,
+  );
+  if (cmd == null) return;
+  try {
+    await Process.start(cmd.executable, cmd.arguments, mode: ProcessStartMode.detached);
+  } on Exception catch (e, s) {
+    recordError(e, s, context: 'Relaunch after patch');
+  }
+}
+
+/// The command that waits for process [pid] to exit and then starts the app
+/// again, or null where the app can't relaunch itself this way.
+@visibleForTesting
+({String executable, List<String> arguments})? relaunchCommand({
+  required TargetPlatform platform,
+  required String resolvedExecutable,
+  required int pid,
+  required Map<String, String> environment,
+}) {
+  final waitForExit = 'while kill -0 $pid 2>/dev/null; do sleep 0.2; done;';
+  switch (platform) {
+    case TargetPlatform.macOS:
+      // .../BikeControl.app/Contents/MacOS/BikeControl → .../BikeControl.app
+      const suffix = '/Contents/MacOS/';
+      final i = resolvedExecutable.lastIndexOf(suffix);
+      if (i < 0 || !resolvedExecutable.substring(0, i).endsWith('.app')) return null;
+      return (
+        executable: '/bin/sh',
+        arguments: ['-c', '$waitForExit open "\$1"', 'sh', resolvedExecutable.substring(0, i)],
+      );
+    case TargetPlatform.linux:
+      // An AppImage's inner binary sits in a mount that goes away with us.
+      final target = environment['APPIMAGE'] ?? resolvedExecutable;
+      return (executable: '/bin/sh', arguments: ['-c', '$waitForExit exec "\$1"', 'sh', target]);
+    case TargetPlatform.windows:
+      final quoted = "'${resolvedExecutable.replaceAll("'", "''")}'";
+      // PowerShell started detached on its own exits before its first
+      // statement; under a headless console host it runs, without a window.
+      // Wait-Process returns while the old window still exists, and the new
+      // instance would hand itself over to that window and quit, so wait for
+      // the process itself to end.
+      return (
+        executable: 'conhost.exe',
+        arguments: [
+          '--headless',
+          'powershell.exe',
+          '-NoProfile',
+          '-NonInteractive',
+          '-WindowStyle',
+          'Hidden',
+          '-Command',
+          '\$p = Get-Process -Id $pid -ErrorAction SilentlyContinue; '
+              'if (\$p) { \$p.WaitForExit() }; '
+              'Start-Process -FilePath $quoted',
+        ],
+      );
+    case TargetPlatform.android || TargetPlatform.iOS || TargetPlatform.fuchsia:
+      return null;
   }
 }
 

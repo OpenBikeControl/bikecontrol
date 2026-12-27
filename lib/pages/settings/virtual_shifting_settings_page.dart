@@ -15,7 +15,9 @@ import 'package:bike_control/widgets/ui/bk_icon_button.dart';
 import 'package:bike_control/utils/window_size.dart';
 import 'package:bike_control/utils/keymap/apps/training_peaks.dart';
 import 'package:bike_control/gen/l10n.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:intl/intl.dart' show NumberFormat;
+import 'package:bike_control/models/bike_drivetrain.dart' show formatTeeth;
 import 'package:bike_control/models/shifting_config.dart';
 import 'package:bike_control/pages/proxy_device_details/gear_ratio_curve.dart';
 import 'package:bike_control/pages/proxy_device_details/gear_ratios_editor_page.dart';
@@ -28,6 +30,7 @@ import 'package:bike_control/widgets/drivetrain/drivetrain_controls.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
 import 'package:bike_control/widgets/ui/bk_page_header.dart';
+import 'package:bike_control/widgets/ui/number_stepper_field.dart';
 import 'package:bike_control/widgets/ui/stepper_control.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
@@ -202,8 +205,8 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
     // real change is applied: both setters drop the ring to the small one,
     // and the ring the rider is on is not part of the config — just opening
     // this page must not shift them off the big ring.
-    if (def.smallChainringTeeth != cfg.smallChainringTeeth || def.largeChainringTeeth != cfg.largeChainringTeeth) {
-      def.setChainringTeeth(cfg.smallChainringTeeth, cfg.largeChainringTeeth);
+    if (!listEquals(def.chainringTeeth, cfg.chainringTeeth)) {
+      def.setChainringTeeth(cfg.smallChainringTeeth, cfg.largeChainringTeeth, middle: cfg.middleChainringTeeth);
     }
     if (def.frontShiftEnabled != cfg.frontShiftEnabled) {
       def.setFrontShiftEnabled(cfg.frontShiftEnabled);
@@ -546,13 +549,15 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
     );
   }
 
-  /// The virtual front derailleur: its switch, and the two rings' teeth once
-  /// it is on. Turning it on grows the drivetrain above a second ring.
+  /// The virtual front derailleur: its switch, and how many rings with
+  /// which teeth once it is on. Turning it on grows the drivetrain above its
+  /// other rings.
   Widget _frontDerailleur(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final config = widget.device.activeShiftingConfig;
     final enabled = config.frontShiftEnabled;
     final small = config.smallChainringTeeth;
+    final middle = config.middleChainringTeeth;
     final large = config.largeChainringTeeth;
 
     Future<void> toggle(bool v) async {
@@ -560,7 +565,19 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
       await _update((c) => c.copyWith(frontShiftEnabled: v));
     }
 
-    Widget teethRow(String label, int value, {required int min, required int max, required ValueChanged<int> set}) {
+    Future<void> setRings(double small, double? middle, double large) async {
+      def.setChainringTeeth(small, large, middle: middle);
+      await _update(
+        (c) => c.copyWith(
+          smallChainringTeeth: small,
+          middleChainringTeeth: middle,
+          clearMiddleChainring: middle == null,
+          largeChainringTeeth: large,
+        ),
+      );
+    }
+
+    Widget row(String label, Widget control) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(
           BkGroupedSection.inset + BkIconTile.defaultSize + BkGroupedRow.gap,
@@ -571,18 +588,26 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
         child: Row(
           children: [
             Expanded(child: Text(label, style: context.typography.small)),
-            StepperControl(
-              value: value.toDouble(),
-              step: 1.0,
-              min: min.toDouble(),
-              max: max.toDouble(),
-              format: (v) => v.toStringAsFixed(0),
-              onChanged: (v) => set(v.toInt()),
-            ),
+            control,
           ],
         ),
       );
     }
+
+    Widget teethRow(
+      String key,
+      String label,
+      double value, {
+      required double min,
+      required double max,
+      required ValueChanged<double> set,
+    }) => KeyedSubtree(
+      key: ValueKey(key),
+      child: row(
+        label,
+        _TeethField(label: label, value: value, min: min, max: max, onChanged: set),
+      ),
+    );
 
     final steppers = enabled
         ? Padding(
@@ -590,27 +615,43 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Keep small <= large: the large ring must stay the
-                // bigger (harder) one, else the front shift inverts.
+                row(
+                  l10n.chainringCount,
+                  RingCountPicker(
+                    counts: const [2, 3],
+                    value: config.chainringTeeth.length,
+                    onChanged: (count) {
+                      if (count == config.chainringTeeth.length) return;
+                      setRings(small, count == 3 ? ((small + large) / 2).roundToDouble().clamp(small, large) : null, large);
+                    },
+                  ),
+                ),
+                // Keep small <= middle <= large: a larger ring must stay the
+                // harder one, else the front shift inverts.
                 teethRow(
+                  'vs-ring-small',
                   l10n.frontShiftSmallRingLabel,
                   small,
                   min: ShiftingConfig.chainringTeethMin,
-                  max: large,
-                  set: (next) async {
-                    def.setChainringTeeth(next, large);
-                    await _update((c) => c.copyWith(smallChainringTeeth: next));
-                  },
+                  max: middle ?? large,
+                  set: (next) => setRings(next, middle, large),
                 ),
+                if (middle != null)
+                  teethRow(
+                    'vs-ring-middle',
+                    l10n.frontShiftMiddleRingLabel,
+                    middle,
+                    min: small,
+                    max: large,
+                    set: (next) => setRings(small, next, large),
+                  ),
                 teethRow(
+                  'vs-ring-large',
                   l10n.frontShiftLargeRingLabel,
                   large,
-                  min: small,
+                  min: middle ?? small,
                   max: ShiftingConfig.chainringTeethMax,
-                  set: (next) async {
-                    def.setChainringTeeth(small, next);
-                    await _update((c) => c.copyWith(largeChainringTeeth: next));
-                  },
+                  set: (next) => setRings(small, middle, next),
                 ),
               ],
             ),
@@ -653,7 +694,7 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
     final cog = config.realCogTeeth;
     final ratio = NumberFormat('0.00', Localizations.localeOf(context).toString()).format(config.realChainRatio);
 
-    Future<void> set({int? chainring, int? cog}) async {
+    Future<void> set({double? chainring, int? cog}) async {
       final next = config.copyWith(realChainringTeeth: chainring, realCogTeeth: cog);
       def.setRealChainRatio(next.realChainRatio, setByRider: next.hasRealChain);
       await _update((c) => c.copyWith(realChainringTeeth: chainring, realCogTeeth: cog));
@@ -673,14 +714,15 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
       key: const ValueKey('vs-real-chain'),
       header: l10n.vsGroupRealChain,
       // Non-breaking: the ratio never wraps at the "=".
-      footer: l10n.realChainFooter('$chainring/$cog\u00A0=\u00A0$ratio'),
+      footer: l10n.realChainFooter('${formatTeeth(chainring)}/$cog\u00A0=\u00A0$ratio'),
       children: [
         BkGroupedRow(
           key: const ValueKey('vs-real-chainring'),
           icon: LucideIcons.circleDot,
           title: l10n.realChainringLabel,
-          trailing: teeth(
-            chainring,
+          trailing: _TeethField(
+            label: l10n.realChainringLabel,
+            value: chainring,
             min: ShiftingConfig.chainringTeethMin,
             max: ShiftingConfig.chainringTeethMax,
             onChanged: (next) => set(chainring: next),
@@ -940,4 +982,41 @@ class _VirtualShiftingSettingsPageState extends State<VirtualShiftingSettingsPag
       ],
     );
   }
+}
+
+/// A chainring's teeth, which take effect as they are typed. The text stays
+/// red while it is no ring in range, and the last one that was stays in use.
+class _TeethField extends StatefulWidget {
+  const _TeethField({
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+  });
+
+  final String label;
+  final double value;
+  final double min;
+  final double max;
+  final ValueChanged<double> onChanged;
+
+  @override
+  State<_TeethField> createState() => _TeethFieldState();
+}
+
+class _TeethFieldState extends State<_TeethField> {
+  bool _invalid = false;
+
+  @override
+  Widget build(BuildContext context) => NumberStepperField(
+    label: widget.label,
+    value: _invalid ? null : widget.value,
+    min: widget.min,
+    max: widget.max,
+    onChanged: (v) {
+      setState(() => _invalid = v == null);
+      if (v != null && v != widget.value) widget.onChanged(v);
+    },
+  );
 }

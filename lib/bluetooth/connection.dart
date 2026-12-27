@@ -878,7 +878,7 @@ class Connection {
     try {
       final channel = MethodChannelHealthKit();
       if (!await channel.isAvailable()) return;
-      healthKitSource = HealthKitSensorSource(channel: channel);
+      healthKitSource = HealthKitSensorSource(channel: channel, log: _appendLogEntry);
       await restoreHealthKitSelection();
     } catch (e, s) {
       recordError(e, s, context: 'Connection._probeHealthKit');
@@ -1244,6 +1244,14 @@ class Connection {
     }
     // Steering devices' calibrated angle rides to OpenBikeControl apps as 0x1B.
     core.obcSteeringAngle
+      ..watchDevices(connectionStream)
+      ..watchApps([core.obpMdnsEmulator, core.obpBluetoothEmulator, core.obpBrowserEmulator]);
+    // Paddles assigned to Look Around ride to them as 0x1C.
+    core.obcLookAround
+      ..watchDevices(connectionStream)
+      ..watchApps([core.obpMdnsEmulator, core.obpBluetoothEmulator, core.obpBrowserEmulator]);
+    // Paddles assigned to Brake ride to them as the strength of 0x1A.
+    core.obcBrake
       ..watchDevices(connectionStream)
       ..watchApps([core.obpMdnsEmulator, core.obpBluetoothEmulator, core.obpBrowserEmulator]);
     // The bridged trainer's virtual gear rides to them as 0x03 Gear Set.

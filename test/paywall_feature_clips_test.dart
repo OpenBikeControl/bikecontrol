@@ -281,6 +281,21 @@ Future<void> main() async {
       );
     });
 
+    testWidgets('the Panoroad line on the Pro card opens Panoroad', (tester) async {
+      useTrainerApp(null);
+      final l = await pump(tester);
+      final handle = tester.ensureSemantics();
+      final link = find.descendant(of: proCard, matching: find.byKey(const ValueKey('paywall-link-https://panoroad.cc')));
+      expect(inCard(proCard, l.paywallFeelPanoroadTitle), findsOneWidget);
+      expect(inCard(baseCard, l.paywallFeelPanoroadTitle), findsNothing);
+      expect(find.semantics.byLabel(l.paywallOpenLink(l.paywallFeelPanoroadTitle)), findsOne);
+      expect(targetsBelowAndroidMinimum(tester, [link]), isEmpty);
+      await tester.tap(link);
+      await tester.pump();
+      expect(launcher.launched, ['https://panoroad.cc']);
+      handle.dispose();
+    });
+
     testWidgets('moments with a clip show a labelled ▶ on the Pro card only', (tester) async {
       useTrainerApp(null);
       final l = await pump(tester);
@@ -356,17 +371,17 @@ Future<void> main() async {
     testWidgets('the loop shifts the cassette and crosses to the other ring and back', (tester) async {
       await openDrivetrain(tester);
       final gears = <int>{};
-      final rings = <bool>{};
+      final rings = <int>{};
       final total = PaywallDrivetrainDemo.steps.fold(Duration.zero, (sum, s) => sum + s.hold);
       for (var t = Duration.zero; t < total; t += const Duration(milliseconds: 250)) {
         final view = tester.widget<DrivetrainView>(demo);
         gears.add(view.gear);
-        rings.add(view.largeRingActive);
+        rings.add(view.frontPosition);
         expect(view.moving, isTrue);
         await tester.pump(const Duration(milliseconds: 250));
       }
       expect(gears.length, greaterThan(4));
-      expect(rings, {true, false});
+      expect(rings, {1, 2});
       expect(tester.takeException(), isNull);
     });
 
@@ -379,7 +394,7 @@ Future<void> main() async {
       await openDrivetrain(tester);
       final first = tester.widget<DrivetrainView>(demo);
       expect(first.moving, isFalse);
-      expect(first.largeRingActive, isTrue);
+      expect(first.frontPosition, 2);
       await tester.pump(const Duration(seconds: 5));
       expect(tester.widget<DrivetrainView>(demo).gear, first.gear);
     });

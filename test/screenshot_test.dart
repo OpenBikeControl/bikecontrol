@@ -771,7 +771,7 @@ Future<void> main() async {
         ergTargetW: null,
         fields: {OverlayField.power, OverlayField.cadence},
         frontShiftEnabled: true,
-        frontRingLarge: true,
+        frontPosition: 2,
       ),
     );
     await shootOne(

@@ -9,7 +9,10 @@ enum OverlayField {
   gearRatio,
   // When enabled, the overlay renders − / + buttons either side of the big
   // primary value (gear in SIM, target watts in ERG). Default off.
-  controls;
+  controls,
+  // With gears set up "Like my bike": chainring × cog (`50×17`) in place of
+  // the gear number. Default off — most riders go by the number.
+  bikeGear;
 
   static OverlayField? fromName(String name) {
     for (final f in values) {
@@ -35,7 +38,9 @@ class TrainerOverlayState {
   final int? ergTargetPct;
   final Set<OverlayField> fields;
   final bool frontShiftEnabled;
-  final bool frontRingLarge;
+
+  /// The chainring in use with front shifting, counted from 1 at the smallest.
+  final int frontPosition;
 
   /// Zone mode, while it is on: the pill reads ZONE, and while it holds a
   /// limit the label line counts down to the hand-back.
@@ -62,7 +67,7 @@ class TrainerOverlayState {
     this.ergTargetPct,
     required this.fields,
     this.frontShiftEnabled = false,
-    this.frontRingLarge = false,
+    this.frontPosition = 1,
     this.zone = const ZoneModeStatus.off(),
     this.trainerGear,
     this.bikeGear,
@@ -79,7 +84,7 @@ class TrainerOverlayState {
     if (ergTargetPct != null) 'ergTargetPct': ergTargetPct,
     'fields': fields.map((f) => f.name).toList(),
     'frontShiftEnabled': frontShiftEnabled,
-    'frontRingLarge': frontRingLarge,
+    'frontPosition': frontPosition,
     'zone': zone.toJson(),
     if (trainerGear != null) 'trainerGear': trainerGear,
     if (bikeGear != null) 'bikeGear': bikeGear,
@@ -109,7 +114,7 @@ class TrainerOverlayState {
       ergTargetPct: (json['ergTargetPct'] as num?)?.toInt(),
       fields: fields,
       frontShiftEnabled: (json['frontShiftEnabled'] as bool?) ?? false,
-      frontRingLarge: (json['frontRingLarge'] as bool?) ?? false,
+      frontPosition: (json['frontPosition'] as num?)?.toInt() ?? 1,
       zone: ZoneModeStatus.fromJson(json['zone']),
       trainerGear: json['trainerGear'] is String ? json['trainerGear'] as String : null,
       bikeGear: json['bikeGear'] is String ? json['bikeGear'] as String : null,
@@ -129,7 +134,7 @@ class TrainerOverlayState {
         other.ergTargetW == ergTargetW &&
         other.ergTargetPct == ergTargetPct &&
         other.frontShiftEnabled == frontShiftEnabled &&
-        other.frontRingLarge == frontRingLarge &&
+        other.frontPosition == frontPosition &&
         other.zone == zone &&
         other.trainerGear == trainerGear &&
         other.bikeGear == bikeGear &&
@@ -148,7 +153,7 @@ class TrainerOverlayState {
     ergTargetPct,
     Object.hashAllUnordered(fields),
     frontShiftEnabled,
-    frontRingLarge,
+    frontPosition,
     zone,
     trainerGear,
     bikeGear,
@@ -168,19 +173,25 @@ class TrainerOverlayState {
 /// ([FitnessBikeDefinition.shownTrainerOwnGear]).
 String? trainerGearLabel(FitnessBikeDefinition def) => def.shownTrainerOwnGear?.label;
 
+/// Whether [def] still rides the gears "Like my bike" made from
+/// [drivetrain] ([BikeDrivetrain.ridesOn]): only then does a chainring × cog
+/// name the gear the rider is in.
+bool ridesOnBikeDrivetrain(FitnessBikeDefinition def, BikeDrivetrain? drivetrain) =>
+    drivetrain != null &&
+    drivetrain.ridesOn(
+      gearRatios: def.gearRatios.value,
+      frontShiftEnabled: def.frontShiftEnabled,
+      chainringTeeth: def.chainringTeeth,
+    );
+
 /// [TrainerOverlayState.bikeGear] for [def] riding the gears [drivetrain]
-/// made: null without one, or once the gears or the front derailleur were
-/// changed since ([BikeDrivetrain.ridesOn]).
-String? bikeGearLabel(FitnessBikeDefinition def, BikeDrivetrain? drivetrain) {
-  if (drivetrain == null) return null;
-  final ridesOn = drivetrain.ridesOn(
-    gearRatios: def.gearRatios.value,
-    frontShiftEnabled: def.frontShiftEnabled,
-    smallChainringTeeth: def.smallChainringTeeth,
-    largeChainringTeeth: def.largeChainringTeeth,
-  );
-  if (!ridesOn) return null;
-  return drivetrain.gearLabel(gear: def.currentGear.value, largeRing: def.frontRing.value == FrontRing.large);
+/// made: null without one, once the gears or the front derailleur were
+/// changed since ([BikeDrivetrain.ridesOn]), or unless the rider switched
+/// [OverlayField.bikeGear] on in [fields].
+String? bikeGearLabel(FitnessBikeDefinition def, BikeDrivetrain? drivetrain, {required Set<OverlayField> fields}) {
+  if (drivetrain == null || !fields.contains(OverlayField.bikeGear)) return null;
+  if (!ridesOnBikeDrivetrain(def, drivetrain)) return null;
+  return drivetrain.gearLabel(gear: def.currentGear.value, frontPosition: def.frontPosition);
 }
 
 /// Serialize overlay state to the map shape consumed by the iOS Live Activity
@@ -209,7 +220,7 @@ Map<String, dynamic> overlayStateToActivityMap(
     'showControls': s.fields.contains(OverlayField.controls),
     'gearRatio': s.gearRatio,
     'frontShiftEnabled': s.frontShiftEnabled,
-    'frontRingLarge': s.frontRingLarge,
+    'frontPosition': s.frontPosition,
   };
   if (s.powerW != null) m['powerW'] = s.powerW;
   if (s.cadenceRpm != null) m['cadenceRpm'] = s.cadenceRpm;

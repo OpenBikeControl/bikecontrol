@@ -1,3 +1,29 @@
+### 8.4.0 (27-12-2026)
+**Features**:
+- (Pro) Jedź po własnym terenie: z BikeControl jako aplikacją treningową ustaw na karcie Ride nachylenie od -10 do +20 % oraz wiatr z przodu lub w plecy.
+- (Pro) Biegi „Jak mój rower”: ustaw obwód koła, do trzech zębatek i do 99 zębów, także z częścią dziesiętną.
+- (Base) Garmin Tacx Alpine (beta): skręcaj nim i pozwól mu podążać za nachyleniem z aplikacji treningowej.
+- (Base) Wattbike Atom (beta): używaj manetek Atoma jako kontrolera.
+- (Base) Panoroad jest teraz obsługiwany. Łopatka Zwift lub gałka gamepada może rozglądać się w lewo i w prawo, a łopatka lub spust ustawione na Hamowanie hamują tak mocno, jak je naciśniesz.
+- (Pro) Nakładka biegów działa teraz na Linuksie.
+- (Base) BikeControl jest teraz dostępny po czesku.
+
+**Improvements**:
+- (Base) KICKR CLIMB podąża za nachyleniem, gdy jest połączony bezpośrednio z BikeControl.
+- (Pro) Nakładka znów pokazuje numer biegu. Zębatka × koronka, np. 50×17, włączysz w ustawieniach nakładki.
+- (Base) Sam prawy Zwift Click V2 porusza się po menu MyWhoosh.
+- (Base) Na komputerze przyciski na ekranie MyWhoosh nie gubią już kliknięć. Kontroler może też zamknąć stronę nagród i zmienić cel mocy lub tętna.
+
+**Fixes**:
+- (Pro) Trenażer, który w trakcie jazdy przestaje wysyłać dane, nie rozłączając się, teraz łączy się ponownie sam.
+- (Pro) Tętno z Apple Watch znów dociera do BikeControl na iOS 26 i nowszych.
+- (Base) SRAM AXS: naciśnięcie obu manetek naraz niezawodnie zmienia przednią zębatkę.
+- (Base) Zwift Click V2: MyWhoosh nie traci już trenażera co minutę, ROUVY łączy Click niezawodniej, a lewy Click łączy się ponownie po usunięciu go z ignorowanych urządzeń.
+- (Base) Elite Rizer, Sterzo i Tacx Alpine przestają skręcać, gdy tylko kierownica wróci na środek.
+- (Base) iOS: przyciski głośności pilotów multimedialnych znów działają.
+- (Base) Jednostki podążają za systemem miar ustawionym na iPhonie, iPadzie, Macu i Windows, a nie za krajem języka urządzenia.
+- (Base) „Uruchom ponownie, aby zaktualizować” znów otwiera BikeControl na Androidzie i na komputerze, zamiast go tylko zamykać.
+
 ### 8.3.0 (20-12-2026)
 **Features**:
 - (Base) Na komputerze naciskaj przyciski na ekranie MyWhoosh kontrolerem. Wybieraj drogę na skrzyżowaniach, zmieniaj intensywność treningu, włączaj i wyłączaj ERG, zawracaj, pomijaj, wstrzymuj i poruszaj się po menu.

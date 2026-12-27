@@ -37,6 +37,7 @@ void main() {
       'lib/widgets/drivetrain/drivetrain_view.dart',
       'lib/widgets/network_test/network_gauge.dart',
       'lib/widgets/ui/button_widget.dart',
+      'lib/widgets/controller/controller_3d_viewport.dart',
       // Debug-only key-press overlay.
       'lib/widgets/testbed.dart',
       // Defines the scale itself.

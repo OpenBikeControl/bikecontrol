@@ -24,7 +24,6 @@ import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:keypress_simulator/keypress_simulator.dart';
-import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 import 'package:purchases_flutter/purchases_flutter.dart' show Purchases;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -147,7 +146,7 @@ String describeProxyDevice(ProxyDevice device) {
   if (device.manufacturerName != null) parts.add('mfg=${device.manufacturerName}');
   if (def != null) {
     parts.add(
-      'gear=${formatGearReadout(currentGear: def.currentGear.value, maxGear: def.maxGear, frontShiftEnabled: def.frontShiftEnabled, largeRing: def.frontRing.value == FrontRing.large)}',
+      'gear=${formatGearReadout(currentGear: def.currentGear.value, maxGear: def.maxGear, frontShiftEnabled: def.frontShiftEnabled, frontPosition: def.frontPosition)}',
     );
     parts.add('trainerMode=${def.trainerMode.value.name}');
     // `(manual)` separates a rider-forced delivery from an auto-picked one —
@@ -232,6 +231,9 @@ String describeProxyDevice(ProxyDevice device) {
       final age = DateTime.now().difference(ctl.at).inSeconds;
       parts.add('lastCtl=${ctl.ok ? 'ok' : 'fail'}·${age}s');
     }
+    // How long commands take to reach the trainer and how old its data is on
+    // arrival: tells a slow Bluetooth link from a trainer that ignores commands.
+    if (def.trainerLinkSummary case final link?) parts.add(link);
     selfTest = SelfTestResult.tryParse(core.settings.getSelfTestResultJson(device.trainerKey));
     if (selfTest != null) parts.add('selfTest=${selfTest.toBundleString()}');
   }

@@ -506,7 +506,6 @@ List<String> setupNeeds(Iterable<BaseDevice> devices) => [
       '$d: ${switch (need) {
         DeviceSetupNeed.setup => 'setup',
         DeviceSetupNeed.unlock => 'unlock',
-        DeviceSetupNeed.confirmUnlock => 'unlock to confirm',
       }}',
 ];
 
@@ -525,7 +524,7 @@ Map<String, String> helpAssistantUiLabels(AppLocalizations l) => {
     ('Trainer app & connection', l.settingsTrainerAppConnection),
     ('Network troubleshooting', l.networkTroubleshootingTitle),
     ('Disconnect & forget', l.disconnectAndForget),
-    ('Manage Ignored Devices', l.manageIgnoredDevices),
+    ('Ignored Devices', l.ignoredDevices),
     ('Set up again', l.clickV2Onboarding_setUpAgain),
     ('Unlock now', l.unlock_unlockNow),
     ('Plan & account', l.planAccountTitle),

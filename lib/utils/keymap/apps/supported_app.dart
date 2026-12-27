@@ -3,17 +3,18 @@ import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/keymap/apps/bike_control.dart';
 import 'package:bike_control/utils/keymap/apps/biketerra.dart';
 import 'package:bike_control/utils/keymap/apps/fulgaz.dart';
-import 'package:bike_control/utils/keymap/apps/kinomap.dart';
-import 'package:bike_control/utils/keymap/apps/wahoo.dart';
 import 'package:bike_control/utils/keymap/apps/grimpa.dart';
+import 'package:bike_control/utils/keymap/apps/kinomap.dart';
 import 'package:bike_control/utils/keymap/apps/openbikecontrol.dart';
 import 'package:bike_control/utils/keymap/apps/openbikecontrol_trainer_apps.dart';
+import 'package:bike_control/utils/keymap/apps/panoroad.dart';
 import 'package:bike_control/utils/keymap/apps/ride_cave.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
 import 'package:bike_control/utils/keymap/apps/strappo.dart';
 import 'package:bike_control/utils/keymap/apps/tacx.dart';
 import 'package:bike_control/utils/keymap/apps/training_peaks.dart';
 import 'package:bike_control/utils/keymap/apps/velotoss.dart';
+import 'package:bike_control/utils/keymap/apps/wahoo.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/requirements/multi.dart' show Target;
 import 'package:dartx/dartx.dart';
@@ -126,6 +127,13 @@ abstract class SupportedApp {
 
   /// Optional asset path for the trainer app logo (only for officially supported apps).
   String? get logoAsset => null;
+
+  /// The logo as SVG source, for an app added by an over-the-air patch: a
+  /// patch can't add assets, but it can carry the drawing in code.
+  String? get logoSvg => null;
+
+  /// Whether the app has a logo of either kind.
+  bool get hasLogo => logoAsset != null || logoSvg != null;
 
   /// Where to fetch the logo when [logoAsset] isn't bundled in this build.
   ///
@@ -322,6 +330,7 @@ abstract class SupportedApp {
   }
 
   static List<SupportedApp> _createApps() => [
+    Panoroad(),
     MyWhoosh(),
     Zwift(),
     TrainingPeaks(),

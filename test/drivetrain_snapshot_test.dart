@@ -51,7 +51,7 @@ Future<void> main() async {
               gear: 12,
               gearCount: 24,
               frontShift: true,
-              largeRingActive: true,
+              frontPosition: 2,
               moving: false,
             ),
           ),

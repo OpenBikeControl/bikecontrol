@@ -113,6 +113,56 @@ void main() {
       expect(check.detail['first'], '192.168.1.77');
     });
 
+    test('pass: the other address belongs to this computer (BikeControl announces on each network)', () async {
+      final check = await resolveOwnHostnameCheck(
+        ctx(
+          advertisedHostname: 'bikecontrol.local',
+          snapshot: _diag(
+            addressReport: AddressPickReport(
+              chosen: InternetAddress('192.168.1.5'),
+              candidates: const [
+                AddressCandidate(interfaceName: 'Wi-Fi', address: '192.168.1.5', score: 100, isVirtual: false),
+                AddressCandidate(
+                  interfaceName: 'Local Area Connection* 10',
+                  address: '192.168.137.1',
+                  score: 40,
+                  isVirtual: false,
+                ),
+              ],
+            ),
+          ),
+          resolve: (host) async => [InternetAddress('192.168.137.1'), InternetAddress('192.168.1.5')],
+        ),
+      );
+      expect(check.verdict, NetworkVerdict.pass);
+      expect(check.detail['address'], '192.168.1.5');
+      expect(check.detail['thisComputer'], '192.168.137.1');
+    });
+
+    test('warn: an address of another device next to this computer\'s own', () async {
+      final check = await resolveOwnHostnameCheck(
+        ctx(
+          advertisedHostname: 'bikecontrol.local',
+          snapshot: _diag(
+            addressReport: AddressPickReport(
+              chosen: InternetAddress('192.168.1.5'),
+              candidates: const [
+                AddressCandidate(interfaceName: 'Wi-Fi', address: '192.168.1.5', score: 100, isVirtual: false),
+                AddressCandidate(interfaceName: 'Ethernet', address: '10.0.0.4', score: 90, isVirtual: false),
+              ],
+            ),
+          ),
+          resolve: (host) async => [
+            InternetAddress('10.0.0.4'),
+            InternetAddress('192.168.1.77'),
+            InternetAddress('192.168.1.5'),
+          ],
+        ),
+      );
+      expect(check.verdict, NetworkVerdict.warn);
+      expect(check.detail['others'], '192.168.1.77');
+    });
+
     test('warn: resolved to a different, non-empty set of addresses', () async {
       final check = await resolveOwnHostnameCheck(
         ctx(

@@ -1,3 +1,29 @@
+### 8.4.0 (27-12-2026)
+**Features**:
+- (Pro) Fahre dein eigenes Gelände: Mit BikeControl als Trainer-App stellst du im Ride-Tab die Steigung von -10 bis +20 % und Gegen- oder Rückenwind ein.
+- (Pro) Gänge „Wie mein Rad“: Stelle den Radumfang ein, bis zu drei Kettenblätter und bis zu 99 Zähne, auch mit Nachkommastellen.
+- (Base) Garmin Tacx Alpine (Beta): Lenke damit und lass es der Steigung deiner Trainer-App folgen.
+- (Base) Wattbike Atom (Beta): Nutze die Schalthebel des Atom als Controller.
+- (Base) Panoroad wird jetzt unterstützt. Ein Zwift-Paddle oder ein Gamepad-Stick kann nach links und rechts schauen, und ein Paddle oder Trigger auf „Bremsen“ bremst so stark, wie du ihn drückst.
+- (Pro) Das Gang-Overlay funktioniert jetzt auch unter Linux.
+- (Base) BikeControl gibt es jetzt auf Tschechisch.
+
+**Improvements**:
+- (Base) KICKR CLIMB folgt der Steigung, wenn es direkt mit BikeControl verbunden ist.
+- (Pro) Das Overlay zeigt wieder die Gangnummer. Kettenblatt × Ritzel, zum Beispiel 50×17, schaltest du in den Overlay-Einstellungen ein.
+- (Base) Ein rechter Zwift Click V2 allein bewegt dich durch die Menüs von MyWhoosh.
+- (Base) Am Computer verpassen die Schaltflächen in MyWhoosh keine Klicks mehr. Dein Controller schließt jetzt auch die Belohnungsseite und ändert ein Leistungs- oder Herzfrequenzziel.
+
+**Fixes**:
+- (Pro) Ein Trainer, der mitten in der Fahrt keine Daten mehr sendet, ohne die Verbindung zu trennen, verbindet sich jetzt von selbst neu.
+- (Pro) Die Herzfrequenz der Apple Watch kommt ab iOS 26 wieder bei BikeControl an.
+- (Base) SRAM AXS: Beide Hebel gleichzeitig schalten zuverlässig vorne.
+- (Base) Zwift Click V2: MyWhoosh verliert nicht mehr jede Minute den Trainer, ROUVY verbindet den Click zuverlässiger, und der linke Click verbindet sich wieder, wenn du ihn aus den ignorierten Geräten entfernst.
+- (Base) Elite Rizer, Sterzo und Tacx Alpine hören sofort auf zu lenken, sobald der Lenker wieder in der Mitte ist.
+- (Base) iOS: Die Lautstärketasten von Medienfernbedienungen funktionieren wieder.
+- (Base) Einheiten folgen dem Maßsystem, das auf iPhone, iPad, Mac und Windows eingestellt ist, nicht dem Land der Gerätesprache.
+- (Base) „Neustart zum Aktualisieren“ öffnet BikeControl auf Android und am Computer wieder, statt es nur zu schließen.
+
 ### 8.3.0 (20-12-2026)
 **Features**:
 - (Base) Am Computer drückst du die Schaltflächen in MyWhoosh mit deinem Controller. Wähle an Kreuzungen den Weg, ändere die Workout-Intensität, schalte ERG ein oder aus, wende, überspringe, pausiere und bewege dich durch die Menüs.

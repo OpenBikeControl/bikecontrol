@@ -1,8 +1,10 @@
-8.3.0
-- Press MyWhoosh's on-screen buttons with your controller on the same device (Android 11+): junctions, workout intensity, ERG, U-turn, menus and emotes.
-- Pinch the overlay to resize it.
-- Name your controllers. Map two right Click V2 separately.
-- Warning when a sensor's battery runs low.
-- HEADWIND button step of 5, 10 or 25%.
-- Units follow your device's region.
-- Fixes for Zwift Click V2, ROUVY, Elite trainers and closing the app.
+8.4.0
+- Set your own slope and wind with BikeControl as the trainer app.
+- "Like my bike": wheel size, three chainrings, decimal teeth.
+- Garmin Tacx Alpine and Wattbike Atom shifters (beta).
+- Panoroad: Zwift paddles and gamepads look around and brake.
+- KICKR CLIMB follows the gradient on its own.
+- The overlay shows the gear number again.
+- BikeControl in Czech.
+- A trainer that goes silent mid-ride reconnects.
+- Fixes for Zwift Click V2, SRAM AXS front shifting and Rizer/Sterzo steering.

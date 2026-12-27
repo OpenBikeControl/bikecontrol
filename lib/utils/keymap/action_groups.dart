@@ -59,7 +59,10 @@ enum ActionGroup {
     InGameAction.openActionBar ||
     InGameAction.menu ||
     InGameAction.home => ActionGroup.navigate,
-    InGameAction.cameraAngle || InGameAction.toggleUi || InGameAction.mapToggle => ActionGroup.view,
+    InGameAction.cameraAngle ||
+    InGameAction.toggleUi ||
+    InGameAction.mapToggle ||
+    InGameAction.lookAround => ActionGroup.view,
     InGameAction.leftDropButton ||
     InGameAction.rightDropButton ||
     InGameAction.leftShiftButton2 ||

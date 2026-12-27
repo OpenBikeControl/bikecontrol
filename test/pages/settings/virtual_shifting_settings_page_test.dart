@@ -88,11 +88,6 @@ Future<void> main() async {
       child: SingleChildScrollView(padding: EdgeInsets.symmetric(horizontal: 12), child: SettingsPage()),
     );
 
-    testWidgets('is there only while a trainer is shifting', (tester) async {
-      await _pump(tester, settings());
-      expect(find.byKey(const ValueKey('settings-vs')), findsNothing);
-    });
-
     testWidgets('is called Virtual shifting, sums the gears up and opens the page', (tester) async {
       final (:proxy, :definition) = attachLiveTrainer();
       await _pump(tester, settings());
@@ -283,6 +278,52 @@ Future<void> main() async {
       expect(state.debugIdleRingOpacity, 1);
       // The teeth steppers came with it.
       expect(find.text(l.frontShiftSmallRingLabel), findsOneWidget);
+    });
+
+    testWidgets('a third chainring, typed teeth included, reaches the trainer and the config', (tester) async {
+      final (:proxy, :definition) = attachLiveTrainer();
+      await core.shiftingConfigs.upsert(
+        core.shiftingConfigs
+            .activeFor(proxy.trainerKey)
+            .copyWith(frontShiftEnabled: true, smallChainringTeeth: 34, largeChainringTeeth: 50),
+      );
+      addTearDown(
+        () => core.shiftingConfigs.upsert(
+          core.shiftingConfigs
+              .activeFor(proxy.trainerKey)
+              .copyWith(
+                frontShiftEnabled: false,
+                clearMiddleChainring: true,
+                smallChainringTeeth: 34,
+                largeChainringTeeth: 50,
+              ),
+        ),
+      );
+      await _pump(tester, VirtualShiftingSettingsPage(definition: definition, device: proxy), reducedMotion: true);
+      await tester.pump();
+
+      await tester.ensureVisible(find.byKey(const ValueKey('ring-count-3')));
+      await tester.tap(find.byKey(const ValueKey('ring-count-3')));
+      await tester.pump();
+      await tester.pump();
+      expect(definition.chainringTeeth, [34, 42, 50]);
+
+      Finder field(String row) => find.descendant(of: find.byKey(ValueKey(row)), matching: find.byType(TextField));
+      await tester.enterText(field('vs-ring-large'), '62.75');
+      await tester.pump();
+      await tester.pump();
+      expect(definition.chainringTeeth, [34, 42, 62.75]);
+      expect(core.shiftingConfigs.activeFor(proxy.trainerKey).chainringTeeth, [34, 42, 62.75]);
+
+      // Below the small ring: not taken while typed.
+      await tester.enterText(field('vs-ring-middle'), '3');
+      await tester.pump();
+      expect(definition.chainringTeeth, [34, 42, 62.75]);
+
+      await tester.tap(find.byKey(const ValueKey('ring-count-2')));
+      await tester.pump();
+      await tester.pump();
+      expect(definition.chainringTeeth, [34, 62.75]);
     });
 
     testWidgets('under reduced motion the chainring swaps at once', (tester) async {
@@ -477,7 +518,7 @@ Future<void> main() async {
   group('the mode choice at phone width', () {
     setUpAll(loadAppFonts);
 
-    for (final locale in const ['en', 'de', 'fr', 'es', 'it', 'pl']) {
+    for (final locale in const ['en', 'de', 'fr', 'es', 'it', 'pl', 'cs']) {
       testWidgets('never breaks a label mid-word ($locale)', (tester) async {
         await AppLocalizations.load(Locale(locale));
         addTearDown(() => AppLocalizations.load(const Locale('en')));

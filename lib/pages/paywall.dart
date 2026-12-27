@@ -15,6 +15,7 @@ import 'package:bike_control/utils/iap/revenuecat_service.dart' show RevenueCatS
 import 'package:bike_control/utils/keymap/apps/bike_control.dart';
 import 'package:bike_control/utils/keymap/apps/custom_app.dart';
 import 'package:bike_control/utils/keymap/apps/openbikecontrol.dart';
+import 'package:bike_control/utils/keymap/apps/panoroad.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
@@ -28,6 +29,7 @@ import 'package:bike_control/widgets/purchase_done_dialogs.dart';
 import 'package:bike_control/widgets/ui/toast.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kDebugMode;
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
@@ -158,15 +160,22 @@ bool paywallAppShiftsNatively(SupportedApp? app) => app is Zwift || app is Rouvy
 }
 
 /// One moment of riding on a plan card: an icon, a short title, one line,
-/// and the website clip that shows it, if there is one.
+/// and the website clip that shows it or a page to open, if there is one.
 class _Moment {
-  const _Moment(this.icon, this.title, this.body, {this.clip});
+  const _Moment(this.icon, this.title, this.body, {this.clip, this.url, this.logo});
 
   final IconData icon;
   final String title;
   final String body;
   final PaywallFeatureClip? clip;
+  final String? url;
+
+  /// SVG source of a logo shown in place of [icon], for a moment about
+  /// another app. Drawn from code, so it needs no bundled file.
+  final String? logo;
 }
+
+const _panoroadUrl = 'https://panoroad.cc';
 
 class _PaywallPricing {
   final String yearlyPrice;
@@ -728,7 +737,7 @@ class _PaywallState extends State<Paywall> {
     }
   }();
 
-  /// What Pro feels like, four moments. "Native and instant" only where it is
+  /// What Pro feels like, a few moments. "Native and instant" only where it is
   /// true against the rider's app: a trainer that takes BikeControl's gears
   /// natively, and an app (not Zwift or Rouvy) that doesn't shift it natively
   /// itself.
@@ -756,6 +765,13 @@ class _PaywallState extends State<Paywall> {
       ),
       _Moment(LucideIcons.music, l10n.paywallFeelScreenTitle, l10n.paywallFeelScreen, clip: PaywallFeatureClip.music),
       _Moment(LucideIcons.monitorSmartphone, l10n.paywallFeelDevicesTitle, l10n.paywallFeelDevices),
+      _Moment(
+        LucideIcons.mountainSnow,
+        l10n.paywallFeelPanoroadTitle,
+        l10n.paywallFeelPanoroad,
+        url: _panoroadUrl,
+        logo: panoroadLogoSvg,
+      ),
     ];
   }
 
@@ -891,6 +907,7 @@ class _PaywallState extends State<Paywall> {
   /// there is a clip of it (48 dp on phones). Accent on Pro, quiet on Base.
   Widget _momentList(BuildContext context, List<_Moment> moments, {required bool accent}) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
     final tint = accent ? bkAccentText(context) : cs.mutedForeground;
     return Column(
       spacing: 10,
@@ -903,15 +920,18 @@ class _PaywallState extends State<Paywall> {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 10,
               children: [
-                Container(
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    color: accent ? cs.primary.withValues(alpha: 0.10) : cs.muted,
-                    borderRadius: BorderRadius.circular(8),
+                if (m.logo != null)
+                  SvgPicture.string(m.logo!, width: 26, height: 26, excludeFromSemantics: true)
+                else
+                  Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      color: accent ? cs.primary.withValues(alpha: 0.10) : cs.muted,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(m.icon, size: 15, color: tint),
                   ),
-                  child: Icon(m.icon, size: 15, color: tint),
-                ),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -942,6 +962,16 @@ class _PaywallState extends State<Paywall> {
                         poster: widget.debugClipPoster?.call(m.clip!),
                       );
                     },
+                  ),
+                if (m.url != null)
+                  BkTouchTarget(
+                    child: BkIconButton.ghost(
+                      key: ValueKey('paywall-link-${m.url}'),
+                      icon: Icon(LucideIcons.externalLink, size: 18, color: tint),
+                      label: l10n.paywallOpenLink(m.title),
+                      density: ButtonDensity.iconDense,
+                      onPressed: () => launchUrlString(m.url!, mode: LaunchMode.externalApplication),
+                    ),
                   ),
               ],
             ),

@@ -1,8 +1,10 @@
-8.3.0
-- Naciskaj przyciski ekranowe MyWhoosh kontrolerem na tym samym urządzeniu (Android 11+): skrzyżowania, intensywność, ERG, zawracanie, menu i emotki.
-- Zmieniaj rozmiar nakładki dwoma palcami.
-- Nadaj kontrolerom nazwy. Skonfiguruj dwa prawe Click V2 osobno.
-- Ostrzeżenie o niskim poziomie baterii czujnika.
-- Krok przycisków HEADWIND: 5, 10 lub 25%.
-- Jednostki zgodne z regionem urządzenia.
-- Poprawki dla Zwift Click V2, ROUVY, trenażerów Elite i zamykania aplikacji.
+8.4.0
+- Własne nachylenie i wiatr z BikeControl jako aplikacją treningową.
+- „Jak mój rower”: obwód koła, trzy zębatki, zęby dziesiętne.
+- Garmin Tacx Alpine i manetki Wattbike Atom (beta).
+- Panoroad: łopatki Zwift i gamepady rozglądają się i hamują.
+- KICKR CLIMB sam podąża za nachyleniem.
+- Nakładka znów pokazuje numer biegu.
+- BikeControl po czesku.
+- Trenażer, który przestał wysyłać dane, sam łączy się ponownie.
+- Poprawki dla Zwift Click V2, SRAM AXS i Rizer/Sterzo.

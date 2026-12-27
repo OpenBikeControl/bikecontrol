@@ -259,10 +259,10 @@ class IosOverlayController implements TrainerOverlayController {
       ergTargetPct: def.ergTargetPercent,
       fields: _fields,
       frontShiftEnabled: def.frontShiftEnabled,
-      frontRingLarge: def.frontRing.value == FrontRing.large,
+      frontPosition: def.frontPosition,
       zone: core.zoneMode.config.enabled ? core.zoneMode.status.value : const ZoneModeStatus.off(),
       trainerGear: trainerGearLabel(def),
-      bikeGear: overlayBikeGear(def),
+      bikeGear: overlayBikeGear(def, _fields),
     );
   }
 

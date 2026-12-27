@@ -1,3 +1,29 @@
+### 8.4.0 (27-12-2026)
+**Features**:
+- (Pro) Rueda en tu propio terreno: con BikeControl como app de entrenamiento, ajusta en la pestaña Ride la pendiente de -10 a +20 % y viento de cara o de cola.
+- (Pro) Marchas "Como mi bici": ajusta la circunferencia de la rueda, hasta tres platos y hasta 99 dientes, también con decimales.
+- (Base) Garmin Tacx Alpine (beta): dirige con él y deja que siga la inclinación de tu app de entrenamiento.
+- (Base) Wattbike Atom (beta): usa las manetas del Atom como mando.
+- (Base) Panoroad ya es compatible. Una paleta de Zwift o un joystick de gamepad puede mirar a izquierda y derecha, y una paleta o un gatillo asignado a Frenar frena tanto como lo presiones.
+- (Pro) El overlay de marchas ya funciona en Linux.
+- (Base) BikeControl ya está disponible en checo.
+
+**Improvements**:
+- (Base) KICKR CLIMB sigue la pendiente cuando está conectado directamente a BikeControl.
+- (Pro) El overlay vuelve a mostrar el número de marcha. Plato × piñón, como 50×17, se activa en los ajustes del overlay.
+- (Base) Un Zwift Click V2 derecho por sí solo se mueve por los menús de MyWhoosh.
+- (Base) En un ordenador, los botones en pantalla de MyWhoosh ya no pierden clics. Tu mando también puede cerrar la página de recompensas y cambiar un objetivo de potencia o de frecuencia cardíaca.
+
+**Fixes**:
+- (Pro) Un rodillo que deja de enviar datos en plena ruta sin desconectarse ahora se vuelve a conectar solo.
+- (Pro) La frecuencia cardíaca del Apple Watch vuelve a llegar a BikeControl en iOS 26 y posteriores.
+- (Base) SRAM AXS: pulsar ambas manetas a la vez cambia el plato de forma fiable.
+- (Base) Zwift Click V2: MyWhoosh ya no pierde el rodillo cada minuto, ROUVY conecta el Click de forma más fiable y el Click izquierdo se vuelve a conectar al quitarlo de Dispositivos ignorados.
+- (Base) Elite Rizer, Sterzo y Tacx Alpine dejan de girar en cuanto el manillar vuelve al centro.
+- (Base) iOS: los botones de volumen de los mandos multimedia vuelven a funcionar.
+- (Base) Las unidades siguen el sistema de medida configurado en iPhone, iPad, Mac y Windows, no el país del idioma del dispositivo.
+- (Base) "Reiniciar para actualizar" vuelve a abrir BikeControl en Android y en el ordenador, en lugar de solo cerrarlo.
+
 ### 8.3.0 (20-12-2026)
 **Features**:
 - (Base) En un ordenador, pulsa los botones en pantalla de MyWhoosh con tu mando. Elige el camino en los cruces, cambia la intensidad del entrenamiento, activa o desactiva ERG, da la vuelta, salta, pausa y muévete por los menús.

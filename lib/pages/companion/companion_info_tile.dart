@@ -195,7 +195,7 @@ class CompanionInfoTile extends StatelessWidget {
                 currentGear: def.currentGear.value,
                 maxGear: def.maxGear,
                 frontShiftEnabled: def.frontShiftEnabled,
-                largeRing: def.frontRing.value == FrontRing.large,
+                frontPosition: def.frontPosition,
               ),
       CompanionTileKind.power => def.powerW.value == null ? '-- W' : '${def.powerW.value} W',
       CompanionTileKind.cadence => def.cadenceRpm.value == null ? '-- rpm' : '${def.cadenceRpm.value} rpm',
@@ -487,7 +487,7 @@ class _RideCardState extends State<_RideCard> {
     ergTargetPct: _def.ergTargetPercent,
     fields: {...core.settings.getOverlayFields()}..remove(OverlayField.controls),
     frontShiftEnabled: _def.frontShiftEnabled,
-    frontRingLarge: _def.frontRing.value == FrontRing.large,
+    frontPosition: _def.frontPosition,
   );
 
   void _refresh() => _state.value = _read();

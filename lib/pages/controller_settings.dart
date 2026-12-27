@@ -119,7 +119,10 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
       suggestions: deviceDetailsSuggestions(
         l10n,
         hasButtons: device is! Accessory,
-        needsZwiftUnlock: device is ZwiftUnlock && device.requiresZwiftUnlock,
+        needsZwiftUnlock:
+            device is ZwiftUnlock &&
+            device.requiresZwiftUnlock &&
+            (device.buttonState.value.needsUnlock || device.buttonState.value.phase == ZwiftButtonPhase.expiring),
       ),
     );
   }
@@ -137,8 +140,7 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
           // DrawerOverlay that hosts openDrawer is created right above this
           // Builder, so `State.context` sits outside it and any drawer opened
           // from a helper method that closes over it dies on "No DrawerOverlay
-          // found in the widget tree" (the "Unlock again" button did exactly
-          // that).
+          // found in the widget tree".
           _overlayContext = context;
           // Master–detail from the keymap side-by-side width: the buttons on
           // the left, the picked one's triggers and actions on the right. A
@@ -250,14 +252,15 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
                 ];
 
                 final deviceCard = _buildDeviceCard(device);
+                final showStatusFirst = has3DCockpit && device is ZwiftUnlock;
                 final head = <Widget>[
-                  if (deviceCard != null) deviceCard,
+                  if (deviceCard != null && !showStatusFirst) deviceCard,
 
                   // How-to-connect guide for this controller + the selected app.
                   // Named after both products, so it is left off the
                   // anonymized store boards.
                   if (helpArticle != null && !screenshotMode) ...[
-                    if (deviceCard != null) const Gap(12),
+                    if (deviceCard != null && !showStatusFirst) const Gap(12),
                     BkGroupedSection(
                       children: [
                         BkGroupedRow(
@@ -269,7 +272,8 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
                       ],
                     ),
                   ],
-                  if (deviceCard != null || (helpArticle != null && !screenshotMode)) const Gap(24),
+                  if ((deviceCard != null && !showStatusFirst) || (helpArticle != null && !screenshotMode))
+                    const Gap(24),
                 ];
 
                 if (has3DCockpit) {
@@ -280,6 +284,7 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (showStatusFirst && deviceCard != null) ...[deviceCard, const Gap(16)],
                           Cockpit3DMappingView(
                             device: device,
                             key: ValueKey((

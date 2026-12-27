@@ -199,6 +199,9 @@ class EliteRizer extends BluetoothDevice
     _lastRoundedAngle = rounded;
     final decision = rizerSteerDecision(rounded, threshold: steeringThreshold);
     if (decision == null) {
+      // Presses still pending would hold the button down again.
+      _keypressGeneration++;
+      _isProcessingKeypresses = false;
       handleButtonsClicked([]);
     } else {
       unawaited(_repeatKeypresses(decision.right ? RizerButtons.rightSteer : RizerButtons.leftSteer, decision.levels));

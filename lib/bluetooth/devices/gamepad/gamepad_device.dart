@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:bike_control/bluetooth/devices/base_device.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_look_around.dart';
 import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/services/obc_haptics/obc_haptic_pattern.dart';
 import 'package:bike_control/services/obc_haptics/obc_haptics_service.dart';
@@ -54,7 +56,90 @@ class GamepadDevice extends BaseDevice implements HapticTarget {
   @override
   Future<void> disconnect() async {
     await _cancelEventSubscriptions();
+    _lookByAxis.clear();
+    _brakeByAxis.clear();
+    _reportAnalog();
     await super.disconnect();
+  }
+
+  /// The stick and trigger axes, by their normalized names.
+  static final _analogAxes = {for (final axis in GamepadAxis.values) axis.name};
+
+  /// Whether [button] is one direction of a stick or trigger (`leftStickX_-1`,
+  /// `rightTrigger_1`): an input with travel, which Look Around and Brake can
+  /// read as a value instead of a press.
+  static bool isAnalogAxisButton(ControllerButton button) {
+    final i = button.name.lastIndexOf('_');
+    if (i <= 0) return false;
+    final direction = button.name.substring(i + 1);
+    return (direction == '1' || direction == '-1') && _analogAxes.contains(button.name.substring(0, i));
+  }
+
+  /// Travel below this counts as at rest, so a stick that drifts a little
+  /// doesn't keep looking or braking.
+  static const analogDeadZone = 0.1;
+
+  /// Signed travel of each axis direction assigned to Look Around, and the
+  /// strength of each assigned to Brake, by axis name.
+  final Map<String, double> _lookByAxis = {};
+  final Map<String, double> _brakeByAxis = {};
+  bool _lookReported = false;
+  bool _brakeReported = false;
+
+  bool _assigned(String buttonName, InGameAction action) {
+    final keymap = core.actionHandler.supportedApp?.keymap;
+    if (keymap == null) return false;
+    return keymap.keyPairs.any((kp) => kp.inGameAction == action && kp.buttons.any((b) => b.name == buttonName));
+  }
+
+  /// Reads a stick or trigger direction assigned to Look Around or Brake as
+  /// travel, like a Zwift paddle: its value goes to that action's broadcaster
+  /// and it presses nothing. Brake only while a connected app takes the
+  /// strength; otherwise it stays a press. Returns whether the event was
+  /// used up here.
+  bool _takeAnalog(String axis, double value) {
+    if (!_analogAxes.contains(axis)) return false;
+    final up = '${axis}_1';
+    final down = '${axis}_-1';
+    final looks = _assigned(up, InGameAction.lookAround) || _assigned(down, InGameAction.lookAround);
+    final brakes =
+        core.obcBrake.reachesAnApp && (_assigned(up, InGameAction.brake) || _assigned(down, InGameAction.brake));
+    if (!looks) _lookByAxis.remove(axis);
+    if (!brakes) _brakeByAxis.remove(axis);
+    if (!looks && !brakes) {
+      _reportAnalog();
+      return false;
+    }
+
+    final travel = value.abs() < analogDeadZone ? 0.0 : value.clamp(-1.0, 1.0);
+    final direction = value < 0 ? down : up;
+    final looksHere = looks && _assigned(direction, InGameAction.lookAround);
+    final brakesHere = brakes && _assigned(direction, InGameAction.brake);
+    if (looks) _lookByAxis[axis] = looksHere ? travel : 0.0;
+    if (brakes) _brakeByAxis[axis] = brakesHere ? travel.abs() : 0.0;
+    _reportAnalog();
+
+    // Back at rest a press of the other direction may still be held: let the
+    // normal path release it.
+    if (travel == 0 && _lastButtonsClicked.isNotEmpty) return false;
+    return looksHere || brakesHere;
+  }
+
+  void _reportAnalog() {
+    if (_lookByAxis.isNotEmpty) {
+      _lookReported = true;
+      core.obcLookAround.setLook(this, lookAmount(_lookByAxis.values));
+    } else if (_lookReported) {
+      _lookReported = false;
+      core.obcLookAround.remove(this);
+    }
+    if (_brakeByAxis.isNotEmpty) {
+      _brakeReported = true;
+      core.obcBrake.setBrake(this, _brakeByAxis.values.fold(0.0, math.max));
+    } else if (_brakeReported) {
+      _brakeReported = false;
+      core.obcBrake.remove(this);
+    }
   }
 
   Future<void> _cancelEventSubscriptions() async {
@@ -156,7 +241,12 @@ class GamepadDevice extends BaseDevice implements HapticTarget {
     return events.isNotEmpty;
   }
 
+  /// Test seam: a normalized stick or trigger moving to [value].
+  @visibleForTesting
+  void debugAxis(String axis, double value) => _handleEvent(axis, isAxis: true, value: value);
+
   void _handleEvent(String name, {required bool isAxis, required double value}) {
+    if (isAxis && _takeAnalog(name, value)) return;
     if (isAxis && value.abs().round() != 1 && value.abs().round() != 0) {
       // ignore axis events that are not fully pressed to avoid accidental triggers from analog drift or light touches
       return;

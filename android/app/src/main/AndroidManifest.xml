@@ -95,6 +95,14 @@
         <!-- Health Connect asks the app to explain its permissions: this
              opens the privacy policy. Android 13 and below use the
              rationale action; Android 14+ the permission-usage alias. -->
+        <!-- Restarts the app in a new process for a downloaded patch. -->
+        <activity
+            android:name=".AppRestartActivity"
+            android:exported="false"
+            android:process=":restart"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity
             android:name=".HealthPermissionsRationaleActivity"
             android:exported="true"

@@ -5,7 +5,6 @@ import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/widgets/click_v2/click_contours.dart';
 import 'package:bike_control/widgets/ui/bk_page_column.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -74,7 +73,8 @@ void main() {
 
     expect(find.text('Skip the Zwift unlock'), findsOneWidget);
     expect(find.text('Unlock with Zwift'), findsOneWidget);
-    expect(find.text('Needs unlocking with the Zwift app every 24 hours'), findsOneWidget);
+    expect(find.text(AppLocalizations.current.clickV2Onboarding_zwiftCon1), findsOneWidget);
+    expect(find.textContaining('24 hours'), findsNothing);
     expect(find.byType(PageView), findsNothing);
     expect(find.byType(ClickContours), findsOneWidget);
     expect(find.text('Pick an option'), findsOneWidget);

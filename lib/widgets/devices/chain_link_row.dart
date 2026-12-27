@@ -59,6 +59,9 @@ class ChainLinkRow extends StatefulWidget {
     required this.leading,
     required this.title,
     this.statusLabel,
+    this.statusTone,
+    this.statusBelowTitle = false,
+    this.titleTrailing,
     this.subtitle,
     this.statusDetail,
     this.statusBadges = const [],
@@ -89,6 +92,11 @@ class ChainLinkRow extends StatefulWidget {
 
   /// Null for an invitation row that has no state to report yet.
   final String? statusLabel;
+  final BkStatusTone? statusTone;
+
+  /// Give long status details the full row width.
+  final bool statusBelowTitle;
+  final Widget? titleTrailing;
 
   /// A second line under the status: battery, "to MyWhoosh", the broadcast's
   /// wire.
@@ -262,7 +270,10 @@ class _ChainLinkRowState extends State<ChainLinkRow> with TickerProviderStateMix
       alignment: Alignment.center,
       style: const ButtonStyle.outline(size: ButtonSize.small),
       onPressed: onPressed,
-      leading: const Icon(LucideIcons.bookOpen, size: 15),
+      leading: Icon(
+        widget.link.activeStep?.id == SetupStepId.controllerUnlocked ? LucideIcons.lockOpen : LucideIcons.bookOpen,
+        size: 15,
+      ),
       child: Text(widget.instructionsLabel ?? context.i18n.chainShowMeHow, style: _buttonText(context)),
     ),
   );
@@ -429,6 +440,7 @@ class _ChainLinkRowState extends State<ChainLinkRow> with TickerProviderStateMix
         // Its "pick up the controller tile" variant has news in its title.
         SetupStepId.appConnected => step.variant == SetupStepVariant.standard,
         SetupStepId.trainerAppBridged => true,
+        SetupStepId.controllerUnlocked => widget.statusBelowTitle,
         // "Asleep – press a button to wake it" over "Wake it up" — not on a
         // controller ridden without, whose status says something else.
         SetupStepId.controllerInRange => step.variant == SetupStepVariant.controllerAsleep && !widget.link.standby,
@@ -454,16 +466,17 @@ class _ChainLinkRowState extends State<ChainLinkRow> with TickerProviderStateMix
     final typography = context.typography;
     // A controller the rider is riding without reads quiet, not amber: it is
     // not something to fix right now — see [ChainLink.standby].
-    final tone = widget.link.standby ? BkStatusTone.neutral : chainStatusTone(widget.link.status);
+    final tone = widget.link.standby ? BkStatusTone.neutral : widget.statusTone ?? chainStatusTone(widget.link.status);
     final detail = widget.statusDetail;
     final badges = widget.statusBadges;
     // Open steps: the status moves under the name and the step in front's
     // fix takes its place at the end — see [ChainLinkRow].
     final pending = widget.link.pendingSteps;
     final open = pending.isNotEmpty;
+    final belowTitle = open || (widget.statusBelowTitle && widget.statusLabel != null);
     final detailRow = DefaultTextStyle.merge(
       style: typography.xSmall.copyWith(color: cs.mutedForeground),
-      textAlign: open ? TextAlign.start : TextAlign.end,
+      textAlign: belowTitle ? TextAlign.start : TextAlign.end,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 4,
@@ -474,6 +487,17 @@ class _ChainLinkRowState extends State<ChainLinkRow> with TickerProviderStateMix
       ),
     );
 
+    final title = Text(
+      widget.title,
+      maxLines: widget.statusBelowTitle ? 2 : 1,
+      overflow: TextOverflow.ellipsis,
+      // The grouped rows' title — an accessory's or "Connect
+      // controllers" in the same list — not a heading of its own.
+      style: typography.small.copyWith(
+        fontWeight: FontWeight.w500,
+        color: widget.titleColor ?? cs.foreground,
+      ),
+    );
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),
       child: Padding(
@@ -491,20 +515,35 @@ class _ChainLinkRowState extends State<ChainLinkRow> with TickerProviderStateMix
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
-                spacing: 2,
+                spacing: widget.statusBelowTitle ? 4 : 2,
                 children: [
-                  Text(
-                    widget.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    // The grouped rows' title — an accessory's or "Connect
-                    // controllers" in the same list — not a heading of its own.
-                    style: typography.small.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: widget.titleColor ?? cs.foreground,
+                  if (widget.titleTrailing case final trailing?)
+                    Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(child: title),
+                        trailing,
+                      ],
+                    )
+                  else
+                    title,
+                  if (widget.statusBelowTitle && widget.statusLabel != null) ...[
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        BkStatusDot(label: widget.statusLabel!, tone: tone),
+                        if (detail != null || badges.isNotEmpty) detailRow,
+                      ],
                     ),
-                  ),
-                  if (open)
+                    if (widget.subtitle case final subtitle? when subtitle.isNotEmpty)
+                      Text(
+                        subtitle,
+                        key: chainCardSubtitleKey,
+                        style: typography.xSmall.copyWith(color: cs.mutedForeground),
+                      ),
+                  ] else if (open)
                     // One line under the name: the state, then — quieter —
                     // how it is connected.
                     Wrap(
@@ -529,11 +568,11 @@ class _ChainLinkRowState extends State<ChainLinkRow> with TickerProviderStateMix
                       overflow: TextOverflow.ellipsis,
                       style: typography.xSmall.copyWith(color: cs.mutedForeground),
                     ),
-                  if (open && (detail != null || badges.isNotEmpty)) detailRow,
+                  if (open && !widget.statusBelowTitle && (detail != null || badges.isNotEmpty)) detailRow,
                 ],
               ),
             ),
-            if (!open && (widget.statusLabel != null || detail != null || badges.isNotEmpty)) ...[
+            if (!belowTitle && (widget.statusLabel != null || detail != null || badges.isNotEmpty)) ...[
               const Gap(8),
               ConstrainedBox(
                 // A long status ("Waiting for MyWhoosh to connect to …") wraps

@@ -28,7 +28,7 @@ class TrainerOverlayService {
   static bool get isSupportedPlatform {
     if (debugSupportedPlatform case final supported?) return supported;
     if (kIsWeb) return false;
-    return Platform.isAndroid || Platform.isIOS || Platform.isMacOS || Platform.isWindows;
+    return Platform.isAndroid || Platform.isIOS || Platform.isMacOS || Platform.isWindows || Platform.isLinux;
   }
 
   /// Stands in for the host platform's answer to [isSupportedPlatform], so a
@@ -40,7 +40,7 @@ class TrainerOverlayService {
     if (kIsWeb) return NoOpOverlayController();
     if (Platform.isAndroid) return AndroidOverlayController();
     if (Platform.isIOS) return IosOverlayController();
-    if (Platform.isMacOS || Platform.isWindows) return DesktopOverlayController();
+    if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) return DesktopOverlayController();
     return NoOpOverlayController();
   }
 

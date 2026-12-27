@@ -48,7 +48,11 @@ class ClickLogic {
 
   static void processData(Uint8List bytes, {required String deviceId, required List<BleService> services}) {}
 
+  static void observeLockStatus(Uint8List bytes, {required String deviceId}) {}
+
   static Future<void> setupHandshake(List<BleService> services, String deviceId, {required bool isRight}) async {}
+
+  static void stopRestarts(String deviceId) {}
 
   static void resetTimer() {}
 }
