@@ -25,7 +25,7 @@ extension GearSnapshot {
             showGearRatio: defaults.bool(forKey: k("showGearRatio")),
             showControls: defaults.bool(forKey: k("showControls")),
             frontShiftEnabled: defaults.bool(forKey: k("frontShiftEnabled")),
-            frontRingLarge: defaults.bool(forKey: k("frontRingLarge"))
+            frontPosition: defaults.integer(forKey: k("frontPosition"))
         )
         snapshot.zonePhase = defaults.string(forKey: k("zonePhase")) ?? "off"
         snapshot.zoneEdge = defaults.string(forKey: k("zoneEdge")) ?? ""

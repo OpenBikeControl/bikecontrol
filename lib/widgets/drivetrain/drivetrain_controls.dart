@@ -1,4 +1,5 @@
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/models/bike_drivetrain.dart' show formatTeeth;
 import 'package:bike_control/utils/gear_shift.dart';
 import 'package:bike_control/utils/window_size.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
@@ -256,10 +257,8 @@ class FrontRingToggle extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return ValueListenableBuilder<FrontRing>(
       valueListenable: definition.frontRing,
-      builder: (context, ring, _) {
-        final large = ring == FrontRing.large;
-        final teeth = large ? definition.largeChainringTeeth : definition.smallChainringTeeth;
-        final readout = '${large ? 2 : 1}× · ${teeth}T';
+      builder: (context, _, _) {
+        final readout = '${definition.frontPosition}× · ${formatTeeth(definition.activeChainringTeeth)}T';
         // Announced as what it does, with the ring it is on as its value; a
         // bare "1× · 34T" said nothing about being a button.
         return Semantics(
