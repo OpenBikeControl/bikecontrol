@@ -108,6 +108,7 @@ abstract class BluetoothDevice extends BaseDevice {
     TacxNeoBikeConstants.SERVICE_UUID,
     WahooKickrHeadwindConstants.SERVICE_UUID,
     wahooClimbServiceUuid,
+    wahooClimbDirectServiceUuid,
     SterzoConstants.SERVICE_UUID,
     tacxAlpineSettingsServiceUuid,
     CycplusBc2Constants.SERVICE_UUID,
