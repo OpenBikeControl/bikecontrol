@@ -8,16 +8,33 @@ import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
+import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:flutter_test/flutter_test.dart';
 // prop.dart exports a `SramAxs` *constants* class that collides with the app's
 // `SramAxs` *device* class (imported above) — bring it in under a prefix.
 import 'package:prop/prop.dart' as prop;
+import 'package:prop/devices/sram/sram_axs_crypto.dart' show SramEax;
 // The SRAM device side (bond handshake, reaction-config bookkeeping, press
 // framing) lives in the private prop package — see prop/lib/testing/.
 import 'package:prop/testing.dart';
 
 import 'harness/test_env.dart';
+
+/// StubActions with the front-shift combo switched on and frontShift recorded,
+/// so a test can see whether "both levers" reached the combo.
+class _ComboStubActions extends StubActions {
+  final List<InGameAction> inGameActionsPerformed = [];
+
+  @override
+  bool get frontShiftComboEnabled => true;
+
+  @override
+  Future<ActionResult> performInGameAction(InGameAction action, {String source = 'frontShiftCombo'}) async {
+    inGameActionsPerformed.add(action);
+    return Success('stub', button: null);
+  }
+}
 
 /// Binds prop's [FakeSramDerailleur] to the app's fake BLE platform: the
 /// peripheral model, the write routing and the notification delivery. Wiring
@@ -44,6 +61,18 @@ class SramDerailleurHost {
   String get deviceId => peripheral.deviceId;
   bool get derailleurUnassigned => fake.derailleurUnassigned;
   void pressPaddle(int serial) => fake.pressPaddle(serial);
+
+  /// The encrypted button event a press of the paddle on side [deviceType]
+  /// (0 = left, 1 = right) leaves in d9050054.
+  Uint8List paddleEvent(int deviceType) =>
+      SramEax.encrypt(fake.sessionKey, Uint8List.fromList([0x10, deviceType, 0x18, 0x01]), SramEax.randomNonce());
+
+  /// Press the paddle on side [deviceType]: the derailleur replaces the one
+  /// readable button event with this press's, then sends the 0xFF edge.
+  void pressSide(int deviceType) {
+    peripheral.readValues[prop.SramAxs.controlTriggerChar.toLowerCase()] = paddleEvent(deviceType);
+    env.ble.notify(deviceId, prop.SramAxs.controlTriggerChar, const [prop.SramAxs.triggerEdge]);
+  }
 }
 
 /// End-to-end SRAM AXS shifter chain: fake-BLE bond handshake -> guided
@@ -420,5 +449,91 @@ Future<void> main() async {
 
     // Neither is a rear derailleur, so neither becomes a connectable SramAxs.
     expect(core.connection.devices.whereType<SramAxs>(), isEmpty);
+  });
+
+  group('both levers at once', () {
+    late _ComboStubActions comboActions;
+
+    setUp(() {
+      comboActions = _ComboStubActions();
+      comboActions.supportedApp = Zwift();
+      core.actionHandler = comboActions;
+    });
+
+    /// Bonded derailleur whose left (shift down) and right (shift up) paddles
+    /// have each been pressed once, so both buttons are known.
+    Future<SramDerailleurHost> connectWithBothPaddles() async {
+      final (derailleur, device) = await connectSram();
+      await device.setupControl();
+      derailleur.pressSide(0);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      derailleur.pressSide(1);
+      await IntegrationEnv.waitFor(
+        () => comboActions.performedActions.length >= 2,
+        description: 'left and right paddle learned',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      comboActions.performedActions.clear();
+      comboActions.inGameActionsPerformed.clear();
+      return derailleur;
+    }
+
+    test('the second press overwrites the first one\'s event: still a front shift', () async {
+      final derailleur = await connectWithBothPaddles();
+
+      // Both paddles together: the right press replaces the left one's event
+      // before either 0xFF edge is read, so both reads decode the RIGHT paddle.
+      derailleur.pressSide(0);
+      derailleur.pressSide(1);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+
+      expect(comboActions.inGameActionsPerformed, [InGameAction.frontShift]);
+      expect(comboActions.performedActions, isEmpty, reason: 'the combo replaces the two rear shifts');
+    });
+
+    test('an iOS read echo of one press is still one press, not a front shift', () async {
+      final derailleur = await connectWithBothPaddles();
+      final trigger = prop.SramAxs.controlTriggerChar.toLowerCase();
+
+      // CoreBluetooth: the first read collides with the edge and returns the
+      // bare 0xFF, which is ALSO delivered through the notify callback.
+      var collided = false;
+      derailleur.peripheral.onRead = (characteristic) async {
+        if (characteristic != trigger || collided) return null;
+        collided = true;
+        derailleur.env.ble.notify(derailleur.deviceId, prop.SramAxs.controlTriggerChar, const [prop.SramAxs.triggerEdge]);
+        return Uint8List.fromList(const [prop.SramAxs.triggerEdge]);
+      };
+      derailleur.pressSide(1);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+
+      expect(comboActions.inGameActionsPerformed, isEmpty);
+      expect(comboActions.performedActions.where((a) => a.isDown).map((a) => a.button.name), ['SRAM Right Shifter']);
+    });
+
+    test('a second paddle whose read comes back late still makes a front shift', () async {
+      final derailleur = await connectWithBothPaddles();
+      final trigger = prop.SramAxs.controlTriggerChar.toLowerCase();
+      final left = derailleur.paddleEvent(0);
+      final right = derailleur.paddleEvent(1);
+
+      // The left read answers at once; the right edge lands 20 ms later but
+      // its read takes 150 ms (a busy link), past the 90 ms combo window.
+      var reads = 0;
+      derailleur.peripheral.onRead = (characteristic) async {
+        if (characteristic != trigger) return null;
+        reads++;
+        if (reads == 1) return left;
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        return right;
+      };
+      derailleur.env.ble.notify(derailleur.deviceId, prop.SramAxs.controlTriggerChar, const [prop.SramAxs.triggerEdge]);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      derailleur.env.ble.notify(derailleur.deviceId, prop.SramAxs.controlTriggerChar, const [prop.SramAxs.triggerEdge]);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+
+      expect(comboActions.inGameActionsPerformed, [InGameAction.frontShift]);
+      expect(comboActions.performedActions, isEmpty);
+    });
   });
 }
