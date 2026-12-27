@@ -7,9 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// The rider's own terrain while no trainer app is connected: a steady slope
 /// and wind the trainer rides in SIM, for riding without a virtual world.
 ///
-/// The grade goes out the way MyWhoosh sends it, as FTMS Set Indoor Bike
-/// Simulation Parameters (0x11) to the bridge's virtual trainer, so virtual
-/// shifting, every trainer protocol and an incline device follow it. The wind
+/// The grade goes to the bridge's virtual trainer as an app's FTMS Set Indoor
+/// Bike Simulation Parameters (0x11) would set it, so virtual shifting, every
+/// trainer protocol and an incline device follow it, without the bridge
+/// counting it as a trainer app. The wind
 /// goes through [FitnessBikeDefinition.setTerrainWindMs]: the bridge does not
 /// trust wind in an app's 0x11.
 ///
@@ -141,7 +142,14 @@ class ManualTerrain extends ChangeNotifier {
     }
     if (!inCharge) {
       definition.setTerrainWindMs(null);
-      _owned = null;
+      // Another trainer app picked, but none connected yet: level what this
+      // terrain sloped, or the slope stays until that app arrives. An app that
+      // connects sets its own grade.
+      if (_trainerAppConnected()) {
+        _owned = null;
+      } else {
+        _level(definition);
+      }
       return;
     }
     definition.setTerrainWindMs(windMs(_wind));
@@ -150,8 +158,12 @@ class ManualTerrain extends ChangeNotifier {
       _write(definition, _grade);
       return;
     }
-    // Back to flat: level the trainer this terrain sloped, until the
-    // smoothed grade has arrived, then leave the grade alone.
+    _level(definition);
+  }
+
+  /// Back to flat: levels the trainer this terrain sloped, until the smoothed
+  /// grade has arrived, then leaves the grade alone.
+  void _level(FitnessBikeDefinition definition) {
     if (!identical(_owned, definition)) return;
     if (definition.appGrade.value == 0 && definition.simGrade.value == 0) {
       _owned = null;
@@ -161,10 +173,10 @@ class ManualTerrain extends ChangeNotifier {
   }
 
   void _write(FitnessBikeDefinition definition, int grade001Pct) {
+    // Not through the app write path: this is no trainer app on the bridge.
+    definition.setOwnTerrainGrade(grade001Pct);
     final g = grade001Pct.toUnsigned(16);
     // Crr and Cw 0: the bridge's defaults, as when no app has sent any.
-    final bytes = [0x11, 0, 0, g & 0xff, g >> 8, 0, 0];
-    definition.onWriteRequest(FitnessBikeDefinition.FITNESS_MACHINE_CONTROL_POINT_UUID, bytes);
-    _onWrite?.call(bytes);
+    _onWrite?.call([0x11, 0, 0, g & 0xff, g >> 8, 0, 0]);
   }
 }

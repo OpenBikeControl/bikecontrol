@@ -171,6 +171,32 @@ void main() {
       expect(terrain.inCharge, isFalse);
     });
 
+    test('picking another trainer app levels the slope before that app connects', () {
+      final terrain = make()..setGrade001Pct(300);
+      for (var i = 0; i < 20; i++) {
+        terrain.apply();
+      }
+      expect(definition!.appGrade.value, 300);
+      bikeControlIsTarget = false;
+      for (var i = 0; i < 20; i++) {
+        terrain.apply();
+      }
+      expect(definition!.appGrade.value, 0);
+      expect(definition!.simGrade.value, 0);
+      final levelled = writes.length;
+      terrain.apply();
+      expect(writes, hasLength(levelled), reason: 'then the grade is left to the app');
+    });
+
+    test('an app that connects keeps its own grade', () {
+      final terrain = make()..setGrade001Pct(300);
+      terrain.apply();
+      appConnected = true;
+      final before = writes.length;
+      terrain.apply();
+      expect(writes, hasLength(before));
+    });
+
     test('in charge only with BikeControl as the target and no app connected', () {
       final terrain = make();
       expect(terrain.inCharge, isTrue);
