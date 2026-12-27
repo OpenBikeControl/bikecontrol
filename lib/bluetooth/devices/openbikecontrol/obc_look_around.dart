@@ -1,3 +1,4 @@
+import 'package:bike_control/bluetooth/devices/gamepad/gamepad_device.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_paced_value.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.dart';
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
@@ -24,10 +25,12 @@ abstract interface class LookAroundSink {
 /// for it either.
 bool appWantsLookAround(AppInfo app) => app.supportsLookAround;
 
-/// Whether [button] has analog travel Look Around can be read from. Today
-/// that is the paddles of the Zwift Play and Zwift Ride; every other button
-/// only knows pressed and released, which says nothing about how far to look.
-bool carriesLookAround(ControllerButton button) => ZwiftPaddle.isPaddle(button);
+/// Whether [button] has analog travel Look Around can be read from: the
+/// paddles of the Zwift Play and Zwift Ride, and gamepad sticks and triggers.
+/// Every other button only knows pressed and released, which says nothing
+/// about how far to look.
+bool carriesLookAround(ControllerButton button) =>
+    ZwiftPaddle.isPaddle(button) || GamepadDevice.isAnalogAxisButton(button);
 
 /// Whether the active keymap puts Look Around on [button], on any trigger.
 /// Such an input is read as travel only: it presses nothing and steers
@@ -45,7 +48,7 @@ bool isAssignedTo(ControllerButton button, InGameAction action) {
 /// and a button that only knows pressed and released has none to send (its
 /// `0x01` is a no-op for the app). The paddles never get here: assigned to
 /// Look Around they stream their travel instead of pressing.
-const lookAroundNeedsAnalogInput = 'Look Around needs a paddle with analog travel';
+const lookAroundNeedsAnalogInput = 'Look Around needs a paddle or stick with analog travel';
 
 /// The look amount of paddles tilted by [amounts], each its own signed
 /// travel (−1 fully left, +1 fully right): their sum, kept within −1..+1.

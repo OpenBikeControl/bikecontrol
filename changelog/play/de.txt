@@ -2,7 +2,7 @@
 - Steigung und Wind selbst einstellen, mit BikeControl als Trainer-App.
 - „Wie mein Rad“: Radumfang, drei Kettenblätter, Zähne mit Komma.
 - Garmin Tacx Alpine und Wattbike-Atom-Schalthebel (Beta).
-- Panoroad: Zwift-Paddles schauen sich um und bremsen.
+- Panoroad: Zwift-Paddles und Gamepads schauen sich um und bremsen.
 - KICKR CLIMB folgt der Steigung auch allein.
 - Das Overlay zeigt wieder die Gangnummer.
 - BikeControl auf Tschechisch.

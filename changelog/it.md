@@ -4,7 +4,7 @@
 - (Pro) Marce "Come la mia bici": imposta la circonferenza della ruota, fino a tre corone e fino a 99 denti, anche con decimali.
 - (Base) Garmin Tacx Alpine (beta): sterza con esso e lascia che segua l'inclinazione della tua app di allenamento.
 - (Base) Wattbike Atom (beta): usa i comandi del cambio dell'Atom come controller.
-- (Base) Panoroad ora è supportata. Una paletta Zwift può guardare a sinistra e a destra, e una paletta impostata su Frena frena tanto quanto la premi.
+- (Base) Panoroad ora è supportata. Una paletta Zwift o uno stick del gamepad può guardare a sinistra e a destra, e una paletta o un grilletto impostato su Frena frena tanto quanto lo premi.
 - (Pro) L'overlay delle marce ora funziona su Linux.
 - (Base) BikeControl ora è disponibile in ceco.
 

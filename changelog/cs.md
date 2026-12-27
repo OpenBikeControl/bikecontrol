@@ -4,7 +4,7 @@
 - (Pro) Převody „Jako moje kolo“: nastav obvod kola, až tři převodníky a až 99 zubů, i s desetinnými místy.
 - (Base) Garmin Tacx Alpine (beta): řiď s ním a nech ho sledovat sklon z tréninkové aplikace.
 - (Base) Wattbike Atom (beta): používej řadicí páčky Atomu jako ovladač.
-- (Base) Panoroad je teď podporovaná aplikace. Pádlo Zwift se umí rozhlížet doleva i doprava a pádlo nastavené na Brzdu brzdí tak silně, jak ho stiskneš.
+- (Base) Panoroad je teď podporovaná aplikace. Pádlo Zwift nebo páčka gamepadu se umí rozhlížet doleva i doprava a pádlo nebo spoušť nastavená na Brzdu brzdí tak silně, jak ji stiskneš.
 - (Pro) Overlay převodů teď funguje i na Linuxu.
 - (Base) BikeControl je teď dostupný v češtině.
 

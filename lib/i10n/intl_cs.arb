@@ -91,7 +91,7 @@
   "actionMapToggle": "Zobrazit/skrýt mapu",
   "actionSpectateRider": "Sledovat jezdce",
   "actionLookAround": "Rozhlédnout se",
-  "actionLookAroundHint": "Otočí pohled doleva nebo doprava podle toho, jak moc zatáhneš za páčku",
+  "actionLookAroundHint": "Otočí pohled doleva nebo doprava podle toho, jak moc vychýlíš páčku nebo joystick",
   "actionJunctionNext": "Křižovatka: další směr",
   "actionErgToggle": "ERG zap/vyp",
   "actionWorkoutIntensityUp": "Trénink: zvýšit intenzitu",

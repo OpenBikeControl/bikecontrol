@@ -4,7 +4,7 @@
 - (Pro) Biegi „Jak mój rower”: ustaw obwód koła, do trzech zębatek i do 99 zębów, także z częścią dziesiętną.
 - (Base) Garmin Tacx Alpine (beta): skręcaj nim i pozwól mu podążać za nachyleniem z aplikacji treningowej.
 - (Base) Wattbike Atom (beta): używaj manetek Atoma jako kontrolera.
-- (Base) Panoroad jest teraz obsługiwany. Łopatka Zwift może rozglądać się w lewo i w prawo, a łopatka ustawiona na Hamowanie hamuje tak mocno, jak ją naciśniesz.
+- (Base) Panoroad jest teraz obsługiwany. Łopatka Zwift lub gałka gamepada może rozglądać się w lewo i w prawo, a łopatka lub spust ustawione na Hamowanie hamują tak mocno, jak je naciśniesz.
 - (Pro) Nakładka biegów działa teraz na Linuksie.
 - (Base) BikeControl jest teraz dostępny po czesku.
 

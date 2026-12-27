@@ -4,7 +4,7 @@
 - (Pro) Vitesses « Comme mon vélo » : règle la circonférence de la roue, jusqu'à trois plateaux et jusqu'à 99 dents, aussi avec des décimales.
 - (Base) Garmin Tacx Alpine (bêta) : dirige avec et laisse-le suivre l'inclinaison de ton app d'entraînement.
 - (Base) Wattbike Atom (bêta) : utilise les manettes de l'Atom comme contrôleur.
-- (Base) Panoroad est désormais pris en charge. Une palette Zwift peut regarder à gauche et à droite, et une palette réglée sur Freiner freine aussi fort que tu appuies.
+- (Base) Panoroad est désormais pris en charge. Une palette Zwift ou un joystick de manette peut regarder à gauche et à droite, et une palette ou une gâchette réglée sur Freiner freine aussi fort que tu appuies.
 - (Pro) L'overlay des vitesses fonctionne désormais sous Linux.
 - (Base) BikeControl est désormais disponible en tchèque.
 

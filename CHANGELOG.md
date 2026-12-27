@@ -4,7 +4,7 @@
 - (Pro) "Like my bike" gears: set your wheel circumference, up to three chainrings and teeth up to 99, also with decimals.
 - (Base) Garmin Tacx Alpine (beta): steer with it and let it follow your trainer app's incline.
 - (Base) Wattbike Atom (beta): use the Atom's shifters as a controller.
-- (Base) Panoroad is now a supported app. A Zwift paddle can look left and right, and a paddle set to Brake brakes as hard as you push it.
+- (Base) Panoroad is now a supported app. A Zwift paddle or a gamepad stick can look left and right, and a paddle or trigger set to Brake brakes as hard as you push it.
 - (Pro) The gear overlay now works on Linux.
 - (Base) BikeControl is now available in Czech.
 

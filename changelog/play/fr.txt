@@ -2,7 +2,7 @@
 - Règle pente et vent avec BikeControl comme app d'entraînement.
 - « Comme mon vélo » : roue, trois plateaux, dents décimales.
 - Garmin Tacx Alpine et manettes du Wattbike Atom (bêta).
-- Panoroad : les palettes Zwift regardent et freinent.
+- Panoroad : les palettes Zwift et les manettes regardent et freinent.
 - Le KICKR CLIMB suit la pente tout seul.
 - L'overlay affiche de nouveau le numéro de vitesse.
 - BikeControl en tchèque.

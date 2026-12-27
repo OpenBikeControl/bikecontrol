@@ -4,7 +4,7 @@
 - (Pro) Marchas "Como mi bici": ajusta la circunferencia de la rueda, hasta tres platos y hasta 99 dientes, también con decimales.
 - (Base) Garmin Tacx Alpine (beta): dirige con él y deja que siga la inclinación de tu app de entrenamiento.
 - (Base) Wattbike Atom (beta): usa las manetas del Atom como mando.
-- (Base) Panoroad ya es compatible. Una paleta de Zwift puede mirar a izquierda y derecha, y una paleta asignada a Frenar frena tanto como la presiones.
+- (Base) Panoroad ya es compatible. Una paleta de Zwift o un joystick de gamepad puede mirar a izquierda y derecha, y una paleta o un gatillo asignado a Frenar frena tanto como lo presiones.
 - (Pro) El overlay de marchas ya funciona en Linux.
 - (Base) BikeControl ya está disponible en checo.
 

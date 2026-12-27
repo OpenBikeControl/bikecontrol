@@ -2,7 +2,7 @@
 - Imposta pendenza e vento con BikeControl come app di allenamento.
 - "Come la mia bici": ruota, tre corone, denti con decimali.
 - Garmin Tacx Alpine e comandi Wattbike Atom (beta).
-- Panoroad: le palette Zwift guardano e frenano.
+- Panoroad: le palette Zwift e i gamepad guardano e frenano.
 - KICKR CLIMB segue la pendenza da solo.
 - L'overlay mostra di nuovo il numero della marcia.
 - BikeControl in ceco.

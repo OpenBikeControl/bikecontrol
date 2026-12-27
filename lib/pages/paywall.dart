@@ -15,6 +15,7 @@ import 'package:bike_control/utils/iap/revenuecat_service.dart' show RevenueCatS
 import 'package:bike_control/utils/keymap/apps/bike_control.dart';
 import 'package:bike_control/utils/keymap/apps/custom_app.dart';
 import 'package:bike_control/utils/keymap/apps/openbikecontrol.dart';
+import 'package:bike_control/utils/keymap/apps/panoroad.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
@@ -169,12 +170,12 @@ class _Moment {
   final PaywallFeatureClip? clip;
   final String? url;
 
-  /// An SVG logo shown in place of [icon], for a moment about another app.
+  /// SVG source of a logo shown in place of [icon], for a moment about
+  /// another app. Drawn from code, so it needs no bundled file.
   final String? logo;
 }
 
 const _panoroadUrl = 'https://panoroad.cc';
-const _panoroadLogo = 'assets/panoroad.svg';
 
 class _PaywallPricing {
   final String yearlyPrice;
@@ -769,7 +770,7 @@ class _PaywallState extends State<Paywall> {
         l10n.paywallFeelPanoroadTitle,
         l10n.paywallFeelPanoroad,
         url: _panoroadUrl,
-        logo: _panoroadLogo,
+        logo: panoroadLogoSvg,
       ),
     ];
   }
@@ -920,7 +921,7 @@ class _PaywallState extends State<Paywall> {
               spacing: 10,
               children: [
                 if (m.logo != null)
-                  SvgPicture.asset(m.logo!, width: 26, height: 26, excludeFromSemantics: true)
+                  SvgPicture.string(m.logo!, width: 26, height: 26, excludeFromSemantics: true)
                 else
                   Container(
                     width: 26,

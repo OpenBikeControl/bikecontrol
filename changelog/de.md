@@ -4,7 +4,7 @@
 - (Pro) Gänge „Wie mein Rad“: Stelle den Radumfang ein, bis zu drei Kettenblätter und bis zu 99 Zähne, auch mit Nachkommastellen.
 - (Base) Garmin Tacx Alpine (Beta): Lenke damit und lass es der Steigung deiner Trainer-App folgen.
 - (Base) Wattbike Atom (Beta): Nutze die Schalthebel des Atom als Controller.
-- (Base) Panoroad wird jetzt unterstützt. Ein Zwift-Paddle kann nach links und rechts schauen, und ein Paddle auf „Bremsen“ bremst so stark, wie du es drückst.
+- (Base) Panoroad wird jetzt unterstützt. Ein Zwift-Paddle oder ein Gamepad-Stick kann nach links und rechts schauen, und ein Paddle oder Trigger auf „Bremsen“ bremst so stark, wie du ihn drückst.
 - (Pro) Das Gang-Overlay funktioniert jetzt auch unter Linux.
 - (Base) BikeControl gibt es jetzt auf Tschechisch.
 

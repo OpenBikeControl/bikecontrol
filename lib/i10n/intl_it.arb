@@ -98,7 +98,7 @@
   "actionMapToggle": "Mostra/nascondi mappa",
   "actionSpectateRider": "Osserva ciclista",
   "actionLookAround": "Guardati intorno",
-  "actionLookAroundHint": "Gira la visuale a sinistra o a destra in base a quanto tiri la leva",
+  "actionLookAroundHint": "Gira la visuale a sinistra o a destra in base a quanto muovi la leva o lo stick",
   "actionJunctionNext": "Incrocio: direzione successiva",
   "actionErgToggle": "ERG on/off",
   "actionWorkoutIntensityUp": "Allenamento: aumenta intensità",

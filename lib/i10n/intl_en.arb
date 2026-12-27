@@ -84,7 +84,7 @@
   "actionMapToggle": "Map Toggle",
   "actionSpectateRider": "Spectate Rider",
   "actionLookAround": "Look Around",
-  "actionLookAroundHint": "Turns your view left or right by how far you pull the paddle",
+  "actionLookAroundHint": "Turns your view left or right by how far you pull the paddle or stick",
   "actionJunctionNext": "Junction: Next Direction",
   "actionErgToggle": "ERG On/Off",
   "actionWorkoutIntensityUp": "Workout: Intensity Up",

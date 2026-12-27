@@ -4,7 +4,7 @@
 - (Pro) “像我的自行车”档位：可设置车轮周长、最多三片牙盘以及最多 99 齿，也支持小数。
 - (Base) Garmin Tacx Alpine（测试版）：用它转向，并让它跟随训练应用的坡度。
 - (Base) Wattbike Atom（测试版）：将 Atom 的变速拨杆用作控制器。
-- (Base) 现已支持 Panoroad。Zwift 拨片可以向左和向右看，设为刹车的拨片按得越深刹得越重。
+- (Base) 现已支持 Panoroad。Zwift 拨片或手柄摇杆可以向左和向右看，设为刹车的拨片或扳机按得越深刹得越重。
 - (Pro) 档位悬浮窗现已支持 Linux。
 - (Base) BikeControl 现已提供捷克语版本。
 
