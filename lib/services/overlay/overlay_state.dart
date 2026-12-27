@@ -171,19 +171,25 @@ class TrainerOverlayState {
 /// ([FitnessBikeDefinition.shownTrainerOwnGear]).
 String? trainerGearLabel(FitnessBikeDefinition def) => def.shownTrainerOwnGear?.label;
 
+/// Whether [def] still rides the gears "Like my bike" made from
+/// [drivetrain] ([BikeDrivetrain.ridesOn]): only then does a chainring × cog
+/// name the gear the rider is in.
+bool ridesOnBikeDrivetrain(FitnessBikeDefinition def, BikeDrivetrain? drivetrain) =>
+    drivetrain != null &&
+    drivetrain.ridesOn(
+      gearRatios: def.gearRatios.value,
+      frontShiftEnabled: def.frontShiftEnabled,
+      smallChainringTeeth: def.smallChainringTeeth,
+      largeChainringTeeth: def.largeChainringTeeth,
+    );
+
 /// [TrainerOverlayState.bikeGear] for [def] riding the gears [drivetrain]
 /// made: null without one, once the gears or the front derailleur were
 /// changed since ([BikeDrivetrain.ridesOn]), or unless the rider switched
 /// [OverlayField.bikeGear] on in [fields].
 String? bikeGearLabel(FitnessBikeDefinition def, BikeDrivetrain? drivetrain, {required Set<OverlayField> fields}) {
   if (drivetrain == null || !fields.contains(OverlayField.bikeGear)) return null;
-  final ridesOn = drivetrain.ridesOn(
-    gearRatios: def.gearRatios.value,
-    frontShiftEnabled: def.frontShiftEnabled,
-    smallChainringTeeth: def.smallChainringTeeth,
-    largeChainringTeeth: def.largeChainringTeeth,
-  );
-  if (!ridesOn) return null;
+  if (!ridesOnBikeDrivetrain(def, drivetrain)) return null;
   return drivetrain.gearLabel(gear: def.currentGear.value, largeRing: def.frontRing.value == FrontRing.large);
 }
 

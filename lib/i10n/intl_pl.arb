@@ -1140,6 +1140,12 @@
   },
   "overlayFieldControls": "Przyciski biegów / mocy",
   "overlayFieldBikeGear": "Tarcza × zębatka zamiast biegu",
+  "overlayFieldBikeGearHint": "Tylko z biegami ustawionymi przez „{preset}”.",
+  "@overlayFieldBikeGearHint": {"placeholders": {"preset": {"type": "String"}}},
+  "overlayFieldBikeGearInactive": "Wymaga biegów ustawionych przez „{preset}”. Twoje obecne biegi nie są tak ustawione, więc Overlay pokazuje numer biegu.",
+  "@overlayFieldBikeGearInactive": {"placeholders": {"preset": {"type": "String"}}},
+  "overlayFieldBikeGearSetUp": "Ustaw „{preset}”",
+  "@overlayFieldBikeGearSetUp": {"placeholders": {"preset": {"type": "String"}}},
   "connectingToDevice": "Łączenie z: {device}",
   "@connectingToDevice": {
     "placeholders": {

@@ -1140,6 +1140,12 @@
   },
   "overlayFieldControls": "Pulsanti cambio / watt",
   "overlayFieldBikeGear": "Corona × pignone invece della marcia",
+  "overlayFieldBikeGearHint": "Solo con marce impostate con «{preset}».",
+  "@overlayFieldBikeGearHint": {"placeholders": {"preset": {"type": "String"}}},
+  "overlayFieldBikeGearInactive": "Servono marce impostate con «{preset}». Le tue al momento non lo sono, quindi l'Overlay mostra il numero della marcia.",
+  "@overlayFieldBikeGearInactive": {"placeholders": {"preset": {"type": "String"}}},
+  "overlayFieldBikeGearSetUp": "Imposta «{preset}»",
+  "@overlayFieldBikeGearSetUp": {"placeholders": {"preset": {"type": "String"}}},
   "connectingToDevice": "Connessione a: {device}",
   "@connectingToDevice": {
     "placeholders": {
