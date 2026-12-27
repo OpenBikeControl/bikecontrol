@@ -1,3 +1,25 @@
+### 8.4.0 (27-12-2026)
+**Features**:
+- (Pro) 骑行你自己的地形：将 BikeControl 设为训练应用后，可在骑行标签页设置 -10 到 +20 % 的坡度以及顶风或顺风。
+- (Base) Garmin Tacx Alpine（测试版）：用它转向，并让它跟随训练应用的坡度。
+- (Base) Wattbike Atom（测试版）：将 Atom 的变速拨杆用作控制器。
+- (Base) 现已支持 Panoroad。Zwift 拨片可以向左和向右看，设为刹车的拨片按得越深刹得越重。
+- (Pro) 档位悬浮窗现已支持 Linux。
+- (Base) BikeControl 现已提供捷克语版本。
+
+**Improvements**:
+- (Base) KICKR CLIMB 单独连接到 BikeControl 时会跟随坡度。
+- (Pro) 悬浮窗重新显示档位编号。牙盘 × 飞轮（例如 50×17）可在悬浮窗设置中开启。
+- (Base) 仅用右侧 Zwift Click V2 即可浏览 MyWhoosh 的菜单。
+
+**Fixes**:
+- (Pro) 骑行中停止发送数据但未断开连接的骑行台，现在会自动重新连接。
+- (Pro) 在 iOS 26 及更高版本上，Apple Watch 心率再次能传到 BikeControl。
+- (Base) SRAM AXS：同时按下两个拨杆可可靠地切换前拨。
+- (Base) Zwift Click V2：MyWhoosh 不再每分钟丢失骑行台，ROUVY 连接 Click 更可靠，左侧 Click 从已忽略设备中移除后会重新连接。
+- (Base) Elite Rizer、Sterzo 和 Tacx Alpine 在车把回正后立即停止转向。
+- (Base) iOS：媒体遥控器的音量键恢复正常。
+
 ### 8.3.0 (20-12-2026)
 **Features**:
 - (Base) 在电脑上，可用控制器按下 MyWhoosh 屏幕上的按钮：在路口选择方向、调整训练强度、开关 ERG、掉头、跳过、暂停以及浏览菜单。
