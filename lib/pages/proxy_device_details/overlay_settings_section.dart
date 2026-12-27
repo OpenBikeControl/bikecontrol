@@ -216,7 +216,7 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
     final l10n = AppLocalizations.of(context);
     final isIos = !kIsWeb && Platform.isIOS;
     final isAndroid = HostPlatform.isAndroid;
-    final isDesktop = HostPlatform.isMacOS || HostPlatform.isWindows;
+    final isDesktop = HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux;
 
     final platformRows = <Widget>[
       if (isIos && _pipCapable)
@@ -285,7 +285,8 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
           ],
         ),
         if (platformRows.isNotEmpty) BkGroupedSection(key: const ValueKey('overlay-platform'), children: platformRows),
-        if (!kIsWeb && Platform.isWindows && _enabled) _tipCard(l10n.overlayWindowsTip),
+        // A fullscreen game covers the overlay on Windows and on Linux desktops.
+        if ((HostPlatform.isWindows || HostPlatform.isLinux) && _enabled) _tipCard(l10n.overlayWindowsTip),
       ],
     );
   }
