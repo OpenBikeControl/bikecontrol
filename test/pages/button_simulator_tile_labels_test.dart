@@ -15,7 +15,7 @@ import '../widget_snapshot.dart';
 Future<void> main() async {
   await ensureSnapshotHarness();
 
-  for (final locale in const ['en', 'de', 'es', 'fr', 'it', 'pl']) {
+  for (final locale in const ['en', 'de', 'es', 'fr', 'it', 'pl', 'cs']) {
     testWidgets('414 px: every action tile\'s label reads whole ($locale)', (tester) async {
       core.settings.setTrainerApp(MyWhoosh());
       core.settings.setKeyMap(MyWhoosh());

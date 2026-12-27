@@ -96,6 +96,7 @@ Best follow our landing page and the "Get Started" button: [bikecontrol.app](htt
 - Thinkrider VS200 Virtual Shifter (beta)
 - Magene Onelap Key (five-button controller, beta; [connection and protocol](INSTRUCTIONS_ONELAP_KEY.md))
 - Elite Sterzo Smart (for steering support)
+- Garmin Tacx Alpine (steering and incline, beta)
 - Elite Square Smart Frame (beta)
 - Your Phone!
   - Mount your phone on the handlebar to detect e.g. steering

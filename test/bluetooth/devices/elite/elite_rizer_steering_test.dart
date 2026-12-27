@@ -4,10 +4,14 @@ import 'package:bike_control/bluetooth/devices/elite/elite_rizer.dart';
 import 'package:bike_control/bluetooth/devices/elite/elite_rizer_protocol.dart';
 import 'package:bike_control/bluetooth/devices/steering_device.dart';
 import 'package:bike_control/bluetooth/messages/notification.dart';
+import 'package:bike_control/utils/actions/base_actions.dart';
+import 'package:bike_control/utils/core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:universal_ble/universal_ble.dart';
 
 void main() {
+  setUp(() => core.actionHandler = StubActions());
+
   test('the Rizer is a released device, not a beta one', () {
     final device = EliteRizer(BleDevice(name: 'RIZER', deviceId: 'test-rizer'));
     expect(device.isBeta, isFalse);
@@ -62,6 +66,33 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 250));
 
     expect(presses, isEmpty);
+    await subscription.cancel();
+  });
+
+  test('back at the center, presses still pending are dropped', () async {
+    final device = EliteRizer(BleDevice(name: 'RIZER', deviceId: 'test-rizer'));
+    final presses = <ButtonNotification>[];
+    final subscription = device.actionStream
+        .where((event) => event is ButtonNotification)
+        .cast<ButtonNotification>()
+        .listen(presses.add);
+
+    Future<void> sendAngle(double degrees) {
+      final bytes = ByteData(4)..setFloat32(0, degrees, Endian.little);
+      return device.processCharacteristic(eliteRizerSteeringCharacteristicUuid, bytes.buffer.asUint8List());
+    }
+
+    for (var i = 0; i < 10; i++) {
+      await sendAngle(0);
+    }
+    await sendAngle(50);
+    await sendAngle(0);
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    expect(presses, isEmpty);
+
+    await sendAngle(50);
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    expect(presses, isNotEmpty, reason: 'the next turn steers again');
     await subscription.cancel();
   });
 

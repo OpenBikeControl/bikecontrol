@@ -34,7 +34,7 @@ void main() {
     expect(tester.widget<BkIconTile>(find.byType(BkIconTile)).icon, LucideIcons.gamepad2);
   });
 
-  // Desktop Shorebird patches change Dart, not assets: the trainer's drawing has to
+  // Shorebird patches change Dart, not assets: the trainer's drawing has to
   // live in code to stay fixable after release.
   testWidgets('the trainer mark is drawn from code, not an asset', (tester) async {
     await _pump(tester, const TrainerMark(size: deviceMarkSize));

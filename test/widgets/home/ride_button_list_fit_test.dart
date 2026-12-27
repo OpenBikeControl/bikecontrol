@@ -33,7 +33,7 @@ Future<void> main() async {
     deviceType: ZwiftDeviceType.playLeft,
   );
 
-  for (final locale in const ['en', 'de', 'es', 'fr', 'it', 'pl']) {
+  for (final locale in const ['en', 'de', 'es', 'fr', 'it', 'pl', 'cs']) {
     testWidgets('290 px card: every row reads whole, broken only between words ($locale)', (tester) async {
       for (final pass in const ['fonts', 'measured']) {
         await captureWidget(

@@ -116,7 +116,7 @@ Future<void> main() async {
     return fits;
   }
 
-  for (final locale in ['en', 'de', 'es', 'fr', 'it', 'pl']) {
+  for (final locale in ['en', 'de', 'es', 'fr', 'it', 'pl', 'cs']) {
     testWidgets('$locale: "Yes" and "No" carry the same weight and stay on one line at 390 px', (tester) async {
       final l = await pump(tester, _notPairing, locale: locale);
       final yes = find.text(l.supportIntakeSolvedYes);

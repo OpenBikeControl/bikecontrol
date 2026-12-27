@@ -178,6 +178,7 @@ flutter:
     - changelog/it.md
     - changelog/pl.md
     - changelog/zh.md
+    - changelog/cs.md
     - TROUBLESHOOTING.md
     - INSTRUCTIONS_MYWHOOSH_LINK.md
     - INSTRUCTIONS_REMOTE_CONTROL.md

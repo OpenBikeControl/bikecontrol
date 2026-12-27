@@ -43,8 +43,8 @@ class OpenBikeControlTrainerApp extends SupportedApp {
   @override
   String? get logoAsset => 'assets/$_logo';
 
-  /// An over-the-air patch can't add assets on a computer or to a release
-  /// before 8.3, so builds without the bundled logo load it from openbikecontrol.org.
+  /// An over-the-air patch can't add assets, so builds without the bundled logo
+  /// load it from openbikecontrol.org.
   @override
   String? get logoUrl => 'https://openbikecontrol.org/implementations/$_logo';
 

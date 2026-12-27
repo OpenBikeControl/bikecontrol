@@ -17,6 +17,7 @@ const vsBlogPostUrls = {
   'fr': 'https://bikecontrol.app/fr/blog/passage-de-vitesses-virtuel-bikecontrol/',
   'es': 'https://bikecontrol.app/es/blog/cambio-virtual-con-y-sin-bikecontrol/',
   'it': 'https://bikecontrol.app/it/blog/cambio-virtuale-con-e-senza-bikecontrol/',
+  'cs': 'https://bikecontrol.app/cs/blog/virtualni-razeni-s-bikecontrolem-i-bez-nej/',
 };
 
 /// The comparison post in [languageCode], or in English.

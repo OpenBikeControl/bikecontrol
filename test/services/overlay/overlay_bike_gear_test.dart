@@ -8,6 +8,7 @@ import 'package:universal_ble/universal_ble.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  const on = {OverlayField.bikeGear};
   const cogs = [11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30, 34];
 
   FitnessBikeDefinition trainer() => FitnessBikeDefinition(
@@ -34,25 +35,32 @@ void main() {
     final d = BikeDrivetrain.tryCreate([50, 34], cogs)!;
     final def = riding(d);
     def.setTargetGear(7);
-    expect(bikeGearLabel(def, d), '34×17');
+    expect(bikeGearLabel(def, d, fields: on), '34×17');
     def.toggleFrontChainring();
-    expect(bikeGearLabel(def, d), '50×17');
+    expect(bikeGearLabel(def, d, fields: on), '50×17');
     def.shiftUp();
-    expect(bikeGearLabel(def, d), '50×15');
+    expect(bikeGearLabel(def, d, fields: on), '50×15');
   });
 
   test('a 1× on its one ring', () {
     final d = BikeDrivetrain.tryCreate([42], cogs)!;
     final def = riding(d)..setTargetGear(1);
-    expect(bikeGearLabel(def, d), '42×34');
+    expect(bikeGearLabel(def, d, fields: on), '42×34');
   });
 
   test('none without "Like my bike", or once the gears were changed', () {
     final d = BikeDrivetrain.tryCreate([42], cogs)!;
     final def = riding(d);
-    expect(bikeGearLabel(def, null), isNull);
+    expect(bikeGearLabel(def, null, fields: on), isNull);
     def.setGearRatio(3, 1.5);
-    expect(bikeGearLabel(def, d), isNull);
-    expect(bikeGearLabel(trainer(), d), isNull, reason: 'stock gears');
+    expect(bikeGearLabel(def, d, fields: on), isNull);
+    expect(bikeGearLabel(trainer(), d, fields: on), isNull, reason: 'stock gears');
+  });
+
+  test('the gear number unless the rider switched chainring × cog on', () {
+    final d = BikeDrivetrain.tryCreate([50, 34], cogs)!;
+    final def = riding(d)..setTargetGear(7);
+    expect(bikeGearLabel(def, d, fields: const {OverlayField.power}), isNull);
+    expect(bikeGearLabel(def, d, fields: on), '34×17');
   });
 }

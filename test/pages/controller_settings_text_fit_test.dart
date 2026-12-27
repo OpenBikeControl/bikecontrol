@@ -68,7 +68,7 @@ Future<void> main() async {
     await tester.pump(const Duration(milliseconds: 500));
   }
 
-  for (final locale in const ['en', 'de', 'es', 'fr', 'it', 'pl']) {
+  for (final locale in const ['en', 'de', 'es', 'fr', 'it', 'pl', 'cs']) {
     testWidgets('917 wide (iPad): the trigger cards read whole ($locale)', (tester) async {
       await pump(tester, const Size(917, 688), locale);
       expect(find.byKey(const ValueKey('mapping-detail')), findsOneWidget);

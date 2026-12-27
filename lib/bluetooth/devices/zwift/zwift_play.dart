@@ -48,6 +48,7 @@ class ZwiftPlay extends ZwiftDevice {
   @override
   List<ControllerButton> processClickNotification(Uint8List message) {
     final status = PlayKeyPadStatus.fromBuffer(message);
+    paddleTravel(right: status.rightPad == PlayButtonStatus.ON, value: status.analogLR);
 
     return [
       if (status.rightPad == PlayButtonStatus.ON) ...[

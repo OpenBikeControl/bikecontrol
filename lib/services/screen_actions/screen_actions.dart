@@ -130,6 +130,19 @@ class ScreenActions {
   /// Whether the frame for stepping through a menu is showing.
   bool get menuActive => _current != null;
 
+  /// Between a tap that leads on and the frame on the page it led to.
+  bool _turningPage = false;
+
+  /// Whether the rider is stepping through a menu. Also while a page comes in,
+  /// when the frame is away for a moment.
+  bool get inMenu => menuActive || _turningPage;
+
+  /// Whether a ride was on screen at the last look, moments ago.
+  bool get rideJustSeen {
+    final seen = _rideSeen;
+    return seen != null && DateTime.now().difference(seen) < const Duration(seconds: 10);
+  }
+
   bool handles(InGameAction? action) =>
       isForRide(action) || menuActions.contains(action) && (menuActive || !steering.contains(action));
 
@@ -139,8 +152,7 @@ class ScreenActions {
   /// as steering. A ride just seen is not looked at again, so steering costs
   /// nothing there.
   Future<void> showMenuFrame() async {
-    final seen = _rideSeen;
-    if (_busy || menuActive || seen != null && DateTime.now().difference(seen) < const Duration(seconds: 10)) return;
+    if (_busy || menuActive || rideJustSeen) return;
     _busy = true;
     try {
       if (await _read(await driver.capture()) && _elements.isNotEmpty) await _moveTo(_start());
@@ -179,6 +191,7 @@ class ScreenActions {
     if (hud == null) {
       return menuActions.contains(action) ? _menu(action, frame) : ScreenOutcome.noRide;
     }
+    _rideSeen = DateTime.now();
     return switch (action) {
       InGameAction.workoutIntensityUp => _adjustIntensity(hud, up: true),
       InGameAction.workoutIntensityDown => _adjustIntensity(hud, up: false),
@@ -337,10 +350,7 @@ class ScreenActions {
         await _moveTo(_start());
         return ScreenOutcome.done;
       }
-      final target = now.toScreen(current.tap);
-      await _hideFrame();
-      await driver.tap(target);
-      await _showPage();
+      await _turnPage(now.toScreen(current.tap));
       return ScreenOutcome.done;
     }
 
@@ -377,9 +387,9 @@ class ScreenActions {
       return ScreenOutcome.noBackButton;
     }
     final before = _page!;
-    await _hideFrame();
-    await driver.tap(before.toScreen(target.tap));
-    return _alike(before, await _showPage(), within: _idle) ? ScreenOutcome.noReaction : ScreenOutcome.done;
+    return _alike(before, await _turnPage(before.toScreen(target.tap)), within: _idle)
+        ? ScreenOutcome.noReaction
+        : ScreenOutcome.done;
   }
 
   /// Takes in the menu page on [frame]. False when a ride is on screen.
@@ -395,6 +405,17 @@ class ScreenActions {
 
   @visibleForTesting
   Future<List<ScreenElement>> Function(ScreenFrame frame) findElements = (frame) => compute(ElementFinder.find, frame);
+
+  Future<ScreenFrame> _turnPage(Offset target) async {
+    _turningPage = true;
+    try {
+      await _hideFrame();
+      await driver.tap(target);
+      return await _showPage();
+    } finally {
+      _turningPage = false;
+    }
+  }
 
   Future<ScreenFrame> _showPage() async {
     await Future<void>.delayed(pageChange);

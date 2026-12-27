@@ -6,9 +6,11 @@ import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/bluetooth/devices/cycplus/cycplus_bc2_ble_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_ble_emulator.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_brake.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_browser_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_mdns_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_gear.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_look_around.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_steering_angle.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.dart';
 import 'package:bike_control/bluetooth/devices/trainer_connection.dart';
@@ -43,6 +45,8 @@ import 'package:bike_control/services/shift_feedback/shift_feedback_service.dart
 import 'package:bike_control/services/shift_feedback/shift_haptics.dart';
 import 'package:bike_control/services/shift_feedback/sound_players/shift_sound_player_factory.dart';
 import 'package:bike_control/services/sensors/pedalling_simulation.dart';
+import 'package:bike_control/services/terrain/manual_terrain.dart';
+import 'package:bike_control/utils/keymap/apps/bike_control.dart';
 import 'package:bike_control/services/trainer_simulation/trainer_simulation.dart';
 import 'package:bike_control/services/sensors/sensor_hub.dart';
 import 'package:bike_control/services/sensors/sensor_quantity.dart';
@@ -174,6 +178,19 @@ class Core {
     isAllowed: obcSteeringAngleAllowed,
   );
 
+  /// Sends how far the paddles assigned to Look Around are pulled to connected
+  /// OpenBikeControl apps as `0x1C`. Not final: tests swap in their own.
+  late ObcLookAroundBroadcaster obcLookAround = ObcLookAroundBroadcaster(
+    sinks: () => logic.connectedTrainerConnections.whereType<LookAroundSink>(),
+  );
+
+  /// Sends how far the paddles assigned to Brake are pulled to connected
+  /// OpenBikeControl apps as the strength of `0x1A`. Not final: tests swap in
+  /// their own.
+  late ObcBrakeBroadcaster obcBrake = ObcBrakeBroadcaster(
+    sinks: () => logic.connectedTrainerConnections.whereType<BrakeSink>(),
+  );
+
   /// The bridged trainer's virtual gear, as connected OpenBikeControl apps get it.
   late final obcBridgeGear = BridgeGearPosition(proxies: () => connection.proxyDevices);
 
@@ -217,6 +234,20 @@ class Core {
       return true;
     },
     trainerAppConnected: () => logic.connectedNonLocalTrainerConnections.isNotEmpty,
+  );
+
+  /// The rider's own slope and wind for riding in SIM without a trainer app
+  /// (Ride → the terrain sheet). Paused while the debug route rides.
+  late final manualTerrain = ManualTerrain(
+    prefs: () => settings.isInitialized ? settings.prefs : null,
+    definition: () => connection.proxyDevices.map((p) => p.fitnessBike).nonNulls.firstOrNull,
+    // An app on the bridge's virtual trainer, or any other app connection:
+    // the terrain never competes with an app.
+    trainerAppConnected: () =>
+        connection.proxyDevices.any((p) => p.isConnectedListenable.value) ||
+        logic.connectedNonLocalTrainerConnections.isNotEmpty ||
+        trainerSimulation.isRunning.value,
+    bikeControlIsTarget: () => settings.getTrainerApp() is BikeControl,
   );
 
   late final mediaKeyHandler = MediaKeyHandler();
@@ -535,6 +566,10 @@ class CoreLogic {
       showScreenActions &&
       core.settings.getLocalEnabled() &&
       (!HostPlatform.isAndroid || core.settings.getScreenActionsConsent());
+
+  /// Whether MyWhoosh takes fewer actions than it could: it runs on another
+  /// device, or its on-screen buttons can't be pressed from here.
+  bool get lacksScreenActions => core.settings.getTrainerApp() is MyWhoosh && !showScreenActions;
 
   /// Whether only Local carries the buttons. It never hears back from the
   /// trainer app, so nothing may call the app connected then.

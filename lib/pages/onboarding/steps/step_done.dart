@@ -168,7 +168,7 @@ Widget onboardingDoneBody(
   // The trainer as the drawn trainer, as on Home.
   const trainerTile = BkIconTile(glyph: TrainerGlyph());
   // The app by its logo or initial, as in the app picker and on Home.
-  final appMark = TrainerAppMark(name: app.name, logoAsset: app.logoAsset, logoUrl: app.logoUrl);
+  final appMark = TrainerAppMark(name: app.name, logoAsset: app.logoAsset, logoSvg: app.logoSvg, logoUrl: app.logoUrl);
   final rows = <(Widget, String, String, bool, VoidCallback?)>[
     hasController
         ? (tile(LucideIcons.gamepad2), controllerName, context.i18n.onboardingDeviceConnected, true, null)

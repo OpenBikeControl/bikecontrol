@@ -2,7 +2,6 @@
 // hairline once the content scrolls under it.
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/home/home_page.dart';
-import 'package:bike_control/pages/settings/settings_page.dart';
 import 'package:bike_control/pages/shell/app_shell.dart';
 import 'package:flutter/services.dart' show StandardMessageCodec;
 import 'package:flutter_test/flutter_test.dart';
@@ -31,15 +30,18 @@ Future<void> main() async {
     await tester.pump(const Duration(milliseconds: 500));
     expect(separatorOpacity(tester), 0);
 
-    await tester.drag(find.byType(SettingsPage), const Offset(0, -300));
+    // Not the page's own middle: Settings is taller than the screen, so that
+    // can lie behind the tab bar.
+    const onScreen = Offset(195, 422);
+    await tester.dragFrom(onScreen, const Offset(0, -300));
     await tester.pump(const Duration(milliseconds: 500));
     expect(separatorOpacity(tester), 1);
 
-    await tester.drag(find.byType(SettingsPage), const Offset(0, 600));
+    await tester.dragFrom(onScreen, const Offset(0, 600));
     await tester.pump(const Duration(milliseconds: 500));
     expect(separatorOpacity(tester), 0, reason: 'back at the top');
 
-    await tester.drag(find.byType(SettingsPage), const Offset(0, -300));
+    await tester.dragFrom(onScreen, const Offset(0, -300));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.descendant(of: find.byType(ShellTabBar), matching: find.text(AppLocalizations.current.navDevices)));
     await tester.pump(const Duration(milliseconds: 500));
