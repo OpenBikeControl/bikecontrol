@@ -14,7 +14,7 @@ import 'package:universal_ble/universal_ble.dart';
 import '../../helpers/text_breaks.dart';
 import '../../widget_snapshot.dart';
 
-const _locales = ['en', 'de', 'es', 'fr', 'it', 'pl', 'zh'];
+const _locales = ['en', 'de', 'es', 'fr', 'it', 'pl', 'zh', 'cs'];
 
 Future<void> main() async {
   await ensureSnapshotHarness();

@@ -182,6 +182,8 @@ class FitnessBikeDefinition extends BleDefinition {
   /// trainer does not speak it.
   String get zwiftHandshakeSummary => 'n/a';
 
+  String? get trainerLinkSummary => null;
+
   /// Compact native gear-acknowledgement line for the support bundle; 'n/a'
   /// when the trainer does not speak it.
   String get gearEchoSummary => 'n/a';

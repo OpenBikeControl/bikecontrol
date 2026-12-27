@@ -10,6 +10,7 @@ import 'package:bike_control/pages/home/home_page.dart' show chainProxy;
 import 'package:bike_control/pages/changelog_page.dart';
 import 'package:bike_control/pages/network_troubleshooting_page.dart';
 import 'package:bike_control/pages/onboarding/onboarding_page.dart';
+import 'package:bike_control/pages/proxy_device_details.dart';
 import 'package:bike_control/pages/settings/overlay_settings_page.dart';
 import 'package:bike_control/pages/settings/virtual_shifting_settings_page.dart';
 import 'package:bike_control/pages/shell/app_shell.dart';
@@ -129,17 +130,29 @@ class _SettingsPageState extends State<SettingsPage> {
               chevron: true,
               onPressed: () => _open(const TrainerConnectionSettingsPage()),
             ),
-            // Only with a trainer shifting: the settings are its active
-            // shifting config's.
-            if (proxy != null && definition != null)
-              BkGroupedRow(
-                key: const ValueKey('settings-vs'),
-                icon: LucideIcons.slidersHorizontal,
-                title: l10n.rideVirtualShifting,
-                subtitle: virtualShiftingSummary(context, definition, proxy),
-                chevron: true,
-                onPressed: () => _open(VirtualShiftingSettingsPage(definition: definition, device: proxy)),
-              ),
+            // The settings are the active shifting config's of a trainer that
+            // shifts. Without one the row stays, says what is missing and
+            // leads there, so riders who look for their gears find them.
+            BkGroupedRow(
+              key: const ValueKey('settings-vs'),
+              icon: LucideIcons.slidersHorizontal,
+              title: l10n.rideVirtualShifting,
+              subtitle: proxy != null && definition != null
+                  ? virtualShiftingSummary(context, definition, proxy)
+                  : proxy?.isConnected == true
+                  ? l10n.statusOff
+                  : l10n.noProxyTrainerConnected,
+              chevron: true,
+              onPressed: () {
+                if (proxy != null && definition != null) {
+                  _open(VirtualShiftingSettingsPage(definition: definition, device: proxy));
+                } else if (proxy != null && proxy.isConnected) {
+                  _open(ProxyDeviceDetailsPage(device: proxy));
+                } else {
+                  ShellController.active?.select(AppSection.devices);
+                }
+              },
+            ),
           ],
         ),
         DuringRideSection(onOpen: _open),

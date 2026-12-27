@@ -6,10 +6,12 @@ import UIKit
 ///  - iOS 26+: our own HKWorkoutSession, which is what makes AirPods Pro 3
 ///    sample continuously. The workout is DISCARDED on stop — the session
 ///    exists only to keep the earbuds sampling, never to write a workout
-///    next to the trainer app's own Health upload.
-///  - older iOS, or session failure: a passive anchored query that only sees
-///    what other apps' workouts write. Reported as mode "passive" so the UI
-///    can say why the tile is sparse.
+///    next to the trainer app's own Health upload. The anchored query below
+///    runs next to it: the session's builder only collects what this iPhone
+///    measures, so an Apple Watch workout's samples reach us only that way.
+///  - older iOS, or session failure: the anchored query alone, which only
+///    sees what other apps' workouts write. Reported as mode "passive" so the
+///    UI can say why the tile is sparse.
 /// Contract (names, payloads) is pinned by health_kit_channel_test.dart.
 final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
   static let methodChannelName = "bike_control/health_kit"
@@ -21,6 +23,9 @@ final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
   private var sink: FlutterEventSink?
 
   private var query: HKAnchoredObjectQuery?
+  /// The mode the anchored query's samples are reported under: "session"
+  /// while it runs next to the session, "passive" when it runs alone.
+  private var queryMode = "passive"
   private var sessionBox: AnyObject?   // HKWorkoutSession, boxed to keep the class iOS 17-loadable
   private var builderBox: AnyObject?   // HKLiveWorkoutBuilder
 
@@ -121,8 +126,9 @@ final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
     stop()
     if #available(iOS 26.0, *), startSession() {
       emit(["mode": "session"])
+      startPassive(mode: "session")
     } else {
-      startPassive()
+      startPassive(mode: "passive")
       emit(["mode": "passive"])
     }
     result(nil)
@@ -154,15 +160,25 @@ final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
 
   // MARK: Passive path
 
-  private func startPassive() {
+  private func startPassive(mode: String) {
+    queryMode = mode
+    // Already running next to a session that just failed: only the mode
+    // its samples are reported under changes.
+    if query != nil { return }
     let since = Date()
     let predicate = HKQuery.predicateForSamples(withStart: since, end: nil, options: .strictStartDate)
     let handler: (HKAnchoredObjectQuery, [HKSample]?, [HKDeletedObject]?, HKQueryAnchor?, Error?) -> Void =
       { [weak self] _, samples, _, _, error in
         guard let self else { return }
         if let error { return self.emitError(code: "query", error.localizedDescription) }
-        for case let sample as HKQuantitySample in samples ?? [] {
-          self.emitSample(sample.quantity, at: sample.startDate, mode: "passive")
+        let quantitySamples = (samples ?? []).compactMap { $0 as? HKQuantitySample }
+        guard !quantitySamples.isEmpty else { return }
+        // This handler runs on a HealthKit queue; queryMode is main-only.
+        DispatchQueue.main.async { [weak self] in
+          guard let self else { return }
+          for sample in quantitySamples {
+            self.emitSample(sample.quantity, at: sample.startDate, mode: self.queryMode)
+          }
         }
       }
     let query = HKAnchoredObjectQuery(type: heartRateType, predicate: predicate, anchor: nil,
@@ -276,7 +292,7 @@ final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
     // preceding endCollection(withEnd:), unlike the happy-path stop in
     // endSession().
     builder.discardWorkout()
-    startPassive()
+    startPassive(mode: "passive")
     emit(["mode": "passive"])
   }
 }

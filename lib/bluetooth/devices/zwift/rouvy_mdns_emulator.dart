@@ -90,6 +90,12 @@ class RouvyMdnsEmulator extends TrainerConnection {
     clickEmulator.clearChallenge();
   }
 
+  /// Stops offering the challenge relayed with [onReply] to clients that
+  /// connect from now on. An answer already on its way still gets through.
+  void expireUnlockChallenge(void Function(Uint8List reply) onReply) {
+    if (_unlockReplyTarget == onReply) clickEmulator.clearChallenge();
+  }
+
   /// Runs the keepalive while [connected], stops it otherwise.
   @visibleForTesting
   void updateKeepAlive(bool connected) {

@@ -21,6 +21,19 @@ void main() {
     expect(r.opacity, 0.4);
   });
 
+  test('Linux ordering: the runner appends the window id after the payload', () {
+    final args = ['trainer-overlay', payload, 'dark', '--overlay-window-id=3'];
+    final r = decodeOverlayLaunchArgs(args);
+    expect(r.position, const Offset(120, 40));
+    expect(r.opacity, 0.4);
+    expect(linuxOverlayWindowId(args), 3);
+  });
+
+  test('Linux window id: missing or malformed reads as 0', () {
+    expect(linuxOverlayWindowId(['trainer-overlay', payload, 'dark']), 0);
+    expect(linuxOverlayWindowId(['--overlay-window-id=x']), 0);
+  });
+
   test('no saved position still carries the opacity', () {
     final r = decodeOverlayLaunchArgs([
       jsonEncode({'opacity': 0.6}),

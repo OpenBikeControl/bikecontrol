@@ -372,6 +372,14 @@ Future<void> main() async {
     expect(find.descendant(of: ignored, matching: find.text('2')), findsOneWidget);
   });
 
+  testWidgets('the ignored devices row is there with nothing ignored', (tester) async {
+    debugHostPlatformOverride = TargetPlatform.android;
+    await _pumpDevices(tester);
+
+    final ignored = find.byKey(const ValueKey('devices-ignored'));
+    expect(find.descendant(of: ignored, matching: find.text('0')), findsOneWidget);
+  });
+
   testWidgets('phone steering is part of Base: no PRO badge, and the switch turns it on', (tester) async {
     debugHostPlatformOverride = TargetPlatform.android;
     IAPManager.instance.setProForTesting(enabled: false);
