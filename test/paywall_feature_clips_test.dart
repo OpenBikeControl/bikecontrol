@@ -281,6 +281,21 @@ Future<void> main() async {
       );
     });
 
+    testWidgets('the Panoroad line on the Pro card opens Panoroad', (tester) async {
+      useTrainerApp(null);
+      final l = await pump(tester);
+      final handle = tester.ensureSemantics();
+      final link = find.descendant(of: proCard, matching: find.byKey(const ValueKey('paywall-link-https://panoroad.cc')));
+      expect(inCard(proCard, l.paywallFeelPanoroadTitle), findsOneWidget);
+      expect(inCard(baseCard, l.paywallFeelPanoroadTitle), findsNothing);
+      expect(find.semantics.byLabel(l.paywallOpenLink(l.paywallFeelPanoroadTitle)), findsOne);
+      expect(targetsBelowAndroidMinimum(tester, [link]), isEmpty);
+      await tester.tap(link);
+      await tester.pump();
+      expect(launcher.launched, ['https://panoroad.cc']);
+      handle.dispose();
+    });
+
     testWidgets('moments with a clip show a labelled ▶ on the Pro card only', (tester) async {
       useTrainerApp(null);
       final l = await pump(tester);
