@@ -3,18 +3,18 @@
 ///
 /// Without front shift it's the familiar rear `gear/total` (e.g. `14/25`).
 /// With the virtual front derailleur on, it switches to head-unit-style
-/// position notation `front×rear` — small ring is position 1, large ring is
-/// position 2 (e.g. `2×14`), matching how Garmin/Wahoo show Di2/AXS gearing.
+/// position notation `front×rear` — the rings count up from the small one at
+/// position 1 (e.g. `2×14`), matching how Garmin/Wahoo show Di2/AXS gearing.
 /// [withTotal] false drops the total (`14`), for surfaces that label it.
 String formatGearReadout({
   required int currentGear,
   required int maxGear,
   required bool frontShiftEnabled,
-  required bool largeRing,
+  required int frontPosition,
   bool withTotal = true,
 }) {
   if (!frontShiftEnabled) return withTotal ? '$currentGear/$maxGear' : '$currentGear';
-  return '${largeRing ? 2 : 1}×$currentGear';
+  return '$frontPosition×$currentGear';
 }
 
 /// A gear ratio the way Ride and the overlay show it: "×2.4" — two decimals,

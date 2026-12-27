@@ -32,7 +32,7 @@ Future<void> main() async {
         OverlayField.gearRatio,
       },
       frontShiftEnabled: false,
-      frontRingLarge: false,
+      frontPosition: 1,
     ),
   );
 

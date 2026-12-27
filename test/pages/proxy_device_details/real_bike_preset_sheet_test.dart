@@ -64,7 +64,7 @@ Future<void> main() async {
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('real-bike-apply')));
     expect(applied!.chainrings, [42]);
-    expect(applied!.isDouble, isFalse);
+    expect(applied!.hasFrontRings, isFalse);
   });
 
   testWidgets('custom cogs: invalid text disables Apply, a valid list applies', (tester) async {
@@ -92,39 +92,55 @@ Future<void> main() async {
     expect(applied!.chainrings, [46, 33]);
   });
 
-  // The steppers used to clamp one ring onto the other (20/20 at the bottom,
-  // 60/60 at the top), which tryCreate rejects: Apply went grey with no word
-  // why. The rings now stay at least a tooth apart.
-  testWidgets('custom rings stay a tooth apart at either end of the range', (tester) async {
+  Finder inRow(String row, Finder matching) => find.descendant(of: find.byKey(ValueKey(row)), matching: matching);
+
+  // Two equal rings are no crank: Apply goes grey, and the sheet says why.
+  testWidgets('two equal rings say so, and typing another one fixes it', (tester) async {
     BikeDrivetrain? applied;
     await showForm(
       tester,
       initial: BikeDrivetrain.tryCreate([21, 20], [11, 13, 15, 17]),
       onApply: (d) => applied = d,
-      name: 'real_bike_sheet_rings_low',
+      name: 'real_bike_sheet_rings_equal',
     );
-    Finder step(String row, String button) =>
-        find.descendant(of: find.byKey(ValueKey(row)), matching: find.byKey(ValueKey(button)));
-    await tester.tap(step('real-bike-large', 'stepper-minus'));
+    await tester.tap(inRow('real-bike-large', find.byKey(const ValueKey('stepper-minus'))));
     await tester.pump();
+    expect(find.byKey(const ValueKey('real-bike-rings-invalid')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('real-bike-apply')));
-    expect(applied?.chainrings, [21, 20], reason: 'the large ring cannot go down onto the small one');
+    expect(applied, isNull);
+
+    await tester.enterText(inRow('real-bike-large', find.byType(TextField)), '62,75');
+    await tester.pump();
+    expect(find.byKey(const ValueKey('real-bike-rings-invalid')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('real-bike-apply')));
+    expect(applied?.chainrings, [62.75, 20]);
   });
 
-  testWidgets('the small ring cannot be pushed up onto a 60-tooth large ring', (tester) async {
+  testWidgets('three rings and a smaller wheel', (tester) async {
     BikeDrivetrain? applied;
     await showForm(
       tester,
-      initial: BikeDrivetrain.tryCreate([60, 59], [11, 13, 15, 17]),
+      initial: BikeDrivetrain.tryCreate([46, 33], [11, 13, 15, 17]),
       onApply: (d) => applied = d,
-      name: 'real_bike_sheet_rings_high',
+      name: 'real_bike_sheet_triple',
     );
-    Finder step(String row, String button) =>
-        find.descendant(of: find.byKey(ValueKey(row)), matching: find.byKey(ValueKey(button)));
-    await tester.tap(step('real-bike-small', 'stepper-plus'));
+    await tester.tap(find.byKey(const ValueKey('ring-count-3')));
+    await tester.pump();
+    await tester.enterText(inRow('real-bike-large', find.byType(TextField)), '85.21');
+    await tester.enterText(inRow('real-bike-middle', find.byType(TextField)), '62.75');
+    await tester.enterText(inRow('real-bike-small', find.byType(TextField)), '46.04');
+    final wheel = inRow('real-bike-wheel', find.byType(TextField));
+    await tester.ensureVisible(wheel);
+    await tester.enterText(wheel, '15');
+    await tester.pump();
+    expect(find.byKey(const ValueKey('real-bike-wheel-invalid')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('real-bike-apply')));
+    expect(applied, isNull, reason: 'no wheel is 15 cm around');
+
+    await tester.enterText(wheel, '155');
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('real-bike-apply')));
-    expect(applied?.chainrings, [60, 59]);
+    expect(applied, BikeDrivetrain.tryCreate([85.21, 62.75, 46.04], [11, 13, 15, 17], wheelCircumferenceCm: 155));
   });
 
   testWidgets('a cassette range like 11-34 says to list the cogs', (tester) async {

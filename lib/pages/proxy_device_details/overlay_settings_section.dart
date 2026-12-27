@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show recordError;
+import 'package:bike_control/pages/proxy_device_details/real_bike_preset_sheet.dart';
 import 'package:bike_control/services/overlay/ios_pip_controller.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/services/overlay/trainer_overlay_controller.dart';
@@ -78,6 +79,9 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
     _scale = core.settings.getOverlayScale();
     _controller.isShowing.addListener(_syncFromController);
     core.settings.overlayScaleListenable.addListener(_syncScale);
+    // Whether the gears are "Like my bike" ones decides the chainring × cog hint.
+    widget.definition.gearRatios.addListener(_syncGears);
+    core.shiftingConfigs.addListener(_syncGears);
     _refreshAndroidPermission();
     _pipPref = core.settings.getOverlayUsePip();
     _loadPipCapability();
@@ -121,12 +125,27 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
   void dispose() {
     _controller.isShowing.removeListener(_syncFromController);
     core.settings.overlayScaleListenable.removeListener(_syncScale);
+    widget.definition.gearRatios.removeListener(_syncGears);
+    core.shiftingConfigs.removeListener(_syncGears);
     // Keep a change still waiting for its save.
     if (_saveScale?.isActive ?? false) _persistScale();
     if (_saveOpacity?.isActive ?? false) _persistOpacity();
     _saveScale?.cancel();
     _saveOpacity?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(OverlaySettingsSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.definition, widget.definition)) {
+      oldWidget.definition.gearRatios.removeListener(_syncGears);
+      widget.definition.gearRatios.addListener(_syncGears);
+    }
+  }
+
+  void _syncGears() {
+    if (mounted) setState(() {});
   }
 
   /// A size kept elsewhere (the desktop grip or window frame, the Android
@@ -216,7 +235,7 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
     final l10n = AppLocalizations.of(context);
     final isIos = !kIsWeb && Platform.isIOS;
     final isAndroid = HostPlatform.isAndroid;
-    final isDesktop = HostPlatform.isMacOS || HostPlatform.isWindows;
+    final isDesktop = HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux;
 
     final platformRows = <Widget>[
       if (isIos && _pipCapable)
@@ -281,24 +300,49 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
               _fieldRow(OverlayField.ergTarget, l10n.overlayFieldErgTarget),
               _fieldRow(OverlayField.gearRatio, l10n.overlayFieldGearRatio),
               _fieldRow(OverlayField.controls, l10n.overlayFieldControls),
-              // Only gears set up "Like my bike" have a chainring and cog.
-              if (widget.device.activeShiftingConfig.bikeDrivetrain != null)
-                _fieldRow(OverlayField.bikeGear, l10n.overlayFieldBikeGear),
+              ..._bikeGearRows(l10n),
             ],
           ],
         ),
         if (platformRows.isNotEmpty) BkGroupedSection(key: const ValueKey('overlay-platform'), children: platformRows),
-        if (!kIsWeb && Platform.isWindows && _enabled) _tipCard(l10n.overlayWindowsTip),
+        // A fullscreen game covers the overlay on Windows and on Linux desktops.
+        if ((HostPlatform.isWindows || HostPlatform.isLinux) && _enabled) _tipCard(l10n.overlayWindowsTip),
       ],
     );
   }
 
+  /// "Chainring × cog": only gears set up "Like my bike" have a chainring
+  /// and cog, so the row says so, and while the gears ridden aren't those
+  /// (never set up, or changed by hand since) it warns and offers the preset.
+  List<Widget> _bikeGearRows(AppLocalizations l10n) {
+    final preset = l10n.presetRealBike;
+    final drivetrain = widget.device.activeShiftingConfig.bikeDrivetrain;
+    final ridesOn = ridesOnBikeDrivetrain(widget.definition, drivetrain);
+    return [
+      _fieldRow(
+        OverlayField.bikeGear,
+        l10n.overlayFieldBikeGear,
+        subtitle: ridesOn ? l10n.overlayFieldBikeGearHint(preset) : l10n.overlayFieldBikeGearInactive(preset),
+      ),
+      if (!ridesOn)
+        BkGroupedRow(
+          key: const ValueKey('overlay-bike-gear-set-up'),
+          leading: const SizedBox(width: BkIconTile.defaultSize),
+          title: l10n.overlayFieldBikeGearSetUp(preset),
+          titleColor: Theme.of(context).colorScheme.primary,
+          chevron: true,
+          onPressed: () => showRealBikePresetSheet(context, definition: widget.definition, device: widget.device),
+        ),
+    ];
+  }
+
   /// One field of the overlay, indented under the switch it belongs to.
-  Widget _fieldRow(OverlayField f, String label) {
+  Widget _fieldRow(OverlayField f, String label, {String? subtitle}) {
     final on = _fields.contains(f);
     return BkGroupedRow(
       leading: const SizedBox(width: BkIconTile.defaultSize),
       title: label,
+      subtitle: subtitle,
       trailing: Switch(value: on, onChanged: (v) => _toggleField(f, v)),
       onPressed: () => _toggleField(f, !on),
     );

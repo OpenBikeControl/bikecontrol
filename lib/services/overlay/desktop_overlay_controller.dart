@@ -21,7 +21,8 @@ import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 /// Desktop trainer overlay controller.
 ///
 /// Uses `multi_window_native` (MultiWindowNative.createWindow /
-/// notifyAllWindows / registerListener) on both macOS and Windows.
+/// notifyAllWindows / registerListener) on macOS and Windows, and on Linux
+/// through the runner's own handler for the same channel.
 class DesktopOverlayController implements TrainerOverlayController {
   static const _minPushIntervalMs = 100; // ~10 Hz
 
@@ -393,7 +394,7 @@ class DesktopOverlayController implements TrainerOverlayController {
       ergTargetPct: def.ergTargetPercent,
       fields: _fields,
       frontShiftEnabled: def.frontShiftEnabled,
-      frontRingLarge: def.frontRing.value == FrontRing.large,
+      frontPosition: def.frontPosition,
       zone: core.zoneMode.config.enabled ? core.zoneMode.status.value : const ZoneModeStatus.off(),
       trainerGear: trainerGearLabel(def),
       bikeGear: overlayBikeGear(def, _fields),

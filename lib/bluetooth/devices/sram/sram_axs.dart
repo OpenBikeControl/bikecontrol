@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
+import 'package:bike_control/utils/keymap/keymap.dart' show ButtonTrigger;
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
@@ -69,6 +71,24 @@ class SramAxs extends BluetoothDevice {
   static const Duration _comboWindow = Duration(milliseconds: 90);
   final Map<String, ControllerButton> _pendingPresses = {}; // buffered during the combo window, by name
   Timer? _comboTimer;
+
+  /// Both levers at once, where the second press OVERWRITES the first. The
+  /// derailleur keeps only the newest button event in d9050054, so when the
+  /// other lever lands before the first edge's read, BOTH reads return the
+  /// second lever and decode to the same button. Unlike the iOS echo above, no
+  /// read collided in between (see [SramBleTransport.triggerCollisions]), so the
+  /// two edges are two physical presses: the button is then emitted together
+  /// with the lever mapped to the opposite shift (see [_oppositeShiftPartner]).
+  /// Edge times are taken when the 0xFF arrives, before the read.
+  final Map<String, _PressEdge> _pendingEdges = {}; // first edge per pending button
+  final List<String> _overwrittenPresses = []; // pending buttons that two edges decoded to
+  DateTime? _firstPendingEdge;
+
+  /// Edges whose button event is still being read. A flush waits for one that
+  /// arrived inside the combo window — a busy link can return the second
+  /// lever's event after the window closed — but never longer than this.
+  static const Duration _lateReadWait = Duration(milliseconds: 250);
+  final List<DateTime> _edgesInFlight = [];
 
   /// Multishift/hold guard (protocol §7), active ONLY while shifting is still
   /// enabled (pre-setup, or after a restore): there a held paddle makes the
@@ -345,7 +365,14 @@ class SramAxs extends BluetoothDevice {
 
       // 0xFF edge → resolve identity (may read+decrypt), then feed the press into
       // the gesture reconstruction (DOWN/RELEASE/combo timing lives in _onPress).
-      final press = await _logic?.handleTrigger() ?? const SramPress();
+      final edge = _PressEdge(DateTime.now(), _transport?.triggerCollisions ?? 0);
+      _edgesInFlight.add(edge.at);
+      final SramPress press;
+      try {
+        press = await _logic?.handleTrigger() ?? const SramPress();
+      } finally {
+        _edgesInFlight.remove(edge.at);
+      }
       // Persist a re-bond if the key was just dropped.
       if (_logic != null && !_logic!.isBonded && core.settings.getSramKey(_serialKey) != null) {
         await core.settings.setSramKey(_serialKey, null);
@@ -388,7 +415,7 @@ class SramAxs extends BluetoothDevice {
           ),
         );
       }
-      _onPress(button);
+      _onPress(button, edge: edge);
     }
   }
 
@@ -397,23 +424,88 @@ class SramAxs extends BluetoothDevice {
   @visibleForTesting
   void onPress(ControllerButton button) => _onPress(button);
 
-  void _onPress(ControllerButton button) {
+  void _onPress(ControllerButton button, {_PressEdge? edge}) {
     // Buffer for the combo window; a second, different lever landing inside it
     // is combined into one emit so the base device can run the front-shift
     // combo. A same-name press overwrites the pending one — it's the iOS
-    // read-response echo of the same tap (see the _comboWindow field doc).
+    // read-response echo of the same tap (see the _comboWindow field doc) —
+    // unless its edge shows it was the other lever whose event got overwritten.
+    final pendingEdge = _pendingEdges[button.name];
+    if (pendingEdge != null && edge != null && _isOverwrittenPress(pendingEdge, edge)) {
+      if (!_overwrittenPresses.contains(button.name)) _overwrittenPresses.add(button.name);
+    }
     _pendingPresses[button.name] = button;
+    if (edge != null) {
+      _pendingEdges.putIfAbsent(button.name, () => edge);
+      _firstPendingEdge ??= edge.at;
+    }
     _comboTimer ??= Timer(_comboWindow, _flushPresses);
+  }
+
+  /// Whether a second edge that decoded to the same button as [first] was a
+  /// press of its own (see [_overwrittenPresses]): the edges came within the
+  /// combo window, and no read of the trigger collided since the earlier one,
+  /// so it can't be an iOS echo.
+  bool _isOverwrittenPress(_PressEdge first, _PressEdge second) {
+    final earlier = first.at.isAfter(second.at) ? second : first;
+    final later = identical(earlier, first) ? second : first;
+    if (later.at.difference(earlier.at) > _comboWindow) return false;
+    final collisionsNow = _transport?.triggerCollisions ?? 0;
+    return collisionsNow == math.min(first.collisions, second.collisions);
   }
 
   void _flushPresses() {
     _comboTimer = null;
     if (_pendingPresses.isEmpty) return;
+    final first = _firstPendingEdge;
+    if (first != null &&
+        _edgesInFlight.any((at) => at.difference(first) <= _comboWindow) &&
+        DateTime.now().difference(first) < _lateReadWait) {
+      // The other lever's event is still being read: give it a moment.
+      _comboTimer = Timer(const Duration(milliseconds: 10), _flushPresses);
+      return;
+    }
     final buttons = _pendingPresses.values.toList();
-    _pendingPresses.clear();
+    final overwritten = List.of(_overwrittenPresses);
+    _clearPending();
+    if (buttons.length == 1 && overwritten.contains(buttons.single.name)) {
+      final partner = _oppositeShiftPartner(buttons.single);
+      if (partner != null) buttons.add(partner);
+    }
     // One button → single (or double) click; two → the base device's front-shift
     // combo. A discrete down+up: SRAM gives no separate release edge.
     unawaited(_emitClick(buttons));
+  }
+
+  void _clearPending() {
+    _pendingPresses.clear();
+    _pendingEdges.clear();
+    _overwrittenPresses.clear();
+    _firstPendingEdge = null;
+  }
+
+  /// The lever pressed together with [known] when its own event was
+  /// overwritten: a known button mapped to the opposite shift, preferring the
+  /// mirror lever (Left ↔ Right), then one of the same kind (Blip 2 ↔ Blip 3).
+  /// Null when [known] isn't a shift or no button does the opposite one.
+  ControllerButton? _oppositeShiftPartner(ControllerButton known) {
+    final keymap = core.actionHandler.supportedApp?.keymap;
+    InGameAction? actionOf(ControllerButton b) =>
+        keymap == null ? b.action : keymap.getKeyPair(b, trigger: ButtonTrigger.singleClick)?.inGameAction;
+    final opposite = switch (actionOf(known)) {
+      InGameAction.shiftUp => InGameAction.shiftDown,
+      InGameAction.shiftDown => InGameAction.shiftUp,
+      _ => null,
+    };
+    if (opposite == null) return null;
+    final candidates = availableButtons.where((b) => b.name != known.name && actionOf(b) == opposite).toList();
+    if (candidates.isEmpty) return null;
+    final name = known.name;
+    final mirror = name.contains('Left') ? name.replaceFirst('Left', 'Right') : name.replaceFirst('Right', 'Left');
+    String kind(String n) => n.replaceFirst(RegExp(r'\s*\d+$'), '');
+    return candidates.firstOrNullWhere((b) => b.name == mirror) ??
+        candidates.firstOrNullWhere((b) => kind(b.name) == kind(name)) ??
+        candidates.first;
   }
 
   Future<void> _emitClick(List<ControllerButton> buttons) async {
@@ -426,7 +518,8 @@ class SramAxs extends BluetoothDevice {
   void _resetGesture() {
     _comboTimer?.cancel();
     _comboTimer = null;
-    _pendingPresses.clear();
+    _clearPending();
+    _edgesInFlight.clear();
     _burstResetTimer?.cancel();
     _burstResetTimer = null;
     _rapidTriggerCount = 0;
@@ -777,4 +870,13 @@ class SramAxsConstants {
   /// encodings can't drift apart (the emulation once sent 0x01 and silently
   /// stopped matching the device filter).
   static const int triggerEdge = 0xFF;
+}
+
+/// When a 0xFF press edge arrived, and how many trigger reads had collided by
+/// then (see [SramBleTransport.triggerCollisions]).
+class _PressEdge {
+  _PressEdge(this.at, this.collisions);
+
+  final DateTime at;
+  final int collisions;
 }

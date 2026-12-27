@@ -1,8 +1,9 @@
-8.3.0
-- Premi i pulsanti a schermo di MyWhoosh con il controller sullo stesso dispositivo (Android 11+): incroci, intensità, ERG, inversione, menu ed emote.
-- Pizzica l’overlay per cambiarne la dimensione.
-- Dai un nome ai controller. Configura due Click V2 destri separatamente.
-- Avviso di batteria scarica dei sensori.
-- Passo dei pulsanti HEADWIND: 5, 10 o 25%.
-- Le unità seguono la regione del dispositivo.
-- Correzioni per Zwift Click V2, ROUVY, rulli Elite e chiusura dell’app.
+8.4.0
+- Imposta pendenza e vento con BikeControl come app di allenamento.
+- Garmin Tacx Alpine e comandi del cambio di Wattbike Atom (beta).
+- Panoroad: le palette Zwift guardano intorno e frenano.
+- KICKR CLIMB segue la pendenza da solo.
+- L'overlay mostra di nuovo il numero della marcia; corona × pignone è un'impostazione.
+- BikeControl in ceco.
+- Un rullo che smette di inviare dati si riconnette da solo.
+- Correzioni per Zwift Click V2, deragliatore anteriore SRAM AXS e sterzo Rizer/Sterzo.

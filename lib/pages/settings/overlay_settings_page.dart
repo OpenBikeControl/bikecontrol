@@ -131,7 +131,7 @@ class _OverlayPreviewState extends State<OverlayPreview> {
     ergTargetPct: _def.ergTargetPercent,
     fields: widget.fields,
     frontShiftEnabled: _def.frontShiftEnabled,
-    frontRingLarge: _def.frontRing.value == FrontRing.large,
+    frontPosition: _def.frontPosition,
     bikeGear: overlayBikeGear(_def, widget.fields),
   );
 

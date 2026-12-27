@@ -1,3 +1,25 @@
+### 8.4.0 (27-12-2026)
+**Features**:
+- (Pro) Jezdi ve vlastním terénu: s BikeControlem jako tréninkovou aplikací nastavíš na kartě Ride sklon od -10 do +20 % a protivítr nebo vítr do zad.
+- (Base) Garmin Tacx Alpine (beta): řiď s ním a nech ho sledovat sklon z tréninkové aplikace.
+- (Base) Wattbike Atom (beta): používej řadicí páčky Atomu jako ovladač.
+- (Base) Panoroad je teď podporovaná aplikace. Pádlo Zwift se umí rozhlížet doleva i doprava a pádlo nastavené na Brzdu brzdí tak silně, jak ho stiskneš.
+- (Pro) Overlay převodů teď funguje i na Linuxu.
+- (Base) BikeControl je teď dostupný v češtině.
+
+**Improvements**:
+- (Base) KICKR CLIMB sleduje sklon, když je k BikeControlu připojený přímo.
+- (Pro) Overlay znovu ukazuje číslo převodu. Převodník × pastorek, třeba 50×17, zapneš v nastavení overlaye.
+- (Base) Samotný pravý Zwift Click V2 se pohybuje v menu MyWhoosh.
+
+**Fixes**:
+- (Pro) Trenažér, který během jízdy přestane posílat data, aniž by se odpojil, se teď sám znovu připojí.
+- (Pro) Tep z Apple Watch se na iOS 26 a novějších znovu dostane do BikeControlu.
+- (Base) SRAM AXS: stisk obou páček najednou spolehlivě přeřadí vpředu.
+- (Base) Zwift Click V2: MyWhoosh už každou minutu neztrácí trenažér, ROUVY připojuje Click spolehlivěji a levý Click se znovu připojí, když ho odebereš z ignorovaných zařízení.
+- (Base) Elite Rizer, Sterzo a Tacx Alpine přestanou zatáčet, jakmile se řídítka vrátí doprostřed.
+- (Base) iOS: tlačítka hlasitosti multimediálních ovladačů znovu fungují.
+
 ### 8.3.0 (20-12-2026)
 **Features**:
 - (Base) Na počítači mačkej tlačítka na obrazovce MyWhoosh svým ovladačem. Vybírej cestu na křižovatkách, měň intenzitu tréninku, zapínej a vypínej ERG, otáčej se do protisměru, přeskakuj, pozastavuj a pohybuj se v menu.

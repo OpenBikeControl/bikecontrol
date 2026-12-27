@@ -1039,7 +1039,7 @@ Future<VideoCapture> _filmOverlayView(WidgetTester tester, _Studio studio) async
     ergTargetW: def.ergTargetPower.value,
     fields: fields,
     frontShiftEnabled: def.frontShiftEnabled,
-    frontRingLarge: def.frontRing.value == FrontRing.large,
+    frontPosition: def.frontPosition,
   );
   final state = ValueNotifier(read());
   final live = Listenable.merge([def.currentGear, def.gearRatio, def.trainerMode, def.powerW, def.cadenceRpm]);

@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:bike_control/models/bike_drivetrain.dart' show formatTeeth;
 import 'package:bike_control/widgets/drivetrain/chain_geometry.dart';
 import 'package:bike_control/widgets/ui/colors.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -18,9 +20,8 @@ class DrivetrainView extends StatefulWidget {
     required this.gear,
     required this.gearCount,
     this.frontShift = false,
-    this.largeRingActive = false,
-    this.smallChainringTeeth = 34,
-    this.largeChainringTeeth = 50,
+    this.frontPosition = 1,
+    this.chainringTeeth = const [34, 50],
     this.moving = true,
     this.cadence = 90,
     this.dim = false,
@@ -32,13 +33,15 @@ class DrivetrainView extends StatefulWidget {
   final int gear;
   final int gearCount;
 
-  /// Draws the second chainring, the tooth count in the hub and the ring the
+  /// Draws the other chainrings, the tooth count in the hub and the ring the
   /// drivetrain is currently on.
   final bool frontShift;
-  final bool largeRingActive;
 
-  final int smallChainringTeeth;
-  final int largeChainringTeeth;
+  /// The ring in use, counted from 1 at the smallest.
+  final int frontPosition;
+
+  /// Smallest first.
+  final List<double> chainringTeeth;
 
   /// While pedalling the chain marches and both rings turn at their true
   /// relative speeds. False freezes the drivetrain where it stands.
@@ -90,9 +93,12 @@ class DrivetrainViewState extends State<DrivetrainView> with SingleTickerProvide
 
   double get _rearTarget => rearRadiusFor(widget.gear, widget.gearCount);
 
-  double get _frontTarget => widget.frontShift ? _activeChainringTeeth * kRadiusPerTooth : kSingleRingRadius;
+  double get _frontTarget => widget.frontShift ? _activeChainringTeeth * _radiusPerTooth : kSingleRingRadius;
 
-  int get _activeChainringTeeth => widget.largeRingActive ? widget.largeChainringTeeth : widget.smallChainringTeeth;
+  double get _activeChainringTeeth =>
+      widget.chainringTeeth[widget.frontPosition.clamp(1, widget.chainringTeeth.length) - 1];
+
+  double get _radiusPerTooth => radiusPerToothFor(widget.chainringTeeth);
 
   /// The chain only marches when the rider is actually turning the cranks —
   /// and never under reduced motion, where an endless loop is the exact thing
@@ -180,7 +186,11 @@ class DrivetrainViewState extends State<DrivetrainView> with SingleTickerProvide
                 gearCount: widget.gearCount,
                 frontShift: widget.frontShift,
                 activeChainringTeeth: _activeChainringTeeth,
-                idleChainringTeeth: widget.largeRingActive ? widget.smallChainringTeeth : widget.largeChainringTeeth,
+                idleChainringTeeth: [
+                  for (final teeth in widget.chainringTeeth)
+                    if (teeth != _activeChainringTeeth) teeth,
+                ],
+                radiusPerTooth: _radiusPerTooth,
                 showGear: widget.showGear,
                 // The painter lays out its own text, so it has to be handed the
                 // app's family — an unstyled TextPainter falls back to whatever
@@ -203,7 +213,7 @@ class DrivetrainViewState extends State<DrivetrainView> with SingleTickerProvide
   /// the chain is actually shown on.
   String _semanticsLabel() {
     final gear = '${widget.gear.clamp(1, math.max(1, widget.gearCount))} / ${widget.gearCount}';
-    return widget.frontShift ? '$gear · ${_activeChainringTeeth}T' : gear;
+    return widget.frontShift ? '$gear · ${formatTeeth(_activeChainringTeeth)}T' : gear;
   }
 }
 
@@ -327,6 +337,7 @@ class _DrivetrainPainter extends CustomPainter {
     required this.frontShift,
     required this.activeChainringTeeth,
     required this.idleChainringTeeth,
+    required this.radiusPerTooth,
     required this.showGear,
     required this.font,
     required this.foreground,
@@ -343,8 +354,9 @@ class _DrivetrainPainter extends CustomPainter {
   final int gear;
   final int gearCount;
   final bool frontShift;
-  final int activeChainringTeeth;
-  final int idleChainringTeeth;
+  final double activeChainringTeeth;
+  final List<double> idleChainringTeeth;
+  final double radiusPerTooth;
   final bool showGear;
   final TextStyle font;
   final Color foreground;
@@ -368,7 +380,11 @@ class _DrivetrainPainter extends CustomPainter {
     _paintCassetteHub(canvas);
     if (motion.pulsing) _paintLandingRipple(canvas);
     _paintActiveCog(canvas, rRear);
-    if (motion.idle.value > 0.001) _paintIdleChainring(canvas, motion.idle.value);
+    if (motion.idle.value > 0.001) {
+      for (final teeth in idleChainringTeeth) {
+        _paintIdleChainring(canvas, teeth, motion.idle.value);
+      }
+    }
     _paintCage(canvas, guide, tension);
     _paintChain(canvas, rFront, rRear);
     _paintPulley(canvas, guide);
@@ -448,12 +464,12 @@ class _DrivetrainPainter extends CustomPainter {
     canvas.drawCircle(kCassetteCentre, 4.5, _stroke(hardBorder, 1));
   }
 
-  /// The ring the chain is not on — only worth drawing when there are two.
+  /// A ring the chain is not on — only worth drawing when there are several.
   /// [presence] fades and grows it in as the front derailleur comes on.
-  void _paintIdleChainring(Canvas canvas, double presence) {
-    final radius = idleChainringTeeth * kRadiusPerTooth * (0.86 + 0.14 * presence);
+  void _paintIdleChainring(Canvas canvas, double teeth, double presence) {
+    final radius = teeth * radiusPerTooth * (0.86 + 0.14 * presence);
     final opacity = 0.75 * presence;
-    _paintTeeth(canvas, kChainringCentre, radius + 1, idleChainringTeeth, hardBorder, width: 2.4, opacity: opacity);
+    _paintTeeth(canvas, kChainringCentre, radius + 1, teeth.round(), hardBorder, width: 2.4, opacity: opacity);
     canvas.drawCircle(kChainringCentre, radius, _stroke(hardBorder, 1.2, opacity: opacity));
   }
 
@@ -484,7 +500,7 @@ class _DrivetrainPainter extends CustomPainter {
   }
 
   void _paintChainring(Canvas canvas, double rFront) {
-    final teeth = frontShift ? activeChainringTeeth : (kSingleRingRadius / kRadiusPerTooth).round();
+    final teeth = frontShift ? activeChainringTeeth.round() : (kSingleRingRadius / kRadiusPerTooth).round();
     _paintTeeth(canvas, kChainringCentre, rFront + 1, teeth, foreground, width: 2.8, opacity: 0.9);
     canvas.drawCircle(kChainringCentre, rFront, _stroke(foreground, 1.6, opacity: 0.9));
 
@@ -505,13 +521,15 @@ class _DrivetrainPainter extends CustomPainter {
 
     canvas.drawCircle(kChainringCentre, 13, Paint()..color = panel);
     if (frontShift) {
+      // "62.75" has to fit the same hub as "50T".
+      final whole = activeChainringTeeth == activeChainringTeeth.roundToDouble();
       _paintText(
         canvas,
         TextSpan(
-          text: '${activeChainringTeeth}T',
-          style: font.copyWith(fontSize: 12.5, fontWeight: FontWeight.w700, color: foreground),
+          text: whole ? '${formatTeeth(activeChainringTeeth)}T' : formatTeeth(activeChainringTeeth),
+          style: font.copyWith(fontSize: whole ? 12.5 : 9, fontWeight: FontWeight.w700, color: foreground),
         ),
-        anchor: kChainringCentre + const Offset(0, 4.5),
+        anchor: kChainringCentre + Offset(0, whole ? 4.5 : 3.2),
         alignEnd: false,
       );
     } else {
@@ -554,7 +572,8 @@ class _DrivetrainPainter extends CustomPainter {
       old.gearCount != gearCount ||
       old.frontShift != frontShift ||
       old.activeChainringTeeth != activeChainringTeeth ||
-      old.idleChainringTeeth != idleChainringTeeth ||
+      !listEquals(old.idleChainringTeeth, idleChainringTeeth) ||
+      old.radiusPerTooth != radiusPerTooth ||
       old.showGear != showGear ||
       old.font != font ||
       old.foreground != foreground ||

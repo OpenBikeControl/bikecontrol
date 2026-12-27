@@ -100,12 +100,21 @@ class SramBleTransport implements SramTransport {
     );
   }
 
+  /// Reads of the control-trigger characteristic that came back as the bare
+  /// 0xFF edge instead of the button event. On iOS/macOS such a read collides
+  /// with the press notification, and its response is ALSO delivered through
+  /// the notify callback, where it looks like one more press. `SramAxs` uses
+  /// the count to tell that echo apart from a second lever pressed at once.
+  int triggerCollisions = 0;
+
   @override
   Future<Uint8List> read(String characteristic) async {
     final char = characteristic.toLowerCase();
     final service = _serviceFor(char);
     if (service == null) throw StateError('SRAM: no service for $characteristic');
-    return _withContext('read', char, () => UniversalBle.read(deviceId, service, char));
+    final value = await _withContext('read', char, () => UniversalBle.read(deviceId, service, char));
+    if (char == SramAxs.controlTriggerChar.toLowerCase() && value.length <= 1) triggerCollisions++;
+    return value;
   }
 
   @override
