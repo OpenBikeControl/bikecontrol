@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart' show ZwiftButtonPhase;
@@ -69,7 +71,32 @@ void main() {
     expect(click.setupNeed, isNull);
     await tester.pump(const Duration(seconds: 6));
     expect(click.buttonState.value.phase, ZwiftButtonPhase.verifying);
-    await tester.pump(const Duration(seconds: 10));
+    // Stays in verifying past 10 s while the controller runs its ~30 s challenge wait.
+    await tester.pump(const Duration(seconds: 30));
+    expect(click.buttonState.value.phase, ZwiftButtonPhase.verifying);
+    await tester.pump(const Duration(seconds: 15));
+    expect(click.buttonState.value.phase, ZwiftButtonPhase.unavailable);
+  });
+
+  testWidgets('a long countdown allows for Click V2 clock drift and ff03 extends verifying', (tester) async {
+    final click = _click();
+    final deadline = DateTime.now().add(const Duration(seconds: 514));
+    click.debugApplyButtonReport((locked: false, nextCheckAt: deadline, possibleLockAt: null));
+    expect(click.buttonState.value.phase, ZwiftButtonPhase.active);
+
+    // At deadline + 46 s (measured Click V2 ~9% clock drift), still verifying.
+    await tester.pump(const Duration(seconds: 514 + 46));
+    expect(click.buttonState.value.phase, ZwiftButtonPhase.verifying);
+
+    // Receiving 0xFF 0x03 refreshes the ~40 s reply wait.
+    await click.processCharacteristic(
+      ZwiftConstants.ZWIFT_ASYNC_CHARACTERISTIC_UUID,
+      Uint8List.fromList([0xff, 0x03, 0x00, 0x01]),
+    );
+    await tester.pump(const Duration(seconds: 35));
+    expect(click.buttonState.value.phase, ZwiftButtonPhase.verifying);
+
+    await tester.pump(const Duration(seconds: 6));
     expect(click.buttonState.value.phase, ZwiftButtonPhase.unavailable);
   });
 }

@@ -1,5 +1,7 @@
 // The left Click V2 stays usable by restarting about once a minute, until it
 // disconnects.
+import 'dart:typed_data';
+
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_left_side.dart';
 import 'package:bike_control/bluetooth/emulation/emulated_ble_platform.dart';
@@ -56,6 +58,21 @@ Future<void> main() async {
       left.disconnect();
       async.elapse(const Duration(minutes: 3));
       expect(_restarts(puck), 0);
+    });
+  });
+
+  test('an 0xEA 0x05 report overrides the 59 s fallback interval', () {
+    fakeAsync((async) {
+      connect(async);
+      final payload = <int>[10, 12, ...'000000000000'.codeUnits, 16, 0, 24, 0x82, 4, 32, 0, 40, 8, 48, 0];
+      left.processCharacteristic(
+        ZwiftConstants.ZWIFT_ASYNC_CHARACTERISTIC_UUID,
+        Uint8List.fromList([0xff, 5, 0, 0xea, 5, payload.length, ...payload]),
+      );
+      async.elapse(const Duration(seconds: 538));
+      expect(_restarts(puck), 0);
+      async.elapse(const Duration(seconds: 1));
+      expect(_restarts(puck), 1);
     });
   });
 }

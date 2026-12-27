@@ -252,7 +252,7 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
                 ];
 
                 final deviceCard = _buildDeviceCard(device);
-                final showStatusFirst = has3DCockpit && device is ZwiftUnlock && device.showsButtonState;
+                final showStatusFirst = has3DCockpit && device is ZwiftUnlock;
                 final head = <Widget>[
                   if (deviceCard != null && !showStatusFirst) deviceCard,
 

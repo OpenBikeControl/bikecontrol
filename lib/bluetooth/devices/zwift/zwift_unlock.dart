@@ -637,17 +637,29 @@ mixin ZwiftUnlock on ZwiftDevice {
   bool get showsButtonState =>
       isConnected && !screenshotMode && usesZwiftUnlock && (requiresZwiftUnlock || trainerAppUnlocksZwiftControllers());
 
-  void _publish(ZwiftButtonState state) {
+  static const _defaultSilenceTimeout = Duration(seconds: 10);
+
+  /// Covers the controller's ~30 s reply window plus ~10% clock drift observed
+  /// on Click V2 hardware before the next `0xEA 0x05` report arrives.
+  static const _challengeReplyTimeout = Duration(seconds: 40);
+
+  void _publish(ZwiftButtonState state, {Duration? verifyTimeout, Duration? silenceTimeout}) {
     _statusTimer?.cancel();
     buttonState.value = state;
     if (isConnected) core.connection.signalChange(this);
     if (state.deadline case final deadline?) {
-      _statusTimer = Timer(deadline.difference(DateTime.now()), () {
-        _publish(const ZwiftButtonState(ZwiftButtonPhase.verifying));
+      final wait = deadline.difference(DateTime.now());
+      final nextSilence = verifyTimeout ?? _defaultSilenceTimeout;
+      _statusTimer = Timer(wait.isNegative ? Duration.zero : wait, () {
+        _publish(const ZwiftButtonState(ZwiftButtonPhase.verifying), silenceTimeout: nextSilence);
       });
+    } else if (state.phase == ZwiftButtonPhase.checking && !_startedThisConnection) {
+      // RideOn was deliberately held back for Zwift/Rouvy; silence is expected
+      // until the controller is actually started.
+      return;
     } else if (state.phase == ZwiftButtonPhase.checking || state.phase == ZwiftButtonPhase.verifying) {
       // Silence is inconclusive, including on firmware without reports.
-      _statusTimer = Timer(const Duration(seconds: 10), () {
+      _statusTimer = Timer(silenceTimeout ?? _defaultSilenceTimeout, () {
         _publish(const ZwiftButtonState(ZwiftButtonPhase.unavailable));
       });
     }
@@ -659,11 +671,24 @@ mixin ZwiftUnlock on ZwiftDevice {
         : report.possibleLockAt == null
         ? ZwiftButtonPhase.active
         : ZwiftButtonPhase.expiring;
+    // When deadline is nextCheckAt (before the ~30 s challenge window), the
+    // controller won't emit the next 0xEA 0x05 report until its check timer
+    // (which runs ~9-10% slow on Click V2) plus the ~30 s reply timeout finish.
+    final Duration? verifyTimeout;
+    if (report.locked) {
+      verifyTimeout = null;
+    } else if (report.possibleLockAt != null) {
+      verifyTimeout = _defaultSilenceTimeout;
+    } else {
+      final spanSeconds = report.nextCheckAt.difference(DateTime.now()).inSeconds.clamp(0, 7200);
+      verifyTimeout = Duration(seconds: _challengeReplyTimeout.inSeconds + (spanSeconds * 0.15).ceil());
+    }
     _publish(
       ZwiftButtonState(
         phase,
         deadline: report.locked ? null : report.possibleLockAt ?? report.nextCheckAt,
       ),
+      verifyTimeout: verifyTimeout,
     );
     // A reply may have detached the definition before a rejection arrived.
     if (report.locked) _followBridgeMembership();
@@ -680,13 +705,23 @@ mixin ZwiftUnlock on ZwiftDevice {
   /// Start the normal controller session so it can report button permission.
   Future<void> sendRideOn() => super.setupHandshake();
 
+  /// Records that this connection sent RideOn so the initial `checking`
+  /// timeout can begin if no status report has arrived yet.
+  @protected
+  void markStartedForStatus() {
+    _startedThisConnection = true;
+    if (buttonState.value.phase == ZwiftButtonPhase.checking) {
+      _publish(buttonState.value);
+    }
+  }
+
   @override
   Future<void> setupHandshake() async {
     if (!usesZwiftUnlock) return super.setupHandshake();
     if (leavesHandshakeToZwift || _startedThisConnection || unlockServiceHidden) return;
     final hasScript = await DeviceScriptService.instance.hasCustomScript(runtimeType.toString());
     if (isPersistedUnlocked || hasScript) {
-      _startedThisConnection = true;
+      markStartedForStatus();
       await super.setupHandshake();
       await sendCommandBuffer(Uint8List.fromList([0xFF, 0x04, 0x00]));
     } else if (_shouldStartForStatus) {
@@ -725,7 +760,7 @@ mixin ZwiftUnlock on ZwiftDevice {
   Future<void> _startForStatus() async {
     if (_startedThisConnection || !isConnected || isUnlocked.value || customService == null) return;
     if (holdsStartForRouvy()) return;
-    _startedThisConnection = true;
+    markStartedForStatus();
     await sendRideOn();
   }
 
@@ -802,7 +837,9 @@ mixin ZwiftUnlock on ZwiftDevice {
     _listenForUnlock();
 
     await super.handleServices(services);
-    if (buttonState.value.phase == ZwiftButtonPhase.checking) _publish(buttonState.value);
+    if (buttonState.value.phase == ZwiftButtonPhase.checking && _startedThisConnection) {
+      _publish(buttonState.value);
+    }
 
     // Zwift is still connected to the bridge as it was before. Only a new
     // connection makes it start the controller, and so get its challenge.
@@ -841,6 +878,12 @@ mixin ZwiftUnlock on ZwiftDevice {
       _vendorMessage = Uint8List.fromList(bytes);
       _challengeAt = DateTime.now();
       _clickDef?.vendorMessage = _vendorMessage;
+      // A live challenge means the controller is actively waiting ~30 s for a
+      // reply before sending its next 0xEA 0x05 status report.
+      if (buttonState.value.phase == ZwiftButtonPhase.verifying ||
+          buttonState.value.phase == ZwiftButtonPhase.unavailable) {
+        _publish(const ZwiftButtonState(ZwiftButtonPhase.verifying), silenceTimeout: _challengeReplyTimeout);
+      }
       if (isUnlocked.value && _relaysUnlockThroughRouvy) {
         // Only a locked controller asks: Rouvy's answer did not unlock it.
         actionStreamInternal.add(LogNotification('$this: still locked after the unlock answer from Rouvy'));
