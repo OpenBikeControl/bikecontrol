@@ -9,7 +9,10 @@ enum OverlayField {
   gearRatio,
   // When enabled, the overlay renders − / + buttons either side of the big
   // primary value (gear in SIM, target watts in ERG). Default off.
-  controls;
+  controls,
+  // With gears set up "Like my bike": chainring × cog (`50×17`) in place of
+  // the gear number. Default off — most riders go by the number.
+  bikeGear;
 
   static OverlayField? fromName(String name) {
     for (final f in values) {
@@ -170,17 +173,24 @@ class TrainerOverlayState {
 /// ([FitnessBikeDefinition.shownTrainerOwnGear]).
 String? trainerGearLabel(FitnessBikeDefinition def) => def.shownTrainerOwnGear?.label;
 
+/// Whether [def] still rides the gears "Like my bike" made from
+/// [drivetrain] ([BikeDrivetrain.ridesOn]): only then does a chainring × cog
+/// name the gear the rider is in.
+bool ridesOnBikeDrivetrain(FitnessBikeDefinition def, BikeDrivetrain? drivetrain) =>
+    drivetrain != null &&
+    drivetrain.ridesOn(
+      gearRatios: def.gearRatios.value,
+      frontShiftEnabled: def.frontShiftEnabled,
+      chainringTeeth: def.chainringTeeth,
+    );
+
 /// [TrainerOverlayState.bikeGear] for [def] riding the gears [drivetrain]
-/// made: null without one, or once the gears or the front derailleur were
-/// changed since ([BikeDrivetrain.ridesOn]).
-String? bikeGearLabel(FitnessBikeDefinition def, BikeDrivetrain? drivetrain) {
-  if (drivetrain == null) return null;
-  final ridesOn = drivetrain.ridesOn(
-    gearRatios: def.gearRatios.value,
-    frontShiftEnabled: def.frontShiftEnabled,
-    chainringTeeth: def.chainringTeeth,
-  );
-  if (!ridesOn) return null;
+/// made: null without one, once the gears or the front derailleur were
+/// changed since ([BikeDrivetrain.ridesOn]), or unless the rider switched
+/// [OverlayField.bikeGear] on in [fields].
+String? bikeGearLabel(FitnessBikeDefinition def, BikeDrivetrain? drivetrain, {required Set<OverlayField> fields}) {
+  if (drivetrain == null || !fields.contains(OverlayField.bikeGear)) return null;
+  if (!ridesOnBikeDrivetrain(def, drivetrain)) return null;
   return drivetrain.gearLabel(gear: def.currentGear.value, frontPosition: def.frontPosition);
 }
 

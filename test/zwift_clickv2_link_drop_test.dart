@@ -4,6 +4,7 @@ import 'package:bike_control/bluetooth/emulation/emulation_manager.dart';
 import 'package:bike_control/bluetooth/emulation/profiles/zwift_profiles.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -138,6 +139,33 @@ Future<void> main() async {
     expect(clickDefsOnBridge(), [again.clickDef]);
     expect(bridgeRestarts, 1);
   });
+
+  // MyWhoosh never answers the controller's challenge, so restarting the bridge
+  // for it only drops MyWhoosh's trainer connection. In "restart every minute"
+  // mode that happened once a minute: 0 W and ERG falling back to SIM (support
+  // chat 7ff01948).
+  for (final unlockWithZwift in [false, true]) {
+    test(
+      'a locked Click coming back while MyWhoosh is on the bridge does not restart it '
+      '(${unlockWithZwift ? 'unlock with Zwift' : 'restart every minute'})',
+      () async {
+        await core.settings.setUnlockWithZwift(unlockWithZwift);
+        core.actionHandler = StubActions()..supportedApp = MyWhoosh();
+        core.settings.setTrainerApp(MyWhoosh());
+        await Future<void>.delayed(Duration.zero);
+
+        final (click, session) = await connect();
+        final parked = click.clickDef!;
+        await drop(session);
+        ftmsEmulator.isConnected.value = true;
+
+        final (again, _) = await comeBack(parked);
+
+        expect(clickDefsOnBridge(), [again.clickDef]);
+        expect(bridgeRestarts, 0, reason: 'no Zwift there to start it, and MyWhoosh would lose the trainer');
+      },
+    );
+  }
 
   test('a Click that stays away leaves the bridge once its time is up', () async {
     final (_, session) = await connect();

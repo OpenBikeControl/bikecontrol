@@ -1,7 +1,7 @@
 name: bike_control
 description: "BikeControl - Control your virtual riding"
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
-version: 8.3.0+178
+version: 8.4.0+179
 
 environment:
   sdk: ^3.9.0
@@ -178,6 +178,7 @@ flutter:
     - changelog/it.md
     - changelog/pl.md
     - changelog/zh.md
+    - changelog/cs.md
     - TROUBLESHOOTING.md
     - INSTRUCTIONS_MYWHOOSH_LINK.md
     - INSTRUCTIONS_REMOTE_CONTROL.md

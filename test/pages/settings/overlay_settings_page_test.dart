@@ -3,6 +3,8 @@
 // preview of the pill sits on top and follows the field switches below it.
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show OtherLocalizationsDelegate;
+import 'package:bike_control/models/bike_drivetrain.dart';
+import 'package:bike_control/pages/proxy_device_details/real_bike_preset_sheet.dart';
 import 'package:bike_control/pages/settings/overlay_settings_page.dart';
 import 'package:bike_control/pages/settings/settings_page.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
@@ -138,6 +140,36 @@ Future<void> main() async {
     await tester.pump();
     expect(plus(), findsNothing);
     expect(core.settings.getOverlayFields(), isEmpty);
+  });
+
+  // "Chainring × cog" only works with gears made by "Like my bike". The row
+  // is always there, says so, and warns while the gears ridden aren't those.
+  testWidgets('chainring × cog says it needs "Like my bike" gears', (tester) async {
+    final (:proxy, :definition) = attachLiveTrainer();
+    final saved = proxy.activeShiftingConfig;
+    addTearDown(() => core.shiftingConfigs.upsert(saved));
+    await _pump(tester, OverlaySettingsPage(device: proxy, definition: definition));
+    await tester.tap(_switchFor(l.overlayEnabled));
+    await tester.pump();
+    await tester.pump();
+
+    final setUp = find.byKey(const ValueKey('overlay-bike-gear-set-up'));
+    expect(find.text(l.overlayFieldBikeGear), findsOneWidget, reason: 'shown before the preset was ever used');
+    expect(find.text(l.overlayFieldBikeGearInactive(l.presetRealBike)), findsOneWidget);
+    expect(setUp, findsOneWidget);
+
+    final drivetrain = BikeDrivetrain.tryCreate([50, 34], [11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30, 34])!;
+    await applyRealBikeDrivetrain(definition, proxy, drivetrain);
+    await tester.pump();
+    expect(find.text(l.overlayFieldBikeGearHint(l.presetRealBike)), findsOneWidget);
+    expect(find.text(l.overlayFieldBikeGearInactive(l.presetRealBike)), findsNothing);
+    expect(setUp, findsNothing);
+
+    // Gears changed by hand: no longer a real chainring and cog.
+    definition.setGearRatios([for (final r in drivetrain.ratios) r * 1.1]);
+    await tester.pump();
+    expect(find.text(l.overlayFieldBikeGearInactive(l.presetRealBike)), findsOneWidget);
+    expect(setUp, findsOneWidget);
   });
 
   // The size slider sits next to opacity: dragging previews the new size on

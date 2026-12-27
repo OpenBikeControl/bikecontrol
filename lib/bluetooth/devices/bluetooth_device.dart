@@ -53,6 +53,9 @@ import 'sensors/ble_cadence_device.dart';
 import 'sensors/ble_heart_rate_device.dart';
 import 'sensors/ble_power_device.dart';
 import 'stages/stages_smart_bike.dart';
+import 'tacx/tacx_alpine.dart';
+import 'tacx/tacx_alpine_protocol.dart';
+import 'wattbike/wattbike_atom.dart';
 import 'tacx/tacx_neo_bike.dart';
 import 'muov/muov_bike.dart';
 import 'thinkrider/thinkrider_vs200.dart';
@@ -101,10 +104,13 @@ abstract class BluetoothDevice extends BaseDevice {
     // Stages smart bike buttons — on web a service must be listed here to be
     // accessible at all; matching itself stays name-gated.
     StagesSmartBikeConstants.BUTTON_SERVICE_UUID,
+    WattbikeAtomConstants.SERVICE_UUID,
     TacxNeoBikeConstants.SERVICE_UUID,
     WahooKickrHeadwindConstants.SERVICE_UUID,
     wahooClimbServiceUuid,
+    wahooClimbDirectServiceUuid,
     SterzoConstants.SERVICE_UUID,
+    tacxAlpineSettingsServiceUuid,
     CycplusBc2Constants.SERVICE_UUID,
     ShimanoDi2Constants.SERVICE_UUID,
     ShimanoDi2Constants.SERVICE_UUID_ALTERNATIVE,
@@ -286,6 +292,7 @@ abstract class BluetoothDevice extends BaseDevice {
         _ when scanResult.name!.toUpperCase().startsWith('HEADWIND') => WahooKickrHeadwind(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('STERZO') => EliteSterzo(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('RIZER') => EliteRizer(scanResult),
+        _ when isTacxAlpineName(scanResult.name!) => TacxAlpine(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('KICKR BIKE SHIFT') => WahooKickrBikeShift(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('KICKR BIKE PRO') => WahooKickrBikePro(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('KICKR BIKE') => WahooKickrBikeShift(scanResult),
@@ -294,6 +301,8 @@ abstract class BluetoothDevice extends BaseDevice {
         // advertises FTMS, but its buttons only work on this class (the
         // trainer role is attached at connect time).
         _ when StagesSmartBikeConstants.matchesName(scanResult.name!) => StagesSmartBike(scanResult),
+        // Same for a Wattbike Atom.
+        _ when WattbikeAtomConstants.matchesName(scanResult.name!) => WattbikeAtom(scanResult),
         // Same for a Tacx NEO Bike: before the 'TACX NEO' trainer rule below.
         _ when TacxNeoBikeConstants.matchesName(scanResult.name!) => TacxNeoBike(scanResult),
         // Same for a MUOV smart bike: it advertises FTMS and Cycling Power, and
@@ -381,6 +390,7 @@ abstract class BluetoothDevice extends BaseDevice {
         _ when SquareConstants.matchesName(scanResult.name!) => EliteSquare(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('STERZO') => EliteSterzo(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('RIZER') => EliteRizer(scanResult),
+        _ when isTacxAlpineName(scanResult.name!) => TacxAlpine(scanResult),
         _ when scanResult.name!.toUpperCase().contains('KICKR BIKE SHIFT') => WahooKickrBikeShift(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('KICKR BIKE PRO') => WahooKickrBikePro(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('KICKR BIKE') => WahooKickrBikeShift(scanResult),
@@ -389,6 +399,8 @@ abstract class BluetoothDevice extends BaseDevice {
         // advertises FTMS, but its buttons only work on this class (the
         // trainer role is attached at connect time).
         _ when StagesSmartBikeConstants.matchesName(scanResult.name!) => StagesSmartBike(scanResult),
+        // Same for a Wattbike Atom.
+        _ when WattbikeAtomConstants.matchesName(scanResult.name!) => WattbikeAtom(scanResult),
         // Same for a Tacx NEO Bike: before the 'TACX NEO' trainer rule below.
         _ when TacxNeoBikeConstants.matchesName(scanResult.name!) => TacxNeoBike(scanResult),
         // Same for a MUOV smart bike: it advertises FTMS and Cycling Power, and

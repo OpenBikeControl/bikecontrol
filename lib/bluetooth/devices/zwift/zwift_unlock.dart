@@ -134,6 +134,19 @@ const zwiftLockedPressWindow = Duration(minutes: 2);
 /// not land on the new connection.
 Duration zwiftReconnectPause = const Duration(seconds: 2);
 
+/// How old an unlock challenge may be when Rouvy connects and still be
+/// answered. A Click V2 answered within a second was unlocked; answered after
+/// 38 s it stayed locked, and only asked again about 15 minutes later
+/// (support chat 5d263f85). In between is an estimate.
+Duration rouvyChallengeWindow = const Duration(seconds: 10);
+
+/// How much longer the challenge stays on offer, for a Rouvy that connected
+/// within [rouvyChallengeWindow] to get through its handshake.
+Duration rouvyHandshakeTime = const Duration(seconds: 5);
+
+/// The least time between two reconnects for a new challenge.
+Duration zwiftChallengeRestartInterval = const Duration(minutes: 2);
+
 /// How long the bridge keeps a controller's place after its Bluetooth link
 /// dropped. Taking it off restarts the bridge, which drops the trainer app's
 /// connection; a flaky link that drops and comes back within this time costs
@@ -345,7 +358,7 @@ mixin ZwiftUnlock on ZwiftDevice {
     final now = DateTime.now();
     final last = _lastChallengeRestart;
     // Long enough for Zwift to come back to the bridge and unlock it.
-    if (last != null && now.difference(last) < const Duration(minutes: 2)) return false;
+    if (last != null && now.difference(last) < zwiftChallengeRestartInterval) return false;
     _lastChallengeRestart = now;
     _restartForFreshChallenge().catchError((Object e, StackTrace s) {
       recordError(e, s, context: '$runtimeType.restartForFreshChallenge');
@@ -354,25 +367,53 @@ mixin ZwiftUnlock on ZwiftDevice {
   }
 
   /// Rouvy connected to the controller endpoint. BikeControl started the
-  /// controller when it connected, so its only challenge of this connection
-  /// may be minutes old by now: Rouvy's answer to it would not unlock it, as
-  /// with a Zwift that connects late (see [_onChallengeSpent]). Then the
-  /// controller is connected again, and its new challenge goes to this Rouvy.
+  /// controller when it connected, so its challenge may be too old by now:
+  /// Rouvy's answer to it would not unlock it, and the controller would not ask
+  /// again for minutes (see [rouvyChallengeWindow]). Then the old challenge is
+  /// held back and the controller connected again, so that a new one goes to
+  /// this Rouvy.
   void _onRouvyConnectionChanged() {
     if (!core.rouvyMdnsEmulator.isConnected.value) return;
-    final at = _challengeAt;
-    if (!_relaysUnlockThroughRouvy || isUnlocked.value || _vendorMessage == null || at == null) return;
-    if (DateTime.now().difference(at) < zwiftUnlockProofWindow) return;
+    // Its start was held back for Rouvy (see [holdsStartForRouvy]): now its
+    // challenge goes to this Rouvy while it is fresh.
+    if (_waitsForRouvy) {
+      _waitsForRouvy = false;
+      if (isConnected && !_restartingForChallenge && !isUnlocked.value) {
+        setupHandshake().catchError((Object e, StackTrace s) {
+          recordError(e, s, context: '$runtimeType.startForRouvy');
+        });
+      }
+      return;
+    }
+    if (!_relaysUnlockThroughRouvy || isUnlocked.value || _vendorMessage == null || !_challengeTooOldForRouvy) return;
+    // Before Rouvy's handshake, which would fetch it.
+    core.rouvyMdnsEmulator.clearUnlockChallenge(_onRouvyUnlockReply);
     if (!isConnected || _restartingForChallenge || _pressProvesUnlock) return;
     final now = DateTime.now();
     final last = _lastChallengeRestart;
-    if (last != null && now.difference(last) < const Duration(minutes: 2)) return;
+    final wait = last == null ? Duration.zero : zwiftChallengeRestartInterval - now.difference(last);
+    _rouvyRestartTimer?.cancel();
+    if (wait > Duration.zero) {
+      _rouvyRestartTimer = Timer(wait, _onRouvyConnectionChanged);
+      return;
+    }
     _lastChallengeRestart = now;
     actionStreamInternal.add(LogNotification('$this: unlock challenge too old for Rouvy, connecting again'));
     _restartForFreshChallenge(leaveStartToZwift: false).catchError((Object e, StackTrace s) {
       recordError(e, s, context: '$runtimeType.restartForRouvy');
     });
   }
+
+  bool get _challengeTooOldForRouvy {
+    final at = _challengeAt;
+    return at != null && DateTime.now().difference(at) > rouvyChallengeWindow;
+  }
+
+  /// Reconnects for a Rouvy that came back within [zwiftChallengeRestartInterval].
+  Timer? _rouvyRestartTimer;
+
+  /// Takes a challenge Rouvy did not fetch in time off the endpoint.
+  Timer? _challengeExpiryTimer;
 
   bool _followsRouvyConnection = false;
 
@@ -401,6 +442,9 @@ mixin ZwiftUnlock on ZwiftDevice {
       // Removed by the rider meanwhile.
       if (!core.connection.devices.contains(this)) return;
       await core.connection.connectDevice(this);
+      actionStreamInternal.add(
+        LogNotification('$this: ${isConnected ? 'connected again' : 'not connected again'} for a new unlock challenge'),
+      );
     } catch (_) {
       _restartingForChallenge = false;
       // Gone for good until it is found again, like any dropped controller.
@@ -557,9 +601,14 @@ mixin ZwiftUnlock on ZwiftDevice {
   /// Hands the captured challenge to the Rouvy endpoint while still locked.
   void _offerChallengeToRouvy() {
     final challenge = _vendorMessage;
-    if (challenge == null || isUnlocked.value || !_relaysUnlockThroughRouvy) return;
+    if (challenge == null || isUnlocked.value || !_relaysUnlockThroughRouvy || _challengeTooOldForRouvy) return;
     actionStreamInternal.add(LogNotification('$this: unlock challenge handed to Rouvy'));
     core.rouvyMdnsEmulator.relayUnlockChallenge(challenge, onReply: _onRouvyUnlockReply);
+    _challengeExpiryTimer?.cancel();
+    _challengeExpiryTimer = Timer(
+      rouvyChallengeWindow + rouvyHandshakeTime,
+      () => core.rouvyMdnsEmulator.expireUnlockChallenge(_onRouvyUnlockReply),
+    );
   }
 
   /// Rouvy's answer to the relayed challenge (`ff 04 …`): written to the
@@ -691,12 +740,33 @@ mixin ZwiftUnlock on ZwiftDevice {
   /// unlock challenge only once started, and only once per connection.
   bool _startedThisConnection = false;
 
+  /// Whether this connection's start is held back until Rouvy connects.
+  bool _waitsForRouvy = false;
+
+  /// Whether a locked controller's start waits for Rouvy, called by the
+  /// handshake before it starts the controller. A started controller sends
+  /// its challenge a few seconds later, once more about 15 s after that, and
+  /// then no more; Rouvy's answer to one half a minute old does not unlock
+  /// it. Started before Rouvy is connected, it is left with nothing Rouvy can
+  /// answer (support chat 8fd2f690), so Rouvy connecting starts it instead
+  /// (see [_onRouvyConnectionChanged]).
+  @protected
+  bool holdsStartForRouvy() {
+    if (!_relaysUnlockThroughRouvy || isUnlocked.value || isPersistedUnlocked) return false;
+    // Without the controller endpoint Rouvy never connects to wait for.
+    if (!trainerAppUnlocksZwiftControllers() || core.rouvyMdnsEmulator.isConnected.value) return false;
+    if (!_waitsForRouvy) actionStreamInternal.add(LogNotification('$this: waiting for Rouvy before starting it'));
+    _waitsForRouvy = true;
+    return true;
+  }
+
   /// Starts a locked controller so that its challenge goes to Rouvy. Rouvy
   /// never starts the controller itself: BikeControl's controller endpoint
   /// answers Rouvy's RideOn, so without this the controller stays silent, no
   /// challenge is relayed and it stays locked.
   Future<void> _startForRouvy() async {
     if (_startedThisConnection || !isConnected || isUnlocked.value || customService == null) return;
+    if (holdsStartForRouvy()) return;
     _startedThisConnection = true;
     await sendRideOn();
   }
@@ -714,6 +784,7 @@ mixin ZwiftUnlock on ZwiftDevice {
     _vendorMessage = null;
     _challengeAt = null;
     _startedThisConnection = false;
+    _waitsForRouvy = false;
     _lastPressAt = null;
     _servicesReadyAt = DateTime.now();
     if (_restartingForChallenge) connectionDate = _servicesReadyAt;
@@ -778,8 +849,12 @@ mixin ZwiftUnlock on ZwiftDevice {
     // connection makes it start the controller, and so get its challenge.
     // A controller back from a dropped link needs that only while it is
     // locked and Zwift is there: unlocked, BikeControl starts it itself, and a
-    // Zwift that connects later starts it then.
-    final zwiftMustStartIt = parked == null || (ftmsEmulator.isConnected.value && !isPersistedUnlocked);
+    // Zwift that connects later starts it then. Another app on the bridge
+    // (MyWhoosh) never answers the challenge, so a restart would only drop
+    // its trainer connection, once a minute with the restart workaround.
+    final zwiftOnBridge = trainerAppUnlocksZwiftControllers() || zwiftUnlockInProgress.value;
+    final zwiftMustStartIt =
+        parked == null || (zwiftOnBridge && ftmsEmulator.isConnected.value && !isPersistedUnlocked);
     if (replacedOnBridge && zwiftMustStartIt) {
       await restartZwiftBridge().catchError((Object e, StackTrace s) {
         recordError(e, s, context: '$runtimeType.restartBridge');
@@ -802,6 +877,11 @@ mixin ZwiftUnlock on ZwiftDevice {
       _vendorMessage = Uint8List.fromList(bytes);
       _challengeAt = DateTime.now();
       _clickDef?.vendorMessage = _vendorMessage;
+      if (isUnlocked.value && _relaysUnlockThroughRouvy) {
+        // Only a locked controller asks: Rouvy's answer did not unlock it.
+        actionStreamInternal.add(LogNotification('$this: still locked after the unlock answer from Rouvy'));
+        isUnlocked.value = false;
+      }
       _offerChallengeToRouvy();
     }
 
@@ -870,6 +950,8 @@ mixin ZwiftUnlock on ZwiftDevice {
   @override
   Future<void> disconnect() async {
     _unlockProofTimer?.cancel();
+    _rouvyRestartTimer?.cancel();
+    _challengeExpiryTimer?.cancel();
     core.rouvyMdnsEmulator.clearUnlockChallenge(_onRouvyUnlockReply);
     _followUnlockInProgress(false);
     _followRouvyConnection(false);

@@ -1,3 +1,25 @@
+### 8.4.0 (27-12-2026)
+**Features**:
+- (Pro) Fahre dein eigenes Gelände: Mit BikeControl als Trainer-App stellst du im Ride-Tab die Steigung von -10 bis +20 % und Gegen- oder Rückenwind ein.
+- (Base) Garmin Tacx Alpine (Beta): Lenke damit und lass es der Steigung deiner Trainer-App folgen.
+- (Base) Wattbike Atom (Beta): Nutze die Schalthebel des Atom als Controller.
+- (Base) Panoroad wird jetzt unterstützt. Ein Zwift-Paddle kann nach links und rechts schauen, und ein Paddle auf „Bremsen“ bremst so stark, wie du es drückst.
+- (Pro) Das Gang-Overlay funktioniert jetzt auch unter Linux.
+- (Base) BikeControl gibt es jetzt auf Tschechisch.
+
+**Improvements**:
+- (Base) KICKR CLIMB folgt der Steigung, wenn es direkt mit BikeControl verbunden ist.
+- (Pro) Das Overlay zeigt wieder die Gangnummer. Kettenblatt × Ritzel, zum Beispiel 50×17, schaltest du in den Overlay-Einstellungen ein.
+- (Base) Ein rechter Zwift Click V2 allein bewegt dich durch die Menüs von MyWhoosh.
+
+**Fixes**:
+- (Pro) Ein Trainer, der mitten in der Fahrt keine Daten mehr sendet, ohne die Verbindung zu trennen, verbindet sich jetzt von selbst neu.
+- (Pro) Die Herzfrequenz der Apple Watch kommt ab iOS 26 wieder bei BikeControl an.
+- (Base) SRAM AXS: Beide Hebel gleichzeitig schalten zuverlässig vorne.
+- (Base) Zwift Click V2: MyWhoosh verliert nicht mehr jede Minute den Trainer, ROUVY verbindet den Click zuverlässiger, und der linke Click verbindet sich wieder, wenn du ihn aus den ignorierten Geräten entfernst.
+- (Base) Elite Rizer, Sterzo und Tacx Alpine hören sofort auf zu lenken, sobald der Lenker wieder in der Mitte ist.
+- (Base) iOS: Die Lautstärketasten von Medienfernbedienungen funktionieren wieder.
+
 ### 8.3.0 (20-12-2026)
 **Features**:
 - (Base) Am Computer drückst du die Schaltflächen in MyWhoosh mit deinem Controller. Wähle an Kreuzungen den Weg, ändere die Workout-Intensität, schalte ERG ein oder aus, wende, überspringe, pausiere und bewege dich durch die Menüs.

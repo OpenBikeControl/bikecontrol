@@ -1,6 +1,7 @@
 import 'package:bike_control/utils/keymap/apps/custom_app.dart';
 import 'package:bike_control/utils/keymap/apps/grimpa.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
+import 'package:bike_control/utils/keymap/apps/panoroad.dart';
 import 'package:bike_control/utils/keymap/apps/smart_trainer_apps.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/apps/wahoo.dart';
@@ -10,7 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('every real trainer app links its smarttrainerapps.com entry with the BikeControl ref', () {
-    final noEntry = {WahooApp, BikeControl, OpenBikeControl, CustomApp};
+    // Panoroad has no entry on smarttrainerapps.com yet.
+    final noEntry = {WahooApp, BikeControl, OpenBikeControl, CustomApp, Panoroad};
     for (final app in SupportedApp.supportedApps.where((a) => !noEntry.contains(a.runtimeType))) {
       final url = smartTrainerAppsUrl(app);
       expect(url, isNotNull, reason: app.name);

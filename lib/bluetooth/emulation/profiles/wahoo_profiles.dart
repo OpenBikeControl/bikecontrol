@@ -113,6 +113,25 @@ final wahooKickrBikeProfile = EmulationProfile(
   ],
 );
 
+/// Answers a "go to a grade" command like a Climb: "moving" for the first two
+/// commands of a grade, "arrived" from the third on.
+void _answerClimbGradeCommands(FakeUniversalBlePlatform ble, FakePeripheral peripheral) {
+  List<int>? lastCommand;
+  var repeats = 0;
+  peripheral.onWrite = (service, characteristic, value) {
+    if (characteristic.toLowerCase() != lcUuid(wahooClimbDirectCharacteristicUuid)) return;
+    if (value.length != 4 || value[0] != 0x30 || value[1] != 0x12) return;
+    final same = lastCommand != null && lastCommand![2] == value[2] && lastCommand![3] == value[3];
+    repeats = same ? repeats + 1 : 0;
+    lastCommand = value;
+    ble.notify(
+      peripheral.deviceId,
+      wahooClimbDirectCharacteristicUuid,
+      repeats < 2 ? const [0x01, 0x30, 0x01, 0x12, 0x00] : const [0x01, 0x30, 0x01, 0x12, 0x01, 0xe8, 0x03],
+    );
+  };
+}
+
 final wahooKickrClimbProfile = EmulationProfile(
   name: 'Wahoo Kickr Climb',
   category: EmulationCategory.accessory,
@@ -120,13 +139,12 @@ final wahooKickrClimbProfile = EmulationProfile(
     final peripheral = FakePeripheral(
       deviceId: 'emulated:kickr-climb',
       name: 'KICKR CLIMB 1337',
-      advertisedServices: [lcUuid(wahooClimbServiceUuid)],
+      advertisedServices: [],
     );
     peripheral.services.addAll([
-      BleService(lcUuid(wahooClimbServiceUuid), [
-        bleChar(wahooClimbCharacteristicUuid, [
+      BleService(lcUuid(wahooClimbDirectServiceUuid), [
+        bleChar(wahooClimbDirectCharacteristicUuid, [
           CharacteristicProperty.notify,
-          CharacteristicProperty.write,
           CharacteristicProperty.writeWithoutResponse,
         ]),
       ]),
@@ -134,15 +152,10 @@ final wahooKickrClimbProfile = EmulationProfile(
     ]);
     return peripheral;
   },
+  onRegistered: _answerClimbGradeCommands,
   decodeWrite: (characteristicUuid, value) {
-    if (characteristicUuid != lcUuid(wahooClimbCharacteristicUuid)) return null;
-    if (value.length == 1 && value[0] == wahooClimbGetTiltModeOpcode) return 'Get tilt mode';
-    if (value.length == 3 && value[0] == wahooClimbSetInclineOpcode) {
-      var grade001 = value[1] | (value[2] << 8);
-      if (grade001 >= 0x8000) grade001 -= 0x10000;
-      return 'Set incline ${(grade001 / 100).toStringAsFixed(1)}%';
-    }
-    return null;
+    if (characteristicUuid != lcUuid(wahooClimbDirectCharacteristicUuid)) return null;
+    return describeWahooClimbDirectWrite(value);
   },
 );
 

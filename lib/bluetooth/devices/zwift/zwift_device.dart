@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_look_around.dart';
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/firmware_support.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_haptics.dart';
@@ -199,13 +201,112 @@ abstract class ZwiftDevice extends BluetoothDevice implements HapticTarget {
       case ZwiftConstants.PLAY_NOTIFICATION_MESSAGE_TYPE:
       case ZwiftConstants.RIDE_NOTIFICATION_MESSAGE_TYPE:
         try {
-          final buttonsClicked = processClickNotification(message);
-          handleButtonsClicked(buttonsClicked);
+          handleClickNotification(message);
         } catch (e) {
           actionStreamInternal.add(LogNotification(e.toString()));
         }
         break;
     }
+  }
+
+  /// Acts on a keypad notification: the buttons it presses, and how far the
+  /// paddles assigned to Look Around or Brake are tilted.
+  @protected
+  void handleClickNotification(Uint8List message) {
+    _paddleLeft = 0;
+    _paddleRight = 0;
+    final buttonsClicked = processClickNotification(message);
+    handleButtonsClicked(_takeAnalog(buttonsClicked));
+  }
+
+  /// Signed analog values of the paddles in the notification being parsed; a
+  /// paddle it doesn't mention is at rest.
+  int _paddleLeft = 0;
+  int _paddleRight = 0;
+
+  /// Whether this device's travel is with the Look Around broadcaster.
+  bool _lookReported = false;
+
+  /// Whether this device's travel is with the Brake broadcaster.
+  bool _brakeReported = false;
+
+  late final List<ControllerButton> _paddleButtons = availableButtons.where(ZwiftPaddle.isPaddle).toList();
+
+  /// Notes the signed analog [value] of the [right] (or left) paddle while a
+  /// notification is parsed: the raw travel, before any press threshold.
+  @protected
+  void paddleTravel({required bool right, required int value}) {
+    if (right) {
+      _paddleRight = value;
+    } else {
+      _paddleLeft = value;
+    }
+  }
+
+  /// A paddle direction assigned to an analog action is read as travel only:
+  /// its travel goes to that action's broadcaster and its button leaves
+  /// [buttonsClicked], so it presses nothing.
+  ///
+  /// - Look Around: the paddle's signed travel, tilted left negative and
+  ///   right positive. One paddle with both directions assigned looks both
+  ///   ways; with one direction assigned only that side looks. Paddles add up.
+  /// - Brake: how far the paddle is tilted, whichever of its assigned
+  ///   directions, as a braking strength. Only while a connected app takes
+  ///   the strength; otherwise Brake stays the press it is for every other
+  ///   app, with the press threshold.
+  ///
+  /// Every other assignment is left as it was.
+  List<ControllerButton> _takeAnalog(List<ControllerButton> buttonsClicked) {
+    final looks = _paddleButtons.any(isAssignedToLookAround);
+    final brakes = core.obcBrake.reachesAnApp && _paddleButtons.any(_isAssignedToBrake);
+    if (!looks) _stopLookAround();
+    if (!brakes) _stopBrake();
+    if (!looks && !brakes) return buttonsClicked;
+
+    final analog = <ControllerButton>{};
+    var look = 0.0;
+    var brake = 0.0;
+    for (final (right, value) in [(false, _paddleLeft), (true, _paddleRight)]) {
+      if (value == 0) continue;
+      final button = ZwiftPaddle.button(right: right, value: value);
+      if (looks && isAssignedToLookAround(button)) {
+        analog.add(button);
+        look += ZwiftPaddle.signedTravel(value);
+      } else if (brakes && _isAssignedToBrake(button)) {
+        analog.add(button);
+        brake = math.max(brake, ZwiftPaddle.travel(value));
+      }
+    }
+    if (looks) {
+      _lookReported = true;
+      core.obcLookAround.setLook(this, look);
+    }
+    if (brakes) {
+      _brakeReported = true;
+      core.obcBrake.setBrake(this, brake);
+    }
+    return analog.isEmpty ? buttonsClicked : buttonsClicked.where((b) => !analog.contains(b)).toList();
+  }
+
+  static bool _isAssignedToBrake(ControllerButton button) => isAssignedTo(button, InGameAction.brake);
+
+  void _stopLookAround() {
+    if (!_lookReported) return;
+    _lookReported = false;
+    core.obcLookAround.remove(this);
+  }
+
+  void _stopBrake() {
+    if (!_brakeReported) return;
+    _brakeReported = false;
+    core.obcBrake.remove(this);
+  }
+
+  @override
+  Future<void> disconnect() async {
+    _stopLookAround();
+    _stopBrake();
+    await super.disconnect();
   }
 
   @override

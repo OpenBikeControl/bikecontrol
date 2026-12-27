@@ -5,6 +5,7 @@ import 'package:bike_control/main.dart';
 import 'package:bike_control/services/screen_actions/element_finder.dart';
 import 'package:bike_control/services/screen_actions/junction_finder.dart';
 import 'package:bike_control/services/screen_actions/ride_hud.dart';
+import 'package:bike_control/services/screen_actions/reward_screen.dart';
 import 'package:bike_control/services/screen_actions/screen_driver.dart';
 import 'package:bike_control/services/screen_actions/screen_frame.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
@@ -130,6 +131,19 @@ class ScreenActions {
   /// Whether the frame for stepping through a menu is showing.
   bool get menuActive => _current != null;
 
+  /// Between a tap that leads on and the frame on the page it led to.
+  bool _turningPage = false;
+
+  /// Whether the rider is stepping through a menu. Also while a page comes in,
+  /// when the frame is away for a moment.
+  bool get inMenu => menuActive || _turningPage;
+
+  /// Whether a ride was on screen at the last look, moments ago.
+  bool get rideJustSeen {
+    final seen = _rideSeen;
+    return seen != null && DateTime.now().difference(seen) < const Duration(seconds: 10);
+  }
+
   bool handles(InGameAction? action) =>
       isForRide(action) || menuActions.contains(action) && (menuActive || !steering.contains(action));
 
@@ -139,8 +153,7 @@ class ScreenActions {
   /// as steering. A ride just seen is not looked at again, so steering costs
   /// nothing there.
   Future<void> showMenuFrame() async {
-    final seen = _rideSeen;
-    if (_busy || menuActive || seen != null && DateTime.now().difference(seen) < const Duration(seconds: 10)) return;
+    if (_busy || menuActive || rideJustSeen) return;
     _busy = true;
     try {
       if (await _read(await driver.capture()) && _elements.isNotEmpty) await _moveTo(_start());
@@ -179,6 +192,7 @@ class ScreenActions {
     if (hud == null) {
       return menuActions.contains(action) ? _menu(action, frame) : ScreenOutcome.noRide;
     }
+    _rideSeen = DateTime.now();
     return switch (action) {
       InGameAction.workoutIntensityUp => _adjustIntensity(hud, up: true),
       InGameAction.workoutIntensityDown => _adjustIntensity(hud, up: false),
@@ -222,32 +236,38 @@ class ScreenActions {
     return ScreenOutcome.done;
   }
 
-  /// Once only, never again when nothing seems to happen: a second tap could
-  /// change it twice.
+  /// The intensity of a workout, or else the power or heart rate target of a
+  /// ride without one. Once only, never again when nothing seems to happen: a
+  /// second tap could change it twice.
   Future<ScreenOutcome> _adjustIntensity(RideHud first, {required bool up}) async {
     RideHud? hud = first;
     do {
       hud = await _intensityStep(hud!, up: up);
-      if (hud == null) return first.intensity == null ? ScreenOutcome.noWorkout : ScreenOutcome.noReaction;
+      if (hud == null) {
+        return first.intensity == null && first.target == null ? ScreenOutcome.noWorkout : ScreenOutcome.noReaction;
+      }
     } while (_repeats-- > 0);
     return ScreenOutcome.done;
   }
 
   Future<RideHud?> _intensityStep(RideHud hud, {required bool up}) async {
-    final bar = hud.intensity;
+    final workout = hud.intensity != null;
+    final bar = hud.intensity ?? hud.target;
     if (bar == null) return null;
     final before = hud.textIn(bar);
     final height = hud.frame.height;
     await driver.tap(hud.frame.toScreen((up ? bar.up : bar.down).center));
-    return _waitFor((hud) {
+    // A new target takes longer to show than a new intensity.
+    return _waitFor(looks: workout ? 4 : 8, (hud) {
       // A window of another size has the bar elsewhere.
-      if (hud.intensity == null || hud.frame.height != height) return false;
+      if ((workout ? hud.intensity : hud.target) == null || hud.frame.height != height) return false;
       final now = hud.textIn(bar);
       var different = 0;
       for (var i = 0; i < now.length; i++) {
         if (now[i] != before[i]) different++;
       }
-      return different >= 4;
+      // The target is written larger, and a little scenery shines through.
+      return different >= (workout ? 4 : 16);
     });
   }
 
@@ -309,8 +329,8 @@ class ScreenActions {
     return ScreenOutcome.done;
   }
 
-  Future<RideHud?> _waitFor(bool Function(RideHud hud) condition) async {
-    for (var look = 0; look < 4; look++) {
+  Future<RideHud?> _waitFor(bool Function(RideHud hud) condition, {int looks = 4}) async {
+    for (var look = 0; look < looks; look++) {
       await Future<void>.delayed(settle);
       final hud = RideHud.find(await driver.capture());
       if (hud != null && condition(hud)) return hud;
@@ -337,10 +357,7 @@ class ScreenActions {
         await _moveTo(_start());
         return ScreenOutcome.done;
       }
-      final target = now.toScreen(current.tap);
-      await _hideFrame();
-      await driver.tap(target);
-      await _showPage();
+      await _turnPage(now.toScreen(current.tap));
       return ScreenOutcome.done;
     }
 
@@ -377,9 +394,9 @@ class ScreenActions {
       return ScreenOutcome.noBackButton;
     }
     final before = _page!;
-    await _hideFrame();
-    await driver.tap(before.toScreen(target.tap));
-    return _alike(before, await _showPage(), within: _idle) ? ScreenOutcome.noReaction : ScreenOutcome.done;
+    return _alike(before, await _turnPage(before.toScreen(target.tap)), within: _idle)
+        ? ScreenOutcome.noReaction
+        : ScreenOutcome.done;
   }
 
   /// Takes in the menu page on [frame]. False when a ride is on screen.
@@ -389,12 +406,24 @@ class ScreenActions {
       return false;
     }
     _page = frame;
-    _elements = await findElements(frame);
+    final reward = RewardScreen.find(frame);
+    _elements = reward == null ? await findElements(frame) : [reward];
     return true;
   }
 
   @visibleForTesting
   Future<List<ScreenElement>> Function(ScreenFrame frame) findElements = (frame) => compute(ElementFinder.find, frame);
+
+  Future<ScreenFrame> _turnPage(Offset target) async {
+    _turningPage = true;
+    try {
+      await _hideFrame();
+      await driver.tap(target);
+      return await _showPage();
+    } finally {
+      _turningPage = false;
+    }
+  }
 
   Future<ScreenFrame> _showPage() async {
     await Future<void>.delayed(pageChange);
