@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/help_assistant/assistant_message_text.dart';
 import 'package:bike_control/pages/help_assistant/help_assistant_page.dart';
@@ -368,7 +369,9 @@ Future<void> main() async {
       core.actionHandler = StubActions();
       await core.settings.setClickV2OnboardingDone(true);
       await core.settings.setUnlockWithZwift(true);
-      final click = ZwiftClickV2(BleDevice(deviceId: 'assistant-click', name: 'Zwift Click'))..isConnected = true;
+      final click = ZwiftClickV2(BleDevice(deviceId: 'assistant-click', name: 'Zwift Click'))
+        ..isConnected = true
+        ..buttonState.value = const ZwiftButtonState(ZwiftButtonPhase.locked);
       expect(click.setupNeed, isNotNull);
       core.connection.devices.add(click);
       addTearDown(() => core.connection.devices.remove(click));

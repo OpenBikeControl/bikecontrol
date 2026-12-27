@@ -70,7 +70,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(l.zwiftButtonsActive), findsOneWidget);
-      expect(find.text(l.zwiftMayLockIn('02:00')), findsOneWidget);
+      // The deadline runs on the real clock: a slow run already shows 01:59.
+      final mayLock = RegExp('^${RegExp.escape(l.zwiftMayLockIn('@@')).replaceFirst('@@', r'0[12]:\d\d')}\$');
+      expect(find.byWidgetPredicate((w) => w is Text && mayLock.hasMatch(w.data ?? '')), findsOneWidget);
       expect(find.text(l.unlock_unlockNow), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
