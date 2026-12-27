@@ -49,21 +49,24 @@ void main() {
     expect(cmd.arguments.last, '/home/rider/BikeControl.AppImage');
   });
 
-  test('Windows waits for this process, then starts the exe again', () {
+  test('Windows waits until this process has really ended, then starts the exe again', () {
     final cmd = relaunchCommand(
       platform: TargetPlatform.windows,
       resolvedExecutable: r"C:\Users\O'Neil\BikeControl\bike_control.exe",
       pid: 99,
       environment: const {},
     )!;
-    expect(cmd.executable, 'powershell.exe');
+    expect(cmd.executable, 'conhost.exe');
     expect(cmd.arguments, [
+      '--headless',
+      'powershell.exe',
       '-NoProfile',
       '-NonInteractive',
       '-WindowStyle',
       'Hidden',
       '-Command',
-      r"Wait-Process -Id 99 -ErrorAction SilentlyContinue; Start-Process -FilePath 'C:\Users\O''Neil\BikeControl\bike_control.exe'",
+      r"$p = Get-Process -Id 99 -ErrorAction SilentlyContinue; if ($p) { $p.WaitForExit() }; "
+          r"Start-Process -FilePath 'C:\Users\O''Neil\BikeControl\bike_control.exe'",
     ]);
   });
 

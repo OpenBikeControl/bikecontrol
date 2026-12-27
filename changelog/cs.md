@@ -22,6 +22,7 @@
 - (Base) Elite Rizer, Sterzo a Tacx Alpine přestanou zatáčet, jakmile se řídítka vrátí doprostřed.
 - (Base) iOS: tlačítka hlasitosti multimediálních ovladačů znovu fungují.
 - (Base) Jednotky se řídí systémem měr nastaveným na iPhonu, iPadu, Macu a ve Windows, ne zemí jazyka zařízení.
+- (Base) „Restartovat a aktualizovat“ na Androidu a na počítači BikeControl znovu otevře, místo aby ho jen zavřel.
 
 ### 8.3.0 (20-12-2026)
 **Features**:

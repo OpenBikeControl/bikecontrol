@@ -22,6 +22,7 @@
 - (Base) Elite Rizer, Sterzo i Tacx Alpine przestają skręcać, gdy tylko kierownica wróci na środek.
 - (Base) iOS: przyciski głośności pilotów multimedialnych znów działają.
 - (Base) Jednostki podążają za systemem miar ustawionym na iPhonie, iPadzie, Macu i Windows, a nie za krajem języka urządzenia.
+- (Base) „Uruchom ponownie, aby zaktualizować” znów otwiera BikeControl na Androidzie i na komputerze, zamiast go tylko zamykać.
 
 ### 8.3.0 (20-12-2026)
 **Features**:

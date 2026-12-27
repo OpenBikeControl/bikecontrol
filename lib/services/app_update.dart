@@ -7,6 +7,7 @@ import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/update_track.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:http/http.dart' as http;
 import 'package:in_app_update/in_app_update.dart';
 import 'package:bike_control/widgets/title.dart' show packageInfoValue, isFromPlayStore;
@@ -147,6 +148,8 @@ Future<void> applyAppUpdate(AppUpdate update) async {
       core.connection.stop();
       if (Platform.isIOS) {
         Restart.restartApp(delayBeforeRestart: 1000);
+      } else if (Platform.isAndroid) {
+        await _restartAndroid();
       } else {
         await _relaunchDesktopAfterExit();
         exit(0);
@@ -168,6 +171,20 @@ Future<void> applyAppUpdate(AppUpdate update) async {
     case UpdateType.linuxDownload:
       await launchUrlString(linuxDownloadPage, mode: LaunchMode.externalApplication);
   }
+}
+
+const _androidRestartChannel = MethodChannel('de.jonasbark.swiftcontrol/app_restart');
+
+/// A patch loads with a new process only: Android ends this one and opens the
+/// app again, so "Restart" doesn't leave the rider on the home screen. If that
+/// can't start, the app still closes and loads the patch next time.
+Future<void> _restartAndroid() async {
+  try {
+    if (await _androidRestartChannel.invokeMethod<bool>('restart') == true) return;
+  } on Exception catch (e, s) {
+    recordError(e, s, context: 'Restart after patch');
+  }
+  exit(0);
 }
 
 /// Starts a detached helper that reopens the app once this process is gone,
@@ -215,15 +232,24 @@ Future<void> _relaunchDesktopAfterExit() async {
       return (executable: '/bin/sh', arguments: ['-c', '$waitForExit exec "\$1"', 'sh', target]);
     case TargetPlatform.windows:
       final quoted = "'${resolvedExecutable.replaceAll("'", "''")}'";
+      // PowerShell started detached on its own exits before its first
+      // statement; under a headless console host it runs, without a window.
+      // Wait-Process returns while the old window still exists, and the new
+      // instance would hand itself over to that window and quit, so wait for
+      // the process itself to end.
       return (
-        executable: 'powershell.exe',
+        executable: 'conhost.exe',
         arguments: [
+          '--headless',
+          'powershell.exe',
           '-NoProfile',
           '-NonInteractive',
           '-WindowStyle',
           'Hidden',
           '-Command',
-          'Wait-Process -Id $pid -ErrorAction SilentlyContinue; Start-Process -FilePath $quoted',
+          '\$p = Get-Process -Id $pid -ErrorAction SilentlyContinue; '
+              'if (\$p) { \$p.WaitForExit() }; '
+              'Start-Process -FilePath $quoted',
         ],
       );
     case TargetPlatform.android || TargetPlatform.iOS || TargetPlatform.fuchsia:

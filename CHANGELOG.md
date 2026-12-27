@@ -22,6 +22,7 @@
 - (Base) Elite Rizer, Sterzo and Tacx Alpine stop steering as soon as the bars are back in the center.
 - (Base) iOS: the volume buttons of media remotes work again.
 - (Base) Units follow the measurement system set on iPhone, iPad, Mac and Windows, not the country of the device language.
+- (Base) "Restart to update" opens BikeControl again on Android and on a computer, instead of only closing it.
 
 ### 8.3.0 (20-12-2026)
 **Features**:

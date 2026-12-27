@@ -22,6 +22,7 @@
 - (Base) Elite Rizer, Sterzo y Tacx Alpine dejan de girar en cuanto el manillar vuelve al centro.
 - (Base) iOS: los botones de volumen de los mandos multimedia vuelven a funcionar.
 - (Base) Las unidades siguen el sistema de medida configurado en iPhone, iPad, Mac y Windows, no el país del idioma del dispositivo.
+- (Base) "Reiniciar para actualizar" vuelve a abrir BikeControl en Android y en el ordenador, en lugar de solo cerrarlo.
 
 ### 8.3.0 (20-12-2026)
 **Features**:

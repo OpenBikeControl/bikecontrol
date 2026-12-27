@@ -22,6 +22,7 @@
 - (Base) Elite Rizer, Sterzo e Tacx Alpine smettono di sterzare appena il manubrio torna al centro.
 - (Base) iOS: i tasti del volume dei telecomandi multimediali funzionano di nuovo.
 - (Base) Le unità seguono il sistema di misura impostato su iPhone, iPad, Mac e Windows, non il paese della lingua del dispositivo.
+- (Base) "Riavvia per aggiornare" riapre BikeControl su Android e sul computer, invece di chiuderlo soltanto.
 
 ### 8.3.0 (20-12-2026)
 **Features**:

@@ -22,6 +22,7 @@
 - (Base) Elite Rizer、Sterzo 和 Tacx Alpine 在车把回正后立即停止转向。
 - (Base) iOS：媒体遥控器的音量键恢复正常。
 - (Base) 单位跟随 iPhone、iPad、Mac 和 Windows 上设置的度量系统，而不是设备语言所属的国家。
+- (Base) 在 Android 和电脑上，“重启以更新”会重新打开 BikeControl，而不只是关闭它。
 
 ### 8.3.0 (20-12-2026)
 **Features**:

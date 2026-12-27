@@ -22,6 +22,7 @@
 - (Base) Elite Rizer, Sterzo et Tacx Alpine arrêtent de tourner dès que le guidon revient au centre.
 - (Base) iOS : les boutons de volume des télécommandes multimédia fonctionnent de nouveau.
 - (Base) Les unités suivent le système de mesure réglé sur iPhone, iPad, Mac et Windows, et non le pays de la langue de l'appareil.
+- (Base) « Redémarrer pour mettre à jour » rouvre BikeControl sur Android et sur ordinateur, au lieu de seulement le fermer.
 
 ### 8.3.0 (20-12-2026)
 **Features**:

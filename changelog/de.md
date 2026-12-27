@@ -22,6 +22,7 @@
 - (Base) Elite Rizer, Sterzo und Tacx Alpine hören sofort auf zu lenken, sobald der Lenker wieder in der Mitte ist.
 - (Base) iOS: Die Lautstärketasten von Medienfernbedienungen funktionieren wieder.
 - (Base) Einheiten folgen dem Maßsystem, das auf iPhone, iPad, Mac und Windows eingestellt ist, nicht dem Land der Gerätesprache.
+- (Base) „Neustart zum Aktualisieren“ öffnet BikeControl auf Android und am Computer wieder, statt es nur zu schließen.
 
 ### 8.3.0 (20-12-2026)
 **Features**:
