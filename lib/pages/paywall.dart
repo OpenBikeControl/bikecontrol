@@ -28,6 +28,7 @@ import 'package:bike_control/widgets/purchase_done_dialogs.dart';
 import 'package:bike_control/widgets/ui/toast.dart';
 import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kDebugMode;
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
@@ -160,16 +161,20 @@ bool paywallAppShiftsNatively(SupportedApp? app) => app is Zwift || app is Rouvy
 /// One moment of riding on a plan card: an icon, a short title, one line,
 /// and the website clip that shows it or a page to open, if there is one.
 class _Moment {
-  const _Moment(this.icon, this.title, this.body, {this.clip, this.url});
+  const _Moment(this.icon, this.title, this.body, {this.clip, this.url, this.logo});
 
   final IconData icon;
   final String title;
   final String body;
   final PaywallFeatureClip? clip;
   final String? url;
+
+  /// An SVG logo shown in place of [icon], for a moment about another app.
+  final String? logo;
 }
 
 const _panoroadUrl = 'https://panoroad.cc';
+const _panoroadLogo = 'assets/panoroad.svg';
 
 class _PaywallPricing {
   final String yearlyPrice;
@@ -759,7 +764,13 @@ class _PaywallState extends State<Paywall> {
       ),
       _Moment(LucideIcons.music, l10n.paywallFeelScreenTitle, l10n.paywallFeelScreen, clip: PaywallFeatureClip.music),
       _Moment(LucideIcons.monitorSmartphone, l10n.paywallFeelDevicesTitle, l10n.paywallFeelDevices),
-      _Moment(LucideIcons.mountainSnow, l10n.paywallFeelPanoroadTitle, l10n.paywallFeelPanoroad, url: _panoroadUrl),
+      _Moment(
+        LucideIcons.mountainSnow,
+        l10n.paywallFeelPanoroadTitle,
+        l10n.paywallFeelPanoroad,
+        url: _panoroadUrl,
+        logo: _panoroadLogo,
+      ),
     ];
   }
 
@@ -908,15 +919,18 @@ class _PaywallState extends State<Paywall> {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 10,
               children: [
-                Container(
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    color: accent ? cs.primary.withValues(alpha: 0.10) : cs.muted,
-                    borderRadius: BorderRadius.circular(8),
+                if (m.logo != null)
+                  SvgPicture.asset(m.logo!, width: 26, height: 26, excludeFromSemantics: true)
+                else
+                  Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      color: accent ? cs.primary.withValues(alpha: 0.10) : cs.muted,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(m.icon, size: 15, color: tint),
                   ),
-                  child: Icon(m.icon, size: 15, color: tint),
-                ),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
