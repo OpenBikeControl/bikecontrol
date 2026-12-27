@@ -200,7 +200,9 @@ class ScreenReader: NSObject {
             post(.leftMouseDown)
             usleep(40_000)
             post(.leftMouseUp)
-            usleep(20_000)
+            // The click only counts when the pointer is still there on the
+            // app's next frame, and a single frame can take longer than 100 ms.
+            usleep(100_000)
             if let before = before { CGWarpMouseCursorPosition(before) }
             DispatchQueue.main.async { result(nil) }
         }

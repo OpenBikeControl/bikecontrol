@@ -269,6 +269,102 @@ void main() {
     });
   });
 
+  group('power or heart rate target', () {
+    late FakeScreen screen;
+    late int level;
+
+    setUp(() {
+      level = 10;
+      screen = FakeScreen(() {
+        final p = Painting();
+        paintRide(p);
+        paintTarget(p, level: level);
+        return p.frame();
+      });
+      // The plus is the one at the edge of the window.
+      screen.onTap = (point) => level = (level + (point.dx > 1700 ? 1 : -1)).clamp(8, 12);
+    });
+
+    test('the intensity buttons change it one step a press', () async {
+      final actions = actionsOn(screen);
+      expect(await actions.perform(InGameAction.workoutIntensityUp), ScreenOutcome.done);
+      expect(level, 11);
+      expect(await actions.perform(InGameAction.workoutIntensityDown), ScreenOutcome.done);
+      expect(level, 10);
+      expect(screen.taps, hasLength(2));
+      expect((screen.taps.first - const Offset(1857, 1131)).distance, lessThan(4));
+      expect((screen.taps.last - const Offset(1553, 1131)).distance, lessThan(4));
+    });
+
+    test('taps once only, even where it cannot go further', () async {
+      level = 12;
+      expect(await actionsOn(screen).perform(InGameAction.workoutIntensityUp), ScreenOutcome.noReaction);
+      expect(screen.taps, hasLength(1));
+    });
+
+    test('the gear buttons in its place are left alone', () async {
+      final ride = FakeScreen(() {
+        final p = Painting();
+        paintRide(p);
+        paintGears(p);
+        return p.frame();
+      });
+      expect(await actionsOn(ride).perform(InGameAction.workoutIntensityUp), ScreenOutcome.noWorkout);
+      expect(ride.taps, isEmpty);
+    });
+
+    test('a workout keeps its own intensity', () async {
+      var intensity = 10;
+      final workout = FakeScreen(() {
+        final p = Painting();
+        paintRide(p);
+        paintIntensity(p, level: intensity);
+        paintTarget(p);
+        return p.frame();
+      });
+      workout.onTap = (point) => intensity++;
+      expect(await actionsOn(workout).perform(InGameAction.workoutIntensityUp), ScreenOutcome.done);
+      expect(workout.taps.single.dx, lessThan(1000));
+    });
+  });
+
+  group('reward page', () {
+    late FakeScreen screen;
+    late ScreenActions actions;
+    var open = true;
+
+    setUp(() {
+      open = true;
+      screen = FakeScreen(() {
+        final p = Painting(background: const Color(0xFFB9BCC0));
+        if (open) paintReward(p);
+        return p.frame();
+      });
+      screen.onTap = (point) => open = false;
+      actions = actionsOn(screen);
+    });
+
+    tearDown(() => actions.dispose());
+
+    test('select closes it with a tap beside the rewards', () async {
+      expect(await actions.perform(InGameAction.select), ScreenOutcome.done);
+      expect(screen.taps, isEmpty);
+      // The frame goes round the level, not round a reward.
+      expect((screen.frame!.center - const Offset(960, 186)).distance, lessThan(6));
+      expect(await actions.perform(InGameAction.select), ScreenOutcome.done);
+      expect(screen.taps.single, const Offset(400, 1120));
+      expect(open, isFalse);
+    });
+
+    test('moving the frame leaves it on the page', () async {
+      await actions.perform(InGameAction.down);
+      final frame = screen.frame;
+      expect(await actions.perform(InGameAction.down), ScreenOutcome.done);
+      expect(screen.frame, frame);
+      expect(screen.taps, isEmpty);
+    });
+  });
+
   group('menus', () {
     late FakeScreen screen;
     late ScreenActions actions;
