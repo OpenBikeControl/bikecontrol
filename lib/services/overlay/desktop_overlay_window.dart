@@ -43,11 +43,30 @@ const String kOverlayDisplaysMethod = 'trainerOverlay.displays';
 // Top-level dispatcher: called from main() in the sub-window engine.
 // ---------------------------------------------------------------------------
 
+/// The argument the Linux runner adds to the overlay's launch arguments:
+/// window_manager has no `getId` there.
+const String kLinuxOverlayWindowIdArgument = '--overlay-window-id=';
+
+/// Linux runner → overlay: the overlay was opened again. The runner keeps the
+/// overlay's engine and only hides its window when it's closed (see
+/// linux/runner/multi_window.cc); this carries the new launch arguments.
+const String kLinuxOverlayReopenedMethod = 'multiWindow.reopened';
+
+/// The overlay window's id, from the argument the Linux runner adds.
+int linuxOverlayWindowId(List<String> args) {
+  for (final arg in args) {
+    if (!arg.startsWith(kLinuxOverlayWindowIdArgument)) continue;
+    final id = int.tryParse(arg.substring(kLinuxOverlayWindowIdArgument.length));
+    if (id != null) return id;
+  }
+  return 0;
+}
+
 /// Entry point for the overlay sub-window process.
 ///
-/// Called from [main] when `args.contains(kTrainerOverlayRoute)` on both
-/// macOS and Windows (multi_window_native on both platforms).
-/// [windowId] is the value from `wm.windowManager.getId()`.
+/// Called from [main] when `args.contains(kTrainerOverlayRoute)` on macOS,
+/// Windows and Linux. [windowId] is the value from
+/// `wm.windowManager.getId()`, or on Linux [linuxOverlayWindowId].
 Future<void> runDesktopOverlayWindow(
   int windowId,
   List<String> args,
@@ -80,7 +99,14 @@ Future<void> _runOverlay(int windowId, List<String> args) async {
       TrainerOverlayView.fitWindowSize(state: _emptyState(), textScaler: textScaler, scale: scale),
       scale: scale,
     );
-    await wm.windowManager.setHasShadow(false);
+    // Linux: no shadow call (window_manager lacks it there; the runner's
+    // window is borderless anyway). The close is held back so the overlay can
+    // report it and its position before the runner destroys the window.
+    if (Platform.isLinux) {
+      await wm.windowManager.setPreventClose(true);
+    } else {
+      await wm.windowManager.setHasShadow(false);
+    }
     if (Platform.isMacOS) {
       await wm.windowManager.setVisibleOnAllWorkspaces(
         true,
@@ -176,6 +202,29 @@ Future<void> _runOverlay(int windowId, List<String> args) async {
       recordError(e, s, context: 'overlay.scale.apply');
     }
   });
+
+  if (Platform.isLinux) {
+    MultiWindowNative.registerListener(kLinuxOverlayReopenedMethod, (call) async {
+      try {
+        final reopened = decodeOverlayLaunchArgs([
+          for (final arg in call.arguments as List) arg as String,
+        ]);
+        if (reopened.scale case final scale?) sizing.scale.value = clampOverlayScale(scale);
+        if (reopened.position case final position?) await wm.windowManager.setPosition(position);
+        if (reopened.displays case final displays?) {
+          await displayWatcher.updateDisplays(displays);
+        } else {
+          await displayWatcher.ensureVisible();
+        }
+        if (reopened.opacity case final opacity?) await wm.windowManager.setOpacity(_clampOpacity(opacity));
+        WidgetsBinding.instance.scheduleForcedFrame();
+      } catch (e, s) {
+        recordError(e, s, context: 'overlay.window.reopen');
+      }
+      // Main waits for this before it sends the ride's state.
+      await MultiWindowNative.notifyAllWindows(kOverlayReadyMethod, {'windowId': windowId});
+    });
+  }
 
   final overlayListener = _OverlayWindowListener(
     windowId,
@@ -287,6 +336,20 @@ class _OverlayWindowListener extends wm.WindowListener {
     _reportPosition(context: 'overlay.window.moved');
   }
 
+  Timer? _moveDebounce;
+
+  /// Linux sends no "moved", only "move", on every change of the window's
+  /// place or size, many times a second while it's dragged. The position is
+  /// saved once the window has come to rest.
+  @override
+  void onWindowMove() {
+    if (!Platform.isLinux) return;
+    _moveDebounce?.cancel();
+    _moveDebounce = Timer(const Duration(milliseconds: 400), () {
+      _reportPosition(context: 'overlay.window.move');
+    });
+  }
+
   /// Sends the window's position to main, which saves it for the next show.
   Future<void> _reportPosition({required String context}) async {
     try {
@@ -307,6 +370,7 @@ class _OverlayWindowListener extends wm.WindowListener {
   /// deregister this engine.
   @override
   void onWindowClose() {
+    _moveDebounce?.cancel();
     () async {
       // Once more on the way out, in case a move was not reported.
       await _reportPosition(context: 'overlay.window.close.position');
@@ -316,6 +380,12 @@ class _OverlayWindowListener extends wm.WindowListener {
         });
       } catch (e, s) {
         recordError(e, s, context: 'overlay.window.close.notifyClosed');
+      }
+      // On Linux the runner only hides the window, and this engine shows it
+      // again on the next opening: it keeps listening.
+      if (Platform.isLinux) {
+        await _closeThisWindow();
+        return;
       }
       try {
         MultiWindowNative.unregisterListener(
@@ -342,15 +412,19 @@ class _OverlayWindowListener extends wm.WindowListener {
       } catch (e, s) {
         recordError(e, s, context: 'overlay.window.close.removeListener');
       }
-      try {
-        await MultiWindowNative.closeWindow(
-          isMainWindow: false,
-          windowId: _windowId.toString(),
-        );
-      } catch (e, s) {
-        recordError(e, s, context: 'overlay.window.close.closeWindow');
-      }
+      await _closeThisWindow();
     }();
+  }
+
+  Future<void> _closeThisWindow() async {
+    try {
+      await MultiWindowNative.closeWindow(
+        isMainWindow: false,
+        windowId: _windowId.toString(),
+      );
+    } catch (e, s) {
+      recordError(e, s, context: 'overlay.window.close.closeWindow');
+    }
   }
 }
 

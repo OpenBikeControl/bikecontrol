@@ -181,12 +181,15 @@ Future<void> main(List<String> args) async {
 
       // Detect sub-window engine and dispatch to the overlay entry point before
       // doing any heavy bootstrap. multi_window_native re-runs main() with
-      // kTrainerOverlayRoute as the first positional arg — this applies to
-      // both macOS and Windows now that we use multi_window_native on both.
-      if (!kIsWeb && (Platform.isMacOS || Platform.isWindows) && args.contains(kTrainerOverlayRoute)) {
+      // kTrainerOverlayRoute as the first positional arg — on macOS, Windows
+      // and Linux (where the runner answers the multi_window_native channel).
+      if (!kIsWeb &&
+          (Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
+          args.contains(kTrainerOverlayRoute)) {
         await wm.windowManager.ensureInitialized();
         await wm.windowManager.waitUntilReadyToShow();
-        final windowId = await wm.windowManager.getId();
+        // window_manager has no getId on Linux; the runner passes the id.
+        final windowId = Platform.isLinux ? linuxOverlayWindowId(args) : await wm.windowManager.getId();
         MultiWindowNative.init(windowId);
         await runDesktopOverlayWindow(windowId, args);
         return;
@@ -767,11 +770,13 @@ class _BikeControlAppState extends State<BikeControlApp> {
       }
       await core.shiftingConfigs.init();
 
-      // Initialise multi_window_native for the main window (macOS + Windows).
-      if (!kIsWeb && (Platform.isMacOS || Platform.isWindows)) {
+      // Initialise multi_window_native for the main window (macOS, Windows,
+      // and Linux, where the runner answers the channel and the main window is
+      // id 0: window_manager has no getId there).
+      if (!kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux)) {
         try {
           await wm.windowManager.ensureInitialized();
-          final mainWindowId = await wm.windowManager.getId();
+          final mainWindowId = Platform.isLinux ? 0 : await wm.windowManager.getId();
           MultiWindowNative.init(mainWindowId);
           // Below this the compact layout itself starts to clip.
           await wm.windowManager.setMinimumSize(Breakpoints.minDesktopWindow);
@@ -943,6 +948,7 @@ class _StarterState extends State<_Starter> with WidgetsBindingObserver {
     );
     unawaited(core.shiftFeedback.prepare());
     core.zoneEngine.start();
+    core.manualTerrain.start();
     ErgPowerStepping.ftpWatts = () => core.rides.prefs.ftpWatts;
     unawaited(core.rides.start());
     core.rides.addRideSavedListener((ride) => unawaited(core.activitySync.onRideSaved(ride)));

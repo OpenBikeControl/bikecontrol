@@ -7,8 +7,8 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 /// [asset], falling back to [url] when the asset can't be loaded.
 ///
 /// The fallback exists for logos added after a build shipped: an over-the-air
-/// patch can't add assets on a computer or to a release before 8.3, so there
-/// the asset is missing and the logo is fetched from the website instead. With no [url], or when that
+/// patch can't add assets, so on older builds the asset is missing and the
+/// logo is fetched from the website instead. With no [url], or when that
 /// fails as well, an empty box of the same size keeps the layout steady.
 class TrainerAppLogo extends StatelessWidget {
   const TrainerAppLogo({super.key, this.asset, this.svg, this.url, this.width, this.height, this.fit})

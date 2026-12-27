@@ -26,6 +26,7 @@ import '../../bluetooth/devices/shimano/shimano_di2.dart';
 import '../../bluetooth/devices/sram/sram_axs.dart';
 import '../../bluetooth/devices/muov/muov_bike.dart';
 import '../../bluetooth/devices/stages/stages_smart_bike.dart';
+import '../../bluetooth/devices/wattbike/wattbike_atom.dart';
 import '../../bluetooth/devices/tacx/tacx_neo_bike.dart';
 import '../../bluetooth/devices/thinkrider/thinkrider_vs200.dart';
 import '../../bluetooth/devices/wahoo/wahoo_kickr_bike_shift.dart';
@@ -197,12 +198,10 @@ String? controllerOptionIdFor(BaseDevice device) {
   if (device is ZwiftClickV2 || device is ZwiftClickV2RightSide) return 'zwift_click_v2';
   if (device is ZwiftClick) return 'zwift_click';
   if (device is ZwiftPlay) {
-    return device.deviceType == ZwiftDeviceType.playLeft
-        ? 'zwift_play_left'
-        : 'zwift_play_right';
+    return device.deviceType == ZwiftDeviceType.playLeft ? 'zwift_play_left' : 'zwift_play_right';
   }
   // Reads its buttons like a Zwift Ride, but is not one.
-  if (device is MuovBike || device is TacxNeoBike) return 'other';
+  if (device is MuovBike || device is TacxNeoBike || device is WattbikeAtom) return 'other';
   if (device is ZwiftRide) return device.isRideV2 ? 'zwift_ride_v2' : 'zwift_ride';
   if (device is ShimanoDi2) return 'shimano_di2';
   if (device is SramAxs) return 'sram_axs';
@@ -221,9 +220,7 @@ String? controllerOptionIdFor(BaseDevice device) {
 /// so the IDs are the same display names already stored in
 /// `support_messages.trainer_app` and `issues.trainer_apps`.
 List<({String id, String label})> trainerAppOptions() {
-  return SupportedApp.supportedApps
-      .map((app) => (id: app.name, label: app.name))
-      .toList(growable: false);
+  return SupportedApp.supportedApps.map((app) => (id: app.name, label: app.name)).toList(growable: false);
 }
 
 /// In-memory snapshot of the form selection, serialized into `intake_answers`.
@@ -254,13 +251,13 @@ class IntakeAnswers {
   });
 
   Map<String, dynamic> toJson() => {
-        'v': 1,
-        'category': category.id,
-        if (subcategory != null) 'subcategory': subcategory,
-        if (subcategoryValue != null) 'subcategory_value': subcategoryValue,
-        if (symptom != null) 'symptom': symptom,
-        if (firmware != null) 'firmware': firmware,
-      };
+    'v': 1,
+    'category': category.id,
+    if (subcategory != null) 'subcategory': subcategory,
+    if (subcategoryValue != null) 'subcategory_value': subcategoryValue,
+    if (symptom != null) 'symptom': symptom,
+    if (firmware != null) 'firmware': firmware,
+  };
 }
 
 /// The intake for a rider asking about the Zwift Ride V2 lock, pre-selected

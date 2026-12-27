@@ -80,6 +80,7 @@ class ZwiftClickV2LeftSide extends ZwiftClickV2 {
     // over — un-mute its entry and notifications again.
     ClickLogic.clearResetting(device.deviceId);
     if (leavesHandshakeToZwift) return;
+    if (holdsStartForRouvy()) return;
     await sendCommandBuffer(Uint8List.fromList(startCommand));
     if (!ClickV2Onboarding.unlocksWithZwift) {
       await ClickLogic.setupHandshake(services!, device.deviceId, isRight: false);
