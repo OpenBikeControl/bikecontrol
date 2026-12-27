@@ -341,7 +341,8 @@ class _ButtonSimulatorState extends State<ButtonSimulator> {
       connection.supportedActions == InGameAction.values
           ? core.settings.getTrainerApp()!.keymap.keyPairs.mapNotNull((k) => k.inGameAction).distinct().toList()
           : connection.supportedActions,
-    ).distinct().toList();
+      // Look Around is an analog value; a simulated press has none to send.
+    ).where((a) => a != InGameAction.lookAround).distinct().toList();
   }
 
   /// Everything the page can press: the trainer apps' actions; − / + and

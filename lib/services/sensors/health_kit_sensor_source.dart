@@ -17,7 +17,11 @@ import 'sensor_source.dart';
 /// and fallback stay the hub's business. Lifecycle mirrors a strap —
 /// registered ⇔ the native session/query is running.
 class HealthKitSensorSource extends SensorSource {
-  HealthKitSensorSource({required HealthKitChannel channel}) : _channel = channel;
+  HealthKitSensorSource({required HealthKitChannel channel, this.log}) : _channel = channel;
+
+  /// The support log, so a bundle shows which native path ran and whether a
+  /// single sample ever arrived.
+  final void Function(String line)? log;
 
   static const sourceId = 'healthkit';
 
@@ -48,6 +52,9 @@ class HealthKitSensorSource extends SensorSource {
   @override
   ValueListenable<SensorReading?> readingFor(SensorQuantity quantity) => _reading;
 
+  /// Whether the native session/query has been asked to run.
+  bool get isRunning => _subscription != null;
+
   Future<HealthKitAuthorization> authorize() => _channel.authorize();
 
   @override
@@ -57,7 +64,10 @@ class HealthKitSensorSource extends SensorSource {
       _onEvent,
       // Recorded, never fatal: the hub's drop-out path produces the visible
       // state if samples stop, exactly as for a strap that stops notifying.
-      onError: (Object e, StackTrace s) => recordError(e, s, context: 'HealthKitSensorSource.events'),
+      onError: (Object e, StackTrace s) {
+        log?.call('HealthKit: native error — $e');
+        recordError(e, s, context: 'HealthKitSensorSource.events');
+      },
       cancelOnError: false,
     );
     _subscription = subscription;
@@ -80,21 +90,39 @@ class HealthKitSensorSource extends SensorSource {
     final subscription = _subscription;
     if (subscription == null) return;
     _subscription = null;
-    await subscription.cancel();
-    await _channel.stop();
     // Cleared rather than left to be served stale past the TTL — same
     // contract as `Connection._unregisterSensorSource` relies on.
     _reading.value = null;
     _mode.value = null;
+    _loggedFirstSample = false;
+    // Both leave before the first await: a start() right behind this must
+    // reach the native side after the stop, or the stop ends its session.
+    await Future.wait([subscription.cancel(), _channel.stop()]);
   }
+
+  bool _loggedFirstSample = false;
 
   void _onEvent(HealthKitEvent event) {
     switch (event) {
       case HealthKitModeEvent(:final mode):
-        _mode.value = mode;
+        _setMode(mode);
       case HealthKitSample(:final bpm, :final at, :final mode):
-        _mode.value = mode;
+        _setMode(mode);
+        if (!_loggedFirstSample) {
+          _loggedFirstSample = true;
+          log?.call('HealthKit: first sample (${mode.name})');
+        }
+        // Two native paths can deliver the same reading on iOS 26+ (the
+        // session and the query that sees an Apple Watch workout); a late
+        // copy of an older sample must not move the reading back in time.
+        final current = _reading.value;
+        if (current != null && at.isBefore(current.timestamp)) return;
         _reading.value = SensorReading(bpm, at);
     }
+  }
+
+  void _setMode(HealthKitMode mode) {
+    if (_mode.value != mode) log?.call('HealthKit: mode=${mode.name}');
+    _mode.value = mode;
   }
 }

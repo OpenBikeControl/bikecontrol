@@ -5,6 +5,8 @@ import 'package:bike_control/widgets/click_v2/click_contours.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
 import 'package:bike_control/widgets/ui/bk_page_column.dart';
+import 'package:bike_control/widgets/ui/bk_pill_button.dart';
+import 'package:bike_control/widgets/zwift_button_status.dart';
 import 'package:bike_control/widgets/ui/colors.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
@@ -118,23 +120,31 @@ class _ClickV2OnboardingPageState extends State<ClickV2OnboardingPage> {
                       Text(l10n.clickV2Onboarding_intro).small.muted,
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: Button(
-                          style: const ButtonStyle.link().withPadding(padding: const EdgeInsets.symmetric(vertical: 6)),
+                        child: ZwiftStatusLink(
+                          icon: LucideIcons.externalLink,
                           onPressed: () => launchUrlString(_whyUrl),
-                          trailing: const Icon(LucideIcons.externalLink, size: 14),
-                          child: Text(l10n.clickV2Onboarding_whyLink).small,
+                          label: l10n.clickV2Onboarding_whyLink,
                         ),
                       ),
                       const Gap(8),
                       _hero(),
                       const Gap(20),
-                      RadioGroup<_Path>(
-                        value: _path,
-                        onChanged: _submitting ? null : (path) => setState(() => _path = path),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: 12,
-                          children: [_noUnlockOption(), _zwiftOption()],
+                      ComponentTheme<RadioCardTheme>(
+                        data: RadioCardTheme(
+                          color: Theme.of(context).colorScheme.card,
+                          hoverColor: Theme.of(context).colorScheme.card,
+                          borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
+                          borderColor: Theme.of(context).colorScheme.border,
+                          padding: const EdgeInsets.all(16),
+                        ),
+                        child: RadioGroup<_Path>(
+                          value: _path,
+                          onChanged: _submitting ? null : (path) => setState(() => _path = path),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 12,
+                            children: [_noUnlockOption(), _zwiftOption()],
+                          ),
                         ),
                       ),
                     ],
@@ -208,7 +218,6 @@ class _ClickV2OnboardingPageState extends State<ClickV2OnboardingPage> {
       rows: [
         _Point.pro(l10n.clickV2Onboarding_zwiftPro2),
         _Point.con(l10n.clickV2Onboarding_zwiftCon1),
-        _Point.con(l10n.clickV2Onboarding_zwiftCon2),
       ],
     );
   }
@@ -336,12 +345,15 @@ class _ClickV2OnboardingPageState extends State<ClickV2OnboardingPage> {
             // Until something is picked the CTA is a quiet outline that only
             // names what is missing; a disabled primary reads as a dark slab
             // that competes with the options themselves.
-            Button(
-              key: const ValueKey('click-onboarding-cta'),
-              style: choice == null ? const ButtonStyle.outline() : const ButtonStyle.primary(),
-              alignment: Alignment.center,
-              onPressed: choice == null || _submitting ? null : _apply,
-              child: Text(cta),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: BkPillButton.minHeight),
+              child: Button(
+                key: const ValueKey('click-onboarding-cta'),
+                style: BkPillButton.shape(choice == null ? const ButtonStyle.outline() : const ButtonStyle.primary()),
+                alignment: Alignment.center,
+                onPressed: choice == null || _submitting ? null : _apply,
+                child: Text(cta, textAlign: TextAlign.center),
+              ),
             ),
             Center(
               child: Button(

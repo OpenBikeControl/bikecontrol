@@ -11,6 +11,9 @@ import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/support/intake_options.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_icon_button.dart';
+import 'package:bike_control/widgets/ui/bk_pill_button.dart';
+import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
+import 'package:bike_control/widgets/zwift_button_status.dart';
 import 'package:bike_control/widgets/ui/toast.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -39,8 +42,7 @@ void openZwiftRideV2Support(BuildContext context, BaseDevice device) {
   );
 }
 
-/// "Don't want to unlock every day? Contact support." — shown on the Zwift
-/// Ride V2 screens only, never on the Click V2's.
+/// Link to support on the Ride V2 screens.
 class ZwiftRideV2SupportLine extends StatelessWidget {
   final BaseDevice device;
 
@@ -51,20 +53,18 @@ class ZwiftRideV2SupportLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Button.ghost(
+    return ZwiftStatusLink(
       key: const ValueKey('ride-v2-support-line'),
       onPressed: () {
         onBeforeOpen?.call();
         openZwiftRideV2Support(context, device);
       },
-      child: Text(context.i18n.rideV2SupportLine, textAlign: TextAlign.center).xSmall.underline,
+      label: context.i18n.onboardingHelpSupport,
     );
   }
 }
 
-/// The unlock section on a Zwift Ride V2's device card: how it unlocks, its
-/// current lock state with "Unlock now" / "Unlock again", and the way to
-/// support. No unlock-mode choice — a Ride V2 always unlocks with Zwift.
+/// The Ride V2 has a fixed unlock mode, so only status and help belong here.
 class ZwiftRideV2UnlockSection extends StatelessWidget {
   final ZwiftUnlock device;
 
@@ -72,31 +72,49 @@ class ZwiftRideV2UnlockSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.i18n;
     return Column(
       key: const ValueKey('ride-v2-unlock-section'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
+        if (device.showsButtonState) ...[
+          ZwiftButtonStatus(device: device),
+          const Gap(12),
+          const BkGroupedDivider(indent: 0),
+        ] else
+          Text(context.i18n.unlock_modeZwiftDescription).small.muted,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 16,
           children: [
-            Text(l10n.unlock_modeZwift).small.semiBold,
-            BkIconButton.link(
-              icon: const Icon(LucideIcons.circleHelp),
-              label: l10n.a11yHelp,
+            ZwiftStatusLink(
+              label: context.i18n.zwiftUnlockGuide,
+              icon: LucideIcons.bookOpen,
               onPressed: () => launchUrlString(device.unlockHelpUrl),
             ),
+            ZwiftRideV2SupportLine(device: device),
           ],
         ),
-        Text(l10n.unlock_modeZwiftDescription).xSmall.muted,
-        ...device.unlockWarnings(context),
-        ZwiftRideV2SupportLine(device: device),
       ],
     );
   }
 }
 
-/// Toast for a Zwift Ride V2 that connected while Zwift has it locked. Runs
+/// On a Zwift Ride V2's card when the trainer app (Zwift, Rouvy) unlocks it
+/// itself: there is no unlock action in BikeControl, and riders look for one.
+class ZwiftRideV2TrainerAppUnlocksNote extends StatelessWidget {
+  const ZwiftRideV2TrainerAppUnlocksNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = core.settings.getTrainerApp();
+    if (app == null) return const SizedBox.shrink();
+    return Text(context.i18n.rideV2TrainerAppUnlocks(shownTrainerAppName(app.name))).xSmall.muted;
+  }
+}
+
+/// Toast for a Zwift Ride V2 that connected without its Zwift service. Runs
 /// from the connect flow, outside any widget, like [buildToast] itself.
 void showZwiftRideV2LockedToast(ZwiftUnlock device) {
   if (screenshotMode) return;
@@ -162,7 +180,7 @@ class ZwiftRideV2ExplainerPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                padding: const EdgeInsets.fromLTRB(20, 12, 12, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 8,
@@ -179,10 +197,10 @@ class ZwiftRideV2ExplainerPage extends StatelessWidget {
                       ],
                     ),
                     Text(l10n.rideV2Explainer_intro).small.muted,
-                    Button.link(
+                    ZwiftStatusLink(
+                      icon: LucideIcons.externalLink,
                       onPressed: () => launchUrlString(zwiftRideV2HelpUrl),
-                      trailing: const Icon(LucideIcons.externalLink, size: 14),
-                      child: Text(l10n.clickV2Onboarding_whyLink),
+                      label: l10n.clickV2Onboarding_whyLink,
                     ),
                   ],
                 ),
@@ -225,13 +243,10 @@ class ZwiftRideV2ExplainerPage extends StatelessWidget {
               const Gap(12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: Button.primary(
-                    key: const ValueKey('ride-v2-explainer-got-it'),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    child: Center(child: Text(l10n.rideV2Explainer_gotIt)),
-                  ),
+                child: BkPillButton(
+                  key: const ValueKey('ride-v2-explainer-got-it'),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  child: Text(l10n.rideV2Explainer_gotIt),
                 ),
               ),
               const Gap(4),

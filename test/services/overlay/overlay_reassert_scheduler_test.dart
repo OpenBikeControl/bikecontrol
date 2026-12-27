@@ -27,6 +27,9 @@ class _FakeController implements TrainerOverlayController {
   void updateFields(Set<OverlayField> fields) {}
   @override
   void updateOpacity(double opacity) {}
+
+  @override
+  void updateScale(double scale) {}
 }
 
 void main() {

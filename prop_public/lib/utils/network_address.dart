@@ -36,6 +36,7 @@ class AddressPickReport {
 
 /// Picks the IPv4 address BikeControl advertises over mDNS.
 class AdvertisedAddressPicker {
+  static bool Function() loopbackFallback = () => false;
   AdvertisedAddressPicker._();
 
   /// Test seam: replace to simulate interface layouts; reset in tearDown.

@@ -47,7 +47,7 @@ void main() {
       final device = _cadenceDevice();
 
       await device.processCharacteristic(
-        '00002a19-0000-1000-8000-00805f9b34fb', // battery level
+        '00002a29-0000-1000-8000-00805f9b34fb', // manufacturer name
         Uint8List.fromList([0x00, 99]),
       );
 
@@ -113,7 +113,7 @@ void main() {
       final device = _powerDevice();
 
       await device.processCharacteristic(
-        '00002a19-0000-1000-8000-00805f9b34fb', // battery level
+        '00002a29-0000-1000-8000-00805f9b34fb', // manufacturer name
         Uint8List.fromList([0x00, 99]),
       );
 
@@ -190,6 +190,18 @@ void main() {
       final scan = BleDevice(
         deviceId: 'pm-magene',
         name: 'PES-P515_9849',
+        services: [BleSensorSource.cyclingPowerServiceUuid],
+      );
+
+      expect(BluetoothDevice.fromScanResult(scan), isA<BlePowerDevice>());
+    });
+
+    // Some P515 units advertise without the "PES-" prefix ("P515_29728",
+    // support chat c325bc7d) and were offered only as a smart trainer.
+    test('a Magene P515 advertising without the PES- prefix resolves to BlePowerDevice', () {
+      final scan = BleDevice(
+        deviceId: 'pm-magene-bare',
+        name: 'P515_29728',
         services: [BleSensorSource.cyclingPowerServiceUuid],
       );
 

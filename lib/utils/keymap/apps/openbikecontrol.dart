@@ -12,6 +12,10 @@ class OpenBikeControl extends SupportedApp {
     (AppConnectionMethod.obpBle, ConnectionSupport.supported),
   ];
 
+  /// It stands for any compatible app, which may be a browser one.
+  @override
+  bool get runsInBrowser => true;
+
   OpenBikeControl()
     : super(
         name: 'OpenBikeControl Compatible',

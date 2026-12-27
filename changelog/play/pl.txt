@@ -1,5 +1,10 @@
-8.1.0
-Nowość: Asystent pomocy – natychmiastowe odpowiedzi o Twojej konfiguracji, w Centrum pomocy
-Nowość: akcja przycisku „Trenażer: ustaw cel ERG” – jedno naciśnięcie, od razu Twoje waty (Pro)
-Nowość: ERG w % FTP, ręczny ERG do 2000 W i duży widok danych jazdy (Pro)
-Nowość: zapisuj drugi czujnik mocy, tętna lub kadencji obok głównego i porównaj je szczegółowo po jeździe (Pro)
+8.4.0
+- Własne nachylenie i wiatr z BikeControl jako aplikacją treningową.
+- „Jak mój rower”: obwód koła, trzy zębatki, zęby dziesiętne.
+- Garmin Tacx Alpine i manetki Wattbike Atom (beta).
+- Panoroad: łopatki Zwift rozglądają się i hamują.
+- KICKR CLIMB sam podąża za nachyleniem.
+- Nakładka znów pokazuje numer biegu.
+- BikeControl po czesku.
+- Trenażer, który przestał wysyłać dane, sam łączy się ponownie.
+- Poprawki dla Zwift Click V2, SRAM AXS i Rizer/Sterzo.

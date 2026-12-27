@@ -147,6 +147,19 @@ void main() {
       );
     });
 
+    testWidgets('the button step picks how far a speed up/down press moves the fan', (tester) async {
+      final device = recording(<List<int>>[]);
+      await pumpSettings(tester, device);
+
+      expect(find.byKey(const ValueKey('headwind-button-step')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('headwind-button-step-10')));
+      await tester.tap(find.byKey(const ValueKey('headwind-button-step-10')));
+      await tester.pump();
+
+      expect(device.buttonStep.value, 10);
+      expect(core.settings.getHeadwindButtonStep(), 10);
+    });
+
     testWidgets('reflects the state the fan reports', (tester) async {
       final device = headwind();
       await pumpSettings(tester, device);

@@ -7,8 +7,10 @@ import 'package:bike_control/bluetooth/devices/gyroscope/gyroscope_steering.dart
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obp_mdns_backend.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.dart';
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
+import 'package:bike_control/services/overlay/overlay_scale.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/services/settings_sync_service.dart';
+import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/ble_device_ids.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
@@ -22,7 +24,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Locale, Offset;
 import 'package:path/path.dart' as path;
 import 'package:path_provider_windows/path_provider_windows.dart';
+import 'package:prop/mdns/service_advertiser.dart' show RecoverableAdvertiser;
 import 'package:prop/prop.dart' hide Set;
+import 'package:prop/utils/network_address.dart' show AdvertisedAddressPicker;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_windows/shared_preferences_windows.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -67,6 +71,7 @@ class Settings {
         recordError(e, s, context: 'Init.bleDeviceIdMigration');
       }
       propPrefs.initialize(prefs);
+      AdvertisedAddressPicker.loopbackFallback = advertiseOnLoopback;
       trainerAppListenable.value = getTrainerApp();
       final localeOverride = getLocaleOverride();
       localeListenable.value = localeOverride == null ? null : Locale(localeOverride);
@@ -83,6 +88,9 @@ class Settings {
         // and it's not needed for the app to function — so never let startup
         // wait on it at all. The guard still logs if it stalls.
         unawaited(_guardedInitStep('notifications', () => NotificationRequirement.setup()));
+      }
+      if (!screenshotMode && (HostPlatform.isMacOS || HostPlatform.isAndroid)) {
+        unawaited(_guardedInitStep('screenActions', core.screenActions.checkSupport));
       }
       initializeActions(getLastTarget()?.connectionType ?? ConnectionType.unknown);
 
@@ -254,11 +262,20 @@ class Settings {
   int getHeadwindFullPowerWatts() => prefs.getInt('headwind_full_power_watts') ?? 300;
   Future<void> setHeadwindFullPowerWatts(int watts) => prefs.setInt('headwind_full_power_watts', watts);
 
+  /// How far one Headwind speed up/down button press moves the fan, in percent.
+  int getHeadwindButtonStep() => prefs.getInt('headwind_button_step') ?? 25;
+  Future<void> setHeadwindButtonStep(int percent) => prefs.setInt('headwind_button_step', percent);
+
   /// The heart-rate ramp of a heart-rate-following Headwind.
   int getHeadwindStartHeartRate() => prefs.getInt('headwind_start_heart_rate') ?? 100;
   Future<void> setHeadwindStartHeartRate(int bpm) => prefs.setInt('headwind_start_heart_rate', bpm);
   int getHeadwindFullHeartRate() => prefs.getInt('headwind_full_heart_rate') ?? 170;
   Future<void> setHeadwindFullHeartRate(int bpm) => prefs.setInt('headwind_full_heart_rate', bpm);
+
+  /// The gear TrainingPeaks Virtual was last shifted to by BikeControl, which
+  /// it keeps between rides. 0 is what a new TrainingPeaks Virtual starts in.
+  int getTpvGear() => prefs.getInt('tpv_gear') ?? 0;
+  Future<void> setTpvGear(int gear) => prefs.setInt('tpv_gear', gear);
 
   bool getNeedHelpCardDismissed() {
     return prefs.getBool('need_help_card_dismissed') ?? false;
@@ -330,6 +347,30 @@ class Settings {
   Future<void> setSensorAutoConnect(String deviceId, bool autoConnect) async {
     await prefs.setBool(_sensorAutoConnectKey(deviceId), autoConnect);
   }
+
+  static String _deviceNameKey(String deviceId) => 'device_name_$deviceId';
+
+  /// The name the rider gave a controller, or null for its own.
+  String? getDeviceName(String deviceId) => _initialized ? prefs.getString(_deviceNameKey(deviceId)) : null;
+
+  /// A blank [name] goes back to the controller's own.
+  Future<void> setDeviceName(String deviceId, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      await prefs.remove(_deviceNameKey(deviceId));
+    } else {
+      await prefs.setString(_deviceNameKey(deviceId), trimmed);
+    }
+  }
+
+  static const _clickV2PlainButtonsKey = 'click_v2_right_plain_buttons_id';
+
+  /// The right Click V2 whose buttons carry no device id, so it keeps the
+  /// mappings made before a second one was possible. Any other right Click V2
+  /// has buttons, and a mapping, of its own.
+  String? getClickV2PlainButtonsId() => _initialized ? prefs.getString(_clickV2PlainButtonsKey) : null;
+
+  Future<void> setClickV2PlainButtonsId(String deviceId) => prefs.setString(_clickV2PlainButtonsKey, deviceId);
 
   static String _sensorSelectionKey(String quantityName) => 'sensor_selection_$quantityName';
 
@@ -448,7 +489,7 @@ class Settings {
     if (stored == null) return null;
     return stored
         .mapNotNull((s) => int.tryParse(s))
-        .mapNotNull((id) => OpenBikeProtocolParser.BUTTON_NAMES[id])
+        .mapNotNull(OpenBikeProtocolParser.appButton)
         .toList();
   }
 
@@ -598,7 +639,21 @@ class Settings {
     await prefs.setString('last_target', target.name);
     initializeActions(target.connectionType);
     IAPManager.instance.setAttributes();
+    if (_isIOS) {
+      // The advertised address may depend on the target.
+      unawaited(
+        RecoverableAdvertiser.recoverInstance().catchError(
+          (Object e, StackTrace s) => recordError(e, s, context: 'Settings.setLastTarget'),
+        ),
+      );
+    }
   }
+
+  bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  /// Whether BikeControl advertises on 127.0.0.1 while there is no Wi-Fi: the
+  /// trainer app is on this same iPhone or iPad, so it needs no network.
+  bool advertiseOnLoopback() => _isIOS && getLastTarget() == Target.thisDevice;
 
   Future<void> setLastSeenVersion(String version) async {
     await prefs.setString('last_seen_version', version);
@@ -961,6 +1016,12 @@ class Settings {
     prefs.setBool('local_control_enabled', value);
   }
 
+  /// Android: the rider agreed to screenshots of MyWhoosh, which find the
+  /// button to press (see ScreenActions).
+  bool getScreenActionsConsent() => prefs.getBool('screen_actions_consent') ?? false;
+
+  Future<void> setScreenActionsConsent(bool value) => prefs.setBool('screen_actions_consent', value);
+
   // Button Simulator Hotkey Settings
   Map<InGameAction, String> getButtonSimulatorHotkeys() {
     final json = prefs.getString('button_simulator_hotkeys');
@@ -1125,9 +1186,8 @@ class Settings {
   /// ran offline. Until it's pushed, the local copy wins over the account's.
   bool getSramCloudDirty(String serial) => prefs.getBool('sram_cloud_dirty_$serial') ?? false;
 
-  Future<void> setSramCloudDirty(String serial, bool dirty) async => dirty
-      ? prefs.setBool('sram_cloud_dirty_$serial', true)
-      : prefs.remove('sram_cloud_dirty_$serial');
+  Future<void> setSramCloudDirty(String serial, bool dirty) async =>
+      dirty ? prefs.setBool('sram_cloud_dirty_$serial', true) : prefs.remove('sram_cloud_dirty_$serial');
 
   bool getSramShiftingDisabled(String serial) => prefs.getBool('sram_disabled_$serial') ?? false;
 
@@ -1434,6 +1494,24 @@ class Settings {
     );
   }
 
+  /// The overlay's size (see [kMinOverlayScale]): the whole card and its
+  /// window grow by it. `1.0`, the size the overlay always had, is the default.
+  static const double minOverlayScale = kMinOverlayScale;
+  static const double maxOverlayScale = kMaxOverlayScale;
+
+  double getOverlayScale() => clampOverlayScale(prefs.getDouble('overlay_scale') ?? 1.0);
+
+  /// Fires with every size [setOverlayScale] keeps, whichever way the rider
+  /// set it (the settings slider, the desktop grip or window frame, the
+  /// Android pinch), so the settings slider can follow.
+  final ValueNotifier<double> overlayScaleListenable = ValueNotifier<double>(1.0);
+
+  Future<void> setOverlayScale(double value) async {
+    final v = clampOverlayScale(value);
+    await prefs.setDouble('overlay_scale', v);
+    overlayScaleListenable.value = v;
+  }
+
   Future<void> setShowExperimental(bool value) async {
     await prefs.setBool('show_experimental', value);
   }
@@ -1455,10 +1533,7 @@ class Settings {
   /// This is the third Click V2 state, alongside [getUnlockWithZwift]: the
   /// right side needs no unlock and never restarts, so it connects on its own
   /// and the left side — the only one Zwift locks — is held out of the connect
-  /// queue. Keeping the two sides apart is what makes this mode work at all:
-  /// `ClickLogic` drives the left side's restart loop from a single shared
-  /// timer that the right side's handshake cancels, so the restart mode and the
-  /// right side cannot be live at the same time.
+  /// queue.
   ///
   /// Guarded like [getUseNewUnlockMethod] because the connect gates that read
   /// it run during device detection, which can precede [init].

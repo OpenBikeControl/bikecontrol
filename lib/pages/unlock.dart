@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart';
 import 'package:bike_control/bluetooth/messages/notification.dart';
@@ -7,15 +8,16 @@ import 'package:bike_control/main.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
-import 'package:bike_control/widgets/ui/warning.dart';
-import 'package:flutter/foundation.dart';
+import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
+import 'package:bike_control/widgets/ui/bk_icon_button.dart';
+import 'package:bike_control/widgets/ui/bk_pill_button.dart';
+import 'package:bike_control/widgets/zwift_button_status.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:prop/prop.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
-import '../widgets/ui/small_progress_indicator.dart';
 import '../widgets/zwift_ride_v2_unlock.dart';
 
 class UnlockPage extends StatefulWidget {
@@ -26,7 +28,7 @@ class UnlockPage extends StatefulWidget {
   State<UnlockPage> createState() => _UnlockPageState();
 }
 
-class _UnlockPageState extends State<UnlockPage> with SingleTickerProviderStateMixin {
+class _UnlockPageState extends State<UnlockPage> {
   late final bool _wasZwiftMdnsEmulatorActive;
   late final bool _wasObpMdnsEmulatorActive;
   // Whether this page started the bridge, see [unlockBridgeStopsOnClose].
@@ -36,15 +38,18 @@ class _UnlockPageState extends State<UnlockPage> with SingleTickerProviderStateM
   late bool _showManualSteps = widget.device.unlockServiceHidden;
 
   late final bool _isInTrialPhase;
+  late final bool _useBridge;
 
-  late final Ticker _ticker;
+  bool _closing = false;
 
-  int _secondsRemaining = 60;
-
-  void _isConnectedUpdate() {
-    setState(() {});
-    if (widget.device.isUnlocked.value) {
+  void _onStatusChanged() {
+    if (!mounted || _closing) return;
+    final state = widget.device.buttonState.value;
+    if (widget.device.isUnlocked.value && state.phase == ZwiftButtonPhase.active && !_showManualSteps) {
+      _closing = true;
       _close();
+    } else {
+      _rebuild();
     }
   }
 
@@ -57,30 +62,11 @@ class _UnlockPageState extends State<UnlockPage> with SingleTickerProviderStateM
     super.initState();
     _isInTrialPhase = !IAPManager.instance.isPurchased.value && IAPManager.instance.isTrialExpired;
 
-    _ticker = createTicker((_) {
-      if (widget.device.waiting.value) {
-        final waitUntil = (widget.device.connectionDate ?? DateTime.now()).add(Duration(minutes: 1));
-        final secondsUntil = waitUntil.difference(DateTime.now()).inSeconds;
-
-        if (mounted) {
-          _secondsRemaining = secondsUntil;
-          setState(() {});
-        }
-      }
-    })..start();
-
-    /*Future.delayed(Duration(seconds: 5), () {
-      emulator.waiting.value = true;
-
-      Future.delayed(Duration(seconds: 3), () {
-        propPrefs.setZwiftClickV2LastUnlock(widget.device.device.deviceId, DateTime.now(), keyPrefix: widget.device.unlockKeyPrefix);
-        emulator.isUnlocked.value = true;
-      });
-    });*/
-
+    _useBridge = !_isInTrialPhase && !widget.device.unlockServiceHidden;
+    widget.device.buttonState.addListener(_onStatusChanged);
     _wasZwiftMdnsEmulatorActive = core.zwiftMdnsEmulator.isStarted.value;
     _wasObpMdnsEmulatorActive = core.obpMdnsEmulator.isStarted.value;
-    if (!_isInTrialPhase) {
+    if (_useBridge) {
       // The rider pairs the bridge in Zwift now: advertise it as Zwift lists
       // it until this page closes. Set before the first build, so the
       // instruction names the entry the bridge advertises meanwhile.
@@ -88,6 +74,7 @@ class _UnlockPageState extends State<UnlockPage> with SingleTickerProviderStateM
       // only after first frame:
 
       SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
         if (_wasZwiftMdnsEmulatorActive) {
           core.zwiftMdnsEmulator.stop();
           core.settings.setZwiftMdnsEmulatorEnabled(false);
@@ -97,13 +84,11 @@ class _UnlockPageState extends State<UnlockPage> with SingleTickerProviderStateM
           core.settings.setObpMdnsEnabled(false);
         }
 
-        ftmsEmulator.isConnected.addListener(_isConnectedUpdate);
+        ftmsEmulator.isConnected.addListener(_rebuild);
         // The instruction names the bridge entry Zwift lists, and that name
         // ("BikeControl" alone, "<trainer> - BikeControl" with a trainer
         // bridged) is only settled once the bridge (re)starts.
         ftmsEmulator.isStarted.addListener(_rebuild);
-        widget.device.isUnlocked.addListener(_isConnectedUpdate);
-        widget.device.alreadyUnlocked.addListener(_isConnectedUpdate);
 
         if (!ftmsEmulator.isStarted.value) {
           _bridgeStartedByPage = true;
@@ -126,12 +111,10 @@ class _UnlockPageState extends State<UnlockPage> with SingleTickerProviderStateM
 
   @override
   void dispose() {
-    _ticker.dispose();
-    if (!_isInTrialPhase) {
-      ftmsEmulator.isConnected.removeListener(_isConnectedUpdate);
+    widget.device.buttonState.removeListener(_onStatusChanged);
+    if (_useBridge) {
+      ftmsEmulator.isConnected.removeListener(_rebuild);
       ftmsEmulator.isStarted.removeListener(_rebuild);
-      widget.device.isUnlocked.removeListener(_isConnectedUpdate);
-      widget.device.alreadyUnlocked.removeListener(_isConnectedUpdate);
 
       // Back to the name and serial the selected trainer app paired.
       unawaited(setZwiftUnlockInProgress(false));
@@ -159,125 +142,88 @@ class _UnlockPageState extends State<UnlockPage> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: BoxConstraints(maxWidth: 400),
-      padding: const EdgeInsets.symmetric(horizontal: 32.0),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (_isInTrialPhase && !_showManualSteps)
-            Text(
-              IAPManager.instance.sellsBaseThroughStripe
-                  ? AppLocalizations.of(context).trialExpired(IAPManager.dailyCommandLimit)
-                  : AppLocalizations.of(context).unlock_yourTrialPhaseHasExpired,
-            )
-          else if (_showManualSteps) ...[
-            Warning(
+    final l = context.i18n;
+    final device = widget.device;
+    final showPairing = !_isInTrialPhase && !_showManualSteps && !ftmsEmulator.isConnected.value;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 440),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                Text(
-                  AppLocalizations.of(context).unlock_importantSetupInfo,
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ).small,
-                Text(
-                  widget.device.isRideV2
-                      ? AppLocalizations.of(context).rideV2Instructions
-                      : AppLocalizations.of(context).clickV2Instructions,
-                ).xSmall,
-                if (kDebugMode)
-                  GhostButton(
-                    onPressed: () {
-                      widget.device.sendCommand(Opcode.RESET, null);
-                    },
-                    child: Text('Reset now'),
-                  ),
-
-                Button.secondary(
-                  onPressed: () {
-                    launchUrlString(widget.device.unlockHelpUrl);
-                  },
-                  leading: const Icon(LucideIcons.circleHelp),
-                  child: Text(context.i18n.instructions),
+                Expanded(child: Text(device.displayName(context)).large.semiBold),
+                BkIconButton.ghost(
+                  icon: const Icon(LucideIcons.x, size: 20),
+                  label: l.close,
+                  onPressed: () => closeDrawer(context),
                 ),
               ],
             ),
-            SizedBox(height: 32),
-            Button.primary(
-              child: Text(AppLocalizations.of(context).unlock_markAsUnlocked),
-              onPressed: () {
-                widget.device.markUnlockedManually();
-                widget.device.setupHandshake();
-                closeDrawer(context);
-              },
-            ),
-          ] else if (!ftmsEmulator.isConnected.value) ...[
-            Text(AppLocalizations.of(context).unlock_openZwift).li,
-            Text(AppLocalizations.of(context).unlock_connectToBikecontrol(ftmsEmulator.advertisementName)).li,
-            // The video walks through a Click V2.
-            if (!widget.device.isRideV2)
-              GhostButton(
-                leading: Icon(LucideIcons.circlePlay),
-                onPressed: () {
-                  launchUrlString(
-                    'https://www.reddit.com/r/BikeControl/comments/1qt9cg5/great_news_for_zwift_click_v2_owners_introducing/?utm_source=share&utm_medium=web3x&utm_name=web3xcss&utm_term=1&utm_content=share_button',
-                  );
-                },
-                child: Text(AppLocalizations.of(context).instructionVideo),
+            const Gap(4),
+            ZwiftButtonStatus(device: device, inSheet: true),
+            const Gap(16),
+            const BkGroupedDivider(indent: 0),
+            const Gap(16),
+            if (_showManualSteps) ...[
+              _UnlockSteps([
+                l.zwiftQuitBikeControl,
+                l.zwiftOpenMainApp,
+                l.zwiftSignIn,
+                l.zwiftPairTrainerFirst(device.isRideV2 ? 'Zwift Ride V2' : 'Zwift Click V2'),
+                l.zwiftReturnToBikeControl,
+              ]),
+              const Gap(16),
+              Text(l.zwiftCheckAfterReturn).small.muted,
+              const Gap(20),
+              BkPillButton(child: Text(l.done), onPressed: () => closeDrawer(context)),
+            ] else ...[
+              if (_isInTrialPhase)
+                Text(
+                  IAPManager.instance.sellsBaseThroughStripe
+                      ? l.trialExpired(IAPManager.dailyCommandLimit)
+                      : l.unlock_yourTrialPhaseHasExpired,
+                )
+              else if (showPairing) ...[
+                _UnlockSteps([l.unlock_openZwift, l.unlock_connectToBikecontrol(ftmsEmulator.advertisementName)]),
+                const Gap(16),
+                Text(l.unlock_bikecontrolAndZwiftNetwork).small.muted,
+              ] else if (!device.isUnlocked.value && device.buttonState.value.phase != ZwiftButtonPhase.verifying)
+                Text(l.unlock_waitingForZwift),
+              const Gap(20),
+              BkPillButton.secondary(
+                onPressed: () => setState(() => _showManualSteps = true),
+                child: Text(l.unlock_unlockManually, textAlign: TextAlign.center),
               ),
-            SizedBox(height: 32),
-            Text(AppLocalizations.of(context).unlock_bikecontrolAndZwiftNetwork).small,
-          ] else if (widget.device.alreadyUnlocked.value) ...[
-            Text(
-              widget.device.isRideV2
-                  ? AppLocalizations.of(context).unlock_rideV2MightBeUnlockedAlready
-                  : AppLocalizations.of(context).unlock_yourZwiftClickMightBeUnlockedAlready,
-            ),
-            SizedBox(height: 8),
-            Text(AppLocalizations.of(context).unlock_confirmByPressingAButtonOnYourDevice).small,
-          ] else if (!widget.device.isUnlocked.value)
-            Text(AppLocalizations.of(context).unlock_waitingForZwift)
-          else
-            Text(
-              widget.device.isRideV2
-                  ? AppLocalizations.of(context).unlock_rideV2Unlocked
-                  : AppLocalizations.of(context).unlock_clickUnlocked,
-            ),
-          SizedBox(height: 32),
-          if (!_showManualSteps && !_isInTrialPhase) ...[
-            if (widget.device.waiting.value && _secondsRemaining >= 0)
-              Center(child: CircularProgressIndicator(value: 1 - (_secondsRemaining / 60), size: 20))
-            else if (widget.device.alreadyUnlocked.value)
-              Center(child: Icon(LucideIcons.lockKeyhole))
-            else
-              SmallProgressIndicator(),
-            SizedBox(height: 20),
-          ],
-          if (!widget.device.isUnlocked.value && !_showManualSteps) ...[
-            if (!_isInTrialPhase) ...[
-              SizedBox(height: 32),
-              Center(child: Text(AppLocalizations.of(context).unlock_notWorking).small),
             ],
-            SizedBox(height: 6),
-            Center(
-              child: Button.secondary(
-                onPressed: () {
-                  setState(() {
-                    _showManualSteps = !_showManualSteps;
-                  });
-                },
-                child: Text(AppLocalizations.of(context).unlock_unlockManually),
+            if (device.isRideV2 || _showManualSteps || showPairing)
+              Wrap(
+                alignment: WrapAlignment.spaceEvenly,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 16,
+                children: [
+                  if (_showManualSteps)
+                    ZwiftStatusLink(
+                      icon: LucideIcons.bookOpen,
+                      label: l.zwiftUnlockGuide,
+                      onPressed: () => launchUrlString(device.unlockHelpUrl),
+                    )
+                  else if (showPairing && !device.isRideV2)
+                    ZwiftStatusLink(
+                      icon: LucideIcons.circlePlay,
+                      label: l.instructionVideo,
+                      onPressed: () => launchUrlString(
+                        'https://www.reddit.com/r/BikeControl/comments/1qt9cg5/great_news_for_zwift_click_v2_owners_introducing/',
+                      ),
+                    ),
+                  if (device.isRideV2) ZwiftRideV2SupportLine(device: device, onBeforeOpen: () => closeDrawer(context)),
+                ],
               ),
-            ),
           ],
-          // Ride V2 only — the Click V2 has its own ways around the lock.
-          if (widget.device.isRideV2) ...[
-            Center(
-              child: ZwiftRideV2SupportLine(device: widget.device, onBeforeOpen: () => closeDrawer(context)),
-            ),
-            SizedBox(height: 12),
-          ],
-          SizedBox(height: 20),
-        ],
+        ),
       ),
     );
   }
@@ -301,4 +247,34 @@ class _UnlockPageState extends State<UnlockPage> with SingleTickerProviderStateM
     );
     closeDrawer(context);
   }
+}
+
+class _UnlockSteps extends StatelessWidget {
+  const _UnlockSteps(this.steps);
+
+  final List<String> steps;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 12,
+    children: [
+      for (final (index, step) in steps.indexed)
+        MergeSemantics(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Container(
+                constraints: const BoxConstraints(minHeight: 22, minWidth: 22),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: Theme.of(context).colorScheme.muted, shape: BoxShape.circle),
+                child: Text('${index + 1}').xSmall.semiBold,
+              ),
+              Expanded(child: Text(step).small),
+            ],
+          ),
+        ),
+    ],
+  );
 }

@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/proxy/proxy_device.dart';
 import 'package:bike_control/main.dart';
+import 'package:bike_control/pages/help_assistant/assistant_entry.dart';
+import 'package:bike_control/pages/help_assistant/screen_facts.dart';
 import 'package:bike_control/pages/overview.dart';
 import 'package:bike_control/services/overlay/overlay_reassert_scheduler.dart';
 import 'package:bike_control/services/overlay/trainer_overlay_service.dart';
@@ -54,6 +56,9 @@ class _NavigationState extends State<Navigation> {
     _shell.select(widget.initialSection);
     // A newly opened tab starts at its top.
     _shell.section.addListener(_resetScrolled);
+    // The help assistant opened from here knows which tab is on screen.
+    _shell.section.addListener(_publishAssistantScreen);
+    _publishAssistantScreen();
     // Fetched up front so the Activity item can show its new-posts dot before
     // anyone opens News.
     if (BlogNewsController.fetchesAtStart) unawaited(_shell.news.load());
@@ -116,6 +121,8 @@ class _NavigationState extends State<Navigation> {
   @override
   void dispose() {
     _shell.section.removeListener(_resetScrolled);
+    _shell.section.removeListener(_publishAssistantScreen);
+    core.assistantScreens.setTab(null);
     _contentScrolled.dispose();
     _overlayAutoShowSub?.cancel();
     _reassertConnSub?.cancel();
@@ -123,6 +130,11 @@ class _NavigationState extends State<Navigation> {
     if (ShellController.active == _shell) ShellController.active = null;
     _shell.dispose();
     super.dispose();
+  }
+
+  void _publishAssistantScreen() {
+    final section = _shell.section.value;
+    core.assistantScreens.setTab(() => shellTabScreen(context, section, _shell));
   }
 
   /// Returns true when the overlay was shown for [device]. Called both for
@@ -138,9 +150,8 @@ class _NavigationState extends State<Navigation> {
     controller.show(
       def,
       core.settings.getOverlayFields(),
-      // ProxyDevice.fitnessBike always returns the current FBD regardless of
-      // which emulator is active, so this stays live across mode swaps.
-      liveDef: device.fitnessBikeListenable,
+      // Stays live across mode swaps, and across drops that replace [device].
+      liveDef: device.liveFitnessBike,
     );
     return true;
   }
@@ -257,6 +268,14 @@ class _NavigationState extends State<Navigation> {
                         Expanded(child: content),
                       ],
                     ),
+                  ),
+                  // The help assistant beside the content, opened from the
+                  // sidebar; it keeps its conversation across tabs.
+                  ValueListenableBuilder<bool>(
+                    valueListenable: _shell.assistantOpen,
+                    builder: (context, open, _) => open
+                        ? AssistantSidePanel(onClose: () => _shell.assistantOpen.value = false)
+                        : const SizedBox.shrink(),
                   ),
                 ],
               ),

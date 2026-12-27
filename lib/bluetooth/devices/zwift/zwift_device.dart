@@ -1,13 +1,18 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_look_around.dart';
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/firmware_support.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_haptics.dart';
 import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/services/obc_haptics/obc_haptic_pattern.dart';
 import 'package:bike_control/services/obc_haptics/obc_haptics_service.dart';
+import 'package:bike_control/services/shift_feedback/shift_feedback_service.dart';
+import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
@@ -15,6 +20,7 @@ import 'package:bike_control/utils/single_line_exception.dart';
 import 'package:bike_control/widgets/zwift_ride_firmware_notice.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show Offset;
 import 'package:prop/prop.dart';
 import 'package:universal_ble/universal_ble.dart';
 import 'package:url_launcher/url_launcher_string.dart';
@@ -195,13 +201,112 @@ abstract class ZwiftDevice extends BluetoothDevice implements HapticTarget {
       case ZwiftConstants.PLAY_NOTIFICATION_MESSAGE_TYPE:
       case ZwiftConstants.RIDE_NOTIFICATION_MESSAGE_TYPE:
         try {
-          final buttonsClicked = processClickNotification(message);
-          handleButtonsClicked(buttonsClicked);
+          handleClickNotification(message);
         } catch (e) {
           actionStreamInternal.add(LogNotification(e.toString()));
         }
         break;
     }
+  }
+
+  /// Acts on a keypad notification: the buttons it presses, and how far the
+  /// paddles assigned to Look Around or Brake are tilted.
+  @protected
+  void handleClickNotification(Uint8List message) {
+    _paddleLeft = 0;
+    _paddleRight = 0;
+    final buttonsClicked = processClickNotification(message);
+    handleButtonsClicked(_takeAnalog(buttonsClicked));
+  }
+
+  /// Signed analog values of the paddles in the notification being parsed; a
+  /// paddle it doesn't mention is at rest.
+  int _paddleLeft = 0;
+  int _paddleRight = 0;
+
+  /// Whether this device's travel is with the Look Around broadcaster.
+  bool _lookReported = false;
+
+  /// Whether this device's travel is with the Brake broadcaster.
+  bool _brakeReported = false;
+
+  late final List<ControllerButton> _paddleButtons = availableButtons.where(ZwiftPaddle.isPaddle).toList();
+
+  /// Notes the signed analog [value] of the [right] (or left) paddle while a
+  /// notification is parsed: the raw travel, before any press threshold.
+  @protected
+  void paddleTravel({required bool right, required int value}) {
+    if (right) {
+      _paddleRight = value;
+    } else {
+      _paddleLeft = value;
+    }
+  }
+
+  /// A paddle direction assigned to an analog action is read as travel only:
+  /// its travel goes to that action's broadcaster and its button leaves
+  /// [buttonsClicked], so it presses nothing.
+  ///
+  /// - Look Around: the paddle's signed travel, tilted left negative and
+  ///   right positive. One paddle with both directions assigned looks both
+  ///   ways; with one direction assigned only that side looks. Paddles add up.
+  /// - Brake: how far the paddle is tilted, whichever of its assigned
+  ///   directions, as a braking strength. Only while a connected app takes
+  ///   the strength; otherwise Brake stays the press it is for every other
+  ///   app, with the press threshold.
+  ///
+  /// Every other assignment is left as it was.
+  List<ControllerButton> _takeAnalog(List<ControllerButton> buttonsClicked) {
+    final looks = _paddleButtons.any(isAssignedToLookAround);
+    final brakes = core.obcBrake.reachesAnApp && _paddleButtons.any(_isAssignedToBrake);
+    if (!looks) _stopLookAround();
+    if (!brakes) _stopBrake();
+    if (!looks && !brakes) return buttonsClicked;
+
+    final analog = <ControllerButton>{};
+    var look = 0.0;
+    var brake = 0.0;
+    for (final (right, value) in [(false, _paddleLeft), (true, _paddleRight)]) {
+      if (value == 0) continue;
+      final button = ZwiftPaddle.button(right: right, value: value);
+      if (looks && isAssignedToLookAround(button)) {
+        analog.add(button);
+        look += ZwiftPaddle.signedTravel(value);
+      } else if (brakes && _isAssignedToBrake(button)) {
+        analog.add(button);
+        brake = math.max(brake, ZwiftPaddle.travel(value));
+      }
+    }
+    if (looks) {
+      _lookReported = true;
+      core.obcLookAround.setLook(this, look);
+    }
+    if (brakes) {
+      _brakeReported = true;
+      core.obcBrake.setBrake(this, brake);
+    }
+    return analog.isEmpty ? buttonsClicked : buttonsClicked.where((b) => !analog.contains(b)).toList();
+  }
+
+  static bool _isAssignedToBrake(ControllerButton button) => isAssignedTo(button, InGameAction.brake);
+
+  void _stopLookAround() {
+    if (!_lookReported) return;
+    _lookReported = false;
+    core.obcLookAround.remove(this);
+  }
+
+  void _stopBrake() {
+    if (!_brakeReported) return;
+    _brakeReported = false;
+    core.obcBrake.remove(this);
+  }
+
+  @override
+  Future<void> disconnect() async {
+    _stopLookAround();
+    _stopBrake();
+    await super.disconnect();
   }
 
   @override
@@ -215,29 +320,52 @@ abstract class ZwiftDevice extends BluetoothDevice implements HapticTarget {
 
   List<ControllerButton> processClickNotification(Uint8List message);
 
+  /// How a gear change feels; what Zwift itself sends.
+  List<int> get shiftHapticWave => ZwiftHaptics.playShiftWave;
+
+  /// The side a shift is felt on.
+  ZwiftHapticSide shiftHapticSide({required bool up}) => ZwiftHapticSide.both;
+
+  /// Vibrates once the press has changed the gear, or found no gear left:
+  /// never ahead of the shift, so a press that shifts nothing stays still.
   @override
-  Future<void> performDown(
-    List<ControllerButton> buttonsClicked, {
-    ButtonTrigger trigger = ButtonTrigger.longPress,
-  }) async {
-    if (buttonsClicked.any(((e) => e.action == InGameAction.shiftDown || e.action == InGameAction.shiftUp)) &&
-        core.settings.getVibrationEnabled()) {
-      await _vibrate();
-    }
-    return super.performDown(buttonsClicked, trigger: trigger);
+  void onActionPerformed(ControllerButton button, ButtonTrigger trigger, ActionResult result) {
+    if (!canVibrate || customService == null || syncRxCharacteristic == null) return;
+    if (!core.settings.getVibrationEnabled()) return;
+
+    final action = _shiftAction(button, trigger);
+    final delivered = result is Success ? action : null;
+    final cue =
+        result.shiftCue ??
+        switch (delivered) {
+          InGameAction.shiftUp => ShiftCue.up,
+          InGameAction.shiftDown => ShiftCue.down,
+          _ => null,
+        };
+    final command = switch (cue) {
+      ShiftCue.up => ZwiftHaptics.wave(shiftHapticWave, side: shiftHapticSide(up: true)),
+      ShiftCue.down => ZwiftHaptics.wave(shiftHapticWave, side: shiftHapticSide(up: false)),
+      ShiftCue.limit => ZwiftHaptics.pattern(
+        ZwiftHaptics.limitPattern,
+        side: shiftHapticSide(up: action != InGameAction.shiftDown),
+      ),
+      _ => null,
+    };
+    if (command == null) return;
+    // Not awaited: the buzz must never hold up the next press.
+    unawaited(
+      _writeHaptic(command).catchError((Object e, StackTrace s) => recordError(e, s, context: 'ZwiftDevice.haptic')),
+    );
   }
 
-  @override
-  Future<void> performClick(
-    List<ControllerButton> buttonsClicked, {
-    ButtonTrigger trigger = ButtonTrigger.singleClick,
-  }) async {
-    if (buttonsClicked.any(((e) => e.action == InGameAction.shiftDown || e.action == InGameAction.shiftUp)) &&
-        core.settings.getVibrationEnabled() &&
-        canVibrate) {
-      await _vibrate();
-    }
-    return super.performClick(buttonsClicked, trigger: trigger);
+  /// The mapped action, or for a button mapped to a bare key the one it has by
+  /// default, so shifting with keyboard shortcuts is felt too.
+  InGameAction? _shiftAction(ControllerButton button, ButtonTrigger trigger) {
+    final keyPair = core.actionHandler.supportedApp?.keymap.getKeyPair(button, trigger: trigger);
+    if (keyPair == null) return null;
+    if (keyPair.inGameAction != null) return keyPair.inGameAction;
+    final isKeyOrTouch = (keyPair.physicalKey != null && !keyPair.isSpecialKey) || keyPair.touchPosition != Offset.zero;
+    return isKeyOrTouch ? button.action : null;
   }
 
   /// Haptics an OpenBikeControl app asked for. The controller's buzz has a
@@ -246,7 +374,7 @@ abstract class ZwiftDevice extends BluetoothDevice implements HapticTarget {
   Future<void> playPulses(List<HapticPulse> pulses) async {
     if (!canVibrate || customService == null || syncRxCharacteristic == null) return;
     for (final pulse in pulses) {
-      await _vibrate();
+      await _writeHaptic(ZwiftHaptics.pattern(ZwiftHaptics.limitPattern));
       await Future<void>.delayed(pulse.on + pulse.off);
     }
   }
@@ -254,13 +382,12 @@ abstract class ZwiftDevice extends BluetoothDevice implements HapticTarget {
   @override
   Future<void> stopHaptics() async {}
 
-  Future<void> _vibrate() async {
-    final vibrateCommand = Uint8List.fromList([...ZwiftConstants.VIBRATE_PATTERN, 0x20]);
+  Future<void> _writeHaptic(Uint8List command) async {
     await UniversalBle.write(
       device.deviceId,
       customService!.uuid,
       syncRxCharacteristic!.uuid,
-      vibrateCommand,
+      command,
       withoutResponse: true,
     );
   }

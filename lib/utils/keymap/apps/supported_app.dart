@@ -3,17 +3,18 @@ import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/keymap/apps/bike_control.dart';
 import 'package:bike_control/utils/keymap/apps/biketerra.dart';
 import 'package:bike_control/utils/keymap/apps/fulgaz.dart';
-import 'package:bike_control/utils/keymap/apps/kinomap.dart';
-import 'package:bike_control/utils/keymap/apps/wahoo.dart';
 import 'package:bike_control/utils/keymap/apps/grimpa.dart';
+import 'package:bike_control/utils/keymap/apps/kinomap.dart';
 import 'package:bike_control/utils/keymap/apps/openbikecontrol.dart';
 import 'package:bike_control/utils/keymap/apps/openbikecontrol_trainer_apps.dart';
+import 'package:bike_control/utils/keymap/apps/panoroad.dart';
 import 'package:bike_control/utils/keymap/apps/ride_cave.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
 import 'package:bike_control/utils/keymap/apps/strappo.dart';
 import 'package:bike_control/utils/keymap/apps/tacx.dart';
 import 'package:bike_control/utils/keymap/apps/training_peaks.dart';
 import 'package:bike_control/utils/keymap/apps/velotoss.dart';
+import 'package:bike_control/utils/keymap/apps/wahoo.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/requirements/multi.dart' show Target;
 import 'package:dartx/dartx.dart';
@@ -92,11 +93,18 @@ VsSameDeviceBlock? vsSameDeviceBlock(SupportedApp app) {
 /// an app on another device: the switch is hidden there and may still be on
 /// from before, and that app only finds the Bridge over Bluetooth.
 bool browserExtensionCarriesBridge(SupportedApp app) =>
+    browserExtensionReaches(app) && core.settings.getObpBrowserEnabled();
+
+/// Whether [app] can be reached through the BikeControl browser extension: it
+/// runs in a browser ([SupportedApp.runsInBrowser]) on this computer, where a
+/// page can't see this computer's own Bluetooth peripheral. Desktop only: that
+/// is where browser extensions exist.
+bool browserExtensionReaches(SupportedApp app) =>
+    app.runsInBrowser &&
     app.supports(AppConnectionMethod.obpBle) &&
     (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux) &&
     core.settings.isInitialized &&
-    core.settings.getLastTarget() == Target.thisDevice &&
-    core.settings.getObpBrowserEnabled();
+    core.settings.getLastTarget() == Target.thisDevice;
 
 abstract class SupportedApp {
   final String packageName;
@@ -119,6 +127,13 @@ abstract class SupportedApp {
 
   /// Optional asset path for the trainer app logo (only for officially supported apps).
   String? get logoAsset => null;
+
+  /// The logo as SVG source, for an app added by an over-the-air patch: a
+  /// patch can't add assets, but it can carry the drawing in code.
+  String? get logoSvg => null;
+
+  /// Whether the app has a logo of either kind.
+  bool get hasLogo => logoAsset != null || logoSvg != null;
 
   /// Where to fetch the logo when [logoAsset] isn't bundled in this build.
   ///
@@ -199,6 +214,10 @@ abstract class SupportedApp {
     return known ? actions : null;
   }
 
+  /// OpenBikeControl actions this app lists but doesn't react to properly, so
+  /// they are not offered.
+  bool ignoresObpAction(InGameAction action) => false;
+
   /// Zwift Ride controls this app has nothing for, so they are not offered.
   Set<InGameAction> get unsupportedControllerActions => emulatesZwiftRide ? const {} : rideOnlyActions;
 
@@ -228,8 +247,12 @@ abstract class SupportedApp {
   /// — like Grimpa. A Bluetooth peripheral is invisible to a central on the
   /// same device, so such an app always runs on another one.
   bool get reachedOverBluetoothOnly =>
-      connections.every((c) => c.$1.isBluetooth) &&
-      !virtualShiftingTransports.contains(TrainerConnectionType.wifi);
+      connections.every((c) => c.$1.isBluetooth) && !virtualShiftingTransports.contains(TrainerConnectionType.wifi);
+
+  /// Whether riders can use this app in a web browser, so the BikeControl
+  /// browser extension can reach it. Speaking OpenBikeControl over Bluetooth
+  /// doesn't tell: native apps (TrainingPeaks Virtual) do that too.
+  bool get runsInBrowser => false;
 
   /// Whether this app, on Windows, ships through the Microsoft Store as a
   /// sandboxed (UWP) app. Windows blocks those from connecting to a network
@@ -295,7 +318,19 @@ abstract class SupportedApp {
 
   bool isExperimental(AppConnectionMethod method) => supportLevel(method) == ConnectionSupport.experimental;
 
-  static final List<SupportedApp> supportedApps = [
+  static final List<SupportedApp> supportedApps = _createApps();
+
+  /// Live built-in profiles can already contain edits and connected buttons.
+  /// Start with a fresh template when restoring assignments.
+  SupportedApp? defaultTemplate() {
+    final origin = this is CustomApp ? core.settings.getCustomKeymapOrigin(name) : name;
+    final trainer = core.settings.getTrainerApp()?.name;
+    final apps = _createApps().where((app) => app is! CustomApp);
+    return apps.firstOrNullWhere((app) => app.name == origin) ?? apps.firstOrNullWhere((app) => app.name == trainer);
+  }
+
+  static List<SupportedApp> _createApps() => [
+    Panoroad(),
     MyWhoosh(),
     Zwift(),
     TrainingPeaks(),

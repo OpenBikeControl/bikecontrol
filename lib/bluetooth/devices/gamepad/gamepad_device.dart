@@ -216,7 +216,7 @@ class GamepadDevice extends BaseDevice implements HapticTarget {
   }
 
   @override
-  List<Widget> showMetaInformation(BuildContext context, {required bool showFull}) {
+  List<Widget> showAdditionalInformation(BuildContext context) {
     return [
       if (Platform.isAndroid && _needsAccessibility)
         Warning(

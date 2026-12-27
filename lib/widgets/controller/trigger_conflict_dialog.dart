@@ -120,7 +120,10 @@ Map<ButtonTrigger, String> actionsRemovedByReplacing(
       if (trigger != keepTrigger && !except.contains(trigger))
         if (keymap.getKeyPair(button, trigger: trigger) case final kp? when !kp.hasNoAction)
           trigger: kp.inGameAction != null
-              ? [kp.inGameAction!.title, if (kp.inGameActionValue != null) '${kp.inGameActionValue}'].join(': ')
+              ? [
+                  kp.inGameAction!.title,
+                  if (kp.inGameActionValue != null) kp.isShift ? '${kp.gearsPerPress}×' : '${kp.inGameActionValue}',
+                ].join(': ')
               : kp.toString(),
   };
 }

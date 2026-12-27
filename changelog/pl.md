@@ -1,12 +1,89 @@
+### 8.4.0 (27-12-2026)
+**Features**:
+- (Pro) Jedź po własnym terenie: z BikeControl jako aplikacją treningową ustaw na karcie Ride nachylenie od -10 do +20 % oraz wiatr z przodu lub w plecy.
+- (Pro) Biegi „Jak mój rower”: ustaw obwód koła, do trzech zębatek i do 99 zębów, także z częścią dziesiętną.
+- (Base) Garmin Tacx Alpine (beta): skręcaj nim i pozwól mu podążać za nachyleniem z aplikacji treningowej.
+- (Base) Wattbike Atom (beta): używaj manetek Atoma jako kontrolera.
+- (Base) Panoroad jest teraz obsługiwany. Łopatka Zwift może rozglądać się w lewo i w prawo, a łopatka ustawiona na Hamowanie hamuje tak mocno, jak ją naciśniesz.
+- (Pro) Nakładka biegów działa teraz na Linuksie.
+- (Base) BikeControl jest teraz dostępny po czesku.
+
+**Improvements**:
+- (Base) KICKR CLIMB podąża za nachyleniem, gdy jest połączony bezpośrednio z BikeControl.
+- (Pro) Nakładka znów pokazuje numer biegu. Zębatka × koronka, np. 50×17, włączysz w ustawieniach nakładki.
+- (Base) Sam prawy Zwift Click V2 porusza się po menu MyWhoosh.
+- (Base) Na komputerze przyciski na ekranie MyWhoosh nie gubią już kliknięć. Kontroler może też zamknąć stronę nagród i zmienić cel mocy lub tętna.
+
+**Fixes**:
+- (Pro) Trenażer, który w trakcie jazdy przestaje wysyłać dane, nie rozłączając się, teraz łączy się ponownie sam.
+- (Pro) Tętno z Apple Watch znów dociera do BikeControl na iOS 26 i nowszych.
+- (Base) SRAM AXS: naciśnięcie obu manetek naraz niezawodnie zmienia przednią zębatkę.
+- (Base) Zwift Click V2: MyWhoosh nie traci już trenażera co minutę, ROUVY łączy Click niezawodniej, a lewy Click łączy się ponownie po usunięciu go z ignorowanych urządzeń.
+- (Base) Elite Rizer, Sterzo i Tacx Alpine przestają skręcać, gdy tylko kierownica wróci na środek.
+- (Base) iOS: przyciski głośności pilotów multimedialnych znów działają.
+- (Base) Jednostki podążają za systemem miar ustawionym na iPhonie, iPadzie, Macu i Windows, a nie za krajem języka urządzenia.
+
+### 8.3.0 (20-12-2026)
+**Features**:
+- (Base) Na komputerze naciskaj przyciski na ekranie MyWhoosh kontrolerem. Wybieraj drogę na skrzyżowaniach, zmieniaj intensywność treningu, włączaj i wyłączaj ERG, zawracaj, pomijaj, wstrzymuj i poruszaj się po menu.
+- (Base) Przyciski MyWhoosh działają też w systemie Android 11 lub nowszym, gdy obie aplikacje są na tym samym urządzeniu.
+- (Base) Na komputerze nowe działanie przycisku „Przełącz aplikację” przenosi cię z aplikacji treningowej do ostatniej aplikacji, na przykład YouTube, i z powrotem. Tam kontroler wysyła strzałki i Enter, a biegi nadal zmieniasz w jeździe.
+- (Pro) Zmień rozmiar nakładki: suwakiem w ustawieniach, przeciągając jej róg na komputerze albo rozsuwając palce na Androidzie.
+- (Base) Nadaj kontrolerom własne nazwy. Dwa prawe Zwift Click V2 można skonfigurować osobno.
+- (Pro) BikeControl ostrzega, gdy bateria miernika mocy, pasa tętna lub czujnika kadencji jest bliska wyczerpania.
+- (Pro) Poczuj nawierzchnię drogi w Tacx Training przez most trenażera BikeControl, na trenażerach, które to obsługują.
+- (Base) Wybierz krok przycisków HEADWIND: 5, 10 lub 25%.
+- (Base) Uruchamiaj emotki MyWhoosh kontrolerem na Androidzie.
+
+**Improvements**:
+- (Pro) Przy biegach „Jak mój rower” nakładka pokazuje bieg jak na rowerze, na przykład 50×17.
+- (Base) Odległości, prędkości i wagi są zgodne z regionem urządzenia. Urządzenie z USA pokazuje mile.
+- (Pro) Trenażery Elite używają teraz łańcucha ustawionego dla trenażera, więc wirtualne biegi nie są już za lekkie ani za ciężkie.
+
+**Fixes**:
+- (Base) Zwift pozostaje połączony, gdy Zwift Click V2 na chwilę traci połączenie.
+- (Pro) Wirtualna zmiana biegów działa dalej po tym, jak inna aplikacja, na przykład Zwift, użyła trenażera i została zamknięta.
+- (Pro) Wirtualna zmiana biegów znów działa, gdy ROUVY wraca ze stałej mocy docelowej do nachylenia drogi.
+- (Base) Na Androidzie Zamknij całkowicie kończy aplikację, więc przy następnym otwarciu kontrolery łączą się ponownie.
+
+### 8.2.0 (13-12-2026)
+**Features**:
+- (Base) Obejrzyj kontroler w 3D. Dotknij przycisku, aby zobaczyć lub zmienić działanie dla pojedynczego kliknięcia, podwójnego kliknięcia lub przytrzymania. W Pro możesz przypisać różne działania do wszystkich trzech rodzajów naciśnięcia tego samego przycisku.
+- (Base) Filtruj według strony lub znajdź nieprzypisane przyciski. Dotknij znaku plus, aby przypisać działanie.
+- (Base) W Zwift Ride dotknij lewej lub prawej klamkomanetki, aby zobaczyć łopatki i przyciski zmiany biegów.
+- (Base) Wybierz od 1 do 4 biegów na naciśnięcie dla każdego przycisku i rodzaju naciśnięcia.
+- (Pro) W trybie ERG liczba biegów na naciśnięcie określa, o ile kroków zmieniasz moc.
+- (Pro) Na trenażerach Tacx NEO poczujesz nawierzchnię drogi w Zwift i TrainingPeaks Virtual.
+- (Pro) Zapisuj moc, tętno lub kadencję z dwóch źródeł, w tym z trenażera. Porównaj je po jeździe na wykresach lub w pliku FIT. Wybranie drugiego źródła jako głównego zamienia je miejscami.
+
+**Improvements**:
+- (Base) Na karcie jazdy najedź kursorem na przycisk na liście, aby go powiększyć. Na szerszych kartach przyciski są pogrupowane według strony.
+- (Base) Ustawienia kontrolera znajdziesz teraz pod listą przycisków.
+- (Base) Zwift Ride i Play wibrują po zmianie biegu lub osiągnięciu limitu. Możesz przypisać działania wcześniej połączonego trenażera, nawet gdy jest wyłączony.
+
+**Fixes**:
+- (Base) Po potwierdzeniu resetowania aktywny układ przycisków wraca do ustawień domyślnych.
+- (Base) Zwift Click V2 i Ride V2 sprawniej łączą się ponownie z ROUVY. Lewemu Click wystarczy połączenie lokalne. Zwift odblokuje Click nawet przy opóźnionym połączeniu.
+- (Pro) Trenażer jest łatwiej wykrywany przez hotspot telefonu i po przejściu z Wi-Fi do aplikacji używającej tylko Bluetooth.
+- (Base) ROUVY łączy się też po uruchomieniu bez sieci.
+- (Pro) Zwift odbiera moc z osobnego miernika. BikeControl rozpoznaje mierniki Magene P515 i udostępnia tętno tylko po wybraniu źródła.
+- (Base) KICKR CLIMB zachowuje nachylenie przy zmianie biegu. Przycisk tętna HEADWIND działa też z pasem sparowanym z wentylatorem.
+- (Pro) TrainingPeaks Virtual pokazuje właściwy bieg po ponownym uruchomieniu. Nakładka biegów działa po ponownym połączeniu trenażera.
+- (Base) Klawisze multimedialne zachowują przypisania po restarcie.
+- (Base) Na Androidzie konfiguracja SRAM ponawia próbę, gdy Bluetooth jest zajęty.
+- (Pro) Sesja w aplikacji Zdrowie Apple jest wstrzymywana w tle, gdy tętno nie jest już potrzebne.
+- (Pro) Etykiety stref nie zasłaniają odczytów na małych kafelkach.
+
 ### 8.1.0 (06-12-2026)
 **Features**:
-- (Pro) Czujniki do porównania: gdy moc, tętno lub kadencja mają już źródło, a BikeControl znajdzie drugi czujnik, wybierz go w Czujniki › „Czujnik mocy do porównania” (albo tętna, kadencji). Jest zapisywany obok głównego, bez jego zastępowania. Po jeździe Szczegóły porównują oba: średnie, różnicę w % i obie linie na wykresie. „Porównaj szczegółowo” pokazuje oba w czasie, różnicę w każdym zakresie, a dla mocy najlepsze wyniki każdego miernika. Plik .fit zawiera je jako dodatkowe pola (power2, heart_rate2, cadence2).
 - (Pro) ERG w % FTP: w Wirtualna zmiana biegów › ERG ustawiasz i zmieniasz cel ERG jako procent swojego FTP zamiast w watach, 1, 2, 5 lub 10 % na naciśnięcie. Przyciski „Trenażer: ustaw cel ERG” też mogą zapisać procent.
 - (Pro) Widok danych jazdy: dotknij wartości na karcie Jazda, aby zobaczyć duże liczby: cel ERG lub bieg, moc i tętno na górze, kadencję, czas, dystans i prędkość mniejsze pod spodem, z − i +. Gdy ustawisz FTP i maksymalne tętno, moc i tętno pokazują swoją strefę treningową w kolorze. Kafelki układasz sam, możesz też dodać średnią moc.
 - (Pro) Ręczny ERG sięga teraz do 2000 W. Wcześniej blokowanie mocy lub naciśnięcie + zatrzymywało się na 500 W.
 - (Base) Windows, Mac i Linux: aplikacje treningowe w przeglądarce, takie jak Grimpa, działające na tym samym komputerze co BikeControl, znajdują teraz BikeControl jako kontroler dzięki nowemu rozszerzeniu przeglądarki BikeControl (Chrome, Edge, Brave i Opera, a na Macu także Safari). Z Pro znajdują też wirtualny trenażer BikeControl do wirtualnej zmiany biegów.
 - (Pro) Nowa akcja przycisku „Trenażer: ustaw cel ERG”: jedno naciśnięcie ustawia ERG od razu na waty zapisane dla tego przycisku, np. do sprintu. Każdy przycisk ma własne waty.
 - (Base) Asystent pomocy: zapytaj go w Centrum pomocy i od razu uzyskaj odpowiedzi na temat konfiguracji BikeControl, kontrolerów, trenażera i aplikacji treningowej, dopasowane do Twojej obecnej konfiguracji. Jeśli nie pomoże, przejmie to wsparcie z Twoim pytaniem już wpisanym.
+
+[Więcej o BikeControl 8.1 na blogu](https://bikecontrol.app/blog/bikecontrol-8-1-browser-extension-help-assistant/)
 
 ### 8.0.0 (30-11-2026)
 **Features**:
@@ -20,6 +97,8 @@
 **Fixes**:
 - (Base) Windows: opaska lub zegarek z pomiarem tętna sparowany z Windows łączy się teraz z BikeControl.
 - (Base) Zwift Click V2 tylko z prawym kontrolerem: B znowu redukuje bieg. Wcześniej każde naciśnięcie kończyło się błędem „brak połączenia”, gdy BikeControl łączył się z aplikacją treningową przez klawiaturę.
+
+[Więcej o BikeControl 8.0 na blogu](https://bikecontrol.app/blog/bikecontrol-8-0-gear-display-presets-strava/)
 
 ### 7.7.0 (24-11-2026)
 **Features**:
@@ -92,6 +171,8 @@
 - Shimano Di2: konfiguracja kanałów kończy się czysto, gdy manetka nie przyjmie ustawienia.
 - Windows i macOS: „Zrób zrzut ekranu” pozwala teraz wybrać folder (zaczynając od Obrazów) zamiast zapisywać obok aplikacji, i informuje, gdy zrzutu nie da się zapisać.
 
+[Więcej o BikeControl 7.6 na blogu](https://bikecontrol.app/blog/bikecontrol-7-6-button-editor-more-controllers/)
+
 ### 7.5.0 (09-11-2026)
 **Features**:
 - BikeControl jest już dostępny na Linuksie (.deb i AppImage).
@@ -111,6 +192,8 @@
 - Nakładka w Windows otwiera się z zapisaną przezroczystością i pozycją.
 - Korbowe pomiary mocy Shimano są rozpoznawane jako pomiary mocy.
 
+[Więcej o BikeControl 7.5 na blogu](https://bikecontrol.app/blog/bikecontrol-7-5-power-lock-linux-apps/)
+
 ### 7.4.0 (29-10-2026)
 **Features**:
 - Łańcuch na trenażerze: ustaw tarczę i zębatkę, na których leży twój prawdziwy łańcuch, a każdy wirtualny bieg będzie odczuwalny jak jego prawdziwy odpowiednik.
@@ -124,6 +207,8 @@
 - Kontroler rozłączony „na tę sesję” pozostaje rozłączony.
 - Pomiary mocy Magene PES-P są rozpoznawane.
 
+[Więcej o BikeControl 7.4 na blogu](https://bikecontrol.app/blog/bikecontrol-7-4-customizability-fun-apps/)
+
 ### 7.3.0 (19-10-2026)
 **Features**:
 - Shimano Di2: znacznie lepsza integracja. Manetki działają od razu jako przyciski BikeControl, bez wcześniejszego przypisywania kanałów D-Fly w aplikacji E-Tube. Di2 znów zmienia biegi normalnie, gdy tylko BikeControl się rozłączy, i żadne ustawienie Di2 nie jest zmieniane.
@@ -134,3 +219,5 @@
 - Gamepady działają dalej, gdy aplikacja treningowa jest na pierwszym planie (Android, macOS, Windows).
 - Lepsza wirtualna zmiana biegów na trenażerach, które stosują biegi bez ich potwierdzania (rodzina KICKR, Tacx Neo).
 - Trenażery Van Rysel są teraz wykrywane.
+
+[Więcej o BikeControl 7.3 na blogu](https://bikecontrol.app/blog/bikecontrol-7-3-di2-biketerra-steering/)

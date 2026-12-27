@@ -7,6 +7,8 @@ import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show OtherLocalizationsDelegate;
 import 'package:bike_control/pages/subscriptions/email_login_form.dart';
 import 'package:bike_control/pages/plan/account_section.dart';
+import 'package:bike_control/pages/support_chat/delete_support_data.dart';
+import 'package:bike_control/services/support_chat_service.dart';
 import 'package:bike_control/services/email_otp_auth_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -19,6 +21,7 @@ import '../../widget_snapshot.dart';
 class _FakeAuthHttp extends http.BaseClient {
   final List<http.Request> otpRequests = [];
   final List<http.Request> verifyRequests = [];
+  final List<http.Request> deleteRequests = [];
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
@@ -27,6 +30,10 @@ class _FakeAuthHttp extends http.BaseClient {
     if (path.endsWith('/auth/v1/otp')) {
       otpRequests.add(req);
       return _json(<String, dynamic>{});
+    }
+    if (path.endsWith('/functions/v1/delete-support-data')) {
+      deleteRequests.add(req);
+      return _json(<String, dynamic>{'ok': true});
     }
     if (path.endsWith('/auth/v1/verify')) {
       verifyRequests.add(req);
@@ -136,6 +143,8 @@ Future<void> main() async {
                 signInWith: (_) async {},
                 onSignOut: () => client.auth.signOut(),
                 onSignedIn: () => setState(() {}),
+                onDeleteAccount: (context) =>
+                    confirmAndDeleteSupportData(context, SupportDeleteScope.account, SupportChatService(supabase: client)),
                 note: 'note',
               ),
             ),
@@ -219,5 +228,47 @@ Future<void> main() async {
 
     expect(find.text('rider1'), findsOneWidget);
     expect(logoutButton(), findsOneWidget);
+  });
+
+  // Deleting the account used to live only in the support chat's menu, where
+  // riders didn't look. Plan & account offers the same flow.
+  testWidgets('a real account can be deleted from here, with the same confirmation', (tester) async {
+    await client.auth.recoverSession(
+      jsonEncode(_sessionJson(anonymous: false, email: 'rider@example.com', identities: [_identity('email')])),
+    );
+    await pumpAccount(tester);
+
+    final row = find.byKey(const ValueKey('plan-delete-account'));
+    expect(row, findsOneWidget);
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.supportDeleteAccountTitle), findsOneWidget);
+    await tester.tap(find.text(l10n.delete));
+    await tester.pumpAndSettle();
+
+    expect(jsonDecode(fakeHttp.deleteRequests.single.body)['scope'], 'account');
+    expect(client.auth.currentSession, isNull, reason: 'account deletion signs the device out');
+  });
+
+  testWidgets('cancelling the confirmation deletes nothing', (tester) async {
+    await client.auth.recoverSession(
+      jsonEncode(_sessionJson(anonymous: false, email: 'rider@example.com', identities: [_identity('email')])),
+    );
+    await pumpAccount(tester);
+
+    await tester.tap(find.byKey(const ValueKey('plan-delete-account')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.cancel));
+    await tester.pumpAndSettle();
+
+    expect(fakeHttp.deleteRequests, isEmpty);
+    expect(client.auth.currentSession, isNotNull);
+  });
+
+  testWidgets('signed out: nothing to delete', (tester) async {
+    await pumpAccount(tester);
+    expect(find.byKey(const ValueKey('plan-delete-account')), findsNothing);
   });
 }

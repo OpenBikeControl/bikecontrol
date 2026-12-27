@@ -6,6 +6,7 @@ import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show OtherLocalizationsDelegate;
 import 'package:bike_control/pages/subscriptions/email_login_form.dart';
 import 'package:bike_control/services/email_otp_auth_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -216,6 +217,43 @@ Future<void> main() async {
       final label = find.descendant(of: find.byKey(key), matching: find.byType(RichText)).first;
       expect(tester.getCenter(label).dx, moreOrLessEquals(centre, epsilon: 1));
     }
+  });
+
+  // The iPad's number pad is a popover: dismissed, it stays away while the box
+  // keeps the focus, and the code can't be typed.
+  group('code keyboard', () {
+    Future<Set<TextInputType>> codeKeyboards(WidgetTester tester, TargetPlatform platform, Size screen) async {
+      debugDefaultTargetPlatformOverride = platform;
+      tester.view.display.size = screen;
+      tester.view.display.devicePixelRatio = 1;
+      addTearDown(tester.view.display.reset);
+      try {
+        await pumpForm(tester);
+        await submitEmail(tester, 'rider@example.com');
+        return tester
+            .widgetList<EditableText>(
+              find.descendant(of: find.byKey(EmailLoginForm.codeFieldKey), matching: find.byType(EditableText)),
+            )
+            .map((field) => field.keyboardType)
+            .toSet();
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    }
+
+    testWidgets('an iPad gets the full keyboard on its digits side', (tester) async {
+      expect(await codeKeyboards(tester, TargetPlatform.iOS, const Size(810, 1080)), {
+        const TextInputType.numberWithOptions(signed: true),
+      });
+    });
+
+    testWidgets('an iPhone keeps the number pad', (tester) async {
+      expect(await codeKeyboards(tester, TargetPlatform.iOS, const Size(932, 430)), {TextInputType.number});
+    });
+
+    testWidgets('an Android tablet keeps the number pad', (tester) async {
+      expect(await codeKeyboards(tester, TargetPlatform.android, const Size(810, 1080)), {TextInputType.number});
+    });
   });
 
   group('App Review account', () {

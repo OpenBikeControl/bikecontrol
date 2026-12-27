@@ -226,7 +226,9 @@ final _otherThanApple = RegExp(r'\b(windows|android|linux|google play)\b', caseS
 /// and so does a release left with nothing to say. Same rule as the App Store
 /// notes (scripts/get_latest_changelog.sh --apple).
 List<ChangelogRelease> withoutOtherPlatforms(List<ChangelogRelease> releases) {
-  bool apple(String text) => !_otherThanApple.hasMatch(text);
+  // Check visible copy, so a slug containing "linux" still links to the release.
+  final link = RegExp(r'\[([^\]]+)\]\(https?://[^)]+\)');
+  bool apple(String text) => !_otherThanApple.hasMatch(text.replaceAllMapped(link, (m) => m[1]!));
   final result = <ChangelogRelease>[];
   for (final r in releases) {
     final release = ChangelogRelease(version: r.version, date: r.date)..notes.addAll(r.notes.where(apple));

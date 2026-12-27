@@ -1,5 +1,10 @@
-8.1.0
-Novità: Assistente di aiuto – risposte immediate sulla tua configurazione, nel Centro assistenza
-Novità: azione dei tasti "Rullo: imposta obiettivo ERG" – una pressione, subito ai tuoi watt (Pro)
-Novità: ERG in % della FTP, ERG manuale fino a 2000 W e una grande vista dei dati di uscita (Pro)
-Novità: registra un secondo sensore di potenza, cardio o cadenza accanto al principale e confrontali nel dettaglio (Pro)
+8.4.0
+- Imposta pendenza e vento con BikeControl come app di allenamento.
+- "Come la mia bici": ruota, tre corone, denti con decimali.
+- Garmin Tacx Alpine e comandi Wattbike Atom (beta).
+- Panoroad: le palette Zwift guardano e frenano.
+- KICKR CLIMB segue la pendenza da solo.
+- L'overlay mostra di nuovo il numero della marcia.
+- BikeControl in ceco.
+- Un rullo che smette di inviare dati si riconnette da solo.
+- Correzioni per Zwift Click V2, SRAM AXS e Rizer/Sterzo.

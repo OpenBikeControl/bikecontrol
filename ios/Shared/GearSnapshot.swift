@@ -17,7 +17,8 @@ struct GearSnapshot {
     let showGearRatio: Bool
     let showControls: Bool
     let frontShiftEnabled: Bool
-    let frontRingLarge: Bool
+    /// The chainring in use, counted from 1 at the smallest.
+    let frontPosition: Int
     /// Zone mode: "off" | "watching" | "paused" | "standby" | "enforcing" | "grace".
     var zonePhase: String = "off"
     /// "floor" | "ceiling" while Zone mode holds a limit, else empty.
@@ -29,6 +30,9 @@ struct GearSnapshot {
     var zoneBackLabel: String = "Back to SIM"
     /// The ERG target in % FTP while the rider sets ERG in percent; nil in watts.
     var ergTargetPct: Int? = nil
+    /// The gear as on the rider's bike, chainring × cog ("50×17"), while the
+    /// gears are the ones "Like my bike" made; empty otherwise.
+    var bikeGear: String = ""
 
     var isErg: Bool { mode == "erg" }
 
@@ -54,13 +58,14 @@ struct GearSnapshot {
     }
 
     /// Head-unit-style `front×rear` position notation used when the virtual
-    /// front derailleur is on (small ring = 1, large ring = 2, e.g. `2×14`).
-    private var positionGear: String { "\(frontRingLarge ? 2 : 1)×\(gear)" }
+    /// front derailleur is on (the small ring is 1, e.g. `2×14`).
+    private var positionGear: String { "\(max(1, frontPosition))×\(gear)" }
 
     /// Big primary value: target watts in ERG, gear in SIM.
     var primaryText: String {
         if isErg, let pct = ergTargetPct { return "\(pct) %" }
         if isErg { return ergTargetW.map { "\($0) W" } ?? "-- W" }
+        if !bikeGear.isEmpty { return bikeGear }
         if frontShiftEnabled { return positionGear }
         return "\(gear)/\(maxGear)"
     }
@@ -68,6 +73,7 @@ struct GearSnapshot {
     var compactTrailing: String {
         if isErg, let pct = ergTargetPct { return "\(pct)%" }
         if isErg { return ergTargetW.map { "\($0)W" } ?? "--W" }
+        if !bikeGear.isEmpty { return bikeGear }
         if frontShiftEnabled { return positionGear }
         return "\(gear)/\(maxGear)"
     }
@@ -86,8 +92,9 @@ struct GearSnapshot {
         h.combine(powerW); h.combine(cadenceRpm); h.combine(ergTargetW); h.combine(ergTargetPct)
         h.combine(gearRatio); h.combine(showPower); h.combine(showCadence)
         h.combine(showErgTarget); h.combine(showGearRatio); h.combine(showControls)
-        h.combine(frontShiftEnabled); h.combine(frontRingLarge)
+        h.combine(frontShiftEnabled); h.combine(frontPosition)
         h.combine(zonePhase); h.combine(zoneEdge); h.combine(zoneRemainingS)
+        h.combine(bikeGear)
         return h.finalize()
     }
 }
@@ -112,7 +119,7 @@ extension GearSnapshot {
             showGearRatio: m["showGearRatio"] as? Bool ?? false,
             showControls: m["showControls"] as? Bool ?? false,
             frontShiftEnabled: m["frontShiftEnabled"] as? Bool ?? false,
-            frontRingLarge: m["frontRingLarge"] as? Bool ?? false
+            frontPosition: m["frontPosition"] as? Int ?? 1
         )
         snapshot.zonePhase = m["zonePhase"] as? String ?? "off"
         snapshot.zoneEdge = m["zoneEdge"] as? String ?? ""
@@ -120,6 +127,7 @@ extension GearSnapshot {
         snapshot.zoneLabel = m["zoneLabel"] as? String ?? "ZONE"
         snapshot.zoneBackLabel = m["zoneBackLabel"] as? String ?? "Back to SIM"
         snapshot.ergTargetPct = optInt("ergTargetPct").flatMap { $0 >= 0 ? $0 : nil }
+        snapshot.bikeGear = m["bikeGear"] as? String ?? ""
         return snapshot
     }
 }

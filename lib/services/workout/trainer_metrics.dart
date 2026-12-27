@@ -92,6 +92,36 @@ class TrainerMetrics {
     mainName: mainName ?? this.mainName,
   );
 
+  /// The trainer's own [quantity] as it reports it, before a picked sensor
+  /// replaces it; null when it reports none or [definition] is no supported
+  /// bike definition. A Zwift-protocol-only trainer is never replaced, so its
+  /// published values are its own.
+  static int? ownReading(Object? definition, SensorQuantity quantity) {
+    if (definition is CompositeBleDefinition) {
+      return ownReading(
+        definition.firstOfType<FitnessBikeDefinition>() ?? definition.firstOfType<ProxyBikeDefinition>(),
+        quantity,
+      );
+    }
+    if (definition is FitnessBikeDefinition) {
+      return switch (quantity) {
+        SensorQuantity.power => definition.trainerOwnPowerW,
+        SensorQuantity.cadence => definition.trainerOwnCadenceRpm,
+        SensorQuantity.heartRate => definition.trainerOwnHeartRateBpm,
+        SensorQuantity.speed => null,
+      };
+    }
+    if (definition is ProxyBikeDefinition) {
+      return switch (quantity) {
+        SensorQuantity.power => definition.powerW.value,
+        SensorQuantity.cadence => definition.cadenceRpm.value,
+        SensorQuantity.heartRate => definition.heartRateBpm.value,
+        SensorQuantity.speed => null,
+      };
+    }
+    return null;
+  }
+
   /// Returns null when [definition] is not a supported bike definition.
   ///
   /// Accepts a [CompositeBleDefinition] and extracts the first supported child,

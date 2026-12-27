@@ -1,16 +1,24 @@
 import 'package:bike_control/pages/trainer_connection_settings.dart';
+import 'package:bike_control/pages/help_assistant/assistant_entry.dart';
+import 'package:bike_control/pages/help_assistant/screen_facts.dart';
+import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/utils/window_size.dart';
+import 'package:bike_control/widgets/controller/controller_3d_model.dart';
 import 'package:bike_control/widgets/keymap/button_detail.dart';
+import 'package:bike_control/widgets/keymap/cockpit_3d_mapping.dart';
 import 'package:bike_control/pages/button_edit.dart' show openActionPicker;
 import 'package:bike_control/widgets/controller/accessory_action_picker.dart';
 import 'package:bike_control/widgets/keymap/mapping.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
+import 'package:bike_control/widgets/ui/bk_input_dialog.dart';
 import 'package:bike_control/widgets/ui/bk_page_header.dart';
 import 'dart:async';
 
 import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart';
+import 'package:bike_control/pages/help_assistant/assistant_suggestions.dart';
 import 'package:bike_control/bluetooth/devices/gamepad/gamepad_device.dart';
 import 'package:bike_control/bluetooth/devices/gyroscope/gyroscope_steering.dart';
 import 'package:bike_control/bluetooth/devices/steering_device.dart';
@@ -86,7 +94,40 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
   final MappingSelection _selection = MappingSelection();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AssistantScreen(
+    screen: _assistantScreen,
+    child: Builder(builder: _buildPage),
+  );
+
+  /// What the assistant gets from this page: which device, its state
+  /// (battery, firmware, unlock) and the trainer app its buttons are mapped for.
+  AssistantScreenContext _assistantScreen(BuildContext context) {
+    final device = widget.device;
+    final l10n = AppLocalizations.of(context);
+    final trainerApp = core.settings.getTrainerApp();
+    return AssistantScreenContext(
+      id: AssistantScreenId.deviceDetails,
+      name: device is Accessory
+          ? l10n.deviceSettings
+          : device is SteeringDevice
+          ? l10n.steeringPageTitle
+          : l10n.controllerSettings,
+      details: [
+        '$device: ${controllerState(device).join(', ')}',
+        trainerApp == null ? 'No trainer app picked' : 'Buttons mapped for: ${shownKeymapName(trainerApp.name)}',
+      ],
+      suggestions: deviceDetailsSuggestions(
+        l10n,
+        hasButtons: device is! Accessory,
+        needsZwiftUnlock:
+            device is ZwiftUnlock &&
+            device.requiresZwiftUnlock &&
+            (device.buttonState.value.needsUnlock || device.buttonState.value.phase == ZwiftButtonPhase.expiring),
+      ),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     final device = widget.device;
     final trainerApp = core.settings.getTrainerApp();
     final keymap = core.actionHandler.supportedApp?.keymap;
@@ -99,19 +140,18 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
           // DrawerOverlay that hosts openDrawer is created right above this
           // Builder, so `State.context` sits outside it and any drawer opened
           // from a helper method that closes over it dies on "No DrawerOverlay
-          // found in the widget tree" (the "Unlock again" button did exactly
-          // that).
+          // found in the widget tree".
           _overlayContext = context;
           // Master–detail from the keymap side-by-side width: the buttons on
           // the left, the picked one's triggers and actions on the right. A
           // pushed page spans the window, so the window's width decides — and
           // the header knows the column it sits over.
-          final wide =
-              MediaQuery.sizeOf(context).width >= Breakpoints.keymapSideBySide &&
-              device is! Accessory &&
-              device is! SteeringDevice &&
-              core.actionHandler.supportedApp != null &&
-              mappingButtonsOf(device).isNotEmpty;
+          final model3DAsset = Controller3DRegistry.assetFor(device);
+          final isController = device is! Accessory && device is! SteeringDevice;
+          final hasMapping =
+              isController && core.actionHandler.supportedApp != null && mappingButtonsOf(device).isNotEmpty;
+          final has3DCockpit = hasMapping && model3DAsset != null;
+          final wide = hasMapping && MediaQuery.sizeOf(context).width >= Breakpoints.keymapSideBySide;
           if (wide) _selection.ensureFor(device);
           return Scaffold(
             headers: [
@@ -120,7 +160,10 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
                     ? AppLocalizations.of(context).deviceSettings
                     : device is SteeringDevice
                     ? AppLocalizations.of(context).steeringPageTitle
-                    : AppLocalizations.of(context).controllerSettings,
+                    : null,
+                titleWidget: isController
+                    ? device.showInformation(context, showFull: true, showAdditionalInfo: false)
+                    : null,
                 columnWidth: wide ? _wideColumnWidth : BkPageColumn.defaultMaxWidth,
                 columnGutter: wide ? _wideGutter : 16,
               ),
@@ -208,15 +251,16 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
                   _buildActions(device, keymap),
                 ];
 
+                final deviceCard = _buildDeviceCard(device);
+                final showStatusFirst = has3DCockpit && device is ZwiftUnlock;
                 final head = <Widget>[
-                  // Device card
-                  _buildDeviceCard(device),
+                  if (deviceCard != null && !showStatusFirst) deviceCard,
 
                   // How-to-connect guide for this controller + the selected app.
                   // Named after both products, so it is left off the
                   // anonymized store boards.
                   if (helpArticle != null && !screenshotMode) ...[
-                    const Gap(12),
+                    if (deviceCard != null && !showStatusFirst) const Gap(12),
                     BkGroupedSection(
                       children: [
                         BkGroupedRow(
@@ -228,8 +272,40 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
                       ],
                     ),
                   ],
-                  const Gap(24),
+                  if ((deviceCard != null && !showStatusFirst) || (helpArticle != null && !screenshotMode))
+                    const Gap(24),
                 ];
+
+                if (has3DCockpit) {
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(wide ? _wideGutter : 16, 16, wide ? _wideGutter : 16, 24),
+                    child: BkPageColumn(
+                      maxWidth: wide ? _wideColumnWidth : BkPageColumn.defaultMaxWidth,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (showStatusFirst && deviceCard != null) ...[deviceCard, const Gap(16)],
+                          Cockpit3DMappingView(
+                            device: device,
+                            key: ValueKey((
+                              device.uniqueId,
+                              model3DAsset,
+                              device.availableButtons.map((b) => b.name).join('\u0000'),
+                            )),
+                            selection: _selection,
+                            wide: wide,
+                            onChanged: () {
+                              if (mounted) setState(() {});
+                            },
+                          ),
+                          const Gap(24),
+                          ...head,
+                          ...rest,
+                        ],
+                      ),
+                    ),
+                  );
+                }
 
                 if (!wide) {
                   return SingleChildScrollView(
@@ -277,10 +353,14 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
     );
   }
 
-  Widget _buildDeviceCard(BaseDevice device) {
+  Widget? _buildDeviceCard(BaseDevice device) {
     if (device is SteeringDevice) {
       return SteeringHeroCard(device: device, keymap: core.actionHandler.supportedApp?.keymap);
     }
+    // Only accessories still need a full card. Controller identity and
+    // connection details already appear in the page header.
+    final details = device is Accessory ? null : device.showAdditionalInformation(_sheetContext);
+    if (details != null && details.isEmpty) return null;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -288,7 +368,9 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
         color: Theme.of(context).colorScheme.card,
         borderRadius: BorderRadius.circular(BkComponentThemes.cardRadius),
       ),
-      child: device.showInformation(_sheetContext, showFull: true),
+      child: details == null
+          ? device.showInformation(_sheetContext, showFull: true)
+          : Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: details),
     );
   }
 
@@ -457,11 +539,49 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
     );
   }
 
+  Future<void> _restoreAssignments(BaseDevice device) async {
+    final app = core.actionHandler.supportedApp;
+    if (app == null) return;
+    final l = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l.resetToDefaults),
+        content: Text(l.confirmRestoreButtonAssignments(device.displayName(context), shownKeymapName(app.name))),
+        actions: [
+          Flexible(
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.cancel)),
+                DestructiveButton(onPressed: () => Navigator.pop(c, true), child: Text(l.reset)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || !identical(app, core.actionHandler.supportedApp)) return;
+    app.keymap.resetForDevice(device, template: app.defaultTemplate());
+    setState(() {});
+    await core.settings.setKeyMap(app);
+  }
+
   Widget _buildActions(BaseDevice device, Keymap? keymap) {
     final noPurchase = !IAPManager.instance.isPurchased.value && !IAPManager.instance.hasActiveSubscription;
     return BkGroupedSection(
       dividerIndent: BkGroupedSection.inset + BkIconTile.defaultSize + BkGroupedRow.gap,
       children: [
+        // Tells two controllers of the same kind apart.
+        if (device is BluetoothDevice)
+          BkGroupedRow(
+            key: const ValueKey('controller-rename'),
+            icon: LucideIcons.pencil,
+            title: AppLocalizations.of(context).rename,
+            onPressed: () => _rename(device),
+          ),
         // The controller's own buzz on every shift, for the ones that can.
         if ((device is ZwiftDevice && device.canVibrate) || (device is GamepadDevice && device.canRumble))
           BkGroupedRow(
@@ -477,10 +597,7 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
           BkGroupedRow(
             icon: LucideIcons.rotateCcw,
             title: AppLocalizations.of(context).resetToDefaults,
-            onPressed: () {
-              core.settings.getTrainerApp()?.keymap.resetForDevice(device);
-              setState(() {});
-            },
+            onPressed: () => _restoreAssignments(device),
           ),
         Builder(
           builder: (context) {
@@ -563,6 +680,22 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
     );
   }
 
+  Future<void> _rename(BaseDevice device) async {
+    final l = AppLocalizations.of(context);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (c) => _RenameDialog(
+        title: l.rename,
+        initial: device.customName ?? '',
+        placeholder: device.defaultDisplayName(context),
+      ),
+    );
+    if (name == null) return;
+    await core.settings.setDeviceName(device.uniqueId, name);
+    core.connection.signalChange(device);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _toggleVibration() async {
     await core.settings.setVibrationEnabled(!core.settings.getVibrationEnabled());
     if (mounted) setState(() {});
@@ -591,6 +724,49 @@ class _ControllerSettingsPageState extends State<ControllerSettingsPage> {
       trailing: isLoading ? SmallProgressIndicator() : trailing,
       chevron: trailing == null && !isLoading,
       onPressed: onTap,
+    );
+  }
+}
+
+/// Asks for a controller's name; left empty, it goes back to its own.
+class _RenameDialog extends StatefulWidget {
+  const _RenameDialog({required this.title, required this.initial, required this.placeholder});
+
+  final String title;
+  final String initial;
+  final String placeholder;
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.of(context).pop(_controller.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return BkInputDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: 30,
+        placeholder: Text(widget.placeholder),
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        Button.outline(onPressed: () => Navigator.of(context).pop(), child: Text(l.cancel)),
+        Button.primary(onPressed: _submit, child: Text(l.ok)),
+      ],
     );
   }
 }

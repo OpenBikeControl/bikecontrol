@@ -14,12 +14,16 @@ class OpenBikeControlTrainerApp extends SupportedApp {
   final String _officialUrl;
   final Set<TrainerConnectionType> _transports;
 
+  @override
+  final bool runsInBrowser;
+
   OpenBikeControlTrainerApp({
     required super.name,
     required String logo,
     required String officialUrl,
     bool mdns = false,
     bool wifiTrainers = false,
+    this.runsInBrowser = false,
   }) : _logo = logo,
        _officialUrl = officialUrl,
        _connections = [
@@ -54,15 +58,30 @@ class OpenBikeControlTrainerApp extends SupportedApp {
   /// repository (https://github.com/OpenBikeControl/openbikecontrol-protocol).
   static List<OpenBikeControlTrainerApp> get all => [
     OpenBikeControlTrainerApp(name: 'icTrainer', logo: 'ictrainer.png', officialUrl: 'https://www.ictrainer.com'),
-    OpenBikeControlTrainerApp(name: 'Auuki', logo: 'auuki.png', officialUrl: 'https://auuki.com'),
+    OpenBikeControlTrainerApp(
+      name: 'Auuki',
+      logo: 'auuki.png',
+      officialUrl: 'https://auuki.com',
+      runsInBrowser: true,
+    ),
     OpenBikeControlTrainerApp(
       name: 'VoxVelo',
       logo: 'voxvelo.png',
       officialUrl: 'https://github.com/michidk/VoxVelo',
       mdns: true,
     ),
-    OpenBikeControlTrainerApp(name: 'VeloWorkout', logo: 'veloworkout.png', officialUrl: 'https://veloworkout.com'),
-    OpenBikeControlTrainerApp(name: 'Pedalparty', logo: 'pedalparty.png', officialUrl: 'https://pedalparty.cc'),
+    OpenBikeControlTrainerApp(
+      name: 'VeloWorkout',
+      logo: 'veloworkout.png',
+      officialUrl: 'https://veloworkout.com',
+      runsInBrowser: true,
+    ),
+    OpenBikeControlTrainerApp(
+      name: 'Pedalparty',
+      logo: 'pedalparty.png',
+      officialUrl: 'https://pedalparty.cc',
+      runsInBrowser: true,
+    ),
     OpenBikeControlTrainerApp(name: 'VeloPopuli', logo: 'velopopuli.png', officialUrl: 'https://velopopuli.com'),
     OpenBikeControlTrainerApp(
       name: 'Vieta',
@@ -71,10 +90,25 @@ class OpenBikeControlTrainerApp extends SupportedApp {
       mdns: true,
       wifiTrainers: true,
     ),
-    OpenBikeControlTrainerApp(name: 'DirtWatts', logo: 'dirtwatts.png', officialUrl: 'https://dirtwatts.com'),
-    OpenBikeControlTrainerApp(name: 'WattLog.pro', logo: 'wattlog.png', officialUrl: 'https://wattlog.pro'),
+    OpenBikeControlTrainerApp(
+      name: 'DirtWatts',
+      logo: 'dirtwatts.png',
+      officialUrl: 'https://dirtwatts.com',
+      runsInBrowser: true,
+    ),
+    OpenBikeControlTrainerApp(
+      name: 'WattLog.pro',
+      logo: 'wattlog.png',
+      officialUrl: 'https://wattlog.pro',
+      runsInBrowser: true,
+    ),
     OpenBikeControlTrainerApp(name: 'REZVIVO', logo: 'rezvivo.png', officialUrl: 'https://rezvivo.com'),
-    OpenBikeControlTrainerApp(name: 'OpenRadlr', logo: 'openradlr.png', officialUrl: 'https://openradlr.com'),
+    OpenBikeControlTrainerApp(
+      name: 'OpenRadlr',
+      logo: 'openradlr.png',
+      officialUrl: 'https://openradlr.com',
+      runsInBrowser: true,
+    ),
     OpenBikeControlTrainerApp(
       name: 'zwoTrainer',
       logo: 'zwotrainer.png',
@@ -91,16 +125,42 @@ class OpenBikeControlTrainerApp extends SupportedApp {
       name: 'Tour du Pain',
       logo: 'tour-du-pain.png',
       officialUrl: 'https://tourdupain.app',
+      runsInBrowser: true,
     ),
-    OpenBikeControlTrainerApp(name: 'Rampida', logo: 'rampida.png', officialUrl: 'https://rampida.com'),
-    OpenBikeControlTrainerApp(name: 'Everycol', logo: 'everycol.png', officialUrl: 'https://everycol.com'),
-    OpenBikeControlTrainerApp(name: 'PedalCraft', logo: 'pedalcraft.png', officialUrl: 'https://pedalcraft.online'),
-    OpenBikeControlTrainerApp(name: 'suffer.online', logo: 'suffer-online.png', officialUrl: 'https://suffer.online'),
+    OpenBikeControlTrainerApp(
+      name: 'Rampida',
+      logo: 'rampida.png',
+      officialUrl: 'https://rampida.com',
+      runsInBrowser: true,
+    ),
+    OpenBikeControlTrainerApp(
+      name: 'Everycol',
+      logo: 'everycol.png',
+      officialUrl: 'https://everycol.com',
+      runsInBrowser: true,
+    ),
+    OpenBikeControlTrainerApp(
+      name: 'PedalCraft',
+      logo: 'pedalcraft.png',
+      officialUrl: 'https://pedalcraft.online',
+      runsInBrowser: true,
+    ),
+    OpenBikeControlTrainerApp(
+      name: 'suffer.online',
+      logo: 'suffer-online.png',
+      officialUrl: 'https://suffer.online',
+      runsInBrowser: true,
+    ),
     OpenBikeControlTrainerApp(name: 'Kardiacs', logo: 'kardiacs.png', officialUrl: 'https://kardiacs.com'),
     OpenBikeControlTrainerApp(name: 'Sueur', logo: 'sueur.png', officialUrl: 'https://sueur.app', mdns: true),
     OpenBikeControlTrainerApp(name: 'TrainerKit', logo: 'trainerkit.png', officialUrl: 'https://trainerkitapp.com'),
     OpenBikeControlTrainerApp(name: 'Pedal Mania', logo: 'pedal-mania.png', officialUrl: 'https://pedalmania.cc'),
-    OpenBikeControlTrainerApp(name: 'Warp', logo: 'warp.png', officialUrl: 'https://ridewarp.cc'),
+    OpenBikeControlTrainerApp(
+      name: 'Warp',
+      logo: 'warp.png',
+      officialUrl: 'https://ridewarp.cc',
+      runsInBrowser: true,
+    ),
     OpenBikeControlTrainerApp(name: 'hupser', logo: 'hupser.png', officialUrl: 'https://hupser.app'),
     OpenBikeControlTrainerApp(name: 'SaddleOut', logo: 'saddleout.png', officialUrl: 'https://saddleout.com'),
   ];

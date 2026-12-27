@@ -97,7 +97,9 @@ void main() {
       expect(ClickV2Onboarding.isPending, isTrue);
     });
 
-    test('not pending when Zwift or Rouvy unlocks the controller', () {
+    test('not pending when Zwift or Rouvy unlocks the controller', () async {
+      // Rouvy reaches the controller through BikeControl's controller endpoint.
+      await core.settings.setZwiftMdnsEmulatorEnabled(true);
       for (final app in [Zwift(), Rouvy()]) {
         core.settings.setTrainerApp(app);
         expect(ClickV2Onboarding.isPending, isFalse, reason: app.name);
@@ -107,6 +109,21 @@ void main() {
         expect(_leftSide().setupNeed, isNull, reason: app.name);
         expect(_rightSide().shouldAutoConnect, isTrue, reason: app.name);
       }
+    });
+
+    // Rouvy answers the left puck's unlock challenge only over BikeControl's
+    // controller endpoint ("Direct connection via the network"). With only the
+    // Local method on, nothing ever answers it: the left puck stayed locked
+    // and silent while BikeControl showed it connected (support chat 8fd2f690).
+    test('Rouvy without the network controller endpoint does not unlock it', () async {
+      core.settings.setTrainerApp(Rouvy());
+      await core.settings.setZwiftMdnsEmulatorEnabled(false);
+      expect(ClickV2Onboarding.isPending, isTrue);
+      expect(ClickV2Onboarding.unlocksWithZwift, isFalse);
+
+      await core.settings.setZwiftMdnsEmulatorEnabled(true);
+      expect(ClickV2Onboarding.isPending, isFalse);
+      expect(ClickV2Onboarding.unlocksWithZwift, isTrue);
     });
 
     test('still pending with an app that does not unlock it', () {

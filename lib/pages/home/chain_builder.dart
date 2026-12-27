@@ -66,6 +66,16 @@ List<ChainLink> _controllerLinks(ChainInputs inputs) {
     ];
   }
 
+  // A Bluetooth controller connected right now proves Bluetooth is on, even
+  // while the platform still reports it as unknown or off (iOS can lag).
+  final bluetoothReady =
+      inputs.bluetoothReady ||
+      inputs.controllers.any((c) => c.requiresBluetooth && c.presence == DevicePresence.connected);
+
+  // Another controller already has actions: an unmapped media remote beside
+  // it is an offer, not something standing between the rider and riding.
+  final anotherMapped = inputs.controllers.any((c) => !c.isMediaRemote && c.hasMappedButtons);
+
   final links = inputs.controllers.map((controller) {
     final inRange = _isPresent(controller.presence);
     final guidedSetupDone = controller.sramSetupDone;
@@ -75,13 +85,11 @@ List<ChainLink> _controllerLinks(ChainInputs inputs) {
     // false, and neither is what the rider has to do.
     final steps = controller.needsUnlockModeChoice
         ? <SetupStep>[
-            if (controller.requiresBluetooth)
-              SetupStep(id: SetupStepId.controllerBluetoothReady, done: inputs.bluetoothReady),
+            if (controller.requiresBluetooth) SetupStep(id: SetupStepId.controllerBluetoothReady, done: bluetoothReady),
             const SetupStep(id: SetupStepId.controllerClickV2Setup, done: false),
           ]
         : <SetupStep>[
-            if (controller.requiresBluetooth)
-              SetupStep(id: SetupStepId.controllerBluetoothReady, done: inputs.bluetoothReady),
+            if (controller.requiresBluetooth) SetupStep(id: SetupStepId.controllerBluetoothReady, done: bluetoothReady),
             // Pairing is history: once done it stays ticked even while the device is
             // away. A device we have merely discovered has no such history yet.
             SetupStep(
@@ -106,7 +114,11 @@ List<ChainLink> _controllerLinks(ChainInputs inputs) {
             // until its paddles have been heard from, so the line would name
             // work with nothing to work on — see [ControllerInput.hasKnownButtons].
             if (controller.hasKnownButtons || controller.hasMappedButtons)
-              SetupStep(id: SetupStepId.controllerButtonsMapped, done: controller.hasMappedButtons),
+              SetupStep(
+                id: SetupStepId.controllerButtonsMapped,
+                done: controller.hasMappedButtons,
+                optional: controller.isMediaRemote && !controller.hasMappedButtons && anotherMapped,
+              ),
             SetupStep(
               id: SetupStepId.controllerInRange,
               done: inRange,
@@ -120,13 +132,7 @@ List<ChainLink> _controllerLinks(ChainInputs inputs) {
               SetupStep(
                 id: SetupStepId.controllerUnlocked,
                 done: controller.unlocked!,
-                hintArg: controller.unlockedUntil,
-                uncertain: controller.unlockUncertain,
-                variant: controller.unlockAwaitsPress
-                    ? SetupStepVariant.unlockUnconfirmed
-                    : controller.unlockIsRideV2
-                    ? SetupStepVariant.zwiftRideV2
-                    : SetupStepVariant.standard,
+                variant: controller.unlockIsRideV2 ? SetupStepVariant.zwiftRideV2 : SetupStepVariant.standard,
               ),
             // An offer, not work: once the derailleur's config has been updated
             // its own shifting is off, and the rider can hand it back at any

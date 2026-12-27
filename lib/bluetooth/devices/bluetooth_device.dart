@@ -53,6 +53,9 @@ import 'sensors/ble_cadence_device.dart';
 import 'sensors/ble_heart_rate_device.dart';
 import 'sensors/ble_power_device.dart';
 import 'stages/stages_smart_bike.dart';
+import 'tacx/tacx_alpine.dart';
+import 'tacx/tacx_alpine_protocol.dart';
+import 'wattbike/wattbike_atom.dart';
 import 'tacx/tacx_neo_bike.dart';
 import 'muov/muov_bike.dart';
 import 'thinkrider/thinkrider_vs200.dart';
@@ -101,10 +104,13 @@ abstract class BluetoothDevice extends BaseDevice {
     // Stages smart bike buttons — on web a service must be listed here to be
     // accessible at all; matching itself stays name-gated.
     StagesSmartBikeConstants.BUTTON_SERVICE_UUID,
+    WattbikeAtomConstants.SERVICE_UUID,
     TacxNeoBikeConstants.SERVICE_UUID,
     WahooKickrHeadwindConstants.SERVICE_UUID,
     wahooClimbServiceUuid,
+    wahooClimbDirectServiceUuid,
     SterzoConstants.SERVICE_UUID,
+    tacxAlpineSettingsServiceUuid,
     CycplusBc2Constants.SERVICE_UUID,
     ShimanoDi2Constants.SERVICE_UUID,
     ShimanoDi2Constants.SERVICE_UUID_ALTERNATIVE,
@@ -144,6 +150,7 @@ abstract class BluetoothDevice extends BaseDevice {
     'POWER2MAX',
     'POWRLINK', // Wahoo POWRLINK
     'PES-P', // Magene crank power meters (PES-P505, PES-P515)
+    'P515_', // Magene P515 units that advertise without the "PES-" prefix
   ];
 
   /// Whether [name] matches one of the power-meter families BikeControl
@@ -285,6 +292,7 @@ abstract class BluetoothDevice extends BaseDevice {
         _ when scanResult.name!.toUpperCase().startsWith('HEADWIND') => WahooKickrHeadwind(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('STERZO') => EliteSterzo(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('RIZER') => EliteRizer(scanResult),
+        _ when isTacxAlpineName(scanResult.name!) => TacxAlpine(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('KICKR BIKE SHIFT') => WahooKickrBikeShift(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('KICKR BIKE PRO') => WahooKickrBikePro(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('KICKR BIKE') => WahooKickrBikeShift(scanResult),
@@ -293,6 +301,8 @@ abstract class BluetoothDevice extends BaseDevice {
         // advertises FTMS, but its buttons only work on this class (the
         // trainer role is attached at connect time).
         _ when StagesSmartBikeConstants.matchesName(scanResult.name!) => StagesSmartBike(scanResult),
+        // Same for a Wattbike Atom.
+        _ when WattbikeAtomConstants.matchesName(scanResult.name!) => WattbikeAtom(scanResult),
         // Same for a Tacx NEO Bike: before the 'TACX NEO' trainer rule below.
         _ when TacxNeoBikeConstants.matchesName(scanResult.name!) => TacxNeoBike(scanResult),
         // Same for a MUOV smart bike: it advertises FTMS and Cycling Power, and
@@ -380,6 +390,7 @@ abstract class BluetoothDevice extends BaseDevice {
         _ when SquareConstants.matchesName(scanResult.name!) => EliteSquare(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('STERZO') => EliteSterzo(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('RIZER') => EliteRizer(scanResult),
+        _ when isTacxAlpineName(scanResult.name!) => TacxAlpine(scanResult),
         _ when scanResult.name!.toUpperCase().contains('KICKR BIKE SHIFT') => WahooKickrBikeShift(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('KICKR BIKE PRO') => WahooKickrBikePro(scanResult),
         _ when scanResult.name!.toUpperCase().startsWith('KICKR BIKE') => WahooKickrBikeShift(scanResult),
@@ -388,6 +399,8 @@ abstract class BluetoothDevice extends BaseDevice {
         // advertises FTMS, but its buttons only work on this class (the
         // trainer role is attached at connect time).
         _ when StagesSmartBikeConstants.matchesName(scanResult.name!) => StagesSmartBike(scanResult),
+        // Same for a Wattbike Atom.
+        _ when WattbikeAtomConstants.matchesName(scanResult.name!) => WattbikeAtom(scanResult),
         // Same for a Tacx NEO Bike: before the 'TACX NEO' trainer rule below.
         _ when TacxNeoBikeConstants.matchesName(scanResult.name!) => TacxNeoBike(scanResult),
         // Same for a MUOV smart bike: it advertises FTMS and Cycling Power, and
@@ -639,16 +652,22 @@ abstract class BluetoothDevice extends BaseDevice {
       // dropped before handleServices and reconnected in a loop.
       try {
         final batteryData = await readUpstream(batteryService!.uuid, batteryCharacteristic.uuid);
-        if (batteryData.isNotEmpty) {
-          batteryLevel = batteryData.first;
-          core.connection.signalChange(this);
-        }
+        if (batteryData.isNotEmpty) updateBatteryLevel(batteryData.first);
       } catch (e, s) {
         recordError(e, s, context: 'BluetoothDevice.connect battery level ${device.name ?? device.deviceId}');
       }
     }
 
     await handleServices(services!);
+  }
+
+  /// Stores a battery reading from the standard Battery Level
+  /// characteristic and tells the UI. `BleSensorDevice` also checks it for a
+  /// low-battery alert.
+  @protected
+  void updateBatteryLevel(int level) {
+    batteryLevel = level;
+    core.connection.signalChange(this);
   }
 
   Future<void> handleServices(List<BleService> services);
@@ -756,21 +775,27 @@ abstract class BluetoothDevice extends BaseDevice {
             builder: (context, rssiValue) {
               final currentRssi = rssiValue.data ?? rssi!;
               if (showFull || currentRssi < -70) {
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(LucideIcons.signal, size: 14, color: foregroundColor),
-                    const Gap(4),
-                    Text(
-                      switch (currentRssi) {
-                        >= -50 => 'Strong',
-                        >= -70 => 'Good',
-                        >= -85 => 'Fair',
-                        _ => 'Weak',
-                      },
-                      style: TextStyle(fontSize: fontSize, color: foregroundColor),
-                    ),
-                  ],
+                final l = context.i18n;
+                // "Fair" alone read as a fault on a strap that kept sending
+                // data: it says it still works, and the label explains.
+                return Tooltip(
+                  tooltip: (context) => TooltipContainer(child: Text(l.signalExplanation)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(LucideIcons.signal, size: 14, color: foregroundColor),
+                      const Gap(4),
+                      Text(
+                        switch (currentRssi) {
+                          >= -50 => l.signalStrong,
+                          >= -70 => l.signalGood,
+                          >= -85 => l.signalFair,
+                          _ => l.signalWeak,
+                        },
+                        style: TextStyle(fontSize: fontSize, color: foregroundColor),
+                      ),
+                    ],
+                  ),
                 );
               } else {
                 return const SizedBox.shrink();

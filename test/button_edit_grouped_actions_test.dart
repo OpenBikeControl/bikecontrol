@@ -1,3 +1,4 @@
+import 'package:bike_control/bluetooth/devices/wahoo/wahoo_kickr_headwind.dart';
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_ride.dart';
 import 'package:bike_control/gen/l10n.dart';
@@ -14,6 +15,7 @@ import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/utils/requirements/multi.dart';
 import 'package:bike_control/widgets/keymap/action_group_title.dart';
 import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
+import 'package:bike_control/widgets/ui/bk_tappable.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey, PhysicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -53,8 +55,13 @@ void main() {
 
   tearDown(() => debugHostPlatformOverride = null);
 
-  Future<void> pumpEditor(WidgetTester tester, {Size size = const Size(400, 3000), KeyPair? keyPair}) async {
-    await AppLocalizations.load(const Locale('en'));
+  Future<void> pumpEditor(
+    WidgetTester tester, {
+    Size size = const Size(400, 3000),
+    KeyPair? keyPair,
+    Locale locale = const Locale('en'),
+  }) async {
+    await AppLocalizations.load(locale);
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -66,7 +73,7 @@ void main() {
           AppLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.delegate.supportedLocales,
-        locale: const Locale('en'),
+        locale: locale,
         theme: ThemeData(colorScheme: ColorSchemes.darkZinc, radius: 0.7),
         home: Align(
           alignment: Alignment.topLeft,
@@ -82,6 +89,33 @@ void main() {
     );
     await tester.pump();
   }
+
+  testWidgets('Headwind uses the German action title and equal insets around its button', (tester) async {
+    final fan = WahooKickrHeadwind(BleDevice(name: 'HEADWIND', deviceId: 'fan'));
+    core.connection.devices.add(fan);
+    addTearDown(() => core.connection.devices.remove(fan));
+    await pumpEditor(
+      tester,
+      locale: const Locale('de'),
+      keyPair: KeyPair(
+        buttons: [ZwiftButtons.a],
+        physicalKey: null,
+        logicalKey: null,
+        inGameAction: InGameAction.headwindSpeedCyclicInc,
+      ),
+    );
+    final panel = find.byKey(const ValueKey(ActionDestination.accessory));
+    final chip = find.descendant(of: panel, matching: find.byType(SelectableCard));
+    final band = find.descendant(of: panel, matching: find.byType(ActionDestinationBand));
+    final header = find.ancestor(of: band, matching: find.byType(BkTappable)).first;
+    final label = AppLocalizations.current.actionHeadwindSpeedCyclicInc;
+    expect(find.descendant(of: chip, matching: find.text(label)), findsOneWidget);
+    expect(find.text('Headwind Speed Cyclic Increase'), findsNothing);
+    final rect = tester.getRect(chip);
+    // The top divider and bottom border each add one pixel.
+    expect(rect.top - tester.getRect(header).bottom, closeTo(13, .1));
+    expect(tester.getRect(panel).bottom - rect.bottom, closeTo(13, .1));
+  });
 
   testWidgets('actions sit under intent groups, not under the connection', (tester) async {
     await pumpEditor(tester);
@@ -111,18 +145,15 @@ void main() {
     expect(find.textContaining('Now: '), findsOneWidget);
   });
 
-  testWidgets('MyWhoosh\'s weak actions are marked, with one note per group, not one per card', (tester) async {
+  testWidgets('what MyWhoosh does not react to properly is not offered', (tester) async {
     core.settings.setTrainerApp(MyWhoosh());
     await core.settings.setObpBleEnabled(true);
     core.actionHandler.init(MyWhoosh());
     await pumpEditor(tester);
-    final notes = find.text(AppLocalizations.current.markedActionsNotWellSupportedByMyWhoosh);
-    expect(notes, findsWidgets);
-    expect(
-      notes.evaluate().length,
-      lessThanOrEqualTo(tester.widgetList(find.byType(ActionGroupTitle)).length),
-    );
-    expect(find.text(AppLocalizations.current.notWellSupportedByMyWhoosh), findsNothing);
+    expect(find.text(InGameAction.steerLeft.title), findsOneWidget);
+    for (final action in [InGameAction.gearSet, InGameAction.up, InGameAction.menu, InGameAction.home]) {
+      expect(find.text(action.title), findsNothing, reason: action.name);
+    }
   });
 
   testWidgets('the head names the button the way a rider reads it, not its code name', (tester) async {
@@ -177,14 +208,13 @@ void main() {
     expect(find.textContaining(' actions'), findsWidgets);
   });
 
-  testWidgets('with nothing assigned the first destination opens', (tester) async {
+  testWidgets('on a phone too, the trainer app and this device start open', (tester) async {
     await pumpEditor(tester);
     final panels = tester.widgetList<ActionDestinationPanel>(find.byType(ActionDestinationPanel)).toList();
     expect(panels.first.initiallyExpanded, isTrue);
-    expect(
-      panels.skip(1).where((p) => p.band.destination != ActionDestination.trainerApp).every((p) => !p.initiallyExpanded),
-      isTrue,
-    );
+    for (final destination in [ActionDestination.trainerApp, ActionDestination.thisDevice]) {
+      expect(panels.firstWhere((p) => p.band.destination == destination).initiallyExpanded, isTrue);
+    }
   });
 
   testWidgets('a destination with three actions or fewer starts open', (tester) async {

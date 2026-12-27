@@ -25,6 +25,7 @@ import 'package:bike_control/widgets/drivetrain/drivetrain_controls.dart';
 import 'package:bike_control/widgets/drivetrain/drivetrain_view.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
+import 'package:bike_control/widgets/ui/bk_page_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golden_screenshot/golden_screenshot.dart' show loadAppFonts;
 import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
@@ -40,10 +41,14 @@ Future<void> _pump(
   bool reducedMotion = false,
   double height = 3200,
   double width = 430,
+  double textScale = 1,
+  Locale locale = const Locale('en'),
 }) async {
   tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   await tester.pumpWidget(
     ShadcnApp(
       localizationsDelegates: [
@@ -51,7 +56,8 @@ Future<void> _pump(
         const OtherLocalizationsDelegate(),
         AppLocalizations.delegate,
       ],
-      supportedLocales: const [Locale('en')],
+      locale: locale,
+      supportedLocales: [locale],
       theme: BkTheme.build(Brightness.dark),
       home: Builder(
         builder: (context) => MediaQuery(
@@ -81,11 +87,6 @@ Future<void> main() async {
     Widget settings() => const Scaffold(
       child: SingleChildScrollView(padding: EdgeInsets.symmetric(horizontal: 12), child: SettingsPage()),
     );
-
-    testWidgets('is there only while a trainer is shifting', (tester) async {
-      await _pump(tester, settings());
-      expect(find.byKey(const ValueKey('settings-vs')), findsNothing);
-    });
 
     testWidgets('is called Virtual shifting, sums the gears up and opens the page', (tester) async {
       final (:proxy, :definition) = attachLiveTrainer();
@@ -279,6 +280,52 @@ Future<void> main() async {
       expect(find.text(l.frontShiftSmallRingLabel), findsOneWidget);
     });
 
+    testWidgets('a third chainring, typed teeth included, reaches the trainer and the config', (tester) async {
+      final (:proxy, :definition) = attachLiveTrainer();
+      await core.shiftingConfigs.upsert(
+        core.shiftingConfigs
+            .activeFor(proxy.trainerKey)
+            .copyWith(frontShiftEnabled: true, smallChainringTeeth: 34, largeChainringTeeth: 50),
+      );
+      addTearDown(
+        () => core.shiftingConfigs.upsert(
+          core.shiftingConfigs
+              .activeFor(proxy.trainerKey)
+              .copyWith(
+                frontShiftEnabled: false,
+                clearMiddleChainring: true,
+                smallChainringTeeth: 34,
+                largeChainringTeeth: 50,
+              ),
+        ),
+      );
+      await _pump(tester, VirtualShiftingSettingsPage(definition: definition, device: proxy), reducedMotion: true);
+      await tester.pump();
+
+      await tester.ensureVisible(find.byKey(const ValueKey('ring-count-3')));
+      await tester.tap(find.byKey(const ValueKey('ring-count-3')));
+      await tester.pump();
+      await tester.pump();
+      expect(definition.chainringTeeth, [34, 42, 50]);
+
+      Finder field(String row) => find.descendant(of: find.byKey(ValueKey(row)), matching: find.byType(TextField));
+      await tester.enterText(field('vs-ring-large'), '62.75');
+      await tester.pump();
+      await tester.pump();
+      expect(definition.chainringTeeth, [34, 42, 62.75]);
+      expect(core.shiftingConfigs.activeFor(proxy.trainerKey).chainringTeeth, [34, 42, 62.75]);
+
+      // Below the small ring: not taken while typed.
+      await tester.enterText(field('vs-ring-middle'), '3');
+      await tester.pump();
+      expect(definition.chainringTeeth, [34, 42, 62.75]);
+
+      await tester.tap(find.byKey(const ValueKey('ring-count-2')));
+      await tester.pump();
+      await tester.pump();
+      expect(definition.chainringTeeth, [34, 62.75]);
+    });
+
     testWidgets('under reduced motion the chainring swaps at once', (tester) async {
       final (:proxy, :definition) = attachLiveTrainer();
       addTearDown(
@@ -312,6 +359,42 @@ Future<void> main() async {
       expect(row, findsOneWidget);
       expect(find.descendant(of: row, matching: find.byIcon(LucideIcons.triangleAlert)), findsNothing);
       expect(find.descendant(of: row, matching: find.byType(GhostButton)), findsNothing);
+    });
+
+    // A rider's iPhone 12 in German with enlarged text: back, assistant and
+    // "Zurücksetzen" left the title no width, so it wrapped a letter per line
+    // and pushed every setting off the screen.
+    for (final textScale in [1.0, 1.35]) {
+      testWidgets('the German title reads whole on an iPhone 12 at text size $textScale', (tester) async {
+        await tester.runAsync(loadAppFonts);
+        addTearDown(() => AppLocalizations.load(const Locale('en')));
+        final (:proxy, :definition) = attachLiveTrainer();
+        await _pump(
+          tester,
+          VirtualShiftingSettingsPage(definition: definition, device: proxy),
+          width: 390,
+          height: 844,
+          textScale: textScale,
+          locale: const Locale('de'),
+        );
+        await tester.pump();
+
+        final header = find.byType(BkPageHeader);
+        expect(find.descendant(of: header, matching: find.byKey(const ValueKey('assistant-button'))), findsOneWidget);
+        expect(tester.getSize(header).height, lessThan(120));
+        expectReadsWhole(tester, find.descendant(of: header, matching: find.bySemanticsLabel('Virtuelles Schalten')));
+        expect(tester.getRect(find.byType(ShiftingConfigPicker)).bottom, lessThan(844));
+      });
+    }
+
+    testWidgets('a wide window spells Reset out', (tester) async {
+      final (:proxy, :definition) = attachLiveTrainer();
+      await _pump(tester, VirtualShiftingSettingsPage(definition: definition, device: proxy), width: 1000);
+      await tester.pump();
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('vs-reset')), matching: find.text(l.reset)),
+        findsOneWidget,
+      );
     });
 
     // Reset wipes the rider's own gears; it asks first, and Cancel keeps them.
@@ -435,7 +518,7 @@ Future<void> main() async {
   group('the mode choice at phone width', () {
     setUpAll(loadAppFonts);
 
-    for (final locale in const ['en', 'de', 'fr', 'es', 'it', 'pl']) {
+    for (final locale in const ['en', 'de', 'fr', 'es', 'it', 'pl', 'cs']) {
       testWidgets('never breaks a label mid-word ($locale)', (tester) async {
         await AppLocalizations.load(Locale(locale));
         addTearDown(() => AppLocalizations.load(const Locale('en')));

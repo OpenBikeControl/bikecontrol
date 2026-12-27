@@ -6,6 +6,9 @@ import 'package:bike_control/main.dart' show recordError;
 import 'package:bike_control/services/overlay/overlay_primary_control.dart';
 import 'package:bike_control/services/overlay/desktop_overlay_window.dart';
 import 'package:bike_control/services/overlay/overlay_definition_binding.dart';
+import 'package:bike_control/services/overlay/overlay_display_placement.dart';
+import 'package:bike_control/services/overlay/overlay_scale.dart';
+import 'package:bike_control/services/overlay/overlay_bike_gear.dart';
 import 'package:bike_control/services/overlay/overlay_state.dart';
 import 'package:bike_control/services/overlay/trainer_overlay_controller.dart';
 import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
@@ -18,7 +21,8 @@ import 'package:prop/emulators/definitions/fitness_bike_definition.dart';
 /// Desktop trainer overlay controller.
 ///
 /// Uses `multi_window_native` (MultiWindowNative.createWindow /
-/// notifyAllWindows / registerListener) on both macOS and Windows.
+/// notifyAllWindows / registerListener) on macOS and Windows, and on Linux
+/// through the runner's own handler for the same channel.
 class DesktopOverlayController implements TrainerOverlayController {
   static const _minPushIntervalMs = 100; // ~10 Hz
 
@@ -46,6 +50,13 @@ class DesktopOverlayController implements TrainerOverlayController {
 
   /// Listener ids returned by `registerListener`, used to clean up on hide.
   final List<({String method, String id})> _listenerIds = [];
+
+  /// Sends the overlay the displays whenever they change while it is open.
+  /// Started on the first show and left running: screen_retriever never
+  /// cancels its event subscription when the last listener goes, so stopping
+  /// and starting again would stack subscriptions. [_sendDisplays] does
+  /// nothing while the overlay is hidden.
+  late final OverlayDisplayReporter _displayReporter = OverlayDisplayReporter(_sendDisplays);
 
   // ---------------------------------------------------------------------------
   // TrainerOverlayController interface
@@ -96,6 +107,23 @@ class DesktopOverlayController implements TrainerOverlayController {
   }
 
   @override
+  void updateScale(double scale) {
+    // As with opacity: the size the overlay opens with travels in `argsJson`.
+    if (!_showing.value) return;
+    final id = _overlayWindowId;
+    () async {
+      try {
+        await MultiWindowNative.notifyAllWindows(kOverlayScaleMethod, {
+          if (id != null) 'windowId': id,
+          'scale': clampOverlayScale(scale),
+        });
+      } catch (e, s) {
+        recordError(e, s, context: 'overlay.controller.updateScale');
+      }
+    }();
+  }
+
+  @override
   Future<void> reassert() async {
     // The desktop sub-window handles fullscreen elevation natively (statusBar
     // level + fullScreenAuxiliary in MainFlutterWindow), so there is no
@@ -111,13 +139,21 @@ class DesktopOverlayController implements TrainerOverlayController {
     Set<OverlayField> fields,
     LiveDefinition? liveDef,
   ) async {
+    // The overlay moves itself back onto one of these if the saved position is
+    // off them all; its own engine can't read the displays on Windows.
+    final displays = await readDisplayRects();
+    // Another show() may have opened the overlay meanwhile.
+    if (_showing.value) return show(def, fields, liveDef: liveDef);
+
     _registerListeners();
 
     final saved = core.settings.getOverlayPosition();
-    final argsJson = jsonEncode({
-      if (saved != null) ...{'x': saved.dx, 'y': saved.dy},
-      'opacity': core.settings.getOverlayOpacity(),
-    });
+    final argsJson = encodeOverlayLaunchArgs(
+      position: saved,
+      opacity: core.settings.getOverlayOpacity(),
+      scale: core.settings.getOverlayScale(),
+      displays: displays,
+    );
 
     try {
       // Args layout matches the multi_window_native convention:
@@ -139,6 +175,7 @@ class DesktopOverlayController implements TrainerOverlayController {
 
     _fields = fields;
     _binding.attach(def, live: liveDef);
+    _displayReporter.start();
     _showing.value = true;
     // Initial push happens on the kOverlayReadyMethod handler, once the
     // sub-engine has registered its kStateMethod listener.
@@ -240,6 +277,21 @@ class DesktopOverlayController implements TrainerOverlayController {
       }),
     ));
 
+    // The rider resized the overlay window itself (its corner or frame):
+    // keep the size for the next show and for the settings slider.
+    _listenerIds.add((
+      method: kOverlayScaleChangedMethod,
+      id: MultiWindowNative.registerListener(kOverlayScaleChangedMethod, (call) async {
+        try {
+          final m = _asMap(call.arguments);
+          final scale = (m['scale'] as num?)?.toDouble();
+          if (scale != null) await core.settings.setOverlayScale(scale);
+        } catch (e, s) {
+          recordError(e, s, context: 'overlay.controller.scaleChanged');
+        }
+      }),
+    ));
+
     _listenerIds.add((
       method: kOverlayClosedMethod,
       id: MultiWindowNative.registerListener(kOverlayClosedMethod, (call) async {
@@ -268,6 +320,24 @@ class DesktopOverlayController implements TrainerOverlayController {
       MultiWindowNative.unregisterListener(methodName: e.method, id: e.id);
     }
     _listenerIds.clear();
+  }
+
+  void _sendDisplays(List<Rect> displays) {
+    if (!_showing.value) return;
+    final id = _overlayWindowId;
+    () async {
+      try {
+        await MultiWindowNative.notifyAllWindows(
+          kOverlayDisplaysMethod,
+          jsonEncode({
+            if (id != null) 'windowId': id,
+            'displays': encodeDisplayRects(displays),
+          }),
+        );
+      } catch (e, s) {
+        recordError(e, s, context: 'overlay.controller.displays.push');
+      }
+    }();
   }
 
   Future<void> _pushOverlay(TrainerOverlayState s) async {
@@ -324,9 +394,10 @@ class DesktopOverlayController implements TrainerOverlayController {
       ergTargetPct: def.ergTargetPercent,
       fields: _fields,
       frontShiftEnabled: def.frontShiftEnabled,
-      frontRingLarge: def.frontRing.value == FrontRing.large,
+      frontPosition: def.frontPosition,
       zone: core.zoneMode.config.enabled ? core.zoneMode.status.value : const ZoneModeStatus.off(),
       trainerGear: trainerGearLabel(def),
+      bikeGear: overlayBikeGear(def, _fields),
     );
     if (!force && s == _lastPushed) return;
     _lastPushed = s;

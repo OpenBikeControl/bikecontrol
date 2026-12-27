@@ -76,6 +76,7 @@ class HeadwindSection extends StatelessWidget {
         device.fullPowerWatts,
         device.startHeartRate,
         device.fullHeartRate,
+        device.buttonStep,
       ]),
       builder: (context, _) {
         final mode = device.mode.value;
@@ -207,6 +208,24 @@ class HeadwindSection extends StatelessWidget {
                 ),
               ),
             ],
+            // What a controller's speed up/down buttons do, whichever source
+            // sets the fan right now: a press takes it back to manual.
+            BkGroupedRow(
+              key: const ValueKey('headwind-button-step'),
+              title: l.headwindButtonStep,
+              subtitle: l.headwindButtonStepNote,
+              trailing: SizedBox(
+                width: 168,
+                child: _Segments<int>(
+                  label: l.headwindButtonStep,
+                  selected: device.buttonStep.value,
+                  options: [
+                    for (final s in WahooKickrHeadwind.buttonSteps) (s, '$s%', ValueKey('headwind-button-step-$s')),
+                  ],
+                  onSelected: (s) => _run(() => device.setButtonStep(s), 'setButtonStep $s'),
+                ),
+              ),
+            ),
           ],
         );
       },

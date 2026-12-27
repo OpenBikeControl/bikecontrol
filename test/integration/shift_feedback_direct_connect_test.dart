@@ -7,8 +7,10 @@ import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/services/shift_feedback/shift_feedback_service.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/core.dart';
+import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
+import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/recording_shift_feedback.dart';
@@ -48,6 +50,28 @@ Future<void> main() async {
 
   Future<ActionResult> press(ControllerButton button, {bool down = true, bool up = true}) =>
       actions.performAction(button, isKeyDown: down, isKeyUp: up);
+
+  test('releasing a multi-gear long press during the gap cannot send an early key-up', () async {
+    core.zwiftMdnsEmulator.isConnected.value = true;
+    IAPManager.instance.setProForTesting(enabled: true);
+    addTearDown(() => IAPManager.instance.setProForTesting(enabled: false));
+    const button = ZwiftButtons.shiftUpRight;
+    actions.supportedApp!.keymap.getOrCreateKeyPair(button, trigger: ButtonTrigger.longPress)
+      ..inGameAction = InGameAction.shiftUp
+      ..inGameActionValue = 2;
+    final down = actions.performAction(button, isKeyDown: true, isKeyUp: false, trigger: ButtonTrigger.longPress);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final release = await actions.performAction(
+      button,
+      isKeyDown: false,
+      isKeyUp: true,
+      trigger: ButtonTrigger.longPress,
+    );
+    expect(release, isA<Ignored>());
+    final result = await down;
+    expect(result, isA<Success>(), reason: result.message);
+    expect(feedback.cues, [ShiftCue.up]);
+  });
 
   test('a delivered shift reports up / down', () async {
     core.zwiftMdnsEmulator.isConnected.value = true;

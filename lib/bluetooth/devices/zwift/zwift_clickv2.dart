@@ -133,10 +133,7 @@ class ZwiftClickV2 extends ZwiftRide {
       // The unified controller is where unlock-with-Zwift lands the rider, so
       // the way back into the explainer has to be here too — otherwise
       // arriving on it is a one-way trip with no route to right-side-only.
-      // Empty children: unlike the left puck, this card shows its unlock
-      // warnings in every mode (below), not only in unlock-with-Zwift.
-      const UnlockToggle(children: []),
-      ...unlockWarnings(context),
+      UnlockToggle(device: this),
     ];
   }
 }

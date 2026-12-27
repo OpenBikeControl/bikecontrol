@@ -12,6 +12,7 @@ import 'package:universal_ble/universal_ble.dart';
 /// Serves rider metrics that BikeControl itself sourced, rather than ones
 /// relayed from the trainer.
 class SensorDefinition extends BleDefinition {
+  bool Function()? sendsRidingData;
   static const String HEART_RATE_SERVICE_UUID = '0000180d-0000-1000-8000-00805f9b34fb';
   static const String HEART_RATE_MEASUREMENT_UUID = '00002a37-0000-1000-8000-00805f9b34fb';
 

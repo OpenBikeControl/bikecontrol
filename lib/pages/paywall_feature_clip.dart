@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:bike_control/widgets/ui/bk_bottom_sheet.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show recordError;
-import 'package:bike_control/models/shifting_config.dart';
 import 'package:bike_control/utils/reduced_motion.dart';
 import 'package:bike_control/utils/window_size.dart';
 import 'package:bike_control/widgets/drivetrain/drivetrain_view.dart';
@@ -153,9 +152,7 @@ class _PaywallDrivetrainDemoState extends State<PaywallDrivetrainDemo> {
       gear: step.gear,
       gearCount: PaywallDrivetrainDemo.gearCount,
       frontShift: true,
-      largeRingActive: step.large,
-      smallChainringTeeth: ShiftingConfig.smallChainringDefault,
-      largeChainringTeeth: ShiftingConfig.largeChainringDefault,
+      frontPosition: step.large ? 2 : 1,
       moving: _playing,
       cadence: 85,
     );

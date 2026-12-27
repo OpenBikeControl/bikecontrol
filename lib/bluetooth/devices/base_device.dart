@@ -34,13 +34,8 @@ enum DeviceSetupNeed {
   /// such a controller turns up.
   setup,
 
-  /// A recurring unlock: a controller Zwift locks to its own app, until it has
-  /// been unlocked again. A chore every day, so it is shown, never pushed.
+  /// The controller reported a lock or requires direct setup in Zwift.
   unlock,
-
-  /// Such a controller with an unlock on record that nothing has confirmed
-  /// since it connected: it most likely works, and one button press tells.
-  confirmUnlock,
 }
 
 abstract class BaseDevice {
@@ -107,6 +102,10 @@ abstract class BaseDevice {
   Timer? _singleClickTimer;
   Timer? _repeatTimer;
   bool _repeatInFlight = false;
+
+  /// When the current press began and how often it repeated, for the log.
+  DateTime? _pressedAt;
+  int _repeatCount = 0;
   Set<ControllerButton> _previouslyPressedButtons = <ControllerButton>{};
   // A multi-button press already fired; until every button is up, what is
   // left held is that press being let go, not a new one.
@@ -197,6 +196,8 @@ abstract class BaseDevice {
       if (wasAlreadyPressed) {
         return;
       }
+      _pressedAt = DateTime.now();
+      _repeatCount = 0;
 
       final hasSingleAction = _hasTriggerAction(button, ButtonTrigger.singleClick);
       final hasDoubleAction = _hasTriggerAction(button, ButtonTrigger.doubleClick);
@@ -226,7 +227,16 @@ abstract class BaseDevice {
   }
 
   Future<void> _handleButtonsReleased() async {
-    actionStreamInternal.add(LogNotification('Buttons released'));
+    final pressedAt = _pressedAt;
+    _pressedAt = null;
+    // A repeat turns one press into several: the log has to show how long the
+    // button was down for us, as a late release looks like a long press.
+    final held = pressedAt == null || _repeatCount == 0
+        ? ''
+        : ' after ${(DateTime.now().difference(pressedAt).inMilliseconds / 1000).toStringAsFixed(1)} s'
+              ', fired $_repeatCount times';
+    _repeatCount = 0;
+    actionStreamInternal.add(LogNotification('Buttons released$held'));
 
     _longPressTimer?.cancel();
     _stopRepeatingSingleClick();
@@ -446,6 +456,10 @@ abstract class BaseDevice {
     return core.actionHandler.passesCommandLimitFor(button, trigger: trigger);
   }
 
+  /// Called with the outcome of every action a press on this device performed.
+  @protected
+  void onActionPerformed(ControllerButton button, ButtonTrigger trigger, ActionResult result) {}
+
   Future<void> performDown(
     List<ControllerButton> buttonsClicked, {
     ButtonTrigger trigger = ButtonTrigger.longPress,
@@ -473,6 +487,7 @@ abstract class BaseDevice {
         trigger: trigger,
       );
       if (result is Success) core.feedbackPromptService.recordCommandDelivered();
+      onActionPerformed(action, trigger, result);
 
       actionStreamInternal.add(ActionNotification(result));
       _maybeWarnCommandsLow();
@@ -504,6 +519,7 @@ abstract class BaseDevice {
       return;
     }
     _repeatInFlight = true;
+    _repeatCount++;
     try {
       await performClick([button], trigger: ButtonTrigger.singleClick);
     } finally {
@@ -537,6 +553,7 @@ abstract class BaseDevice {
         trigger: trigger,
       );
       if (result is Success) core.feedbackPromptService.recordCommandDelivered();
+      onActionPerformed(action, trigger, result);
       actionStreamInternal.add(ActionNotification(result));
       _maybeWarnCommandsLow();
     }
@@ -630,11 +647,24 @@ abstract class BaseDevice {
   /// identically-named entries can be told apart. Returns null by default.
   Widget? nameBadge(BuildContext context) => null;
 
-  /// The device name as shown to the rider. Defaults to [toString], which stays
-  /// English on purpose so logs, crash reports and notifications keep a stable
-  /// identity; only overrides that carry a translatable part (the Click V2
-  /// left/right suffix) differ from it.
-  String displayName(BuildContext context) => toString();
+  /// The device name as shown to the rider. The one the rider gave it
+  /// if any, else [defaultDisplayName]: [toString], which stays English on
+  /// purpose so logs and crash reports keep a stable identity, unless it
+  /// carries a translatable part (the Click V2 left/right suffix).
+  String displayName(BuildContext context) => customName ?? defaultDisplayName(context);
+
+  /// [displayName] without a name given by the rider.
+  String defaultDisplayName(BuildContext context) => toString();
+
+  /// The name the rider gave this device, if any.
+  String? get customName => core.settings.getDeviceName(uniqueId);
+
+  /// The name for notifications, which have no context to translate with.
+  String get shownName => customName ?? toString();
+
+  /// Whether buttons carrying this device's id start with the mapping of the
+  /// same buttons without one, i.e. the first device's of this kind.
+  bool get startsWithPlainMapping => false;
 
   /// In-game actions this device *receives* rather than sends — the fan speeds
   /// a Headwind reacts to, the incline steps a Climb takes.
@@ -666,7 +696,7 @@ abstract class BaseDevice {
           tag: 'device-header-$uniqueId',
           child: Row(
             spacing: 12,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: meta.isEmpty ? CrossAxisAlignment.center : CrossAxisAlignment.start,
             children: [
               StatusIcon(
                 icon: icon,
@@ -685,13 +715,26 @@ abstract class BaseDevice {
                     Row(
                       spacing: 6,
                       children: [
-                        Text(
-                          displayName(context),
-                          style: context.typography.base.copyWith(fontWeight: FontWeight.w600, letterSpacing: -0.2),
+                        Expanded(
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                displayName(context),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.typography.base.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
+                              if (badge != null) badge,
+                              if (isBeta) BetaPill(),
+                            ],
+                          ),
                         ),
-                        if (badge != null) badge,
-                        if (isBeta) BetaPill(),
-                        Expanded(child: SizedBox()),
                         if (!showFull && showSettingsIcon)
                           Icon(
                             LucideIcons.settings,

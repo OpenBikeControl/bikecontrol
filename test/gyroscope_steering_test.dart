@@ -6,6 +6,7 @@
 import 'package:bike_control/bluetooth/devices/gyroscope/gyroscope_steering.dart';
 import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/utils/core.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fake_sensors.dart';
@@ -87,6 +88,55 @@ Future<void> main() async {
     await steering.setUseMagnetometer(true);
     expect(core.settings.getPhoneSteeringMagnetometer(), isTrue);
     expect(GyroscopeSteering().useMagnetometer, isTrue);
+  });
+
+  group('a phone whose gyroscope reports an error', () {
+    late FakeSensorsPlatform sensors;
+    late GyroscopeSteering steering;
+    late List<String> alerts;
+
+    setUp(() async {
+      sensors = FakeSensorsPlatform.install();
+      core.settings.setPhoneSteeringEnabled(true);
+      steering = GyroscopeSteering();
+      core.connection.devices
+        ..clear()
+        ..add(steering);
+      alerts = [];
+      final sub = core.connection.actionStream.listen((n) {
+        if (n is AlertNotification) alerts.add(n.alertMessage);
+      });
+      addTearDown(() async {
+        await sub.cancel();
+        await steering.disconnect();
+        core.connection.devices.clear();
+        core.settings.setPhoneSteeringEnabled(false);
+      });
+      await steering.connect();
+    });
+
+    Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 10));
+
+    test('no gyroscope at all: phone steering goes off and says why, instead of calibrating forever', () async {
+      sensors.gyroscopeMissing();
+      await settle();
+
+      expect(alerts, hasLength(1));
+      expect(core.settings.getPhoneSteeringEnabled(), isFalse);
+      expect(core.connection.gyroscopeDevices, isEmpty);
+      expect(steering.isConnected, isFalse);
+      expect(sensors.accelerometerListened, isFalse);
+    });
+
+    test('any other error leaves phone steering on', () async {
+      sensors.gyroscopeFails(PlatformException(code: 'UNAVAILABLE'));
+      await settle();
+
+      expect(alerts, isEmpty);
+      expect(core.settings.getPhoneSteeringEnabled(), isTrue);
+      expect(steering.isConnected, isTrue);
+      expect(sensors.gyroscopeListened, isTrue);
+    });
   });
 
   group('live data', () {

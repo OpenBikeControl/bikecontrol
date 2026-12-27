@@ -199,13 +199,7 @@ Future<void> main() async {
         tester,
         name: '02_trigger_popup',
         width: 300,
-        builder: (context) => buildTriggerAssignmentMenu(
-          context: context,
-          device: clickV2,
-          button: shiftUp,
-          keymap: keymap,
-          onUpdate: () {},
-        ),
+        builder: (_) => buildTriggerAssignmentMenu(button: shiftUp, keymap: keymap, onPick: (_) {}),
       ),
     );
   });

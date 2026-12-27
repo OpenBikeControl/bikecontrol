@@ -26,7 +26,7 @@ class OverlayShowResult {
   };
 }
 
-/// The trainer's current [FitnessBikeDefinition] (`ProxyDevice.fitnessBikeListenable`).
+/// The trainer's current [FitnessBikeDefinition] (`ProxyDevice.liveFitnessBike`).
 /// The trainer builds a fresh definition on every (re)connect, so a
 /// controller can't stay on the def it was shown with: it follows this, for
 /// both what it displays and what its buttons shift. Null while no trainer is
@@ -46,6 +46,11 @@ abstract class TrainerOverlayController {
   /// Live-update the overlay window opacity in `[0.2, 1.0]`. Desktop-only;
   /// no-op on platforms whose overlay has no adjustable window alpha.
   void updateOpacity(double opacity);
+
+  /// Live-update the overlay's size (see `overlay_scale.dart`): the card and
+  /// its window grow by [scale]. Desktop and Android; a no-op where the
+  /// system sizes the overlay (iOS). Persisting it is the caller's job.
+  void updateScale(double scale);
 
   /// Re-assert the overlay's position at the top of the system window stack
   /// without tearing down its Dart state.
@@ -84,6 +89,8 @@ class NoOpOverlayController implements TrainerOverlayController {
   void updateFields(Set<OverlayField> fields) {}
   @override
   void updateOpacity(double opacity) {}
+  @override
+  void updateScale(double scale) {}
   @override
   Future<void> reassert() async {}
 }

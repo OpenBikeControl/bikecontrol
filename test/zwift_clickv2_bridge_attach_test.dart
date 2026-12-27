@@ -1,4 +1,5 @@
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart' show ZwiftButtonPhase;
 import 'package:bike_control/bluetooth/emulation/emulated_ble_platform.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
@@ -84,6 +85,9 @@ void main() {
   test('disconnecting the Click stops the shared bridge when only a lingering SensorDefinition is left', () async {
     UniversalBle.setInstance(FakeUniversalBlePlatform());
     final click = ZwiftClickV2(BleDevice(deviceId: 'click-v2', name: 'Zwift Click'));
+    // Disconnected on purpose, while still connected: a dropped link would
+    // keep the definition on the bridge for a while instead.
+    click.isConnected = true;
     final clickDef = _clickDefinition();
     click.debugSetClickDef(clickDef);
     final sensorDef = SensorDefinition();
@@ -113,6 +117,7 @@ void main() {
     expect(ftmsEmulator.composite.children, contains(def));
 
     click.isUnlocked.value = true;
+    expect(click.buttonState.value.phase, ZwiftButtonPhase.verifying);
     await Future<void>.delayed(Duration.zero);
 
     expect(ftmsEmulator.composite.children, isNot(contains(def)));

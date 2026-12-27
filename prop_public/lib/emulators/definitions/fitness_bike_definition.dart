@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:prop/emulators/ble_definition.dart';
+import 'package:prop/emulators/definitions/trainer_own_gear.dart';
 import 'package:prop/transports/ble_trainer_transport.dart';
 import 'package:prop/transports/trainer_transport.dart';
 import 'package:universal_ble/universal_ble.dart';
@@ -19,6 +20,27 @@ import 'package:universal_ble/universal_ble.dart';
 /// - Pushes synthetic `ZWIFT_ASYNC` (LEB128) and `INDOOR_BIKE_DATA`
 ///   notifications to the connected client at 1 Hz.
 class FitnessBikeDefinition extends BleDefinition {
+  bool Function()? offerRoadFeel, zwiftRoadFeel, reportGearToApp, gearIndexPageUnwrapped;
+  bool Function()? readTrainerOwnGear, useTrainerOwnGears, resetTrainerOwnGear;
+  int? get trainerOwnPowerW => null;
+  int? get trainerOwnCadenceRpm => null;
+  int? get trainerOwnHeartRateBpm => null;
+  bool get hasTrainerOwnGearSource => false;
+  bool get hasTrainerOwnGearService => false;
+  bool get trainerShiftsByItself => false;
+  bool get trainerShifterConnected => false;
+  bool get isManualErg => false;
+  String? get trainerOwnGearSummary => null;
+  String? get foreignControlSummary => null;
+  final foreignControllerSuspected = ValueNotifier(false);
+  final appSendsNoWind = ValueNotifier(false);
+  final trainerGearsInEffect = ValueNotifier(false);
+  final trainerOwnShifter = ValueNotifier<({String name})?>(null);
+  final trainerOwnGear = ValueNotifier<TrainerOwnGear?>(null);
+  TrainerOwnGear? get shownTrainerOwnGear => null;
+  void reportTrainerOwnGear(TrainerOwnGear? gear) {}
+  void syncTrainerOwnGear() {}
+
   final BleDevice connectedDevice;
   final List<BleService> connectedDeviceServices;
   final ValueNotifier<String> data;
@@ -160,6 +182,8 @@ class FitnessBikeDefinition extends BleDefinition {
   /// trainer does not speak it.
   String get zwiftHandshakeSummary => 'n/a';
 
+  String? get trainerLinkSummary => null;
+
   /// Compact native gear-acknowledgement line for the support bundle; 'n/a'
   /// when the trainer does not speak it.
   String get gearEchoSummary => 'n/a';
@@ -200,15 +224,16 @@ class FitnessBikeDefinition extends BleDefinition {
 
   void setManualErgPower(param0) {}
 
-  bool shiftUp() {
+  bool shiftUp({bool keepErg = false}) {
     return false;
   }
 
-  bool shiftDown() {
+  bool shiftDown({bool keepErg = false}) {
     return false;
   }
 
-  void exitErgMode() {}
+  bool get resumesVirtualShiftingAfterErg => false;
+  void exitErgMode({bool toVirtualShifting = false}) {}
 
   void adjustIntensity(double d) {}
 
@@ -224,7 +249,7 @@ class FitnessBikeDefinition extends BleDefinition {
 
   void resetGearRatios() {}
 
-  void setTargetGear(int i) {}
+  bool setTargetGear(int i, {bool keepErg = false}) => false;
 
   // FAKE placeholder UUID.
   static const String FEC_BLE_SERVICE_UUID = '00000000-0000-0000-0000-0000000000c0';
@@ -236,12 +261,33 @@ class FitnessBikeDefinition extends BleDefinition {
   }
 
   bool _frontShiftEnabled = false;
-  int _smallChainringTeeth = 34;
-  int _largeChainringTeeth = 50;
+  static const double minChainringTeeth = 20;
+  static const double maxChainringTeeth = 99;
+  double _smallChainringTeeth = 34;
+  double? _middleChainringTeeth;
+  double _largeChainringTeeth = 50;
   final ValueNotifier<FrontRing> _frontRingN = ValueNotifier<FrontRing>(FrontRing.small);
   ValueListenable<FrontRing> get frontRing => _frontRingN;
-  int get smallChainringTeeth => _smallChainringTeeth;
-  int get largeChainringTeeth => _largeChainringTeeth;
+  double get smallChainringTeeth => _smallChainringTeeth;
+  double? get middleChainringTeeth => _middleChainringTeeth;
+  double get largeChainringTeeth => _largeChainringTeeth;
+
+  List<FrontRing> get _frontRings => [
+    FrontRing.small,
+    if (_middleChainringTeeth != null) FrontRing.middle,
+    FrontRing.large,
+  ];
+
+  /// The rings' teeth, smallest first: two or three.
+  List<double> get chainringTeeth => [
+    _smallChainringTeeth,
+    if (_middleChainringTeeth case final middle?) middle,
+    _largeChainringTeeth,
+  ];
+
+  /// The ring in use, counted from 1 at the smallest.
+  int get frontPosition => _frontRings.indexOf(_frontRingN.value) + 1;
+  double get activeChainringTeeth => chainringTeeth[frontPosition - 1];
   bool get frontShiftEnabled => _frontShiftEnabled;
 
   void setFrontShiftEnabled(bool enabled) {
@@ -249,9 +295,10 @@ class FitnessBikeDefinition extends BleDefinition {
     if (!enabled) _frontRingN.value = FrontRing.small;
   }
 
-  void setChainringTeeth(int small, int large) {
-    _smallChainringTeeth = small;
-    _largeChainringTeeth = large;
+  void setChainringTeeth(num small, num large, {num? middle}) {
+    _smallChainringTeeth = small.toDouble();
+    _middleChainringTeeth = middle?.toDouble();
+    _largeChainringTeeth = large.toDouble();
     _frontRingN.value = FrontRing.small;
   }
 
@@ -304,7 +351,7 @@ class FitnessBikeDefinition extends BleDefinition {
   /// The rider's real chain on the trainer (chainring / cog).
   double _realChainRatio = 2.0;
   double get realChainRatio => _realChainRatio;
-  void setRealChainRatio(double ratio) {
+  void setRealChainRatio(double ratio, {bool? setByRider}) {
     _realChainRatio = ratio;
   }
 
@@ -333,9 +380,9 @@ class FitnessBikeDefinition extends BleDefinition {
 
   void restoreControlState(TrainerControlSnapshot snapshot) {}
 
-  bool toggleFrontChainring() {
+  bool toggleFrontChainring({bool keepErg = false}) {
     if (!_frontShiftEnabled) return false;
-    _frontRingN.value = _frontRingN.value == FrontRing.small ? FrontRing.large : FrontRing.small;
+    _frontRingN.value = _frontRings[frontPosition % _frontRings.length];
     return true;
   }
 }
@@ -361,7 +408,7 @@ enum ZwiftGearEchoVerdict {
   riderOverrideKept,
 }
 
-enum FrontRing { small, large }
+enum FrontRing { small, middle, large }
 
 /// Where the rider's real chain sits on the trainer, when it is far enough off
 /// the middle to hurt virtual shifting.

@@ -37,7 +37,7 @@ class ClickLogic {
   static void startKeepAwakeIfPending() {}
 
   /// Forgets the right puck and clears the status.
-  static void forgetKeepAwake() {}
+  static void forgetKeepAwake([String? deviceId]) {}
 
   static bool isResetting(String deviceId) => _resettingDevices.contains(deviceId);
 
@@ -48,7 +48,11 @@ class ClickLogic {
 
   static void processData(Uint8List bytes, {required String deviceId, required List<BleService> services}) {}
 
+  static void observeLockStatus(Uint8List bytes, {required String deviceId}) {}
+
   static Future<void> setupHandshake(List<BleService> services, String deviceId, {required bool isRight}) async {}
+
+  static void stopRestarts(String deviceId) {}
 
   static void resetTimer() {}
 }

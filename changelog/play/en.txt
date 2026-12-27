@@ -1,5 +1,10 @@
-8.1.0
-New: Help assistant – instant answers about your setup, right in the Help Center
-New: button action "Trainer: Set ERG Target" – one press, straight to your watts (Pro)
-New: ERG in % of FTP, manual ERG up to 2000 W, and a big ride data view (Pro)
-New: record a second power, heart rate or cadence sensor beside the main one and compare both after the ride, in detail too (Pro)
+8.4.0
+- Set your own slope and wind with BikeControl as the trainer app.
+- "Like my bike": wheel size, three chainrings, decimal teeth.
+- Garmin Tacx Alpine and Wattbike Atom shifters (beta).
+- Panoroad: Zwift paddles look around and brake.
+- KICKR CLIMB follows the gradient on its own.
+- The overlay shows the gear number again.
+- BikeControl in Czech.
+- A trainer that goes silent mid-ride reconnects by itself.
+- Fixes for Zwift Click V2, SRAM AXS front shifting and Rizer/Sterzo steering.

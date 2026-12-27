@@ -4,6 +4,8 @@
 // they want.
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+
 // ignore: depend_on_referenced_packages
 import 'package:sensors_plus_platform_interface/sensors_plus_platform_interface.dart';
 
@@ -43,6 +45,19 @@ class FakeSensorsPlatform extends SensorsPlatform {
     requestedPeriods['magnetometer'] = samplingPeriod;
     return _magnetometer.stream;
   }
+
+  /// What sensors_plus reports on an Android phone without a gyroscope: no
+  /// samples, just this error, a moment after it was listened to.
+  void gyroscopeMissing() => _gyroscope.addError(
+    PlatformException(
+      code: 'NO_SENSOR',
+      message: 'Sensor not found',
+      details: 'It seems that your device has no Gyroscope sensor',
+    ),
+  );
+
+  /// Any other failure of the gyroscope stream.
+  void gyroscopeFails(Object error) => _gyroscope.addError(error);
 
   /// A handlebar-mounted phone at rest: gravity on z, nothing else.
   void still(DateTime at) {

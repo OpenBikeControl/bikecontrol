@@ -1,6 +1,6 @@
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
-import 'package:bike_control/bluetooth/devices/elite/elite_rizer.dart';
 import 'package:bike_control/bluetooth/devices/sensors/ble_sensor_device.dart';
+import 'package:bike_control/bluetooth/devices/steering_device.dart';
 import 'package:bike_control/bluetooth/devices/wahoo/wahoo_kickr_headwind.dart';
 import 'package:bike_control/bluetooth/incline/manual_incline_device.dart';
 import 'package:bike_control/services/sensors/sensor_quantity.dart';
@@ -14,7 +14,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 /// What an accessory reports, live: the values its row on Devices shows.
 Listenable accessoryReadoutListenable(BluetoothDevice device) => Listenable.merge([
   if (device is ManualInclineDevice) ...[device.inclineApplied, device.inclineReported],
-  if (device is EliteRizer) device.steeringAngle,
+  if (device is SteeringDevice) (device as SteeringDevice).steeringAngle,
   if (device is WahooKickrHeadwind) ...[device.mode, device.speed, device.follow],
   if (device is BleSensorDevice)
     for (final quantity in device.source.provides) device.source.readingFor(quantity),
@@ -36,7 +36,7 @@ String formatSteeringAngle(double gaugeAngle) {
   return degrees > 0 ? '← $degrees°' : '${-degrees}° →';
 }
 
-/// "Incline 4.5% · Steering 12° →" for a Rizer, "Fan 50%" for a Headwind,
+/// "Incline 4.5% · Steering 12° →" for a Rizer or Alpine, "Fan 50%" for a Headwind,
 /// "142 bpm" for a heart rate strap; null
 /// while the accessory is not connected or has nothing to report yet.
 String? accessoryReadout(BuildContext context, BluetoothDevice device) {
@@ -45,7 +45,8 @@ String? accessoryReadout(BuildContext context, BluetoothDevice device) {
   final parts = <String>[
     if (device is ManualInclineDevice && device.inclineShown != null)
       l.inclineRideReadout(formatIncline001(device.inclineShown)),
-    if (device is EliteRizer) l.accessorySteeringReadout(formatSteeringAngle(device.steeringAngle.value)),
+    if (device is SteeringDevice)
+      l.accessorySteeringReadout(formatSteeringAngle((device as SteeringDevice).steeringAngle.value)),
     if (device is WahooKickrHeadwind &&
         (device.mode.value != HeadwindMode.unknown || device.follow.value != HeadwindFollow.none))
       l.accessoryFanReadout(

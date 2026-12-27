@@ -46,6 +46,28 @@ abstract class KeyPressSimulatorPlatform extends PlatformInterface {
     throw UnimplementedError('simulateMouseClick() has not been implemented.');
   }
 
+  /// Like [simulateKeyPress], but always for whichever app is in front.
+  Future<void> simulateKeyPressInFront({
+    required PhysicalKeyboardKey key,
+    List<ModifierKey> modifiers = const [],
+    bool keyDown = true,
+  }) {
+    throw UnimplementedError('simulateKeyPressInFront() has not been implemented.');
+  }
+
+  /// Brings the app named like one of [apps] to the front or, when it already
+  /// is, the app used before it. Answers with the name of the app now in front
+  /// and whether it is one of [apps].
+  Future<({String name, bool isTarget})> switchApp(List<String> apps) {
+    throw UnimplementedError('switchApp() has not been implemented.');
+  }
+
+  /// What is in front: `target` for one of [apps], `self` for this app,
+  /// otherwise `other`.
+  Future<String> frontApp(List<String> apps) {
+    throw UnimplementedError('frontApp() has not been implemented.');
+  }
+
   Future<void> simulateMediaKey(PhysicalKeyboardKey mediaKey) {
     throw UnimplementedError('simulateMediaKey() has not been implemented.');
   }

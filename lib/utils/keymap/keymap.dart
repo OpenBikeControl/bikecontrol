@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:accessibility/accessibility.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart';
+import 'package:bike_control/services/screen_actions/screen_actions.dart';
 import 'package:bike_control/utils/actions/android.dart';
 import 'package:bike_control/utils/ble_device_ids.dart';
 import 'package:bike_control/utils/core.dart';
@@ -20,7 +21,9 @@ import '../../bluetooth/devices/elite/elite_square.dart';
 import '../actions/base_actions.dart';
 import 'apps/bike_control.dart';
 import 'apps/custom_app.dart';
+import 'apps/my_whoosh.dart';
 import 'apps/supported_app.dart';
+import 'my_whoosh_emotes.dart';
 
 enum AndroidSystemAction {
   back('Back', LucideIcons.chevronLeft, GlobalAction.back),
@@ -96,20 +99,7 @@ class Keymap {
     if (existing != null) {
       if (existing.buttons.length > 1) {
         existing.buttons.remove(button);
-        final keyPair = KeyPair(
-          touchPosition: existing.touchPosition,
-          buttons: [button],
-          physicalKey: existing.physicalKey,
-          logicalKey: existing.logicalKey,
-          modifiers: List.of(existing.modifiers),
-          trigger: existing.trigger,
-          inGameAction: existing.inGameAction,
-          inGameActionValue: existing.inGameActionValue,
-          androidAction: existing.androidAction,
-          androidIntentAction: existing.androidIntentAction,
-          command: existing.command,
-          screenshotPath: existing.screenshotPath,
-        );
+        final keyPair = existing.forButtons([button]);
         addKeyPair(keyPair);
         return keyPair;
       }
@@ -138,14 +128,34 @@ class Keymap {
     _updateStream.add(null);
   }
 
-  void resetForDevice(BaseDevice device) {
-    final deviceButtonNames = device.availableButtons.map((b) => b.name).toSet();
-    for (final keyPair in keyPairs) {
-      if (keyPair.buttons.any((b) => deviceButtonNames.contains(b.name))) {
-        _resetKeyPair(keyPair);
+  void resetForDevice(BaseDevice device, {required SupportedApp? template}) {
+    final buttons = device.availableButtons.toSet();
+    // Saved profiles identify buttons by name and source. Drop stale copies
+    // too, or they can reappear when the profile is decoded again.
+    final ids = {for (final b in buttons) (b.name, b.sourceDeviceId)};
+    bool belongsToDevice(ControllerButton button) =>
+        isCustom ? ids.contains((button.name, button.sourceDeviceId)) : buttons.contains(button);
+
+    final restored = <KeyPair>[];
+    for (final pair in keyPairs) {
+      final remaining = pair.buttons.where((b) => !belongsToDevice(b)).toList();
+      if (remaining.isEmpty) continue;
+      restored.add(remaining.length == pair.buttons.length ? pair : pair.forButtons(remaining));
+    }
+    final offered = template?.offeredInGameActions;
+    for (final button in buttons) {
+      final defaults = switch (template?.keymap.getKeyPairs(button)) {
+        [] when device.startsWithPlainMapping => template!.keymap.getKeyPairs(button.copyWith(sourceDeviceId: null)),
+        final pairs => pairs,
+      };
+      if (defaults == null || defaults.isEmpty) {
+        restored.add(_defaultKeyPair(button, offered, template?.keymap));
+      } else {
+        restored.addAll(defaults.map((pair) => pair.forButtons([button])));
       }
     }
-    _updateStream.add(null);
+    keyPairs = restored;
+    signalUpdate();
   }
 
   void _resetKeyPair(KeyPair keyPair) {
@@ -197,19 +207,37 @@ class Keymap {
     // second copy of the mapped one.
     final newButtons = availableButtons.filter((button) => getKeyPairs(button).isEmpty).toList();
     if (newButtons.isEmpty) return;
-    final offered = core.settings.getTrainerApp()?.offeredInGameActions;
+    final trainer = core.settings.getTrainerApp();
+    final offered = trainer?.offeredInGameActions;
     for (final button in newButtons) {
       if (_adoptLegacyMapping(button, offered)) continue;
-      addKeyPair(_defaultKeyPair(button, offered));
+      if (_copyPlainMapping(button)) continue;
+      addKeyPair(_defaultKeyPair(button, offered, trainer?.keymap));
     }
+  }
+
+  /// A further controller of a kind whose first one has buttons without a
+  /// device id (a second right Click V2) starts with that one's mapping.
+  bool _copyPlainMapping(ControllerButton button) {
+    if (button.sourceDeviceId == null) return false;
+    final connection = core.connection;
+    final device = [...connection.devices, ...connection.offlineControllers].firstOrNullWhere(
+      (d) => d.uniqueId == button.sourceDeviceId,
+    );
+    if (device == null || !device.startsWithPlainMapping) return false;
+    final pairs = getKeyPairs(button.copyWith(sourceDeviceId: null));
+    for (final pair in pairs) {
+      addKeyPair(pair.forButtons([button]));
+    }
+    return pairs.isNotEmpty;
   }
 
   /// What a start gives a button the mapping knows nothing about: the
   /// trainer app's key or touch for a similar button, and the button's
   /// built-in action only if the app can perform it — left unassigned
   /// otherwise, rather than bound to an action that goes nowhere.
-  KeyPair _defaultKeyPair(ControllerButton button, Set<InGameAction>? offered) {
-    final buttonFromBase = core.settings.getTrainerApp()?.keymap.findSimilarKeyPair(
+  KeyPair _defaultKeyPair(ControllerButton button, Set<InGameAction>? offered, Keymap? base) {
+    final buttonFromBase = base?.findSimilarKeyPair(
       button,
       trigger: ButtonTrigger.singleClick,
     );
@@ -257,7 +285,7 @@ class Keymap {
       if (legacyPairs.isEmpty) return false;
       adopted = {for (final kp in legacyPairs.reversed) kp.trigger: kp};
     } else {
-      final fallback = _defaultKeyPair(button, offered);
+      final fallback = _defaultKeyPair(button, offered, core.settings.getTrainerApp()?.keymap);
       adopted = {
         for (final kp in legacyPairs)
           if (!_isAppendedDefault(kp, button, fallback)) kp.trigger: kp,
@@ -271,22 +299,7 @@ class Keymap {
     for (final trigger in ButtonTrigger.values) {
       final legacy = adopted[trigger];
       if (legacy == null) continue;
-      addKeyPair(
-        KeyPair(
-          buttons: [button],
-          physicalKey: legacy.physicalKey,
-          logicalKey: legacy.logicalKey,
-          modifiers: List.of(legacy.modifiers),
-          touchPosition: legacy.touchPosition,
-          trigger: legacy.trigger,
-          inGameAction: legacy.inGameAction,
-          inGameActionValue: legacy.inGameActionValue,
-          androidAction: legacy.androidAction,
-          androidIntentAction: legacy.androidIntentAction,
-          command: legacy.command,
-          screenshotPath: legacy.screenshotPath,
-        ),
-      );
+      addKeyPair(legacy.forButtons([button]));
     }
     return true;
   }
@@ -362,6 +375,21 @@ class KeyPair {
     }
   }
 
+  KeyPair forButtons(List<ControllerButton> buttons) => KeyPair(
+    touchPosition: touchPosition,
+    buttons: buttons,
+    physicalKey: physicalKey,
+    logicalKey: logicalKey,
+    modifiers: List.of(modifiers),
+    trigger: trigger,
+    inGameAction: inGameAction,
+    inGameActionValue: inGameActionValue,
+    androidAction: androidAction,
+    androidIntentAction: androidIntentAction,
+    command: command,
+    screenshotPath: screenshotPath,
+  );
+
   String? get fullAndroidIntentAction {
     final suffix = androidIntentAction?.trim();
     if (suffix == null || suffix.isEmpty) return null;
@@ -382,6 +410,20 @@ class KeyPair {
     } else if (trigger == ButtonTrigger.longPress) {
       trigger = ButtonTrigger.singleClick;
     }
+  }
+
+  /// The choices a Shift Up/Down offers for how many gears one press moves.
+  static const List<int> gearsPerPressOptions = [1, 2, 3, 4];
+
+  /// Whether [inGameAction] is a rear shift, the one action whose
+  /// [inGameActionValue] is its gears per press.
+  bool get isShift => inGameAction == InGameAction.shiftUp || inGameAction == InGameAction.shiftDown;
+
+  /// How many gears one press moves: a Shift Up/Down's stored value (none is
+  /// one), kept within [gearsPerPressOptions]; 1 for every other action.
+  int get gearsPerPress {
+    if (!isShift) return 1;
+    return (inGameActionValue ?? 1).clamp(1, gearsPerPressOptions.last);
   }
 
   bool get isSpecialKey =>
@@ -496,6 +538,9 @@ class KeyPair {
       (touchPosition != Offset.zero &&
           core.logic.showLocalRemoteOptions &&
           core.actionHandler.supportedModes.contains(SupportedMode.touch)) ||
+      _pressedOnScreen ||
+      core.logic.isPressedOnScreen(inGameAction) ||
+      (inGameAction == InGameAction.switchApp && core.logic.showAppSwitch && core.settings.getLocalEnabled()) ||
       (inGameAction != null && core.logic.showObpActions && core.logic.obpSupportedActions.contains(inGameAction)) ||
       (inGameAction != null &&
           core.logic.showMyWhooshLink &&
@@ -566,18 +611,29 @@ class KeyPair {
   /// rider wants to know what a press does, not where it lands.
   String get actionLabel => _label(coordinates: false);
 
+  bool get _pressedOnScreen =>
+      core.logic.isPressedOnScreen(inGameAction) &&
+      (ScreenActions.offeredActions.contains(inGameAction) || inGameAction == InGameAction.emote);
+
+  /// The MyWhoosh emote this plays, over a connection or with its key.
+  MyWhooshEmote? get myWhooshEmote =>
+      inGameAction == InGameAction.emote && core.settings.getTrainerApp() is MyWhoosh
+      ? MyWhooshEmote.of(inGameActionValue)
+      : null;
+
   String _label({required bool coordinates}) {
     // Under the selected app's name for it (Rouvy's Up for a stored action bar).
     final actionTitle = displayedControllerAction(inGameAction)?.title;
     final text =
         (inGameAction != null &&
-            (core.logic.emulatorEnabled || inGameAction!.isOutsideTrainerApp || runsInSelfHostedBikeControl))
+            (core.logic.emulatorEnabled || inGameAction!.isOutsideTrainerApp || runsInSelfHostedBikeControl || _pressedOnScreen))
         ? [
-            actionTitle!,
-            if (inGameActionValue != null)
+            myWhooshEmote?.label ?? actionTitle!,
+            if (inGameActionValue != null && myWhooshEmote == null)
               switch (inGameAction) {
                 InGameAction.ergSetTarget => '$inGameActionValue W',
                 InGameAction.ergSetTargetPct => '$inGameActionValue %',
+                InGameAction.shiftUp || InGameAction.shiftDown => '$gearsPerPress×',
                 _ => '$inGameActionValue',
               },
           ].joinToString(separator: ': ')
@@ -619,6 +675,7 @@ class KeyPair {
       if (baseKey.trim().isEmpty) {
         return 'Space';
       }
+      if (myWhooshEmote case final emote?) return emote.label;
       return baseKey + (inGameAction != null ? ' ($actionTitle)' : '');
     }
 

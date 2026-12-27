@@ -21,14 +21,13 @@ ControllerInput controller({
   bool hasKnownButtons = true,
   bool requiresBluetooth = true,
   bool? unlocked,
-  String? unlockedUntil,
-  bool unlockUncertain = false,
   bool unlockIsRideV2 = false,
   bool? sramSetupDone,
   bool? shimanoSetupDone,
   bool sramCanRestore = false,
   bool needsUnlockModeChoice = false,
   bool clickV2NeedsLeftSide = false,
+  bool isMediaRemote = false,
 }) {
   return ControllerInput(
     deviceId: deviceId,
@@ -38,14 +37,13 @@ ControllerInput controller({
     hasKnownButtons: hasKnownButtons,
     requiresBluetooth: requiresBluetooth,
     unlocked: unlocked,
-    unlockedUntil: unlockedUntil,
-    unlockUncertain: unlockUncertain,
     unlockIsRideV2: unlockIsRideV2,
     sramSetupDone: sramSetupDone,
     shimanoSetupDone: shimanoSetupDone,
     sramCanRestore: sramCanRestore,
     needsUnlockModeChoice: needsUnlockModeChoice,
     clickV2NeedsLeftSide: clickV2NeedsLeftSide,
+    isMediaRemote: isMediaRemote,
   );
 }
 
@@ -219,6 +217,53 @@ void main() {
     });
   });
 
+  // Media keys show up as a controller of their own, also when a controller
+  // paired in the system's Bluetooth sends them. A rider whose controller is
+  // mapped and ready read "Map your buttons" for it as something left to do.
+  group('a media remote with nothing mapped', () {
+    final remote = controller(
+      deviceId: 'HID Device',
+      name: 'Bluetooth Media Remote',
+      hasMappedButtons: false,
+      requiresBluetooth: false,
+      isMediaRemote: true,
+    );
+    final click = controller(deviceId: 'click', name: 'Zwift Click');
+
+    test('beside a mapped controller: Ready, and no step left', () {
+      final banner = deriveBanner(buildChain(ChainInputs(controllers: [click, remote], app: _readyApp)));
+      expect(banner.kind, ChainBannerKind.ready);
+      expect(banner.stepsLeft, 0);
+    });
+
+    test('beside a mapped controller: mapping it stays on its card as an offer', () {
+      final chain = buildChain(ChainInputs(controllers: [click, remote], app: _readyApp));
+      final link = chain.firstWhere((l) => l.id == 'controller:HID Device');
+      final mapping = link.steps.firstWhere((s) => s.id == SetupStepId.controllerButtonsMapped);
+      expect(mapping.done, isFalse);
+      expect(mapping.optional, isTrue);
+      expect(link.status, LinkStatus.ready);
+    });
+
+    test('alone, mapping it is still the step', () {
+      final banner = deriveBanner(buildChain(ChainInputs(controllers: [remote], app: _readyApp)));
+      expect(banner.kind, ChainBannerKind.pending);
+      expect(banner.outstandingLinkIds, ['controller:HID Device']);
+    });
+
+    test('beside a controller with nothing mapped either, it still counts', () {
+      final unmapped = controller(deviceId: 'click', name: 'Zwift Click', hasMappedButtons: false);
+      final banner = deriveBanner(buildChain(ChainInputs(controllers: [unmapped, remote], app: _readyApp)));
+      expect(banner.outstandingLinkIds, contains('controller:HID Device'));
+    });
+
+    test('any other controller with nothing mapped still counts beside a mapped one', () {
+      final unmapped = controller(deviceId: 'play', name: 'Zwift Play', hasMappedButtons: false);
+      final banner = deriveBanner(buildChain(ChainInputs(controllers: [click, unmapped], app: _readyApp)));
+      expect(banner.outstandingLinkIds, contains('controller:play'));
+    });
+  });
+
   group('controller steps', () {
     test('a connected, mapped controller is ready with every step done', () {
       final chain = buildChain(ChainInputs(controllers: [controller()], app: _readyApp));
@@ -229,10 +274,7 @@ void main() {
       expect(_stepDone(link, SetupStepId.controllerInRange), isTrue);
     });
 
-    // Zwift locks the Click V2 to their own app and it stops sending presses a
-    // minute later, which is indistinguishable from a flat battery unless the
-    // chain says so. Every other controller must not grow a line it can never
-    // tick.
+    // A controller that reports a lock needs an unlock step.
     test('a locked controller carries an outstanding unlock step', () {
       final chain = buildChain(ChainInputs(controllers: [controller(unlocked: false)], app: _readyApp));
       final link = chain.byKey(ChainLinkKey.controller);
@@ -241,27 +283,6 @@ void main() {
       expect(link.activeStep?.id, SetupStepId.controllerUnlocked);
       // A card with work outstanding is never green.
       expect(link.status, LinkStatus.attention);
-    });
-
-    test('an unlock on record that no press has confirmed: the step asks for a press, not for Zwift', () {
-      final chain = buildChain(
-        ChainInputs(
-          controllers: [
-            ControllerInput(
-              deviceId: 'aa:bb',
-              name: 'Zwift Click V2',
-              presence: DevicePresence.connected,
-              hasMappedButtons: true,
-              unlocked: false,
-              unlockAwaitsPress: true,
-            ),
-          ],
-          app: _readyApp,
-        ),
-      );
-      final step = chain.byKey(ChainLinkKey.controller).activeStep!;
-      expect(step.id, SetupStepId.controllerUnlocked);
-      expect(step.variant, SetupStepVariant.unlockUnconfirmed);
     });
 
     test('a Zwift Ride V2 gets the same unlock step, marked as the Ride V2 so its hint names it', () {
@@ -287,44 +308,6 @@ void main() {
       expect(_stepDone(link, SetupStepId.controllerUnlocked), isTrue);
       expect(link.remainingSteps, 0);
       expect(link.status, LinkStatus.ready);
-    });
-
-    // Deliberately the one done step that carries detail: an unlock expires, so
-    // a bare tick would hide that it comes back tomorrow.
-    test('a finished unlock step carries its deadline and its certainty', () {
-      final chain = buildChain(
-        ChainInputs(
-          controllers: [controller(unlocked: true, unlockedUntil: 'Friday, 14:30', unlockUncertain: true)],
-          app: _readyApp,
-        ),
-      );
-      final step = chain
-          .byKey(ChainLinkKey.controller)
-          .steps
-          .firstWhere(
-            (s) => s.id == SetupStepId.controllerUnlocked,
-          );
-      expect(step.done, isTrue);
-      expect(step.hintArg, 'Friday, 14:30');
-      // BikeControl cannot read the lock state back, so "unlocked" is a guess
-      // and the label has to say so.
-      expect(step.uncertain, isTrue);
-    });
-
-    test('a confirmed unlock is not marked uncertain', () {
-      final chain = buildChain(
-        ChainInputs(
-          controllers: [controller(unlocked: true, unlockedUntil: 'Friday, 14:30')],
-          app: _readyApp,
-        ),
-      );
-      final step = chain
-          .byKey(ChainLinkKey.controller)
-          .steps
-          .firstWhere(
-            (s) => s.id == SetupStepId.controllerUnlocked,
-          );
-      expect(step.uncertain, isFalse);
     });
 
     // A Di2 whose button mode is not on yet shifts by itself and sends nothing,
@@ -673,11 +656,35 @@ void main() {
 
     test('Bluetooth being off leaves the first step as the active one', () {
       final chain = buildChain(
-        ChainInputs(bluetoothReady: false, controllers: [controller()], app: _readyApp),
+        ChainInputs(
+          bluetoothReady: false,
+          controllers: [controller(presence: DevicePresence.remembered)],
+          app: _readyApp,
+        ),
       );
       final link = chain.byKey(ChainLinkKey.controller);
       expect(link.activeStep!.id, SetupStepId.controllerBluetoothReady);
       expect(link.status, LinkStatus.attention);
+    });
+
+    // The platform's Bluetooth state can lag behind (iOS reports "unknown"
+    // for a while): riders read "Turn on Bluetooth" beside a controller that
+    // was connected and shifting.
+    test('a connected Bluetooth controller proves Bluetooth is on', () {
+      final chain = buildChain(
+        ChainInputs(
+          bluetoothReady: false,
+          controllers: [
+            controller(deviceId: 'click'),
+            controller(deviceId: 'play', presence: DevicePresence.remembered),
+          ],
+          app: _readyApp,
+        ),
+      );
+      for (final link in chain.allOf(ChainLinkKey.controller)) {
+        expect(_stepDone(link, SetupStepId.controllerBluetoothReady), isTrue, reason: link.id);
+      }
+      expect(chain.firstWhere((l) => l.id == 'controller:click').status, LinkStatus.ready);
     });
 
     test('a non-Bluetooth controller has no Bluetooth step at all', () {

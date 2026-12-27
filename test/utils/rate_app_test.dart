@@ -13,11 +13,14 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('dev.britannio.in_app_review');
   final calls = <String>[];
+  final arguments = <Object?>[];
 
   setUp(() {
     calls.clear();
+    arguments.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call.method);
+      arguments.add(call.arguments);
       return call.method == 'isAvailable' ? true : null;
     });
   });
@@ -33,8 +36,31 @@ void main() {
     expect(calls, ['openStoreListing']);
   });
 
-  test('iOS asks for the in-app review sheet when available', () async {
+  // Apple shows the in-app sheet at most three times a year and never again
+  // once the rider has rated, while still reporting success, so a tap on
+  // "Leave a review" would silently do nothing.
+  test('iOS opens the App Store review page, never the quota-limited sheet', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await requestAppRating();
+    expect(calls, ['openStoreListing']);
+  });
+
+  // The plugin builds "apps.apple.com/app/id<appStoreId>" itself, so an id
+  // that already starts with "id" yields ".../app/idid…", which is a 404.
+  test('the App Store id is passed without the "id" prefix', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await requestAppRating();
+    expect(arguments.single, '6753721284');
+  });
+
+  test('macOS opens the App Store review page, never the quota-limited sheet', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    await requestAppRating();
+    expect(calls, ['openStoreListing']);
+  });
+
+  test('Windows still asks for the in-app review dialog when available', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     await requestAppRating();
     expect(calls, ['isAvailable', 'requestReview']);
   });

@@ -6,6 +6,8 @@
 
 #include <memory>
 
+#include "screen_reader.h"
+
 namespace keypress_simulator_windows {
 
 class KeypressSimulatorWindowsPlugin : public flutter::Plugin {
@@ -38,6 +40,9 @@ class KeypressSimulatorWindowsPlugin : public flutter::Plugin {
   void HandleMethodCall(
       const flutter::MethodCall<flutter::EncodableValue>& method_call,
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
+
+ private:
+  std::unique_ptr<ScreenReader> screen_reader_;
 };
 
 }  // namespace keypress_simulator_windows

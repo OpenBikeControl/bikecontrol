@@ -7,6 +7,7 @@ import 'package:bike_control/bluetooth/devices/magene/onelap_key.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.dart';
 import 'package:bike_control/bluetooth/devices/shimano/shimano_di2.dart';
 import 'package:bike_control/bluetooth/devices/stages/stages_smart_bike.dart';
+import 'package:bike_control/bluetooth/devices/wattbike/wattbike_atom.dart';
 import 'package:bike_control/bluetooth/devices/tacx/tacx_neo_bike.dart';
 import 'package:bike_control/bluetooth/devices/wahoo/wahoo_kickr_bike_shift.dart';
 import 'package:bike_control/bluetooth/devices/wheeltop/wheeltop_eds.dart';
@@ -99,6 +100,17 @@ enum InGameAction {
   mapToggle('Map Toggle', icon: LucideIcons.map),
   spectateRider('Spectate Rider', icon: LucideIcons.eye),
 
+  /// OpenBikeControl `0x1C`: turns the rider's view left / right by how far
+  /// an analog input is pulled. A value, never a press — only an input with
+  /// analog travel (the Zwift paddles) can carry it.
+  lookAround('Look Around', icon: LucideIcons.binoculars),
+
+  // on-screen buttons of the trainer app
+  junctionNext('Junction: Next Direction', icon: LucideIcons.split),
+  ergToggle('ERG On/Off', icon: LucideIcons.zap),
+  workoutIntensityUp('Workout: Intensity Up', icon: LucideIcons.trendingUp),
+  workoutIntensityDown('Workout: Intensity Down', icon: LucideIcons.trendingDown),
+
   // trainer control
   trainerSwitchMode(
     'Trainer: Switch ERG/SIM',
@@ -119,7 +131,8 @@ enum InGameAction {
 
   // device / system
   calibratePhoneSteering('Calibrate Steering', icon: LucideIcons.wrench, isOutsideTrainerApp: true),
-  screenRecording('Record Screen', icon: LucideIcons.video, isOutsideTrainerApp: true);
+  screenRecording('Record Screen', icon: LucideIcons.video, isOutsideTrainerApp: true),
+  switchApp('Switch App', icon: LucideIcons.appWindow, isOutsideTrainerApp: true);
 
   final String englishTitle;
 
@@ -201,6 +214,11 @@ enum InGameAction {
       InGameAction.changeRoute => l.actionChangeRoute,
       InGameAction.mapToggle => l.actionMapToggle,
       InGameAction.spectateRider => l.actionSpectateRider,
+      InGameAction.lookAround => l.actionLookAround,
+      InGameAction.junctionNext => l.actionJunctionNext,
+      InGameAction.ergToggle => l.actionErgToggle,
+      InGameAction.workoutIntensityUp => l.actionWorkoutIntensityUp,
+      InGameAction.workoutIntensityDown => l.actionWorkoutIntensityDown,
       InGameAction.trainerSwitchMode => l.actionTrainerSwitchMode,
       InGameAction.zoneMode => l.actionZoneMode,
       InGameAction.trainerIntensityUp => l.actionTrainerIntensityUp,
@@ -210,6 +228,7 @@ enum InGameAction {
       InGameAction.frontShift => l.actionFrontShift,
       InGameAction.calibratePhoneSteering => l.actionCalibratePhoneSteering,
       InGameAction.screenRecording => l.actionScreenRecording,
+      InGameAction.switchApp => l.actionSwitchApp,
     };
   }
 
@@ -289,13 +308,16 @@ class ControllerButton {
   /// The name alone, for where its controller is already named (its own card).
   String get plainName => name.splitByUpperCase();
 
-  /// The name, and the end of its controller's id when another controller
+  /// The name, and the name given to its controller or the end of its id when another controller
   /// the app knows (connected or remembered) has a button of the same name —
   /// two Cycplus remotes each have a "Shift Up". With one, the id is noise.
   String get displayName {
     if (sourceDeviceId == null || !_nameSharedWithAnotherController) {
       return name.splitByUpperCase();
     }
+
+    final given = core.settings.getDeviceName(sourceDeviceId!);
+    if (given != null) return '${name.splitByUpperCase()} ($given)';
 
     final shortenedId = sourceDeviceId!.length <= _deviceIdSuffixLength
         ? sourceDeviceId!
@@ -350,6 +372,8 @@ class ControllerButton {
     return name;
   }
 
+  /// [icon] doesn't count: a saved keymap doesn't store it, so a button loaded
+  /// from one would never equal the same button being pressed.
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -359,12 +383,11 @@ class ControllerButton {
           identifier == other.identifier &&
           action == other.action &&
           color == other.color &&
-          icon == other.icon &&
           label == other.label &&
           sourceDeviceId == other.sourceDeviceId;
 
   @override
-  int get hashCode => Object.hash(name, action, identifier, color, icon, label, sourceDeviceId);
+  int get hashCode => Object.hash(name, action, identifier, color, label, sourceDeviceId);
 
   static List<ControllerButton> get values => [
     ...SterzoButtons.values,
@@ -373,6 +396,7 @@ class ControllerButton {
     ...EliteSquareButtons.values,
     ...WahooKickrShiftButtons.values,
     ...StagesSmartBikeButtons.values,
+    ...WattbikeAtomButtons.values,
     ...TacxNeoBikeButtons.values,
     ...CycplusBc2Buttons.values,
     ...CycplusT7hButtons.values,

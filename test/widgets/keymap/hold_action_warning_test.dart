@@ -213,12 +213,15 @@ Future<void> main() async {
       await pump(tester, const Size(1280, 800));
       final row = find.byKey(ValueKey('mapping-row-${left.name}'));
       expect(marker('mapping-row-${left.name}'), findsOneWidget);
+      await tester.ensureVisible(row);
       await tester.tap(row);
       await tester.pump(const Duration(milliseconds: 400));
       expect(marker('mapping-trigger-card-doubleClick'), findsOneWidget);
       expect(marker('mapping-trigger-card-longPress'), findsNothing);
 
-      await tester.tap(find.byKey(const ValueKey('mapping-trigger-card-doubleClick')));
+      final card = find.byKey(const ValueKey('mapping-trigger-card-doubleClick'));
+      await tester.ensureVisible(card);
+      await tester.tap(card);
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
       expect(find.byKey(const ValueKey('hold-action-warning')), findsOneWidget);
 

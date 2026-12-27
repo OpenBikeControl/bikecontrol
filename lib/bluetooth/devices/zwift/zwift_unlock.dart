@@ -3,23 +3,17 @@ import 'dart:async';
 import 'package:bike_control/bluetooth/devices/base_device.dart' show DeviceSetupNeed;
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_device.dart';
-import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/pages/unlock.dart';
 import 'package:bike_control/utils/core.dart';
-import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/utils/interpreter.dart';
 import 'package:bike_control/utils/keymap/apps/custom_app.dart';
 import 'package:bike_control/utils/keymap/apps/rouvy.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
-import 'package:bike_control/utils/keymap/buttons.dart';
-import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
-import 'package:bike_control/widgets/ui/bk_pill_button.dart';
-import 'package:bike_control/widgets/ui/bk_status_dot.dart';
-import 'package:bike_control/widgets/unlock_confirm.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
-import 'package:intl/intl.dart';
+import 'package:bike_control/widgets/zwift_button_status.dart';
 import 'package:prop/emulators/definitions/zwift_click_definition.dart';
 import 'package:prop/prop.dart';
 import 'package:protobuf/protobuf.dart' as $pb;
@@ -80,7 +74,17 @@ Future<void> setZwiftUnlockInProgress(bool value, {DirconEmulator? emulator}) as
 
 /// Whether the selected trainer app unlocks a Zwift Click V2 or Ride V2
 /// itself once BikeControl is connected to it (Zwift, Rouvy).
-bool trainerAppUnlocksZwiftControllers() => core.settings.getTrainerApp()?.unlocksZwiftControllers ?? false;
+///
+/// Rouvy answers the controller's unlock challenge only over BikeControl's
+/// controller endpoint ("Direct connection via the network"), where the
+/// challenge is relayed to it. With that endpoint off, as with only the Local
+/// method, nothing unlocks the controller.
+bool trainerAppUnlocksZwiftControllers() {
+  final app = core.settings.getTrainerApp();
+  if (app == null || !app.unlocksZwiftControllers) return false;
+  if (app is Rouvy) return core.logic.isZwiftMdnsEnabled;
+  return true;
+}
 
 /// Whether the selected trainer app takes controller input from
 /// OpenBikeControl's DirCon endpoint, which advertises
@@ -107,10 +111,136 @@ bool unlockBridgeStopsOnClose({required bool startedByPage, DirconEmulator? emul
 /// The blog post that explains why these controllers need unlocking.
 const zwiftUnlockBlogUrl = 'https://bikecontrol.app/blog/zwift-click-v2-with-other-trainer-apps/';
 
-/// How long a stored unlock is believed after the controller connects without
-/// a button press coming through — see [ZwiftUnlock.isUnlockedForStatus].
-/// The same minute the "confirm by pressing a button" countdown asks for.
-const zwiftUnlockProofWindow = Duration(minutes: 1);
+enum ZwiftButtonPhase { checking, active, expiring, verifying, locked, unavailable, hidden }
+
+/// A live connection state. Only the private controller implementation
+/// interprets reports and supplies a possible cutoff time.
+class ZwiftButtonState {
+  const ZwiftButtonState(this.phase, {this.deadline});
+
+  final ZwiftButtonPhase phase;
+  final DateTime? deadline;
+
+  bool get active => phase == ZwiftButtonPhase.active || phase == ZwiftButtonPhase.expiring;
+  bool get needsUnlock => phase == ZwiftButtonPhase.locked || phase == ZwiftButtonPhase.hidden;
+}
+
+/// How long a controller stays disconnected when it is connected again for a
+/// new unlock challenge: the platform's "disconnected" comes in late, and must
+/// not land on the new connection.
+Duration zwiftReconnectPause = const Duration(seconds: 2);
+
+/// How old an unlock challenge may be when Rouvy connects and still be
+/// answered. A Click V2 answered within a second was unlocked; answered after
+/// 38 s it stayed locked, and only asked again about 15 minutes later
+/// (support chat 5d263f85). In between is an estimate.
+Duration rouvyChallengeWindow = const Duration(seconds: 10);
+
+/// How much longer the challenge stays on offer, for a Rouvy that connected
+/// within [rouvyChallengeWindow] to get through its handshake.
+Duration rouvyHandshakeTime = const Duration(seconds: 5);
+
+/// The least time between two reconnects for a new challenge.
+Duration zwiftChallengeRestartInterval = const Duration(minutes: 2);
+
+/// How long the bridge keeps a controller's place after its Bluetooth link
+/// dropped. Taking it off restarts the bridge, which drops the trainer app's
+/// connection; a flaky link that drops and comes back within this time costs
+/// the trainer app nothing.
+Duration zwiftClickDefParkTime = const Duration(seconds: 60);
+
+/// Restarts the bridge so a connected trainer app connects again and starts
+/// the controller. Replaceable so tests can count restarts.
+@visibleForTesting
+Future<void> Function() restartZwiftBridge = () => ftmsEmulator.restart();
+
+/// Definitions of controllers whose link dropped, by device id, each with the
+/// timer that takes it off the bridge if the controller stays away.
+final Map<String, ({ZwiftClickDefinition def, Timer timer})> _parkedClickDefs = {};
+
+/// A controller's definition on the bridge, which goes quiet while the
+/// controller is away: Zwift keeps writing to it (it re-sends RideOn every few
+/// seconds), and with the link gone those writes have nowhere to go.
+class _ParkableClickDefinition extends ZwiftClickDefinition {
+  _ParkableClickDefinition({
+    required super.services,
+    required super.isUnlocked,
+    required super.alreadyUnlocked,
+    required super.waiting,
+    required super.isStarted,
+    required super.connectionDate,
+    required super.vendorMessage,
+    required super.device,
+    required super.data,
+    super.unlockKeyPrefix,
+  });
+
+  /// Its controller's link dropped. A connection that comes back gets a new
+  /// definition, so a parked one is never woken up again.
+  bool parked = false;
+
+  @override
+  void onWriteRequest(String characteristicUUID, List<int> characteristicData) {
+    if (parked) return;
+    super.onWriteRequest(characteristicUUID, characteristicData);
+  }
+
+  @override
+  Future<Uint8List>? onReadRequest(String characteristicUUID) {
+    if (parked) return Future.value(Uint8List(0));
+    return super.onReadRequest(characteristicUUID);
+  }
+}
+
+void _parkClickDef(String deviceId, ZwiftClickDefinition def) {
+  if (def is _ParkableClickDefinition) def.parked = true;
+  final previous = _parkedClickDefs.remove(deviceId);
+  previous?.timer.cancel();
+  if (previous != null && !identical(previous.def, def)) ftmsEmulator.composite.detach(previous.def);
+  _parkedClickDefs[deviceId] = (def: def, timer: Timer(zwiftClickDefParkTime, () => _releaseParkedClickDef(deviceId)));
+}
+
+/// The definition parked for [deviceId], now no longer parked: the controller
+/// is back and its new connection takes the place.
+ZwiftClickDefinition? _takeParkedClickDef(String deviceId) {
+  final parked = _parkedClickDefs.remove(deviceId);
+  parked?.timer.cancel();
+  return parked?.def;
+}
+
+/// The controller stayed away: its definition leaves the bridge, and the bridge
+/// stops when it was all it served.
+Future<void> _releaseParkedClickDef(String deviceId) async {
+  final def = _takeParkedClickDef(deviceId);
+  if (def == null) return;
+  await ftmsEmulator.detachDefinition(def).catchError((Object e, StackTrace s) {
+    recordError(e, s, context: 'ZwiftUnlock.releaseParkedClickDef');
+  });
+  _stopBridgeIfUnused();
+}
+
+/// Takes every parked definition off the bridge composite at once, without a
+/// restart: whoever calls it re-advertises the bridge (a trainer-app change).
+void releaseParkedClickDefs() {
+  for (final id in List.of(_parkedClickDefs.keys)) {
+    final def = _takeParkedClickDef(id);
+    if (def != null) ftmsEmulator.composite.detach(def);
+  }
+}
+
+/// Stops the shared emulator if nothing else lives in its composite and no
+/// unlockable controller other than [except] is still connected. Checks
+/// hasNothingToServe rather than composite.children.isEmpty directly for the
+/// same reason ProxyDevice._stopFtmsEmulatorIfUnused does: a SensorDefinition
+/// riding along must not, on its own, be the reason the bridge looks in use.
+void _stopBridgeIfUnused({ZwiftUnlock? except}) {
+  final anotherUnlockable = core.connection.devices.any(
+    (d) => d is ZwiftUnlock && d.usesZwiftUnlock && !identical(d, except),
+  );
+  if (ftmsEmulator.hasNothingToServe && ftmsEmulator.isStarted.value && !anotherUnlockable) {
+    ftmsEmulator.stop();
+  }
+}
 
 /// The unlock-with-Zwift capability shared by every Zwift controller that Zwift
 /// locks to its own app: the Zwift Click V2 and the Zwift Ride V2.
@@ -157,24 +287,190 @@ mixin ZwiftUnlock on ZwiftDevice {
 
   Future<void> sendCommand(Opcode opCode, $pb.GeneratedMessage? message);
 
-  /// Unlock-flow state owned by the device itself, not the shared emulator.
+  /// A reply has been forwarded on this connection. The UI waits for [buttonState].
   final ValueNotifier<bool> isUnlocked = ValueNotifier(false);
   final ValueNotifier<bool> alreadyUnlocked = ValueNotifier(false);
   final ValueNotifier<bool> waiting = ValueNotifier(false);
 
-  /// When this device was created. Used by the unlock page to compute timeouts.
+  /// When this connection was established.
   DateTime? connectionDate = DateTime.now();
 
-  /// Set when the controller connected with its Zwift service hidden, i.e.
-  /// Zwift has it locked right now. Reset on every connect.
+  /// The Zwift service was missing on this connection. No status is available.
   bool unlockServiceHidden = false;
 
   ZwiftClickDefinition? _clickDef;
   ZwiftClickDefinition? get clickDef => _clickDef;
 
-  /// Vendor message captured from ZWIFT_ASYNC notifications during the unlock
-  /// handshake. Kept so reconnects can replay it to Zwift.
+  /// The unlock challenge captured on this connection, if any. The controller
+  /// sends one per connection and takes an answer to that one only.
   Uint8List? _vendorMessage;
+
+  /// When [_vendorMessage] came in.
+  DateTime? _challengeAt;
+
+  @visibleForTesting
+  void debugSetChallengeAt(DateTime at) => _challengeAt = at;
+
+  /// Set while the controller is connected again for a new challenge: its
+  /// definition then stays on the bridge, so the trainer app does not see the
+  /// bridge change twice.
+  bool _restartingForChallenge = false;
+
+  DateTime? _lastChallengeRestart;
+
+  /// Ends [leavesHandshakeToZwift] when Zwift does not come back.
+  Timer? _handshakeFallbackTimer;
+
+  /// Whether the controller is not started by BikeControl right now: starting
+  /// it makes it send its only challenge of this connection, which has to wait
+  /// until Zwift is there to answer it. Zwift starts it itself.
+  bool get leavesHandshakeToZwift => _handshakeFallbackTimer != null && !isUnlocked.value;
+
+  /// Zwift wants to unlock the controller, but its challenge went out before
+  /// Zwift was there (see [ZwiftClickDefinition.onChallengeSpent]).
+  ///
+  /// Only when a Zwift may be the one asking: the selected app unlocks Zwift
+  /// controllers, or an unlock page is waiting for Zwift. MyWhoosh speaks the
+  /// Zwift protocol to a bridged trainer too, and its RideOn reaches this
+  /// definition on the same bridge, but it never unlocks a controller: the
+  /// reconnect would only leave the controller's start to a Zwift that is not
+  /// there (support chat ca79585c).
+  bool _onChallengeSpent() {
+    if (!isConnected || _restartingForChallenge || isUnlocked.value) return false;
+    if (!trainerAppUnlocksZwiftControllers() && !zwiftUnlockInProgress.value) return false;
+    final now = DateTime.now();
+    final last = _lastChallengeRestart;
+    // Long enough for Zwift to come back to the bridge and unlock it.
+    if (last != null && now.difference(last) < zwiftChallengeRestartInterval) return false;
+    _lastChallengeRestart = now;
+    _restartForFreshChallenge().catchError((Object e, StackTrace s) {
+      recordError(e, s, context: '$runtimeType.restartForFreshChallenge');
+    });
+    return true;
+  }
+
+  /// Rouvy connected to the controller endpoint. BikeControl started the
+  /// controller when it connected, so its challenge may be too old by now:
+  /// Rouvy's answer to it would not unlock it, and the controller would not ask
+  /// again for minutes (see [rouvyChallengeWindow]). Then the old challenge is
+  /// held back and the controller connected again, so that a new one goes to
+  /// this Rouvy.
+  void _onRouvyConnectionChanged() {
+    if (!core.rouvyMdnsEmulator.isConnected.value) return;
+    // Its start was held back for Rouvy (see [holdsStartForRouvy]): now its
+    // challenge goes to this Rouvy while it is fresh.
+    if (_waitsForRouvy) {
+      _waitsForRouvy = false;
+      if (isConnected && !_restartingForChallenge && !isUnlocked.value) {
+        setupHandshake().catchError((Object e, StackTrace s) {
+          recordError(e, s, context: '$runtimeType.startForRouvy');
+        });
+      }
+      return;
+    }
+    if (!_relaysUnlockThroughRouvy || isUnlocked.value || _vendorMessage == null || !_challengeTooOldForRouvy) return;
+    // Before Rouvy's handshake, which would fetch it.
+    core.rouvyMdnsEmulator.clearUnlockChallenge(_onRouvyUnlockReply);
+    if (!isConnected || _restartingForChallenge) return;
+    final now = DateTime.now();
+    final last = _lastChallengeRestart;
+    final wait = last == null ? Duration.zero : zwiftChallengeRestartInterval - now.difference(last);
+    _rouvyRestartTimer?.cancel();
+    if (wait > Duration.zero) {
+      _rouvyRestartTimer = Timer(wait, _onRouvyConnectionChanged);
+      return;
+    }
+    _lastChallengeRestart = now;
+    actionStreamInternal.add(LogNotification('$this: unlock challenge too old for Rouvy, connecting again'));
+    _restartForFreshChallenge(leaveStartToZwift: false).catchError((Object e, StackTrace s) {
+      recordError(e, s, context: '$runtimeType.restartForRouvy');
+    });
+  }
+
+  bool get _challengeTooOldForRouvy {
+    final at = _challengeAt;
+    return at != null && DateTime.now().difference(at) > rouvyChallengeWindow;
+  }
+
+  /// Reconnects for a Rouvy that came back within [zwiftChallengeRestartInterval].
+  Timer? _rouvyRestartTimer;
+
+  /// Takes a challenge Rouvy did not fetch in time off the endpoint.
+  Timer? _challengeExpiryTimer;
+
+  bool _followsRouvyConnection = false;
+
+  /// Listen to Rouvy's connection while this controller is connected.
+  void _followRouvyConnection(bool follow) {
+    if (follow == _followsRouvyConnection) return;
+    _followsRouvyConnection = follow;
+    if (follow) {
+      core.rouvyMdnsEmulator.isConnected.addListener(_onRouvyConnectionChanged);
+    } else {
+      core.rouvyMdnsEmulator.isConnected.removeListener(_onRouvyConnectionChanged);
+    }
+  }
+
+  /// Connects the controller again for a new challenge. For Zwift it is not
+  /// started, so the challenge of the new connection goes to Zwift; for Rouvy
+  /// ([leaveStartToZwift] false) BikeControl starts it as on any connect and
+  /// relays the new challenge to the Rouvy that is now connected.
+  Future<void> _restartForFreshChallenge({bool leaveStartToZwift = true}) async {
+    _restartingForChallenge = true;
+    _handshakeFallbackTimer?.cancel();
+    _handshakeFallbackTimer = leaveStartToZwift ? Timer(const Duration(seconds: 90), _takeHandshakeBack) : null;
+    try {
+      await core.connection.disconnect(this, forget: false, persistForget: false, keepInList: true);
+      await Future<void>.delayed(zwiftReconnectPause);
+      // Removed by the rider meanwhile.
+      if (!core.connection.devices.contains(this)) return;
+      await core.connection.connectDevice(this);
+      actionStreamInternal.add(
+        LogNotification('$this: ${isConnected ? 'connected again' : 'not connected again'} for a new unlock challenge'),
+      );
+    } catch (_) {
+      _restartingForChallenge = false;
+      // Gone for good until it is found again, like any dropped controller.
+      await core.connection.disconnect(this, forget: false, persistForget: false, dropped: true);
+      unawaited(core.connection.performScanning());
+      rethrow;
+    } finally {
+      _restartingForChallenge = false;
+      if (!isConnected) {
+        _endHandshakeLeftToZwift();
+        await _detachClickDef();
+      }
+    }
+  }
+
+  void _endHandshakeLeftToZwift() {
+    _handshakeFallbackTimer?.cancel();
+    _handshakeFallbackTimer = null;
+  }
+
+  /// Zwift did not unlock the controller: start it as on any other connect.
+  void _takeHandshakeBack() {
+    if (_handshakeFallbackTimer == null) return;
+    _endHandshakeLeftToZwift();
+    if (_restartingForChallenge || !isConnected || isUnlocked.value) return;
+    setupHandshake().catchError((Object e, StackTrace s) {
+      recordError(e, s, context: '$runtimeType.takeHandshakeBack');
+    });
+  }
+
+  Future<void> _detachClickDef() async {
+    final def = _clickDef;
+    if (def == null) return;
+    _clickDef = null;
+    await ftmsEmulator.detachDefinition(def).catchError((Object e, StackTrace s) {
+      recordError(e, s, context: '$runtimeType.detach');
+    });
+  }
+
+  void _onUnlockInProgressChanged() {
+    _followBridgeMembership();
+    if (!zwiftUnlockInProgress.value) _takeHandshakeBack();
+  }
 
   /// Test seam — [_clickDef] is normally built during the BLE connect flow.
   @visibleForTesting
@@ -185,9 +481,10 @@ mixin ZwiftUnlock on ZwiftDevice {
 
   void _listenForUnlock() {
     _followUnlockInProgress(true);
+    _followRouvyConnection(true);
     if (_listensForUnlock) return;
     _listensForUnlock = true;
-    isUnlocked.addListener(_leaveBridgeOnceUnlocked);
+    isUnlocked.addListener(_onUnlockReply);
   }
 
   bool _followsUnlockInProgress = false;
@@ -198,9 +495,9 @@ mixin ZwiftUnlock on ZwiftDevice {
     if (follow == _followsUnlockInProgress) return;
     _followsUnlockInProgress = follow;
     if (follow) {
-      zwiftUnlockInProgress.addListener(_followBridgeMembership);
+      zwiftUnlockInProgress.addListener(_onUnlockInProgressChanged);
     } else {
-      zwiftUnlockInProgress.removeListener(_followBridgeMembership);
+      zwiftUnlockInProgress.removeListener(_onUnlockInProgressChanged);
     }
   }
 
@@ -249,11 +546,14 @@ mixin ZwiftUnlock on ZwiftDevice {
 
   bool _listensForUnlock = false;
 
-  /// Takes the controller off the bridge the moment it is unlocked, which
-  /// brings BikeControl's own controller back (see [_clickDefBelongsOnBridge]).
-  void _leaveBridgeOnceUnlocked() {
+  // The app forwarded a reply. Only the next controller report can confirm
+  // button delivery. In particular, retire any pending cutoff immediately.
+  void _onUnlockReply() {
+    if (!isUnlocked.value) return;
+    _publish(const ZwiftButtonState(ZwiftButtonPhase.verifying));
+
     final def = _clickDef;
-    if (def == null || !isUnlocked.value || !ftmsEmulator.composite.children.contains(def)) return;
+    if (def == null || !ftmsEmulator.composite.children.contains(def)) return;
     ftmsEmulator.detachDefinition(def).catchError((Object e, StackTrace s) {
       recordError(e, s, context: '$runtimeType.leaveBridgeOnceUnlocked');
     });
@@ -270,6 +570,11 @@ mixin ZwiftUnlock on ZwiftDevice {
     } else {
       core.rouvyMdnsEmulator.clearUnlockChallenge(_onRouvyUnlockReply);
     }
+    if (_shouldStartForStatus && _vendorMessage == null && !leavesHandshakeToZwift && !unlockServiceHidden) {
+      _startForStatus().catchError((Object e, StackTrace s) {
+        recordError(e, s, context: '$runtimeType.startForStatus');
+      });
+    }
     _followBridgeMembership();
   }
 
@@ -282,14 +587,21 @@ mixin ZwiftUnlock on ZwiftDevice {
   /// Hands the captured challenge to the Rouvy endpoint while still locked.
   void _offerChallengeToRouvy() {
     final challenge = _vendorMessage;
-    if (challenge == null || isUnlocked.value || !_relaysUnlockThroughRouvy) return;
+    if (challenge == null || isUnlocked.value || !_relaysUnlockThroughRouvy || _challengeTooOldForRouvy) return;
+    actionStreamInternal.add(LogNotification('$this: unlock challenge handed to Rouvy'));
     core.rouvyMdnsEmulator.relayUnlockChallenge(challenge, onReply: _onRouvyUnlockReply);
+    _challengeExpiryTimer?.cancel();
+    _challengeExpiryTimer = Timer(
+      rouvyChallengeWindow + rouvyHandshakeTime,
+      () => core.rouvyMdnsEmulator.expireUnlockChallenge(_onRouvyUnlockReply),
+    );
   }
 
   /// Rouvy's answer to the relayed challenge (`ff 04 …`): written to the
   /// controller as the bridge writes Zwift's. The long form unlocks it — the
-  /// same rule [ZwiftClickDefinition] applies to Zwift's answer — and the
-  /// controller is then started as on a connect while unlocked.
+  /// same rule [ZwiftClickDefinition] applies to Zwift's answer. The controller
+  /// is already started (BikeControl ran RideOn for Rouvy before the challenge
+  /// went out), so its live session is unlocked in place and the presses flow.
   void _onRouvyUnlockReply(Uint8List reply) {
     _forwardRouvyUnlockReply(reply).catchError((Object e, StackTrace s) {
       recordError(e, s, context: '$runtimeType.rouvyUnlockReply');
@@ -297,6 +609,7 @@ mixin ZwiftUnlock on ZwiftDevice {
   }
 
   Future<void> _forwardRouvyUnlockReply(Uint8List reply) async {
+    actionStreamInternal.add(LogNotification('$this: unlock answer from Rouvy (${reply.length} bytes)'));
     await sendCommandBuffer(reply);
     // Opcode, then at least 10 bytes of vendor message.
     if (reply.length < 11 || isUnlocked.value) return;
@@ -304,12 +617,11 @@ mixin ZwiftUnlock on ZwiftDevice {
     propPrefs.setZwiftClickV2LastUnlock(scanResult.deviceId, DateTime.now(), keyPrefix: unlockKeyPrefix);
     propPrefs.setNotSureIfUnlocked(scanResult.deviceId, false, keyPrefix: unlockKeyPrefix);
     core.rouvyMdnsEmulator.clearUnlockChallenge(_onRouvyUnlockReply);
-    await sendRideOn();
+    // No RideOn here: it would restart the controller and lock it again.
   }
 
-  /// Whether the controller was successfully unlocked within the last 24
-  /// hours, according to persistent storage. Distinct from [isUnlocked] which
-  /// holds the live session-unlock notifier.
+  /// A recent reply can guide session setup. Only [buttonState] describes
+  /// the controller's current button permission.
   bool get isPersistedUnlocked {
     if (unlockServiceHidden) return false;
     final lastUnlock = propPrefs.getZwiftClickV2LastUnlock(scanResult.deviceId, keyPrefix: unlockKeyPrefix);
@@ -319,89 +631,137 @@ mixin ZwiftUnlock on ZwiftDevice {
     return lastUnlock > DateTime.now().subtract(const Duration(days: 1));
   }
 
-  /// Whether the controller is reported as unlocked: in the status line, the
-  /// home chain and [setupNeed].
-  ///
-  /// A stored unlock ([isPersistedUnlocked]) is only a guess. It outlives a
-  /// controller that was switched off and is locked again, and "Mark as
-  /// Unlocked" stores one without BikeControl ever seeing the unlock. Such a
-  /// controller connects normally but never sends a press. So the stored
-  /// unlock is believed for [zwiftUnlockProofWindow] after connecting; past
-  /// that, only a press that came through on this connection, or Zwift (or
-  /// Rouvy) unlocking it, keeps it reported as unlocked.
-  bool get isUnlockedForStatus {
-    if (!isPersistedUnlocked) return false;
-    if (isUnlocked.value || _pressSeenThisConnection) return true;
-    final since = _unlockProofSince;
-    return since == null || DateTime.now().isBefore(since.add(zwiftUnlockProofWindow));
+  final buttonState = ValueNotifier(const ZwiftButtonState(ZwiftButtonPhase.checking));
+  Timer? _statusTimer;
+
+  bool get showsButtonState =>
+      isConnected && !screenshotMode && usesZwiftUnlock && (requiresZwiftUnlock || trainerAppUnlocksZwiftControllers());
+
+  static const _defaultSilenceTimeout = Duration(seconds: 10);
+
+  /// Covers the controller's ~30 s reply window plus ~10% clock drift observed
+  /// on Click V2 hardware before the next `0xEA 0x05` report arrives.
+  static const _challengeReplyTimeout = Duration(seconds: 40);
+
+  void _publish(ZwiftButtonState state, {Duration? verifyTimeout, Duration? silenceTimeout}) {
+    _statusTimer?.cancel();
+    buttonState.value = state;
+    if (isConnected) core.connection.signalChange(this);
+    if (state.deadline case final deadline?) {
+      final wait = deadline.difference(DateTime.now());
+      final nextSilence = verifyTimeout ?? _defaultSilenceTimeout;
+      _statusTimer = Timer(wait.isNegative ? Duration.zero : wait, () {
+        _publish(const ZwiftButtonState(ZwiftButtonPhase.verifying), silenceTimeout: nextSilence);
+      });
+    } else if (state.phase == ZwiftButtonPhase.checking && !_startedThisConnection) {
+      // RideOn was deliberately held back for Zwift/Rouvy; silence is expected
+      // until the controller is actually started.
+      return;
+    } else if (state.phase == ZwiftButtonPhase.checking || state.phase == ZwiftButtonPhase.verifying) {
+      // Silence is inconclusive, including on firmware without reports.
+      _statusTimer = Timer(silenceTimeout ?? _defaultSilenceTimeout, () {
+        _publish(const ZwiftButtonState(ZwiftButtonPhase.unavailable));
+      });
+    }
   }
 
-  /// The stored unlock ran out of its benefit of the doubt without a press:
-  /// reported as not unlocked, but one button press is all it may take. A
-  /// rider who spends a few minutes starting the trainer app before touching
-  /// the shifters is here with a controller that works.
-  bool get unlockAwaitsPress => isPersistedUnlocked && !isUnlockedForStatus;
-
-  /// A button press came through since the last connect.
-  bool _pressSeenThisConnection = false;
-
-  /// When the stored unlock started being given the benefit of the doubt.
-  DateTime? _unlockProofSince;
-  Timer? _unlockProofTimer;
-
-  /// Starts the [zwiftUnlockProofWindow]: forgets earlier presses and rebuilds
-  /// the status once the window runs out, so a controller that stayed silent
-  /// turns to locked on screen without the rider doing anything.
-  void _startUnlockProof(DateTime at) {
-    _pressSeenThisConnection = false;
-    _unlockProofSince = at;
-    _unlockProofTimer?.cancel();
-    final remaining = at.add(zwiftUnlockProofWindow).difference(DateTime.now());
-    // Without a stored unlock it is reported as locked already; nothing to flip.
-    if (remaining <= Duration.zero || !isPersistedUnlocked) return;
-    _unlockProofTimer = Timer(remaining + const Duration(milliseconds: 100), () => core.connection.signalChange(this));
+  void _applyButtonReport(ZwiftButtonReport report) {
+    final phase = report.locked
+        ? ZwiftButtonPhase.locked
+        : report.possibleLockAt == null
+        ? ZwiftButtonPhase.active
+        : ZwiftButtonPhase.expiring;
+    // When deadline is nextCheckAt (before the ~30 s challenge window), the
+    // controller won't emit the next 0xEA 0x05 report until its check timer
+    // (which runs ~9-10% slow on Click V2) plus the ~30 s reply timeout finish.
+    final Duration? verifyTimeout;
+    if (report.locked) {
+      verifyTimeout = null;
+    } else if (report.possibleLockAt != null) {
+      verifyTimeout = _defaultSilenceTimeout;
+    } else {
+      final spanSeconds = report.nextCheckAt.difference(DateTime.now()).inSeconds.clamp(0, 7200);
+      verifyTimeout = Duration(seconds: _challengeReplyTimeout.inSeconds + (spanSeconds * 0.15).ceil());
+    }
+    _publish(
+      ZwiftButtonState(
+        phase,
+        deadline: report.locked ? null : report.possibleLockAt ?? report.nextCheckAt,
+      ),
+      verifyTimeout: verifyTimeout,
+    );
+    // A reply may have detached the definition before a rejection arrived.
+    if (report.locked) _followBridgeMembership();
   }
 
   @visibleForTesting
-  void debugStartUnlockProof(DateTime at) => _startUnlockProof(at);
-
-  bool get isLikelyUnlocked {
-    return propPrefs.notSureIfUnlocked(scanResult.deviceId, keyPrefix: unlockKeyPrefix);
-  }
-
-  /// When the current unlock runs out, or null if this controller was never
-  /// unlocked. Exposed so callers outside this file (the home chain's unlock
-  /// step) can show the deadline without reaching into `propPrefs` themselves.
-  DateTime? get unlockedUntil {
-    final lastUnlock = propPrefs.getZwiftClickV2LastUnlock(scanResult.deviceId, keyPrefix: unlockKeyPrefix);
-    return lastUnlock?.add(const Duration(days: 1));
-  }
-
-  /// The rider says the controller is unlocked although BikeControl did not
-  /// see it happen. Recorded as a best guess ([isLikelyUnlocked]).
-  void markUnlockedManually() {
-    propPrefs.setZwiftClickV2LastUnlock(scanResult.deviceId, DateTime.now(), keyPrefix: unlockKeyPrefix);
-    propPrefs.setNotSureIfUnlocked(scanResult.deviceId, true, keyPrefix: unlockKeyPrefix);
-    // The rider's word earns the same minute to prove it with a press.
-    _startUnlockProof(DateTime.now());
-  }
+  void debugApplyButtonReport(ZwiftButtonReport report) => _applyButtonReport(report);
 
   /// Called instead of failing when a controller using the Zwift unlock
   /// connects with its Zwift service hidden. Return true when handled — the
-  /// connect then completes and the controller shows as locked.
+  /// connect then completes with a separate service-unavailable status.
   bool handleHiddenUnlockService() => false;
 
-  /// Sends RideOn without the unlock gate, e.g. after "mark as unlocked".
+  /// Start the normal controller session so it can report button permission.
   Future<void> sendRideOn() => super.setupHandshake();
+
+  /// Records that this connection sent RideOn so the initial `checking`
+  /// timeout can begin if no status report has arrived yet.
+  @protected
+  void markStartedForStatus() {
+    _startedThisConnection = true;
+    if (buttonState.value.phase == ZwiftButtonPhase.checking) {
+      _publish(buttonState.value);
+    }
+  }
 
   @override
   Future<void> setupHandshake() async {
     if (!usesZwiftUnlock) return super.setupHandshake();
+    if (leavesHandshakeToZwift || _startedThisConnection || unlockServiceHidden) return;
     final hasScript = await DeviceScriptService.instance.hasCustomScript(runtimeType.toString());
     if (isPersistedUnlocked || hasScript) {
-      super.setupHandshake();
+      markStartedForStatus();
+      await super.setupHandshake();
       await sendCommandBuffer(Uint8List.fromList([0xFF, 0x04, 0x00]));
+    } else if (_shouldStartForStatus) {
+      await _startForStatus();
     }
+  }
+
+  bool get _shouldStartForStatus => _relaysUnlockThroughRouvy || (requiresZwiftUnlock && !zwiftUnlockInProgress.value);
+
+  /// Whether BikeControl sent this connection's RideOn. A controller sends its
+  /// unlock challenge only once started, and only once per connection.
+  bool _startedThisConnection = false;
+
+  /// Whether this connection's start is held back until Rouvy connects.
+  bool _waitsForRouvy = false;
+
+  /// Whether a locked controller's start waits for Rouvy, called by the
+  /// handshake before it starts the controller. A started controller sends
+  /// its challenge a few seconds later, once more about 15 s after that, and
+  /// then no more; Rouvy's answer to one half a minute old does not unlock
+  /// it. Started before Rouvy is connected, it is left with nothing Rouvy can
+  /// answer (support chat 8fd2f690), so Rouvy connecting starts it instead
+  /// (see [_onRouvyConnectionChanged]).
+  @protected
+  bool holdsStartForRouvy() {
+    if (!_relaysUnlockThroughRouvy || isUnlocked.value || isPersistedUnlocked) return false;
+    // Without the controller endpoint Rouvy never connects to wait for.
+    if (!trainerAppUnlocksZwiftControllers() || core.rouvyMdnsEmulator.isConnected.value) return false;
+    if (!_waitsForRouvy) actionStreamInternal.add(LogNotification('$this: waiting for Rouvy before starting it'));
+    _waitsForRouvy = true;
+    return true;
+  }
+
+  /// Start once for local status or for the Rouvy relay. Zwift starts
+  /// its own sessions and must receive a fresh challenge.
+  Future<void> _startForStatus() async {
+    if (_startedThisConnection || !isConnected || isUnlocked.value || customService == null) return;
+    if (holdsStartForRouvy()) return;
+    markStartedForStatus();
+    await sendRideOn();
   }
 
   @override
@@ -414,7 +774,13 @@ mixin ZwiftUnlock on ZwiftDevice {
     alreadyUnlocked.value = false;
     waiting.value = false;
     unlockServiceHidden = false;
-    _startUnlockProof(DateTime.now());
+    _vendorMessage = null;
+    _challengeAt = null;
+    _startedThisConnection = false;
+    _waitsForRouvy = false;
+    connectionDate = DateTime.now();
+    _statusTimer?.cancel();
+    buttonState.value = const ZwiftButtonState(ZwiftButtonPhase.checking);
 
     final hasCustomService = services.any(
       (service) =>
@@ -423,14 +789,19 @@ mixin ZwiftUnlock on ZwiftDevice {
     );
     if (!hasCustomService && handleHiddenUnlockService()) {
       unlockServiceHidden = true;
+      _publish(const ZwiftButtonState(ZwiftButtonPhase.hidden));
       return;
     }
 
-    _clickDef = ZwiftClickDefinition(
+    // Back after its link dropped: the definition that kept its place on the
+    // bridge hands it to this connection.
+    final parked = _restartingForChallenge ? null : _takeParkedClickDef(scanResult.deviceId);
+    final replaced = _restartingForChallenge ? _clickDef : parked;
+    final def = _ParkableClickDefinition(
       services: services,
       device: scanResult,
       data: ftmsEmulator.data,
-      vendorMessage: _vendorMessage,
+      vendorMessage: null,
       isUnlocked: isUnlocked,
       alreadyUnlocked: alreadyUnlocked,
       waiting: waiting,
@@ -438,6 +809,8 @@ mixin ZwiftUnlock on ZwiftDevice {
       connectionDate: connectionDate ?? DateTime.now(),
       unlockKeyPrefix: unlockKeyPrefix,
     );
+    def.onChallengeSpent = () => identical(_clickDef, def) && _onChallengeSpent();
+    _clickDef = def;
 
     // Attach the definition to the shared emulator. If a trainer is already
     // running in VS mode its FBD will already be in the composite; if not the
@@ -447,22 +820,55 @@ mixin ZwiftUnlock on ZwiftDevice {
     // controller service alongside the trainer — the pairing dialog spins
     // forever — and it takes its controller input from the standalone
     // controller endpoint instead, where this controller is already served.
-    if (_clickDefBelongsOnBridge) {
-      await ftmsEmulator.attachDefinition(_clickDef!).catchError((Object e, StackTrace s) {
+    final takesOver = replaced != null && ftmsEmulator.composite.children.contains(replaced);
+    final replacedOnBridge = takesOver && _clickDefBelongsOnBridge;
+    if (replacedOnBridge) {
+      ftmsEmulator.composite.detach(replaced);
+      ftmsEmulator.composite.attach(def);
+    } else if (takesOver) {
+      await ftmsEmulator.detachDefinition(replaced).catchError((Object e, StackTrace s) {
+        recordError(e, s, context: '$runtimeType.detach');
+      });
+    } else if (_clickDefBelongsOnBridge) {
+      await ftmsEmulator.attachDefinition(def).catchError((Object e, StackTrace s) {
         recordError(e, s, context: '$runtimeType.attachClickDef');
       });
     }
     _listenForUnlock();
 
     await super.handleServices(services);
+    if (buttonState.value.phase == ZwiftButtonPhase.checking && _startedThisConnection) {
+      _publish(buttonState.value);
+    }
+
+    // Zwift is still connected to the bridge as it was before. Only a new
+    // connection makes it start the controller, and so get its challenge.
+    // A controller back from a dropped link needs that only while it is
+    // locked and Zwift is there: unlocked, BikeControl starts it itself, and a
+    // Zwift that connects later starts it then. Another app on the bridge
+    // (MyWhoosh) never answers the challenge, so a restart would only drop
+    // its trainer connection, once a minute with the restart workaround.
+    final zwiftOnBridge = trainerAppUnlocksZwiftControllers() || zwiftUnlockInProgress.value;
+    final zwiftMustStartIt =
+        parked == null || (zwiftOnBridge && ftmsEmulator.isConnected.value && !isPersistedUnlocked);
+    if (replacedOnBridge && zwiftMustStartIt) {
+      await restartZwiftBridge().catchError((Object e, StackTrace s) {
+        recordError(e, s, context: '$runtimeType.restartBridge');
+      });
+    }
   }
 
   @override
   Future<void> processCharacteristic(String characteristic, Uint8List bytes) async {
     if (!usesZwiftUnlock) return super.processCharacteristic(characteristic, bytes);
 
-    // Capture the vendor challenge message from the controller so it can be
-    // replayed to Zwift on reconnect (unlock handshake recovery).
+    // Attribute this to the physical connection before the shared bridge
+    // broadcasts the same notification to its other children.
+    final report = _clickDef?.observeControllerNotification(characteristic, bytes);
+    if (report != null) _applyButtonReport(report);
+
+    // Capture the controller's challenge: Rouvy gets it relayed, and the bridge
+    // has to know that it went out.
     final opCode = bytes.isNotEmpty ? Opcode.valueOf(bytes[0]) : null;
 
     if (characteristic.toUpperCase() == FtmsMdnsConstants.ZWIFT_ASYNC_CHARACTERISTIC_UUID &&
@@ -470,9 +876,19 @@ mixin ZwiftUnlock on ZwiftDevice {
         opCode == Opcode.VENDOR_MESSAGE &&
         bytes[1] == 0x03) {
       _vendorMessage = Uint8List.fromList(bytes);
-      // The challenge comes a few seconds into the connection, after the
-      // definition was built; Zwift connects later still and needs it replayed.
+      _challengeAt = DateTime.now();
       _clickDef?.vendorMessage = _vendorMessage;
+      // A live challenge means the controller is actively waiting ~30 s for a
+      // reply before sending its next 0xEA 0x05 status report.
+      if (buttonState.value.phase == ZwiftButtonPhase.verifying ||
+          buttonState.value.phase == ZwiftButtonPhase.unavailable) {
+        _publish(const ZwiftButtonState(ZwiftButtonPhase.verifying), silenceTimeout: _challengeReplyTimeout);
+      }
+      if (isUnlocked.value && _relaysUnlockThroughRouvy) {
+        // Only a locked controller asks: Rouvy's answer did not unlock it.
+        actionStreamInternal.add(LogNotification('$this: still locked after the unlock answer from Rouvy'));
+        isUnlocked.value = false;
+      }
       _offerChallengeToRouvy();
     }
 
@@ -497,46 +913,32 @@ mixin ZwiftUnlock on ZwiftDevice {
   }
 
   @override
-  Future<void> handleButtonsClicked(List<ControllerButton>? buttonsClicked, {bool longPress = false}) async {
-    super.handleButtonsClicked(buttonsClicked, longPress: longPress);
-    if (!usesZwiftUnlock) return;
-
-    if (buttonsClicked != null && buttonsClicked.isNotEmpty && !_pressSeenThisConnection) {
-      _pressSeenThisConnection = true;
-      _unlockProofTimer?.cancel();
-      core.connection.signalChange(this);
-    }
-
-    if (isLikelyUnlocked && initializationTime != null) {
-      if (initializationTime!.add(const Duration(minutes: 1)).isBefore(DateTime.now())) {
-        propPrefs.setNotSureIfUnlocked(scanResult.deviceId, false, keyPrefix: unlockKeyPrefix);
-      }
-    }
-  }
-
-  @override
   Future<void> disconnect() async {
-    _unlockProofTimer?.cancel();
+    _rouvyRestartTimer?.cancel();
+    _challengeExpiryTimer?.cancel();
+    _statusTimer?.cancel();
+    buttonState.value = const ZwiftButtonState(ZwiftButtonPhase.checking);
+    if (_listensForUnlock) {
+      isUnlocked.removeListener(_onUnlockReply);
+      _listensForUnlock = false;
+    }
+    _clickDef?.dispose();
     core.rouvyMdnsEmulator.clearUnlockChallenge(_onRouvyUnlockReply);
     _followUnlockInProgress(false);
-    if (usesZwiftUnlock || _clickDef != null) {
-      if (_clickDef != null) {
-        await ftmsEmulator.detachDefinition(_clickDef!).catchError((Object e, StackTrace s) {
-          recordError(e, s, context: '$runtimeType.detach');
-        });
+    _followRouvyConnection(false);
+    if (!_restartingForChallenge) _endHandshakeLeftToZwift();
+    if (!_restartingForChallenge && (usesZwiftUnlock || _clickDef != null)) {
+      final def = _clickDef;
+      // The link dropped (a disconnect on purpose comes in while still
+      // connected): the definition keeps its place on the bridge for a while,
+      // so a controller that comes right back does not restart the bridge and
+      // drop the trainer app's connection, once on leaving and again on return.
+      if (def != null && !isConnected && ftmsEmulator.composite.children.contains(def)) {
         _clickDef = null;
-      }
-      // Stop the shared emulator if nothing else lives in its composite and no
-      // other unlockable controller is still connected. Checks
-      // hasNothingToServe rather than composite.children.isEmpty directly for
-      // the same reason ProxyDevice._stopFtmsEmulatorIfUnused does: a
-      // SensorDefinition riding along must not, on its own, be the reason the
-      // bridge looks in use.
-      final anotherUnlockable = core.connection.devices.any(
-        (d) => d is ZwiftUnlock && d.usesZwiftUnlock && !identical(d, this),
-      );
-      if (ftmsEmulator.hasNothingToServe && ftmsEmulator.isStarted.value && !anotherUnlockable) {
-        ftmsEmulator.stop();
+        _parkClickDef(scanResult.deviceId, def);
+      } else {
+        await _detachClickDef();
+        _stopBridgeIfUnused(except: this);
       }
     }
     await super.disconnect();
@@ -548,14 +950,12 @@ mixin ZwiftUnlock on ZwiftDevice {
   @override
   DeviceSetupNeed? get setupNeed {
     if (!requiresZwiftUnlock || !isConnected || screenshotMode) return null;
-    if (isUnlockedForStatus) return null;
-    return unlockAwaitsPress ? DeviceSetupNeed.confirmUnlock : DeviceSetupNeed.unlock;
+    return buttonState.value.needsUnlock ? DeviceSetupNeed.unlock : null;
   }
 
   @override
   Future<void> openSetup(BuildContext context) async {
-    final need = setupNeed;
-    if (need != DeviceSetupNeed.unlock && need != DeviceSetupNeed.confirmUnlock) return;
+    if (setupNeed != DeviceSetupNeed.unlock) return;
     await openDrawer(
       context: context,
       position: OverlayPosition.bottom,
@@ -572,131 +972,7 @@ mixin ZwiftUnlock on ZwiftDevice {
     );
   }
 
-  /// The unlock status for this controller: a hairline off the unlock-mode
-  /// text above it, the state as a status dot plus words, and its actions as
-  /// pills. It sits inside the controller card, so it adds no box of its own.
-  List<Widget> unlockWarnings(BuildContext context) {
-    final lastUnlockDate = propPrefs.getZwiftClickV2LastUnlock(scanResult.deviceId, keyPrefix: unlockKeyPrefix);
-    if (!isConnected || screenshotMode || trainerAppUnlocksZwiftControllers()) return [];
-    if (isUnlockedForStatus && lastUnlockDate != null && isLikelyUnlocked) {
-      return [
-        UnlockStatusPanel(
-          label:
-              'Likely unlocked until ${DateFormat('EEEE, HH:mm').format(lastUnlockDate.add(const Duration(days: 1)))}',
-          tone: BkStatusTone.neutral,
-          actions: [_unlockAgainButton(context)],
-          footer: [if (initializationTime != null) UnlockConfirm(device: this)],
-        ),
-      ];
-    } else if (isUnlockedForStatus && lastUnlockDate != null) {
-      return [
-        UnlockStatusPanel(
-          label: AppLocalizations.of(context).unlock_unlockedUntilAroundDate(
-            DateFormat('EEEE, HH:mm').format(lastUnlockDate.add(const Duration(days: 1))),
-          ),
-          tone: BkStatusTone.success,
-          actions: [
-            _unlockAgainButton(context),
-            if (kDebugMode)
-              BkPillButton.secondary(
-                expand: false,
-                onPressed: () {
-                  sendCommand(Opcode.RESET, null);
-                },
-                leading: const Icon(LucideIcons.rotateCcw, size: 16),
-                child: const Text('Reset'),
-              ),
-          ],
-        ),
-      ];
-    }
-    return [
-      UnlockStatusPanel(
-        label: AppLocalizations.of(context).unlock_deviceIsCurrentlyLocked,
-        tone: BkStatusTone.danger,
-        actions: [
-          Builder(
-            builder: (context) {
-              return BkPillButton(
-                expand: false,
-                onPressed: () {
-                  showDropdown(
-                    context: context,
-                    builder: (c) => DropdownMenu(
-                      children: [
-                        MenuButton(
-                          leading: const Icon(LucideIcons.check),
-                          onPressed: (c) {
-                            markUnlockedManually();
-                            sendRideOn();
-                          },
-                          child: Text(context.i18n.unlock_markAsUnlocked),
-                        ),
-                        MenuDivider(),
-                        MenuButton(
-                          onPressed: (c) => openUnlockPage(context),
-                          leading: const Icon(LucideIcons.lockOpen),
-                          child: Text(AppLocalizations.of(context).unlock_unlockNow),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-                leading: const Icon(LucideIcons.lockOpen, size: 16),
-                child: Text(AppLocalizations.of(context).unlock_unlockNow),
-              );
-            },
-          ),
-        ],
-      ),
-    ];
-  }
-
-  Widget _unlockAgainButton(BuildContext context) {
-    return BkPillButton.secondary(
-      expand: false,
-      onPressed: () => openUnlockPage(context),
-      child: Text(AppLocalizations.of(context).unlockAgain),
-    );
-  }
-}
-
-/// The unlock state inside a controller card: a hairline that sets it off the
-/// unlock-mode text above, the state as a [BkStatusDot], its actions as pills
-/// that wrap onto a second line on a narrow card, then any footer (the
-/// one-minute confirm countdown). No border and no fill of its own: the card
-/// it sits in is already the surface.
-class UnlockStatusPanel extends StatelessWidget {
-  const UnlockStatusPanel({
-    super.key,
-    required this.label,
-    required this.tone,
-    required this.actions,
-    this.footer = const [],
-  });
-
-  final String label;
-  final BkStatusTone tone;
-  final List<Widget> actions;
-  final List<Widget> footer;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          const BkGroupedDivider(indent: 0),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: BkStatusDot(label: label, tone: tone),
-          ),
-          Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: actions),
-          ...footer,
-        ],
-      ),
-    );
-  }
+  List<Widget> unlockWarnings(BuildContext context) => [
+    if (showsButtonState) ZwiftButtonStatus(device: this),
+  ];
 }

@@ -67,6 +67,9 @@ class OverlayDefinitionBinding {
     _bound = Listenable.merge([
       def.currentGear,
       def.gearRatio,
+      // A new set of gears ("Like my bike" or not) changes the bike gear.
+      def.gearRatios,
+      def.frontRing,
       def.trainerMode,
       def.powerW,
       def.cadenceRpm,

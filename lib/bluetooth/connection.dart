@@ -27,6 +27,7 @@ import 'package:bike_control/models/remembered_device.dart';
 import 'package:bike_control/services/sensors/broadcast_controller.dart';
 import 'package:bike_control/services/sensors/health_kit_channel.dart';
 import 'package:bike_control/services/sensors/health_kit_sensor_source.dart';
+import 'package:bike_control/services/sensors/health_kit_session_gate.dart';
 import 'package:bike_control/services/sensors/sensor_bridge_binding.dart';
 import 'package:bike_control/services/sensors/sensor_hub.dart';
 import 'package:bike_control/services/sensors/sensor_quantity.dart';
@@ -38,10 +39,12 @@ import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/interpreter.dart';
+import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:bike_control/utils/requirements/android.dart';
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:gamepads/gamepads.dart';
 import 'package:prop/utils/trace_sampler.dart';
@@ -62,6 +65,19 @@ class Connection {
   /// one over a fake channel. Its existence IS the "is HealthKit supported"
   /// signal the signals grid reads — there is deliberately no second flag.
   HealthKitSensorSource? healthKitSource;
+
+  /// Ends Apple Health's workout session while the app is in the background
+  /// and nothing uses the heart rate.
+  late final HealthKitSessionGate _healthKitSessionGate = HealthKitSessionGate(
+    source: () => isHealthKitConnected ? healthKitSource : null,
+    isInUse: () =>
+        isBridgeRunning ||
+        (broadcast?.isOn.value ?? false) ||
+        (broadcast?.isEngaging ?? false) ||
+        core.rideSource() != null,
+  );
+
+  void onLifecycleState(AppLifecycleState state) => _healthKitSessionGate.onLifecycleState(state);
 
   bool get isHealthKitConnected => core.sensors.sources.any((s) => s.id == HealthKitSensorSource.sourceId);
 
@@ -862,7 +878,7 @@ class Connection {
     try {
       final channel = MethodChannelHealthKit();
       if (!await channel.isAvailable()) return;
-      healthKitSource = HealthKitSensorSource(channel: channel);
+      healthKitSource = HealthKitSensorSource(channel: channel, log: _appendLogEntry);
       await restoreHealthKitSelection();
     } catch (e, s) {
       recordError(e, s, context: 'Connection._probeHealthKit');
@@ -1230,10 +1246,18 @@ class Connection {
     core.obcSteeringAngle
       ..watchDevices(connectionStream)
       ..watchApps([core.obpMdnsEmulator, core.obpBluetoothEmulator, core.obpBrowserEmulator]);
+    // Paddles assigned to Look Around ride to them as 0x1C.
+    core.obcLookAround
+      ..watchDevices(connectionStream)
+      ..watchApps([core.obpMdnsEmulator, core.obpBluetoothEmulator, core.obpBrowserEmulator]);
+    // Paddles assigned to Brake ride to them as the strength of 0x1A.
+    core.obcBrake
+      ..watchDevices(connectionStream)
+      ..watchApps([core.obpMdnsEmulator, core.obpBluetoothEmulator, core.obpBrowserEmulator]);
     // The bridged trainer's virtual gear rides to them as 0x03 Gear Set.
     core.obcBridgeGear.watchDevices(connectionStream);
     core.obcGear.watchApps([core.obpMdnsEmulator, core.obpBluetoothEmulator, core.obpBrowserEmulator]);
-    core.obcShiftMirror; // and as shift presses to apps that show their own gear.
+    core.obcShiftMirror.watchApps([core.obpMdnsEmulator, core.obpBluetoothEmulator, core.obpBrowserEmulator]);
     // It is also what tells the home screen an app that disconnected from one
     // that never connected — whichever tab the rider was on at the time.
     core.appConnectionLatch.watch([
@@ -1253,7 +1277,9 @@ class Connection {
     // try/catch so a failure here (e.g. a bad persisted sensor selection)
     // cannot take the rest of connection setup down with it.
     try {
-      final sensorDefinition = SensorDefinition();
+      // Only Zwift needs power as riding data; the other apps read the Cycling
+      // Power service of the same endpoint.
+      final sensorDefinition = SensorDefinition()..sendsRidingData = () => core.settings.getTrainerApp() is Zwift;
       final standaloneSensorEmulator = DirconEmulator();
       // Without this, a lapsed subscriber's standalone heart rate monitor
       // keeps advertising forever; the bridge path already refuses to
@@ -1306,11 +1332,16 @@ class Connection {
       // mid-ride stops resolving on the next tick without the rider ever
       // reselecting anything.
       core.sensors.isProEnabled = () => IAPManager.instance.isProEnabledForCurrentDevice;
+      core.sensors.trainerReading = (quantity) => core.bridgedTrainer()?.reading(quantity);
+      core.sensors.trainerName = () => core.bridgedTrainer()?.name;
       core.sensors.loadSelections(core.settings);
       if (!kIsWeb && Platform.isIOS) {
         unawaited(_probeHealthKit());
       }
-      Timer.periodic(const Duration(seconds: 1), (_) => core.sensors.tick());
+      Timer.periodic(const Duration(seconds: 1), (_) {
+        core.sensors.tick();
+        _healthKitSessionGate.sync();
+      });
 
       // The Broadcast switch itself: owns connecting/disconnecting sources
       // and deciding whether a standalone stint is even wanted
@@ -1408,6 +1439,9 @@ class Connection {
       for (final unlockable in bluetoothDevices.whereType<ZwiftUnlock>()) {
         unlockable.onTrainerAppChanged();
       }
+      // A controller whose link dropped is away: whether it would belong on
+      // the bridge for the new app is decided again when it comes back.
+      releaseParkedClickDefs();
       unawaited(ftmsEmulator.restart());
     });
 
@@ -1419,7 +1453,7 @@ class Connection {
         _actionStreams.add(
           AlertNotification(
             LogLevel.LOGLEVEL_INFO,
-            AppLocalizations.current.deviceIsRestarting(device.toString()),
+            AppLocalizations.current.deviceIsRestarting(device.shownName),
             replaceKey: AlertNotification.deviceKey(device.uniqueId),
           ),
         );
@@ -2189,7 +2223,7 @@ class Connection {
               _actionStreams.add(
                 AlertNotification(
                   LogLevel.LOGLEVEL_WARNING,
-                  AppLocalizations.current.unableToConnectToDeviceTimeout(device.toString()),
+                  AppLocalizations.current.unableToConnectToDeviceTimeout(device.shownName),
                   replaceKey: AlertNotification.deviceKey(device.uniqueId),
                 ),
               );
@@ -2201,7 +2235,7 @@ class Connection {
                 AlertNotification(
                   LogLevel.LOGLEVEL_ERROR,
                   AppLocalizations.current.connectionFailed(
-                    device.toString(),
+                    device.shownName,
                     connectErrorReason(
                       AppLocalizations.current,
                       e,
@@ -2325,7 +2359,7 @@ class Connection {
 
     final guidance = device.connectionGuidance;
     final message = [
-      AppLocalizations.current.connectionGaveUpAfterAttempts(device.toString()),
+      AppLocalizations.current.connectionGaveUpAfterAttempts(device.shownName),
       if (guidance != null) guidance,
     ].join('\n');
     if (_backoffAlerted.add(id)) {
@@ -2510,7 +2544,7 @@ class Connection {
           _actionStreams.add(
             AlertNotification(
               state ? LogLevel.LOGLEVEL_INFO : LogLevel.LOGLEVEL_WARNING,
-              '${device.toString()} ${state ? AppLocalizations.current.connected.decapitalize() : AppLocalizations.current.disconnected.decapitalize()}',
+              '${device.shownName} ${state ? AppLocalizations.current.connected.decapitalize() : AppLocalizations.current.disconnected.decapitalize()}',
               replaceKey: AlertNotification.deviceKey(device.uniqueId),
             ),
           );
@@ -2521,7 +2555,7 @@ class Connection {
           core.flutterLocalNotificationsPlugin.show(
             id: 1338,
             title:
-                '${device.toString()} ${state ? AppLocalizations.current.connected.decapitalize() : AppLocalizations.current.disconnected.decapitalize()}',
+                '${device.shownName} ${state ? AppLocalizations.current.connected.decapitalize() : AppLocalizations.current.disconnected.decapitalize()}',
             body: !state ? AppLocalizations.current.tryingToConnectAgain : null,
             notificationDetails: NotificationDetails(
               android: AndroidNotificationDetails('Connection', 'Connection Status'),

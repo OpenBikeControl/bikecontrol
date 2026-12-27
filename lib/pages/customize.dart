@@ -7,6 +7,7 @@ import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/apps/custom_app.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/manager.dart';
+import 'package:bike_control/utils/trainer_setup.dart';
 import 'package:bike_control/widgets/keymap/mapping.dart';
 import 'package:bike_control/widgets/keymap_explanation.dart';
 import 'package:bike_control/widgets/status_icon.dart';
@@ -129,6 +130,7 @@ class _CustomizeState extends State<CustomizePage> {
                     } else {
                       core.actionHandler.init(app);
                       await core.settings.setKeyMap(app);
+                      followRightSideOnly();
                       setState(() {});
                       widget.onChanged?.call();
                     }

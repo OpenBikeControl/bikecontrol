@@ -10,7 +10,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 Future<void> main() async {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const locales = ['en', 'de', 'es', 'fr', 'it', 'pl'];
+  const locales = ['en', 'de', 'es', 'fr', 'it', 'pl', 'cs'];
   final apps = <SupportedApp?>[null, ...SupportedApp.supportedApps];
 
   for (final locale in locales) {

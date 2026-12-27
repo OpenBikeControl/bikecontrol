@@ -132,4 +132,54 @@ void main() {
     await source.start();
     expect(channel.startCalls, 2);
   });
+
+  test('a start right behind a stop reaches the native side second', () async {
+    await source.start();
+    final stopped = source.stop();
+    final started = source.start();
+    await Future.wait([stopped, started]);
+
+    expect(channel.calls, ['start', 'stop', 'start']);
+  });
+
+  test('an older sample arriving after a newer one does not move the reading back', () async {
+    // On iOS 26+ two native paths deliver at once: the session, and the
+    // query that sees what an Apple Watch workout writes. The same reading
+    // can come back late through the second path.
+    await source.start();
+    channel.emitSample(150, at: t0.add(const Duration(seconds: 10)));
+    await Future<void>.delayed(Duration.zero);
+    channel.emitSample(120, at: t0);
+    await Future<void>.delayed(Duration.zero);
+
+    final reading = source.readingFor(SensorQuantity.heartRate).value;
+    expect(reading?.value, 150);
+    expect(reading?.timestamp, t0.add(const Duration(seconds: 10)));
+  });
+
+  test('the support log gets the native mode and the first sample, once each', () async {
+    final lines = <String>[];
+    source = HealthKitSensorSource(channel: channel, log: lines.add);
+
+    await source.start();
+    channel.emitMode(HealthKitMode.session);
+    channel.emitSample(100, at: t0);
+    channel.emitSample(101, at: t0.add(const Duration(seconds: 1)));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(lines, ['HealthKit: mode=session', 'HealthKit: first sample (session)']);
+
+    channel.emitMode(HealthKitMode.passive);
+    await Future<void>.delayed(Duration.zero);
+    expect(lines.last, 'HealthKit: mode=passive');
+  });
+
+  test('a stream error reaches the support log', () async {
+    final lines = <String>[];
+    source = HealthKitSensorSource(channel: channel, log: lines.add);
+    await source.start();
+    channel.emitError(StateError('session failed'));
+    await Future<void>.delayed(Duration.zero);
+    expect(lines.single, contains('session failed'));
+  });
 }

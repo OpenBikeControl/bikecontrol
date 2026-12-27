@@ -117,6 +117,8 @@ Widget onboardingDoneBody(
   required String? trainerName,
   String? bridgeName,
   required bool appConnected,
+  // Only Local carries the buttons: it never hears back from the app.
+  bool onlyLocal = false,
   required bool trainerAppConnected,
   required bool reduceMotion,
   required bool showTestMode,
@@ -148,10 +150,15 @@ Widget onboardingDoneBody(
   };
   final subtitle = switch (state) {
     OnboardingDoneState.ready =>
-      trainerName != null
+      onlyLocal
+          ? context.i18n.onboardingDoneSubtitleLocal(controllerName!, app.name)
+          : trainerName != null
           ? context.i18n.onboardingDoneSubtitleBridged(controllerName!, app.name)
           : context.i18n.onboardingDoneSubtitle(controllerName!, app.name),
-    OnboardingDoneState.noController => context.i18n.onboardingDoneNoControllerSubtitle(app.name),
+    OnboardingDoneState.noController =>
+      onlyLocal
+          ? context.i18n.onboardingDoneNoControllerSubtitleLocal
+          : context.i18n.onboardingDoneNoControllerSubtitle(app.name),
     OnboardingDoneState.waitingForApp => context.i18n.onboardingAlmostThereSubtitle(app.name),
     OnboardingDoneState.waitingForTrainerPickup => context.i18n.onboardingDonePickTrainerSubtitle(app.name),
   };
@@ -161,7 +168,7 @@ Widget onboardingDoneBody(
   // The trainer as the drawn trainer, as on Home.
   const trainerTile = BkIconTile(glyph: TrainerGlyph());
   // The app by its logo or initial, as in the app picker and on Home.
-  final appMark = TrainerAppMark(name: app.name, logoAsset: app.logoAsset, logoUrl: app.logoUrl);
+  final appMark = TrainerAppMark(name: app.name, logoAsset: app.logoAsset, logoSvg: app.logoSvg, logoUrl: app.logoUrl);
   final rows = <(Widget, String, String, bool, VoidCallback?)>[
     hasController
         ? (tile(LucideIcons.gamepad2), controllerName, context.i18n.onboardingDeviceConnected, true, null)
@@ -175,7 +182,7 @@ Widget onboardingDoneBody(
             onPairController,
           ),
     appConnected || selfHosted
-        ? (appMark, app.name, context.i18n.onboardingDeviceConnected, true, null)
+        ? (appMark, app.name, onlyLocal ? context.i18n.statusOn : context.i18n.onboardingDeviceConnected, true, null)
         : (appMark, app.name, context.i18n.onboardingSummaryWaitingFor(app.name), false, null),
     if (trainerName != null)
       selfHosted

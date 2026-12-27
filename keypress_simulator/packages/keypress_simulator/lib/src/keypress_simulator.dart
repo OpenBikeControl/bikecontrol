@@ -38,6 +38,21 @@ class KeyPressSimulator {
     return _platform.simulateKeyPress(key: key, modifiers: modifiers, keyDown: false, targetApp: targetApp);
   }
 
+  /// Simulates a key for whichever app is in front.
+  Future<void> simulateKeyInFront(
+    PhysicalKeyboardKey key, {
+    List<ModifierKey> modifiers = const [],
+    required bool keyDown,
+  }) {
+    return _platform.simulateKeyPressInFront(key: key, modifiers: modifiers, keyDown: keyDown);
+  }
+
+  /// See [KeyPressSimulatorPlatform.switchApp].
+  Future<({String name, bool isTarget})> switchApp(List<String> apps) => _platform.switchApp(apps);
+
+  /// See [KeyPressSimulatorPlatform.frontApp].
+  Future<String> frontApp(List<String> apps) => _platform.frontApp(apps);
+
   /// Simulate media key press.
   Future<void> simulateMediaKey(PhysicalKeyboardKey mediaKey) {
     return _platform.simulateMediaKey(mediaKey);

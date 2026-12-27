@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:bike_control/gen/l10n.dart';
+import 'package:bike_control/pages/support_chat/delete_support_data.dart';
 import 'package:bike_control/pages/support_chat/support_chat_page.dart';
+import 'package:bike_control/services/support_chat_service.dart';
 import 'package:bike_control/services/telemetry_snapshot.dart';
 import 'package:bike_control/utils/support/intake_options.dart';
 import 'package:bike_control/widgets/menu.dart' show debugText;
@@ -430,6 +432,14 @@ class _PlanAccountPageState extends State<PlanAccountPage> {
         signInWith: _signInWith,
         onSignOut: _signOut,
         onSignedIn: () => setState(() {}),
+        onDeleteAccount: (context) async {
+          await confirmAndDeleteSupportData(
+            context,
+            SupportDeleteScope.account,
+            SupportChatService(supabase: _client),
+          );
+          if (mounted) setState(() {});
+        },
         note: !_signedIn && channel == PurchaseChannel.windowsDirect
             ? l10n.windowsSubscriptionsRequireYouToBeLoggedIn
             : !_signedIn && channel == PurchaseChannel.linuxDirect

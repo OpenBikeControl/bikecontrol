@@ -505,4 +505,23 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('a linked sensor shows its battery level in its row', (tester) async {
+    final ble = FakeUniversalBlePlatform();
+    UniversalBle.setInstance(ble);
+    addTearDown(() => UniversalBle.setInstance(FakeUniversalBlePlatform()));
+    final peripheral = strapPeripheral(deviceId: 'hr-battery');
+    ble.addPeripheral(peripheral);
+    final strap = BleHeartRateDevice(peripheral.scanResult)
+      ..isConnected = true
+      ..batteryLevel = 12;
+    core.connection.devices.add(strap);
+    core.sensors.register(strap.source);
+    await pump(tester);
+
+    expect(
+      find.descendant(of: find.byKey(Key('sensors-found-${strap.source.id}')), matching: find.text('12%')),
+      findsOneWidget,
+    );
+  });
 }

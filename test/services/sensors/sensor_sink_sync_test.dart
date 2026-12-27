@@ -92,7 +92,10 @@ void main() {
       await sync.sync();
 
       expect(sink.lastMode, SensorSinkMode.standalone);
-      expect(sink.lastRequest, const StandaloneRequest(transport: RetrofitMode.wifi, exposed: {SensorQuantity.heartRate}));
+      expect(
+        sink.lastRequest,
+        const StandaloneRequest(transport: RetrofitMode.wifi, exposed: {SensorQuantity.heartRate}),
+      );
       expect(calls, ['start']);
     },
   );
@@ -142,17 +145,20 @@ void main() {
   // and never touches heart rate must still get a sink — otherwise the
   // definition is attached nowhere and the selection silently does nothing.
   group('a selection on a quantity other than heart rate', () {
-    test('a cadence-only selection starts the standalone sink when the bridge is not running and Broadcast is on', () async {
-      final source = FakeSensorSource(id: 'cad', displayName: 'Cadence sensor', provides: {SensorQuantity.cadence});
-      hub.register(source);
-      hub.select(SensorQuantity.cadence, 'cad');
-      await broadcast.turnOn();
+    test(
+      'a cadence-only selection starts the standalone sink when the bridge is not running and Broadcast is on',
+      () async {
+        final source = FakeSensorSource(id: 'cad', displayName: 'Cadence sensor', provides: {SensorQuantity.cadence});
+        hub.register(source);
+        hub.select(SensorQuantity.cadence, 'cad');
+        await broadcast.turnOn();
 
-      await sync.sync();
+        await sync.sync();
 
-      expect(calls, ['start']);
-      expect(sink.standaloneRunning, isTrue);
-    });
+        expect(calls, ['start']);
+        expect(sink.standaloneRunning, isTrue);
+      },
+    );
 
     test('a power-only selection attaches to the composite when the bridge is running', () async {
       final source = FakeSensorSource(id: 'pwr', displayName: 'Power meter', provides: {SensorQuantity.power});
@@ -294,6 +300,21 @@ void main() {
 
       expect(calls, ['detach', 'attach']);
       expect(definition.exposesPower, isTrue);
+    });
+
+    test('with a trainer on the bridge, heart rate is offered only once a heart rate source is picked', () async {
+      // MyWhoosh listed the bridge as a heart rate monitor showing 0 bpm when
+      // only a cadence sensor was picked, and riders paired that instead of
+      // their own strap.
+      hub.select(SensorQuantity.cadence, SensorQuantity.cadence.name);
+      isBridgeRunning.value = true;
+      isTrainerBridged.value = true;
+      await controllerSync.sync();
+      expect(definition.exposesHeartRate, isFalse);
+
+      hub.select(SensorQuantity.heartRate, SensorQuantity.heartRate.name);
+      await controllerSync.sync();
+      expect(definition.exposesHeartRate, isTrue);
     });
   });
 }

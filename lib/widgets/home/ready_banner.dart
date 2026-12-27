@@ -1,5 +1,6 @@
 import 'package:bike_control/pages/help_assistant/assistant_mark.dart';
 import 'package:bike_control/pages/home/chain_state.dart';
+import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
 import 'package:bike_control/widgets/home/ampel.dart';
 import 'package:bike_control/widgets/home/chain_labels.dart';
@@ -45,6 +46,8 @@ class ReadyBannerStep {
   final Widget? mark;
 }
 
+typedef ControllerNotice = ({String name, Widget detail, LinkStatus status, Widget? action});
+
 /// The one-glance answer at the top of the home screen: am I good?
 ///
 /// Everything it says is derived from the cards below it (see [deriveBanner]),
@@ -61,6 +64,7 @@ class ReadyBanner extends StatelessWidget {
     this.onRevealOutstanding,
     this.steps = const [],
     this.connectingNames,
+    this.controllerNotice,
     this.settling = false,
     this.onAskAssistant,
   });
@@ -76,6 +80,10 @@ class ReadyBanner extends StatelessWidget {
   final String? brokenLinkName;
 
   final String? appName;
+
+  /// A connected controller may still be waiting for confirmation, even
+  /// though the rider has completed every setup step.
+  final ControllerNotice? controllerNotice;
 
   /// Opens the fix for [ChainBanner.targetLinkId].
   final VoidCallback? onAction;
@@ -121,11 +129,14 @@ class ReadyBanner extends StatelessWidget {
 
   Widget _line(BuildContext context) {
     final theme = Theme.of(context);
-    final style = AmpelStyle.of(context, banner.status);
+    final notice = banner.kind == ChainBannerKind.ready ? controllerNotice : null;
+    final style = AmpelStyle.of(context, notice?.status ?? banner.status);
     final connecting = settling && banner.kind == ChainBannerKind.pending
         ? (connectingNames ?? const <String>[])
         : connectingNames;
-    final calm = banner.kind == ChainBannerKind.ready || connecting != null;
+    final neutral = connecting != null || notice?.status == LinkStatus.off;
+    final ready = banner.kind == ChainBannerKind.ready && notice == null;
+    final calm = ready || neutral;
     final l = context.i18n;
 
     final String title;
@@ -141,7 +152,11 @@ class ReadyBanner extends StatelessWidget {
       case ChainBannerKind.ready:
         title = l.chainReadyTitle;
         final app = appName;
-        subtitle = app == null ? l.chainReadySubtitleNoApp : l.chainReadySubtitle(app);
+        subtitle = app == null
+            ? l.chainReadySubtitleNoApp
+            : core.settings.isInitialized && core.logic.onlyLocalConnected
+            ? l.localReadyForApp(app)
+            : l.chainReadySubtitle(app);
       case ChainBannerKind.broken:
         title = l.chainBrokenTitle(brokenLinkName ?? l.chainControllerTitle);
         subtitle = l.chainBrokenSubtitle;
@@ -178,6 +193,72 @@ class ReadyBanner extends StatelessWidget {
     // unfinished setup reveals, and a break keeps its "Fix".
     final action = banner.revealsOutstandingCards ? onRevealOutstanding : onAction;
 
+    final line = Row(
+      mainAxisSize: notice?.action == null ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        Container(
+          key: const ValueKey('ready-banner-tick'),
+          width: 32,
+          height: 32,
+          // On their way back is neither good nor bad news yet: a quiet grey.
+          // Ready wears a quiet halo: a crisp ring of the success colour.
+          decoration: BoxDecoration(
+            color: neutral ? theme.colorScheme.muted : style.text,
+            shape: BoxShape.circle,
+            boxShadow: ready && !neutral
+                ? [BoxShadow(color: BkBrandColors.of(context).readyHalo, spreadRadius: 5)]
+                : null,
+          ),
+          child: Icon(
+            neutral
+                ? LucideIcons.bluetooth
+                : calm
+                ? LucideIcons.check
+                : style.icon,
+            size: 18,
+            color: neutral ? theme.colorScheme.foreground : style.onText,
+          ),
+        ),
+        const Gap(12),
+        Flexible(
+          fit: notice?.action == null ? FlexFit.tight : FlexFit.loose,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                notice?.name ?? title,
+                style: context.typography.base.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: calm ? theme.colorScheme.foreground : style.text,
+                ),
+              ),
+              const Gap(2),
+              notice?.detail ??
+                  Text(
+                    subtitle,
+                    style: context.typography.small.copyWith(
+                      height: 1.3,
+                      color: theme.colorScheme.mutedForeground,
+                    ),
+                  ),
+            ],
+          ),
+        ),
+        if (banner.hasAction && action != null && connecting == null) ...[
+          const Gap(8),
+          BkTouchTarget(
+            child: PrimaryButton(
+              alignment: Alignment.center,
+              size: ButtonSize.small,
+              onPressed: action,
+              child: Text(banner.kind == ChainBannerKind.broken ? l.chainBannerFix : l.chainBannerShow),
+            ),
+          ),
+        ],
+      ],
+    );
+
     // The banner changes colour between calm and alarmed, so it animates
     // rather than snapping — the rider sees the screen resolve. Calm is a
     // plain card with a green tick; only trouble gets a wash and an outline,
@@ -201,66 +282,17 @@ class ReadyBanner extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Container(
-                key: const ValueKey('ready-banner-tick'),
-                width: 32,
-                height: 32,
-                // On their way back is neither good nor bad news yet: a quiet grey.
-                // Ready wears a quiet halo: a crisp ring of the success colour.
-                decoration: BoxDecoration(
-                  color: connecting != null ? theme.colorScheme.muted : style.text,
-                  shape: BoxShape.circle,
-                  boxShadow: banner.kind == ChainBannerKind.ready && connecting == null
-                      ? [BoxShadow(color: BkBrandColors.of(context).readyHalo, spreadRadius: 5)]
-                      : null,
-                ),
-                child: Icon(
-                  connecting != null
-                      ? LucideIcons.bluetooth
-                      : calm
-                      ? LucideIcons.check
-                      : style.icon,
-                  size: 18,
-                  color: connecting != null ? theme.colorScheme.foreground : style.onText,
-                ),
-              ),
-              const Gap(12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      style: context.typography.base.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: calm ? theme.colorScheme.foreground : style.text,
-                      ),
-                    ),
-                    const Gap(2),
-                    Text(
-                      subtitle,
-                      style: context.typography.small.copyWith(height: 1.3, color: theme.colorScheme.mutedForeground),
-                    ),
-                  ],
-                ),
-              ),
-              if (banner.hasAction && action != null && connecting == null) ...[
-                const Gap(8),
-                BkTouchTarget(
-                  child: PrimaryButton(
-                    alignment: Alignment.center,
-                    size: ButtonSize.small,
-                    onPressed: action,
-                    child: Text(banner.kind == ChainBannerKind.broken ? l.chainBannerFix : l.chainBannerShow),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          if (!calm && onAskAssistant != null)
+          if (notice?.action case final button?)
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [line, button],
+            )
+          else
+            line,
+          if (!calm && notice == null && onAskAssistant != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: _AskAssistantLink(onPressed: () => onAskAssistant!('$title. $subtitle')),
@@ -435,10 +467,18 @@ class _AskAssistantLink extends StatelessWidget {
           alignment: Alignment.center,
           style: const ButtonStyle.ghost(size: ButtonSize.small),
           onPressed: onPressed,
-          leading: const AssistantMark(size: 15),
-          child: Text(
-            context.i18n.readyBannerAskAssistant,
-            style: context.typography.small.copyWith(fontWeight: FontWeight.w600, color: accent),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
+            children: [
+              const AssistantMark(size: 15),
+              Flexible(
+                child: Text(
+                  context.i18n.readyBannerAskAssistant,
+                  style: context.typography.small.copyWith(fontWeight: FontWeight.w600, color: accent),
+                ),
+              ),
+            ],
           ),
         ),
       ),

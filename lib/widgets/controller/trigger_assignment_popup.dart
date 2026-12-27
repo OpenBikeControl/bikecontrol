@@ -1,5 +1,4 @@
 import 'package:bike_control/bluetooth/devices/base_device.dart';
-import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/button_edit.dart';
 import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/i18n_extension.dart';
@@ -9,8 +8,7 @@ import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/utils/keymap/manager.dart';
 import 'package:bike_control/widgets/controller/trigger_conflict_dialog.dart';
-import 'package:bike_control/widgets/keymap/hold_action_warning.dart';
-import 'package:bike_control/widgets/ui/button_widget.dart';
+import 'package:bike_control/widgets/controller/controller_assignment_card.dart';
 import 'package:bike_control/widgets/ui/toast.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -25,94 +23,45 @@ Future<void> showTriggerAssignmentPopup({
   required Keymap keymap,
   required VoidCallback onUpdate,
 }) async {
-  showDropdown<void>(
+  final trigger = await pickButtonTrigger(context, button, keymap);
+  if (!context.mounted || trigger == null) return;
+  await _openEditorForTrigger(
+    context: context,
+    device: device,
+    button: button,
+    keymap: keymap,
+    trigger: trigger,
+    onUpdate: onUpdate,
+  );
+}
+
+/// Close the popup before opening an editor or assigning an accessory action.
+Future<ButtonTrigger?> pickButtonTrigger(BuildContext context, ControllerButton button, Keymap keymap) {
+  return showDropdown<ButtonTrigger>(
     context: context,
     consumeOutsideTaps: true,
-    builder: (c) => buildTriggerAssignmentMenu(
-      context: context,
-      device: device,
+    margin: const EdgeInsets.all(12),
+    builder: (overlay) => buildTriggerAssignmentMenu(
       button: button,
       keymap: keymap,
-      onUpdate: onUpdate,
+      onPick: (trigger) => closeOverlay(overlay, trigger),
     ),
-  );
+  ).future;
 }
 
-/// The menu [showTriggerAssignmentPopup] drops down: the button itself, then one
-/// row per [ButtonTrigger] carrying that trigger's current assignment. Split out
-/// so it can be rendered on its own — the documentation snapshots shoot this
-/// widget rather than a hand-built copy of it.
 Widget buildTriggerAssignmentMenu({
-  required BuildContext context,
-  required BaseDevice device,
   required ControllerButton button,
   required Keymap keymap,
-  required VoidCallback onUpdate,
+  required ValueChanged<ButtonTrigger> onPick,
 }) {
-  return DropdownMenu(
-    children: [
-      MenuLabel(child: ButtonWidget(button: button, size: 42)),
-      for (final trigger in ButtonTrigger.values)
-        MenuButton(
-          onPressed: (ctx) async {
-            await _openEditorForTrigger(
-              context: context,
-              device: device,
-              button: button,
-              keymap: keymap,
-              trigger: trigger,
-              onUpdate: onUpdate,
-            );
-          },
-          child: TriggerAssignmentLabel(trigger: trigger, keymap: keymap, button: button),
-        ),
-    ],
+  return SizedBox(
+    width: 356,
+    child: ControllerAssignmentCard(
+      button: button,
+      keymap: keymap,
+      onEdit: (_, trigger) => onPick(trigger),
+    ),
   );
-}
-
-/// One trigger row of the assignment menu: the press, then what it does now.
-class TriggerAssignmentLabel extends StatelessWidget {
-  final ButtonTrigger trigger;
-  final Keymap keymap;
-  final ControllerButton button;
-
-  static const double _titleWidth = 110;
-  static const double _rowHeight = 44;
-
-  const TriggerAssignmentLabel({super.key, required this.trigger, required this.keymap, required this.button});
-
-  @override
-  Widget build(BuildContext context) {
-    final kp = keymap.getKeyPair(button, trigger: trigger);
-    final assigned = kp != null && !kp.hasNoAction;
-    final value = assigned ? kp.toString() : AppLocalizations.of(context).noActionAssigned;
-    final cs = Theme.of(context).colorScheme;
-    return SizedBox(
-      height: _rowHeight,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: _titleWidth,
-            child: Text(trigger.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-          ),
-          if (kp?.icon != null) Icon(kp!.icon, size: 16),
-          const SizedBox(width: 6),
-          Text(
-            value,
-            style: TextStyle(
-              fontWeight: FontWeight.w400,
-              color: assigned ? null : cs.mutedForeground,
-            ),
-          ),
-          if (kp?.holdActionOnClick == true) ...[
-            const SizedBox(width: 8),
-            const HoldActionMarker(announce: true),
-          ],
-        ],
-      ),
-    );
-  }
 }
 
 Future<void> _openEditorForTrigger({

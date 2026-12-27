@@ -25,7 +25,7 @@ extension GearSnapshot {
             showGearRatio: defaults.bool(forKey: k("showGearRatio")),
             showControls: defaults.bool(forKey: k("showControls")),
             frontShiftEnabled: defaults.bool(forKey: k("frontShiftEnabled")),
-            frontRingLarge: defaults.bool(forKey: k("frontRingLarge"))
+            frontPosition: defaults.integer(forKey: k("frontPosition"))
         )
         snapshot.zonePhase = defaults.string(forKey: k("zonePhase")) ?? "off"
         snapshot.zoneEdge = defaults.string(forKey: k("zoneEdge")) ?? ""
@@ -33,6 +33,7 @@ extension GearSnapshot {
         snapshot.zoneLabel = defaults.string(forKey: k("zoneLabel")) ?? "ZONE"
         snapshot.zoneBackLabel = defaults.string(forKey: k("zoneBackLabel")) ?? "Back to SIM"
         snapshot.ergTargetPct = optInt(k("ergTargetPct")).flatMap { $0 >= 0 ? $0 : nil }
+        snapshot.bikeGear = defaults.string(forKey: k("bikeGear")) ?? ""
         return snapshot
     }
 }

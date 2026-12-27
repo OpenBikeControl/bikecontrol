@@ -5,6 +5,7 @@
 //
 // Read off [BaseDevice.setupNeed], never the device class: the same card and
 // the same prompt for every kind of controller.
+import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart' show ZwiftButtonPhase, ZwiftButtonState;
 import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/sram/sram_axs.dart';
 import 'package:bike_control/bluetooth/devices/sram/sram_setup_sheet.dart' show SramGuidedSheet;
@@ -19,7 +20,6 @@ import 'package:bike_control/utils/core.dart';
 import 'package:bike_control/utils/device_setup_prompt.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
-import 'package:bike_control/widgets/controller/controller_canvas.dart';
 import 'package:bike_control/widgets/home/your_buttons.dart' show ControllerButtonsCard;
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,8 +30,10 @@ import 'package:universal_ble/universal_ble.dart';
 import '../../widget_snapshot.dart';
 
 ZwiftPlay _connectedPlay() {
-  final play = ZwiftPlay(BleDevice(name: 'Zwift Play', deviceId: 'setup-play'), deviceType: ZwiftDeviceType.playLeft)
-    ..isConnected = true;
+  final play = ZwiftPlay(
+    BleDevice(name: 'Zwift Play', deviceId: 'setup-play'),
+    deviceType: ZwiftDeviceType.playLeft,
+  )..isConnected = true;
   core.connection.devices.add(play);
   return play;
 }
@@ -129,6 +131,7 @@ Future<void> main() async {
       await core.settings.setClickV2OnboardingDone(true);
       await core.settings.setUnlockWithZwift(true);
       final click = _heldBackClick()..isConnected = true;
+      click.buttonState.value = const ZwiftButtonState(ZwiftButtonPhase.locked);
       core.connection.devices.add(click);
       await _pumpRide(tester);
 
@@ -189,16 +192,21 @@ Future<void> main() async {
         await core.settings.setClickV2OnboardingDone(true);
         await core.settings.setUnlockWithZwift(true);
         final click = _heldBackClick()..isConnected = true;
+        click.buttonState.value = const ZwiftButtonState(ZwiftButtonPhase.locked);
         core.connection.devices.add(click);
         await _pumpRide(tester, size: size);
 
         final badge = find.byKey(ValueKey('ride-setup-badge-${click.uniqueId}'));
         expect(badge, findsOneWidget);
-        final outline = find.descendant(of: find.byType(ControllerCanvas), matching: find.byType(AspectRatio));
+        final outline = find.byKey(const ValueKey('ride-model-area'));
         final outlineRect = tester.getRect(outline.first);
         final badgeCenter = tester.getCenter(badge);
         // On the outline's top-right corner, not out at the card's edge.
-        expect(outlineRect.inflate(8).contains(badgeCenter), isTrue, reason: 'badge $badgeCenter, outline $outlineRect');
+        expect(
+          outlineRect.inflate(8).contains(badgeCenter),
+          isTrue,
+          reason: 'badge $badgeCenter, outline $outlineRect',
+        );
         expect(badgeCenter.dx, greaterThan(outlineRect.center.dx));
         expect(badgeCenter.dy, lessThan(outlineRect.center.dy));
       });
@@ -247,6 +255,7 @@ Future<void> main() async {
       await _pumpRide(tester);
 
       final click = _heldBackClick()..isConnected = true;
+      click.buttonState.value = const ZwiftButtonState(ZwiftButtonPhase.locked);
       core.connection.devices.add(click);
       core.connection.signalChange(click);
       await _settle(tester);

@@ -100,6 +100,7 @@ class BlePowerDevice extends BluetoothDevice with Accessory, BleSensorDevice {
 
   @override
   Future<void> processCharacteristic(String characteristic, Uint8List bytes) async {
+    if (handleBatteryNotification(characteristic, bytes)) return;
     if (characteristic.toLowerCase() != BleSensorSource.cyclingPowerMeasurementUuid) {
       return;
     }

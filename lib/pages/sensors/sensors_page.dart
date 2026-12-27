@@ -22,6 +22,7 @@ import 'package:bike_control/widgets/ui/type_scale.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:prop/emulators/dircon_emulator.dart';
 import 'package:prop/prop.dart' show LogLevel;
+import 'package:bike_control/services/sensors/sensor_battery_alerts.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:bike_control/widgets/ui/bk_page_column.dart';
 
@@ -517,6 +518,13 @@ class _FoundSensors extends StatelessWidget {
     final selectedIds = {for (final q in SensorQuantity.values) ?core.sensors.selectionFor(q)};
     final registered = core.sensors.sources;
     final registeredIds = {for (final s in registered) s.id};
+    final bleSensors = core.connection.devices.whereType<BleSensorDevice>().toList();
+    int? batteryOf(String sourceId) {
+      for (final device in bleSensors) {
+        if (device.source.id == sourceId && device.isConnected) return device.batteryLevel;
+      }
+      return null;
+    }
 
     final entries = <_FoundEntry>[
       if (trainer case final trainer?)
@@ -536,6 +544,7 @@ class _FoundSensors extends StatelessWidget {
           state: l10n.sensorsFoundConnected,
           dot: status.success,
           provides: source.provides.toList(),
+          battery: batteryOf(source.id),
         ),
       for (final device in core.connection.devices.whereType<BleSensorDevice>())
         if (!registeredIds.contains(device.source.id))
@@ -595,6 +604,7 @@ class _FoundEntry {
     required this.state,
     required this.dot,
     required this.provides,
+    this.battery,
   });
 
   final String id;
@@ -603,6 +613,9 @@ class _FoundEntry {
   final String state;
   final Color dot;
   final List<SensorQuantity> provides;
+
+  /// The sensor's battery in %, while it is connected and reports one.
+  final int? battery;
 }
 
 class _FoundRow extends StatelessWidget {
@@ -670,8 +683,42 @@ class _FoundRow extends StatelessWidget {
               ],
             ),
           ),
+          if (entry.battery case final battery?) ...[
+            const Gap(10),
+            _BatteryLevel(battery),
+          ],
         ],
       ),
+    );
+  }
+}
+
+/// A sensor's battery, red at or below the low-battery alert's threshold.
+class _BatteryLevel extends StatelessWidget {
+  const _BatteryLevel(this.level);
+
+  final int level;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final color = level <= SensorBatteryAlerts.lowThreshold ? cs.destructive : cs.mutedForeground;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 3,
+      children: [
+        Icon(
+          switch (level) {
+            >= 60 => LucideIcons.batteryFull,
+            >= 40 => LucideIcons.batteryMedium,
+            > SensorBatteryAlerts.lowThreshold => LucideIcons.batteryLow,
+            _ => LucideIcons.batteryWarning,
+          },
+          size: 14,
+          color: color,
+        ),
+        Text('$level%', style: context.typography.xSmall.copyWith(color: color)),
+      ],
     );
   }
 }

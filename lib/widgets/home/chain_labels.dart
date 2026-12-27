@@ -1,5 +1,4 @@
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_mdns_emulator.dart';
-import 'package:bike_control/main.dart' show screenshotMode;
 import 'package:bike_control/pages/home/chain_state.dart';
 import 'package:bike_control/pages/onboarding/onboarding_methods.dart' show bluetoothFallbackBodyFor;
 import 'package:bike_control/utils/core.dart';
@@ -41,19 +40,8 @@ ChainStepText chainStepText(BuildContext context, SetupStep step, {String? appNa
         : step.variant == SetupStepVariant.controllerAsleep
         ? ChainStepText(l.chainStepWakePending, l.chainStepInRangeHint)
         : ChainStepText(l.chainStepInRangePending, l.chainStepInRangeHint),
-    // The one done step that says more than "done". An unlock expires, so the
-    // deadline is the useful part — a bare tick would hide the fact that this
-    // one comes back tomorrow.
     SetupStepId.controllerUnlocked => step.done
-        ? ChainStepText(
-            step.hintArg == null || screenshotMode
-                ? l.chainStepUnlocked
-                : step.uncertain
-                ? l.chainStepUnlockedLikelyUntil(step.hintArg!)
-                : l.chainStepUnlockedUntil(step.hintArg!),
-          )
-        : step.variant == SetupStepVariant.unlockUnconfirmed
-        ? ChainStepText(l.chainStepUnlockConfirmPending, l.chainStepUnlockConfirmHint)
+        ? ChainStepText(l.zwiftButtonsActive)
         : ChainStepText(
             l.chainStepUnlockedPending,
             step.variant == SetupStepVariant.zwiftRideV2 ? l.chainStepUnlockedHintRideV2 : l.chainStepUnlockedHint,
@@ -163,7 +151,11 @@ ChainStepText chainStepText(BuildContext context, SetupStep step, {String? appNa
     // with two phones on one network, "pick BikeControl" leaves the rider
     // guessing which of two lookalike tiles is theirs.
     SetupStepId.appConnected => step.done
-        ? ChainStepText(l.chainStepAppConnected(app))
+        ? ChainStepText(
+            core.settings.isInitialized && core.logic.onlyLocalConnected
+                ? l.localReadyForApp(app)
+                : l.chainStepAppConnected(app),
+          )
         : step.variant == SetupStepVariant.controllerLinkMissing
         ? ChainStepText(l.chainStepAppControllerPending(app), l.chainStepAppControllerHint(app, _controllerTile()))
         : ChainStepText(

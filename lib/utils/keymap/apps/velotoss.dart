@@ -28,6 +28,9 @@ class Velotoss extends SupportedApp {
     TrainerConnectionType.bluetooth,
   };
 
+  @override
+  bool get runsInBrowser => true;
+
   Velotoss()
     : super(
         name: 'Velotoss',

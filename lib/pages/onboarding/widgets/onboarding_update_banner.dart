@@ -75,11 +75,10 @@ class _OnboardingUpdateBannerState extends State<OnboardingUpdateBanner> {
                 alignment: Alignment.center,
                 size: ButtonSize.small,
                 onPressed: tap,
+                leading: isLoading ? null : Icon(appUpdateIcon(update), size: 16),
                 child: isLoading
                     ? SmallProgressIndicator()
-                    : Text(
-                        update.isPatch ? context.i18n.onboardingUpdateRestart : context.i18n.onboardingUpdateOpenStore,
-                      ),
+                    : Text(appUpdateButtonLabel(update)),
               ),
             ),
           ),

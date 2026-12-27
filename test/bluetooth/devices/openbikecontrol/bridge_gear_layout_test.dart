@@ -35,21 +35,24 @@ class _FakeSink implements GearStateSink {
   Future<void> sendGearState(Uint8List message) async => sent.add(message.toList());
 }
 
-// A new gear count clamps the gear on the trainer BikeControl bridges. That
-// is not a shift, and must not reach the app as a run of presses.
+// What the app should show follows the bridged trainer: its gear counted from
+// the middle of however many it has.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   core.actionHandler = StubActions();
 
-  test('a gear-count change on the bridged trainer sends no presses; the next shift sends one', () async {
+  test('after a gear-count change the app follows the gear counted from the new middle', () async {
     final live = attachLiveTrainer(register: false);
     final def = live.definition;
     final gear = BridgeGearPosition(proxies: () => [live.proxy])..watchDevices(const Stream.empty());
     final sink = _FakeSink();
+    var saved = 0;
     final mirror = ObcShiftMirror(
       sinks: () => [sink],
       position: gear,
-      layout: gear.layout,
+      neutralGear: () => gear.neutralGear,
+      load: () => saved,
+      save: (g) => saved = g,
       mirrorsTo: (_) => true,
       pressGap: Duration.zero,
     );
@@ -59,16 +62,23 @@ void main() {
     });
     def.setTargetGear(20);
     await Future<void>.delayed(const Duration(milliseconds: 1));
-    sink.sent.clear();
+    expect(saved, 8);
 
     def.setMaxGear(12);
     await Future<void>.delayed(const Duration(milliseconds: 1));
     expect(def.currentGear.value, 12);
-    expect(sink.sent, isEmpty);
+    expect(saved, 6);
+  });
 
-    def.shiftDown();
-    await Future<void>.delayed(const Duration(milliseconds: 1));
-    expect(sink.sent, hasLength(2)); // one press and its release
+  test('app shifts pause in ERG', () async {
+    final live = attachLiveTrainer(register: false);
+    final gear = BridgeGearPosition(proxies: () => [live.proxy])..watchDevices(const Stream.empty());
+    addTearDown(gear.dispose);
+    expect(gear.appShiftsPaused.value, isFalse);
+    live.definition.setManualErgPower(150);
+    expect(gear.appShiftsPaused.value, isTrue);
+    live.definition.exitErgMode();
+    expect(gear.appShiftsPaused.value, isFalse);
   });
 
   test('riding the trainer\'s own gears, its gear changes reach the app as presses', () async {
@@ -76,10 +86,13 @@ void main() {
     final def = live.definition..useTrainerOwnGears = (() => true);
     final gear = BridgeGearPosition(proxies: () => [live.proxy])..watchDevices(const Stream.empty());
     final sink = _FakeSink();
+    var saved = 0;
     final mirror = ObcShiftMirror(
       sinks: () => [sink],
       position: gear,
-      layout: gear.layout,
+      neutralGear: () => gear.neutralGear,
+      load: () => saved,
+      save: (g) => saved = g,
       mirrorsTo: (_) => true,
       pressGap: Duration.zero,
     );

@@ -6,10 +6,12 @@ import UIKit
 ///  - iOS 26+: our own HKWorkoutSession, which is what makes AirPods Pro 3
 ///    sample continuously. The workout is DISCARDED on stop — the session
 ///    exists only to keep the earbuds sampling, never to write a workout
-///    next to the trainer app's own Health upload.
-///  - older iOS, or session failure: a passive anchored query that only sees
-///    what other apps' workouts write. Reported as mode "passive" so the UI
-///    can say why the tile is sparse.
+///    next to the trainer app's own Health upload. The anchored query below
+///    runs next to it: the session's builder only collects what this iPhone
+///    measures, so an Apple Watch workout's samples reach us only that way.
+///  - older iOS, or session failure: the anchored query alone, which only
+///    sees what other apps' workouts write. Reported as mode "passive" so the
+///    UI can say why the tile is sparse.
 /// Contract (names, payloads) is pinned by health_kit_channel_test.dart.
 final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
   static let methodChannelName = "bike_control/health_kit"
@@ -21,6 +23,9 @@ final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
   private var sink: FlutterEventSink?
 
   private var query: HKAnchoredObjectQuery?
+  /// The mode the anchored query's samples are reported under: "session"
+  /// while it runs next to the session, "passive" when it runs alone.
+  private var queryMode = "passive"
   private var sessionBox: AnyObject?   // HKWorkoutSession, boxed to keep the class iOS 17-loadable
   private var builderBox: AnyObject?   // HKLiveWorkoutBuilder
 
@@ -45,6 +50,13 @@ final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
     }
     let event = FlutterEventChannel(name: Self.eventChannelName, binaryMessenger: registrar.messenger())
     event.setStreamHandler(self)
+    if #available(iOS 26.0, *) { endLeftoverSession() }
+  }
+
+  /// The app is being closed. iOS keeps a running workout session, and its
+  /// status bar icon, alive past the app that started it.
+  func appWillTerminate() {
+    if #available(iOS 26.0, *) { endSession() }
   }
 
   // MARK: FlutterStreamHandler
@@ -114,8 +126,9 @@ final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
     stop()
     if #available(iOS 26.0, *), startSession() {
       emit(["mode": "session"])
+      startPassive(mode: "session")
     } else {
-      startPassive()
+      startPassive(mode: "passive")
       emit(["mode": "passive"])
     }
     result(nil)
@@ -147,15 +160,25 @@ final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
 
   // MARK: Passive path
 
-  private func startPassive() {
+  private func startPassive(mode: String) {
+    queryMode = mode
+    // Already running next to a session that just failed: only the mode
+    // its samples are reported under changes.
+    if query != nil { return }
     let since = Date()
     let predicate = HKQuery.predicateForSamples(withStart: since, end: nil, options: .strictStartDate)
     let handler: (HKAnchoredObjectQuery, [HKSample]?, [HKDeletedObject]?, HKQueryAnchor?, Error?) -> Void =
       { [weak self] _, samples, _, _, error in
         guard let self else { return }
         if let error { return self.emitError(code: "query", error.localizedDescription) }
-        for case let sample as HKQuantitySample in samples ?? [] {
-          self.emitSample(sample.quantity, at: sample.startDate, mode: "passive")
+        let quantitySamples = (samples ?? []).compactMap { $0 as? HKQuantitySample }
+        guard !quantitySamples.isEmpty else { return }
+        // This handler runs on a HealthKit queue; queryMode is main-only.
+        DispatchQueue.main.async { [weak self] in
+          guard let self else { return }
+          for sample in quantitySamples {
+            self.emitSample(sample.quantity, at: sample.startDate, mode: self.queryMode)
+          }
         }
       }
     let query = HKAnchoredObjectQuery(type: heartRateType, predicate: predicate, anchor: nil,
@@ -169,6 +192,29 @@ final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
   }
 
   // MARK: Session path (iOS 26+)
+
+  /// Set while a session runs. Still set at launch: the app was killed
+  /// without a chance to end it.
+  private static let sessionRunningKey = "bike_control.health_kit.session_running"
+
+  @available(iOS 26.0, *)
+  private func endLeftoverSession() {
+    guard UserDefaults.standard.bool(forKey: Self.sessionRunningKey) else { return }
+    store.recoverActiveWorkoutSession { [weak self] session, error in
+      DispatchQueue.main.async {
+        // A start() in the meantime has taken over, flag included.
+        guard let self, self.sessionBox == nil else { return }
+        if let error {
+          NSLog("HealthKit: recovering the leftover session failed: %@", error.localizedDescription)
+          return
+        }
+        UserDefaults.standard.removeObject(forKey: Self.sessionRunningKey)
+        guard let session else { return }
+        session.end()
+        session.associatedWorkoutBuilder().discardWorkout()
+      }
+    }
+  }
 
   @available(iOS 26.0, *)
   private func startSession() -> Bool {
@@ -190,6 +236,7 @@ final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
       builderBox = builder
       let now = Date()
       session.startActivity(with: now)
+      UserDefaults.standard.set(true, forKey: Self.sessionRunningKey)
       builder.beginCollection(withStart: now) { [weak self] ok, error in
         guard !ok else { return }
         // beginCollection's completion runs off-main; hop before touching
@@ -215,6 +262,7 @@ final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
     sessionBox = nil
     builderBox = nil
     session.end()
+    UserDefaults.standard.removeObject(forKey: Self.sessionRunningKey)
     builder.endCollection(withEnd: Date()) { _, _ in
       // Never finish or save the workout: the session only exists to keep
       // AirPods sampling. Discarding leaves no "Indoor Cycling" in Fitness.
@@ -238,12 +286,13 @@ final class HealthKitHeartRate: NSObject, FlutterStreamHandler {
     // it's orphaned running and blocks a later startSession() from ever
     // succeeding again. Harmless if it already ended on its own.
     session.end()
+    UserDefaults.standard.removeObject(forKey: Self.sessionRunningKey)
     // discardWorkout() is documented (HKWorkoutBuilder.h) as finishing the
     // build and discarding the result itself — it doesn't require a
     // preceding endCollection(withEnd:), unlike the happy-path stop in
     // endSession().
     builder.discardWorkout()
-    startPassive()
+    startPassive(mode: "passive")
     emit(["mode": "passive"])
   }
 }

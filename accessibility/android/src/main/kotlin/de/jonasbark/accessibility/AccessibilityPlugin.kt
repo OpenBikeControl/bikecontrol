@@ -26,12 +26,16 @@ class AccessibilityPlugin: FlutterPlugin, Accessibility {
   /// This local reference serves to register the plugin with the Flutter Engine and unregister it
   /// when the Flutter Engine is detached from the Activity
   private lateinit var channel : MethodChannel
+  private lateinit var screenChannel : MethodChannel
+  private val screenReader = ScreenReader()
   private lateinit var context: Context
   private lateinit var windowEventHandler: WindowEventListener
   private lateinit var hidEventHandler: HidEventListener
 
   override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
     channel = MethodChannel(flutterPluginBinding.binaryMessenger, "accessibility")
+    screenChannel = MethodChannel(flutterPluginBinding.binaryMessenger, "bikecontrol/screen_reader")
+    screenChannel.setMethodCallHandler(screenReader)
 
     windowEventHandler = WindowEventListener()
     hidEventHandler = HidEventListener()
@@ -46,6 +50,8 @@ class AccessibilityPlugin: FlutterPlugin, Accessibility {
 
   override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
     channel.setMethodCallHandler(null)
+    screenChannel.setMethodCallHandler(null)
+    screenReader.hideFrame()
     Observable.fromServiceWindow.remove(windowEventHandler)
     Observable.fromServiceKeys.remove(hidEventHandler)
     // The engine is gone: without anyone listening, keys must not keep being

@@ -1,12 +1,89 @@
+### 8.4.0 (27-12-2026)
+**Features**:
+- (Pro) Roule sur ton propre terrain : avec BikeControl comme app d'entraînement, règle dans l'onglet Ride la pente de -10 à +20 % et un vent de face ou de dos.
+- (Pro) Vitesses « Comme mon vélo » : règle la circonférence de la roue, jusqu'à trois plateaux et jusqu'à 99 dents, aussi avec des décimales.
+- (Base) Garmin Tacx Alpine (bêta) : dirige avec et laisse-le suivre l'inclinaison de ton app d'entraînement.
+- (Base) Wattbike Atom (bêta) : utilise les manettes de l'Atom comme contrôleur.
+- (Base) Panoroad est désormais pris en charge. Une palette Zwift peut regarder à gauche et à droite, et une palette réglée sur Freiner freine aussi fort que tu appuies.
+- (Pro) L'overlay des vitesses fonctionne désormais sous Linux.
+- (Base) BikeControl est désormais disponible en tchèque.
+
+**Improvements**:
+- (Base) Le KICKR CLIMB suit la pente lorsqu'il est connecté directement à BikeControl.
+- (Pro) L'overlay affiche de nouveau le numéro de vitesse. Plateau × pignon, par exemple 50×17, s'active dans les réglages de l'overlay.
+- (Base) Un Zwift Click V2 droit seul permet de naviguer dans les menus de MyWhoosh.
+- (Base) Sur ordinateur, les boutons à l'écran de MyWhoosh ne ratent plus de clics. Ton contrôleur peut aussi fermer la page des récompenses et changer un objectif de puissance ou de fréquence cardiaque.
+
+**Fixes**:
+- (Pro) Un home trainer qui n'envoie plus de données en pleine sortie sans se déconnecter se reconnecte désormais tout seul.
+- (Pro) La fréquence cardiaque de l'Apple Watch arrive de nouveau dans BikeControl sous iOS 26 et versions ultérieures.
+- (Base) SRAM AXS : appuyer sur les deux leviers à la fois change le plateau de manière fiable.
+- (Base) Zwift Click V2 : MyWhoosh ne perd plus le home trainer chaque minute, ROUVY connecte le Click de manière plus fiable, et le Click gauche se reconnecte quand tu le retires des appareils ignorés.
+- (Base) Elite Rizer, Sterzo et Tacx Alpine arrêtent de tourner dès que le guidon revient au centre.
+- (Base) iOS : les boutons de volume des télécommandes multimédia fonctionnent de nouveau.
+- (Base) Les unités suivent le système de mesure réglé sur iPhone, iPad, Mac et Windows, et non le pays de la langue de l'appareil.
+
+### 8.3.0 (20-12-2026)
+**Features**:
+- (Base) Sur ordinateur, appuie sur les boutons à l’écran de MyWhoosh avec ta manette. Choisis ta route aux intersections, modifie l’intensité de l’entraînement, active ou désactive l’ERG, fais demi-tour, passe une étape, mets en pause et parcours les menus.
+- (Base) Les boutons de MyWhoosh fonctionnent aussi sur Android 11 ou plus récent quand les deux apps tournent sur le même appareil.
+- (Base) Sur ordinateur, la nouvelle action de bouton « Changer d’app » te fait passer de ton app d’entraînement à la dernière app, par exemple YouTube, et retour. Là, ta manette envoie les flèches et Entrée, et tu changes toujours de vitesse dans la sortie.
+- (Pro) Change la taille de l’overlay : avec un curseur dans les réglages, en tirant son coin sur ordinateur ou en pinçant sur Android.
+- (Base) Donne un nom à tes manettes. Deux Zwift Click V2 droits peuvent être configurés séparément.
+- (Pro) BikeControl te prévient quand la batterie d’un capteur de puissance, d’une ceinture cardio ou d’un capteur de cadence est faible.
+- (Pro) Ressens le revêtement de la route dans Tacx Training via le pont home trainer de BikeControl, sur les home trainers compatibles.
+- (Base) Choisis un pas de 5, 10 ou 25 % pour les boutons du HEADWIND.
+- (Base) Lance les emotes de MyWhoosh avec ta manette sur Android.
+
+**Improvements**:
+- (Pro) Avec les vitesses « Comme mon vélo », l’overlay affiche la vitesse comme sur ton vélo, par exemple 50×17.
+- (Base) Les distances, vitesses et poids suivent la région de ton appareil. Un appareil américain affiche des miles.
+- (Pro) Les home trainers Elite utilisent maintenant la chaîne réglée pour le home trainer : les vitesses virtuelles ne semblent plus trop faciles ou trop dures.
+
+**Fixes**:
+- (Base) Zwift reste connecté quand un Zwift Click V2 perd brièvement la connexion.
+- (Pro) Le changement de vitesse virtuel continue de fonctionner après qu’une autre app, comme Zwift, a utilisé le home trainer puis a été fermée.
+- (Pro) Le changement de vitesse virtuel fonctionne de nouveau dès que ROUVY revient d’une puissance cible fixe à la pente de la route.
+- (Base) Sur Android, Fermer arrête complètement l’app : les manettes se reconnectent à la prochaine ouverture.
+
+### 8.2.0 (13-12-2026)
+**Features**:
+- (Base) Explore ta manette en 3D. Touche un bouton pour voir ou modifier son action pour un appui simple, double ou long. Avec Pro, tu peux attribuer une action différente à chaque type d’appui sur le même bouton.
+- (Base) Filtre par côté ou trouve les boutons sans action. Touche le signe plus pour attribuer une action.
+- (Base) Sur le Zwift Ride, touche la cocotte gauche ou droite pour voir les palettes et les boutons de changement de vitesse.
+- (Base) Choisis de 1 à 4 vitesses par appui, pour chaque bouton et type d’appui.
+- (Pro) En mode ERG, le réglage des rapports par appui détermine le nombre de paliers par appui.
+- (Pro) Ressens le revêtement de la route sur les Tacx NEO dans Zwift et TrainingPeaks Virtual.
+- (Pro) Enregistre deux sources de puissance, de fréquence cardiaque ou de cadence, dont le home trainer. Compare-les après la sortie dans les graphiques ou le fichier FIT. Choisir la seconde comme source principale les intervertit.
+
+**Improvements**:
+- (Base) Dans l’onglet de sortie, survole un bouton de la liste pour zoomer dessus. Les cartes larges regroupent les boutons par côté.
+- (Base) Les réglages de la manette se trouvent désormais sous la liste des boutons.
+- (Base) Zwift Ride et Play vibrent au changement de vitesse ou en butée. Tu peux attribuer les actions d’un home trainer déjà connecté même s’il est éteint.
+
+**Fixes**:
+- (Base) Après confirmation, la réinitialisation rétablit les actions par défaut dans la configuration active.
+- (Base) Zwift Click V2 et Ride V2 se reconnectent plus facilement à ROUVY. La connexion locale suffit au Click gauche. Zwift peut déverrouiller le Click même en cas de connexion tardive.
+- (Pro) Le home trainer est mieux détecté en partage de connexion et lors du passage du Wi-Fi à une appli uniquement Bluetooth.
+- (Base) ROUVY se reconnecte après un démarrage sans réseau.
+- (Pro) Zwift reçoit la puissance d’un capteur indépendant. BikeControl reconnaît le Magene P515 et propose la fréquence cardiaque uniquement si une source est disponible.
+- (Base) KICKR CLIMB conserve la pente lors des changements de vitesse. Le bouton de fréquence cardiaque du HEADWIND fonctionne aussi avec une ceinture associée au ventilateur.
+- (Pro) TrainingPeaks Virtual affiche le bon rapport après un redémarrage. L’affichage du rapport suit le home trainer après sa reconnexion.
+- (Base) Les touches multimédias conservent leurs actions après un redémarrage.
+- (Base) Sur Android, la configuration SRAM réessaie si le Bluetooth est occupé.
+- (Pro) Apple Santé se met en pause en arrière-plan si la fréquence cardiaque n’est plus nécessaire.
+- (Pro) Les zones ne masquent plus les mesures des petites tuiles.
+
 ### 8.1.0 (06-12-2026)
 **Features**:
-- (Pro) Capteurs pour comparer : dès que la puissance, la fréquence cardiaque ou la cadence a une source et que BikeControl trouve un second capteur, choisis-le dans Capteurs › « Capteur de puissance pour comparer » (ou fréquence cardiaque, cadence). Il est enregistré à côté du capteur principal, sans le remplacer. Après la sortie, les Détails comparent les deux : moyennes, l'écart en % et les deux courbes dans le graphique. « Comparer en détail » montre les deux au fil de la sortie, l'écart par plage et, pour la puissance, les meilleurs efforts de chacun. Le fichier .fit les contient dans des champs supplémentaires (power2, heart_rate2, cadence2).
 - (Pro) ERG en % de la FTP : dans Changement de vitesse virtuel › ERG, réglez et ajustez la cible ERG en part de votre FTP plutôt qu'en watts, 1, 2, 5 ou 10 % par appui. Les boutons « Home-trainer : définir la cible ERG » peuvent aussi enregistrer un pourcentage.
 - (Pro) Vue des données de sortie : touchez les valeurs dans l'onglet Rouler pour de grands chiffres : cible ERG ou braquet, puissance et fréquence cardiaque en haut, cadence, durée, distance et vitesse plus petites en dessous, avec − et +. Avec votre FTP et votre fréquence cardiaque maximale renseignées, la puissance et la fréquence cardiaque affichent leur zone d'entraînement en couleur. Disposez les tuiles vous-même ; la puissance moyenne peut aussi être ajoutée.
 - (Pro) L'ERG manuel va maintenant jusqu'à 2000 W. Avant, bloquer votre puissance ou appuyer sur + s'arrêtait à 500 W.
 - (Base) Windows, Mac et Linux : les apps d'entraînement dans le navigateur comme Grimpa, qui tournent sur le même ordinateur que BikeControl, trouvent maintenant BikeControl comme manette grâce à la nouvelle extension de navigateur BikeControl (Chrome, Edge, Brave et Opera, et Safari sur Mac). Avec Pro, elles trouvent aussi le home trainer virtuel de BikeControl pour le changement de vitesses virtuel.
 - (Pro) Nouvelle action de bouton « Home-trainer : définir la cible ERG » : une pression règle ERG directement sur les watts enregistrés avec ce bouton, par ex. pour un sprint. Chaque bouton garde ses propres watts.
 - (Base) Assistant d'aide : pose-lui ta question dans le Centre d'aide et obtiens tout de suite des réponses sur la configuration de BikeControl, de tes manettes, de ton home trainer et de ton app d'entraînement, selon ta configuration actuelle. S'il ne peut pas aider, le support prend le relais avec ta question déjà remplie.
+
+[Découvrir BikeControl 8.1 sur le blog](https://bikecontrol.app/blog/bikecontrol-8-1-browser-extension-help-assistant/)
 
 ### 8.0.0 (30-11-2026)
 **Features**:
@@ -20,6 +97,8 @@
 **Fixes**:
 - (Base) Windows : une ceinture ou une montre cardio associée à Windows se connecte maintenant à BikeControl.
 - (Base) Zwift Click V2 avec seulement la manette droite : B rétrograde à nouveau. Avant, chaque appui échouait avec « non connecté » quand BikeControl atteignait l'app d'entraînement par le clavier.
+
+[Découvrir BikeControl 8.0 sur le blog](https://bikecontrol.app/blog/bikecontrol-8-0-gear-display-presets-strava/)
 
 ### 7.7.0 (24-11-2026)
 **Features**:
@@ -92,6 +171,8 @@
 - Shimano Di2 : la configuration des canaux s'arrête proprement quand une manette n'accepte pas le réglage.
 - Windows et macOS : « Faire une capture d'écran » te laisse maintenant choisir le dossier (en partant d'Images) au lieu d'enregistrer à côté de l'app, et signale quand une capture ne peut pas être enregistrée.
 
+[Découvrir BikeControl 7.6 sur le blog](https://bikecontrol.app/blog/bikecontrol-7-6-button-editor-more-controllers/)
+
 ### 7.5.0 (09-11-2026)
 **Features**:
 - BikeControl est désormais disponible sous Linux (.deb et AppImage).
@@ -111,6 +192,8 @@
 - La superposition Windows s'ouvre avec l'opacité et la position enregistrées.
 - Les capteurs de puissance pédalier Shimano sont reconnus comme capteurs de puissance.
 
+[Découvrir BikeControl 7.5 sur le blog](https://bikecontrol.app/blog/bikecontrol-7-5-power-lock-linux-apps/)
+
 ### 7.4.0 (29-10-2026)
 **Features**:
 - Chaîne sur le home trainer : indique le plateau et le pignon sur lesquels se trouve ta vraie chaîne, et chaque vitesse virtuelle se ressent comme son équivalent réel.
@@ -124,6 +207,8 @@
 - Une manette que tu déconnectes « pour cette session » reste déconnectée.
 - Les capteurs de puissance Magene PES-P sont reconnus.
 
+[Découvrir BikeControl 7.4 sur le blog](https://bikecontrol.app/blog/bikecontrol-7-4-customizability-fun-apps/)
+
 ### 7.3.0 (19-10-2026)
 **Features**:
 - Shimano Di2 : intégration bien meilleure. Les leviers fonctionnent tout de suite comme boutons BikeControl, sans attribuer d'abord des canaux D-Fly dans l'appli E-Tube. La Di2 passe de nouveau les vitesses normalement dès que BikeControl se déconnecte, et aucun réglage de la Di2 n'est modifié.
@@ -134,3 +219,5 @@
 - Les manettes continuent de fonctionner quand l'appli d'entraînement est au premier plan (Android, macOS, Windows).
 - Meilleur changement de vitesse virtuel sur les home trainers qui appliquent les vitesses sans les confirmer (famille KICKR, Tacx Neo).
 - Les home trainers Van Rysel sont désormais détectés.
+
+[Découvrir BikeControl 7.3 sur le blog](https://bikecontrol.app/blog/bikecontrol-7-3-di2-biketerra-steering/)

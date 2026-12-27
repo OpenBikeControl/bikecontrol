@@ -1,3 +1,4 @@
+import 'package:bike_control/bluetooth/devices/elite/elite_sterzo.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
@@ -8,6 +9,9 @@ import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/bluetooth/devices/wahoo/wahoo_kickr_headwind.dart';
 import 'package:bike_control/main.dart';
+import 'package:bike_control/services/screen_actions/screen_actions.dart';
+import 'package:bike_control/services/screen_actions/screen_driver.dart';
+import 'package:bike_control/services/shift_feedback/shift_feedback_service.dart';
 import 'package:bike_control/services/workout/workout_recorder.dart';
 import 'package:bike_control/utils/actions/android.dart';
 import 'package:bike_control/utils/actions/desktop.dart';
@@ -16,11 +20,13 @@ import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:bike_control/utils/keymap/keymap.dart';
+import 'package:bike_control/utils/keymap/my_whoosh_emotes.dart';
 import 'package:bike_control/widgets/keymap_explanation.dart';
+import 'package:bike_control/widgets/ui/connection_method.dart' show ConnectionMethodType;
 import 'package:dartx/dartx.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show PhysicalKeyboardKey;
+import 'package:flutter/services.dart' show PhysicalKeyboardKey, PlatformException;
 import 'package:screen_retriever/screen_retriever.dart';
 
 import '../keymap/apps/supported_app.dart';
@@ -30,14 +36,18 @@ enum SupportedMode { keyboard, touch, media }
 sealed class ActionResult {
   final String message;
   final ControllerButton? button;
-  const ActionResult(this.message, {required this.button});
+
+  /// What a shift handled by BikeControl itself did to the gear. Null for
+  /// anything else, including shifts the trainer app owns.
+  final ShiftCue? shiftCue;
+  const ActionResult(this.message, {required this.button, this.shiftCue});
 }
 
 class Success extends ActionResult {
   /// Saved file path for results that produced a file (e.g. a screen
   /// recording). Lets the UI offer an "open folder" action.
   final String? filePath;
-  const Success(super.message, {required super.button, this.filePath});
+  const Success(super.message, {required super.button, super.shiftCue, this.filePath});
 }
 
 class NotHandled extends ActionResult {
@@ -45,7 +55,7 @@ class NotHandled extends ActionResult {
 }
 
 class Ignored extends ActionResult {
-  const Ignored(super.message, {required super.button});
+  const Ignored(super.message, {required super.button, super.shiftCue});
 }
 
 enum ErrorType {
@@ -295,7 +305,16 @@ abstract class BaseActions {
     }
 
     final keyPair = supportedApp!.keymap.getKeyPair(button, trigger: trigger);
+    if (trigger == ButtonTrigger.singleClick || keyPair?.hasNoAction == false) {
+      final result = await _performInOtherApp(keyPair, button, isKeyDown: isKeyDown);
+      if (result is! NotHandled) return result;
+    }
     if (keyPair == null || keyPair.hasNoAction) {
+      // A D-pad steps through MyWhoosh's menus without being mapped first.
+      if (trigger == ButtonTrigger.singleClick && ScreenActions.menuActions.contains(button.action)) {
+        final result = await _performScreenAction(button.action, button, isKeyDown: isKeyDown);
+        if (result is! NotHandled) return result;
+      }
       return Error(
         AppLocalizations.current.noActionAssignedForButton(button.name.splitByUpperCase()),
         type: ErrorType.noActionAssigned,
@@ -363,10 +382,24 @@ abstract class BaseActions {
     required bool isKeyUp,
     required ButtonTrigger trigger,
   }) async {
+    // A multi-gear batch consists of complete clicks. Its physical release
+    // may arrive while the first presses are still being sent.
+    if (keyPair.gearsPerPress > 1) {
+      if (!isKeyDown) return Ignored('', button: button);
+      isKeyUp = true;
+    }
     final guard = proGuard(button: button, trigger: trigger, keyPair: keyPair);
     if (guard is! NotHandled) {
       return guard;
     }
+
+    final screenResult = await _performScreenAction(
+      keyPair.inGameAction,
+      button,
+      value: keyPair.inGameActionValue,
+      isKeyDown: isKeyDown,
+    );
+    if (screenResult is! NotHandled) return screenResult;
 
     // Handle Headwind actions
     if (keyPair.inGameAction == InGameAction.headwindSpeed ||
@@ -465,6 +498,10 @@ abstract class BaseActions {
         AppLocalizations.current.screenRecordingFailed,
         button: keyPair.buttons.firstOrNull ?? button,
       );
+    }
+
+    if (keyPair.inGameAction == InGameAction.switchApp) {
+      return _switchApp(keyPair.buttons.firstOrNull ?? button, isKeyDown: isKeyDown);
     }
 
     // Handle phone-steering calibration — local device action, no trainer needed.
@@ -628,6 +665,171 @@ abstract class BaseActions {
     return directConnectHandled;
   }
 
+  /// What the trainer app's program may be called on this computer.
+  List<String> get _trainerAppNames {
+    final app = core.settings.getTrainerApp();
+    return app == null ? const [] : {app.name, app.packageName}.toList();
+  }
+
+  Future<ActionResult> _switchApp(ControllerButton button, {required bool isKeyDown}) async {
+    if (!isKeyDown) return Ignored('', button: button);
+    final l = AppLocalizations.current;
+    if (!core.logic.showAppSwitch || !core.settings.getLocalEnabled()) {
+      return Error(l.pleaseSelectAConnectionMethodFirst, type: ErrorType.noConnectionMethod, button: button);
+    }
+    try {
+      // Its frame would stay on top of the other app.
+      await core.screenActions.dispose();
+      final name = await core.appSwitcher.toggle(_trainerAppNames);
+      await IAPManager.instance.incrementCommandCount();
+      return Success(l.switchedToApp(name), button: button);
+    } on PlatformException catch (e, s) {
+      final trainerApp = core.settings.getTrainerApp()?.name ?? '';
+      switch (e.code) {
+        case 'notRunning':
+          return Error(l.switchAppNotRunning(trainerApp), button: button);
+        case 'noOtherApp':
+          return Error(l.switchAppNoOtherApp(trainerApp), button: button);
+        default:
+          recordError(e, s, context: 'switchApp');
+          return Error(l.switchAppFailed, button: button);
+      }
+    }
+  }
+
+  /// After switching to another app, the navigation buttons work that one.
+  Future<ActionResult> _performInOtherApp(
+    KeyPair? keyPair,
+    ControllerButton button, {
+    required bool isKeyDown,
+  }) async {
+    if (!core.appSwitcher.away || !core.logic.showAppSwitch || !core.settings.getLocalEnabled()) {
+      return NotHandled('', button: button);
+    }
+    try {
+      final key = await core.appSwitcher.press(button, keyPair, isKeyDown: isKeyDown, trainerApp: _trainerAppNames);
+      if (key == null) return NotHandled('', button: button);
+      if (!isKeyDown) return Ignored('', button: button);
+      await IAPManager.instance.incrementCommandCount();
+      return Success(
+        keyPair != null && keyPair.inGameAction == null && !keyPair.hasNoAction
+            ? keyPair.label
+            : (keyPair?.inGameAction ?? button.action)!.title,
+        button: button,
+      );
+    } on PlatformException catch (e, s) {
+      recordError(e, s, context: 'pressInOtherApp');
+      return Error(AppLocalizations.current.switchAppFailed, button: button);
+    }
+  }
+
+  /// Steering that went on to the trainer app, whose release has to follow
+  /// it there, even when the menu frame came up in between.
+  final Set<ControllerButton> _steeringPassedOn = {};
+
+  /// Presses the on-screen button for [action] in MyWhoosh's window, where the
+  /// rider switched that on. [NotHandled] when there is none on this screen,
+  /// so the press goes on to the trainer app the usual way.
+  Future<ActionResult> _performScreenAction(
+    InGameAction? action,
+    ControllerButton button, {
+    int? value,
+    required bool isKeyDown,
+  }) async {
+    if (!isKeyDown && _steeringPassedOn.remove(button)) return NotHandled('', button: button);
+    if (action == null || !core.logic.screenActionsEnabled) return NotHandled('', button: button);
+    if (!core.screenActions.handles(action)) {
+      // Not for handlebars or a phone, which steer all the time.
+      if (isKeyDown &&
+          ScreenActions.steering.contains(action) &&
+          !GyroscopeSteeringButtons.values.contains(button) &&
+          !SterzoButtons.values.contains(button)) {
+        _steeringPassedOn.add(button);
+        unawaited(_showMenuFrame());
+      }
+      return NotHandled('', button: button);
+    }
+    if (action == InGameAction.emote && !core.logic.showEmotesOnScreen) return NotHandled('', button: button);
+    // A connection that carries it is quicker, and leaves the pointer alone.
+    if (ScreenActions.isForRide(action) &&
+        (value == null || action.possibleValues?.contains(value) != false) &&
+        !core.screenActions.menuActive &&
+        core.logic.connectedTrainerConnections.any(
+          (c) => c.type != ConnectionMethodType.local && c.isConnected.value && c.supportedActions.contains(action),
+        )) {
+      return NotHandled('', button: button);
+    }
+    final l = AppLocalizations.current;
+    final carriedElsewhere = core.logic.connectedNonLocalTrainerConnections.any(
+      (c) => c.supportedActions.contains(action),
+    );
+    final onlyOnScreen = ScreenActions.isForRide(action) && action != InGameAction.uturn;
+    if (!isKeyDown) {
+      return onlyOnScreen || core.screenActions.menuActive
+          ? Ignored('', button: button)
+          : NotHandled('', button: button);
+    }
+    if (HostPlatform.isAndroid && !core.settings.mayUseAccessibilityGestures()) {
+      return Error(l.accessibilityGesturesNeedConsent, type: ErrorType.noConnectionMethod, button: button);
+    }
+    final ScreenOutcome outcome;
+    try {
+      outcome = await core.screenActions.perform(action, value: value);
+    } on ScreenException catch (e, s) {
+      switch (e.problem) {
+        case ScreenProblem.noPermission:
+          return carriedElsewhere ? NotHandled('', button: button) : Error(l.screenActionsNoPermission, button: button);
+        case ScreenProblem.appNotVisible:
+          // MyWhoosh may run elsewhere and take this over the network.
+          return onlyOnScreen ? Error(l.screenActionsAppNotVisible, button: button) : NotHandled('', button: button);
+        case ScreenProblem.captureFailed:
+          recordError(e, s, context: 'screenAction');
+          return Error(l.screenActionsCaptureFailed, button: button);
+      }
+    }
+    switch (outcome) {
+      case ScreenOutcome.done:
+        await IAPManager.instance.incrementCommandCount();
+        return Success(MyWhooshEmote.of(value)?.label ?? action.title, button: button);
+      case ScreenOutcome.busy:
+        return Ignored('', button: button);
+      case ScreenOutcome.notHandled:
+        return NotHandled('', button: button);
+      case ScreenOutcome.noRide:
+        return onlyOnScreen ? Error(l.screenActionsNoRide, button: button) : NotHandled('', button: button);
+      case ScreenOutcome.noJunction:
+        return Error(l.screenActionsNoJunction, button: button);
+      case ScreenOutcome.noWorkout:
+        return Error(l.screenActionsNoWorkout, button: button);
+      case ScreenOutcome.noReaction:
+        return Error(l.screenActionsNoReaction, button: button);
+      case ScreenOutcome.nothingToSelect:
+        return Error(l.screenActionsNothingToSelect, button: button);
+      case ScreenOutcome.noBackButton:
+        return Error(l.screenActionsNoBackButton, button: button);
+    }
+  }
+
+  /// Steps through MyWhoosh's menus with a button that does something else
+  /// otherwise. Null when no menu took it, so the button is free to do that.
+  Future<ActionResult?> performMenuAction(InGameAction action, ControllerButton button) async {
+    final wasInMenu = core.screenActions.inMenu;
+    final result = await _performScreenAction(action, button, isKeyDown: true);
+    if (result is NotHandled || !wasInMenu && result is! Success) return null;
+    return result;
+  }
+
+  Future<void> _showMenuFrame() async {
+    if (HostPlatform.isAndroid && !core.settings.mayUseAccessibilityGestures()) return;
+    try {
+      await core.screenActions.showMenuFrame();
+    } on ScreenException {
+      // Nobody asked for it: the press was steering.
+    } catch (e, s) {
+      recordError(e, s, context: 'menuFrame');
+    }
+  }
+
   Future<ActionResult> _handleDirectConnect(
     KeyPair keyPair,
     ControllerButton button, {
@@ -635,6 +837,23 @@ abstract class BaseActions {
     required bool isKeyUp,
   }) async {
     if (keyPair.inGameAction != null) {
+      // A shift set to more than one gear per press: the trainer app owns
+      // the gears here, so it gets that many presses. Not Local: it sends
+      // nothing here, its keys and taps come after this.
+      final appConnections = core.logic.connectedTrainerConnections
+          .where((c) => c.type != ConnectionMethodType.local)
+          .toList();
+      if (appConnections.isNotEmpty) {
+        await pressExtraGears(
+          keyPair,
+          isKeyDown: isKeyDown,
+          click: () async {
+            for (final connection in appConnections) {
+              await connection.sendAction(keyPair, isKeyDown: true, isKeyUp: true);
+            }
+          },
+        );
+      }
       final actions = <ActionResult>[];
       for (final connectedTrainer in core.logic.connectedTrainerConnections) {
         final result = await connectedTrainer.sendAction(
@@ -652,6 +871,27 @@ abstract class BaseActions {
       '',
       button: keyPair.buttons.firstOrNull ?? button,
     );
+  }
+
+  /// The time between the presses of a multi-gear shift, so the trainer app
+  /// counts each one.
+  static const Duration extraGearGap = Duration(milliseconds: 150);
+
+  /// For a Shift Up/Down set to move more than one gear per press
+  /// ([KeyPair.gearsPerPress]) where the trainer app or a key does the
+  /// shifting: [click]s the extra gears, [gap] apart, on the press, before the
+  /// caller sends its own press as usual. The release adds nothing.
+  static Future<void> pressExtraGears(
+    KeyPair keyPair, {
+    required bool isKeyDown,
+    required Future<void> Function() click,
+    Duration gap = extraGearGap,
+  }) async {
+    if (!isKeyDown) return;
+    for (var i = 1; i < keyPair.gearsPerPress; i++) {
+      await click();
+      await Future<void>.delayed(gap);
+    }
   }
 
   ActionResult proGuard({

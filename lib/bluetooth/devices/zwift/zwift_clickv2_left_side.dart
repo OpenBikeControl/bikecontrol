@@ -72,17 +72,37 @@ class ZwiftClickV2LeftSide extends ZwiftClickV2 {
   /// way to tell which card the copy belongs to. [toString] stays English for
   /// logs and crash reports.
   @override
-  String displayName(BuildContext context) => context.i18n.deviceSideLeft(super.toString());
+  String defaultDisplayName(BuildContext context) => context.i18n.deviceSideLeft(super.toString());
 
   @override
   Future<void> setupHandshake() async {
     // The device is back online, so a ClickLogic-initiated reset (if any) is
     // over — un-mute its entry and notifications again.
     ClickLogic.clearResetting(device.deviceId);
+    if (leavesHandshakeToZwift) return;
+    if (holdsStartForRouvy()) return;
+    markStartedForStatus();
     await sendCommandBuffer(Uint8List.fromList(startCommand));
     if (!ClickV2Onboarding.unlocksWithZwift) {
       await ClickLogic.setupHandshake(services!, device.deviceId, isRight: false);
     }
+  }
+
+  @override
+  Future<void> disconnect() async {
+    // Its next handshake starts the loop again. Until then there is nothing to
+    // restart, and every attempt would tell the rider it is restarting.
+    ClickLogic.stopRestarts(device.deviceId);
+    await super.disconnect();
+  }
+
+  @override
+  Future<void> processCharacteristic(String characteristic, Uint8List bytes) async {
+    if (!ClickV2Onboarding.unlocksWithZwift &&
+        characteristic.toUpperCase() == FtmsMdnsConstants.ZWIFT_ASYNC_CHARACTERISTIC_UUID) {
+      ClickLogic.observeLockStatus(bytes, deviceId: device.deviceId);
+    }
+    await super.processCharacteristic(characteristic, bytes);
   }
 
   @override
@@ -102,7 +122,7 @@ class ZwiftClickV2LeftSide extends ZwiftClickV2 {
   @override
   List<Widget> showAdditionalInformation(BuildContext context) {
     return [
-      UnlockToggle(children: unlockWarnings(context)),
+      UnlockToggle(device: this),
     ];
   }
 }

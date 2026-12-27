@@ -49,6 +49,7 @@ HEADINGS = {
     "it": {"features": "Novità", "improvements": "Miglioramenti", "fixes": "Correzioni"},
     "pl": {"features": "Nowości", "improvements": "Ulepszenia", "fixes": "Poprawki"},
     "zh": {"features": "新功能", "improvements": "改进", "fixes": "修复"},
+    "cs": {"features": "Novinky", "improvements": "Vylepšení", "fixes": "Opravy"},
 }
 
 def latest(path):
@@ -108,6 +109,8 @@ out = []
 for line in body:
     line = re.sub(r"^- ", "• ", line)
     line = line.replace("**", "")
+    # Store descriptions are plain text. Keep the destination readable.
+    line = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r"\1 — \2", line)
     m = re.match(r"^(Features|New Features|Improvements|Fixes|Bug fixes)\s*:\s*$", line)
     if m and words:
         key = "fixes" if "fix" in m.group(1).lower() else (

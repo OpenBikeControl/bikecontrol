@@ -1,5 +1,10 @@
-8.1.0
-Nouveau : Assistant d'aide – des réponses immédiates sur ta configuration, dans le Centre d'aide
-Nouveau : action de bouton « Home-trainer : définir la cible ERG » – une pression, directement à tes watts (Pro)
-Nouveau : ERG en % de la FTP, ERG manuel jusqu'à 2000 W et une grande vue des données de sortie (Pro)
-Nouveau : enregistre un second capteur de puissance, cardio ou cadence et compare-les en détail après la sortie (Pro)
+8.4.0
+- Règle pente et vent avec BikeControl comme app d'entraînement.
+- « Comme mon vélo » : roue, trois plateaux, dents décimales.
+- Garmin Tacx Alpine et manettes du Wattbike Atom (bêta).
+- Panoroad : les palettes Zwift regardent et freinent.
+- Le KICKR CLIMB suit la pente tout seul.
+- L'overlay affiche de nouveau le numéro de vitesse.
+- BikeControl en tchèque.
+- Un home trainer muet se reconnecte seul.
+- Corrections pour Zwift Click V2, SRAM AXS et Rizer/Sterzo.

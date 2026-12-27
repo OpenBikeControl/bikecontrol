@@ -38,6 +38,12 @@ class FakeOverlayController implements TrainerOverlayController {
   @override
   void updateOpacity(double opacity) {}
 
+  /// Every size pushed to the overlay, in order.
+  final List<double> scales = [];
+
+  @override
+  void updateScale(double scale) => scales.add(scale);
+
   @override
   Future<void> reassert() async {}
 }

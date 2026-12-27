@@ -52,6 +52,21 @@ class MyWhoosh extends SupportedApp {
     0x40, // Camera View (Change Camera Angle)
   ].map((id) => OpenBikeProtocolParser.BUTTON_NAMES[id]!).toList();
 
+  /// It lists these, but doesn't react to them properly.
+  @override
+  bool ignoresObpAction(InGameAction action) => const {
+    InGameAction.gearSet,
+    InGameAction.up,
+    InGameAction.down,
+    InGameAction.navigateLeft,
+    InGameAction.navigateRight,
+    InGameAction.select,
+    InGameAction.back,
+    InGameAction.menu,
+    InGameAction.home,
+    InGameAction.cameraAngle,
+  }.contains(action);
+
   MyWhoosh()
     : super(
         name: 'MyWhoosh',
@@ -73,7 +88,7 @@ class MyWhoosh extends SupportedApp {
             logicalKey: LogicalKeyboardKey.digit2,
           ),
           KeyPair(
-            buttons: [ControllerButton('First Bump', action: InGameAction.emote)],
+            buttons: [ControllerButton('Fist Pump', action: InGameAction.emote)],
             inGameAction: InGameAction.emote,
             inGameActionValue: 3,
             physicalKey: PhysicalKeyboardKey.digit3,

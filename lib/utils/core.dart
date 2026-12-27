@@ -6,9 +6,11 @@ import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/utils/host_platform.dart';
 import 'package:bike_control/bluetooth/devices/cycplus/cycplus_bc2_ble_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_ble_emulator.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_brake.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_browser_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_mdns_emulator.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_gear.dart';
+import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_look_around.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/obc_steering_angle.dart';
 import 'package:bike_control/bluetooth/devices/openbikecontrol/protocol_parser.dart';
 import 'package:bike_control/bluetooth/devices/trainer_connection.dart';
@@ -24,6 +26,7 @@ import 'package:bike_control/bluetooth/remote_pairing.dart';
 import 'package:bike_control/utils/demo_mode.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/services/feedback_prompt_service.dart';
+import 'package:bike_control/services/assistant_screen.dart';
 import 'package:bike_control/services/help_assistant_availability.dart';
 import 'package:bike_control/services/help_assistant_outcome_tracker.dart';
 import 'package:bike_control/services/help_assistant_service.dart';
@@ -42,8 +45,11 @@ import 'package:bike_control/services/shift_feedback/shift_feedback_service.dart
 import 'package:bike_control/services/shift_feedback/shift_haptics.dart';
 import 'package:bike_control/services/shift_feedback/sound_players/shift_sound_player_factory.dart';
 import 'package:bike_control/services/sensors/pedalling_simulation.dart';
+import 'package:bike_control/services/terrain/manual_terrain.dart';
+import 'package:bike_control/utils/keymap/apps/bike_control.dart';
 import 'package:bike_control/services/trainer_simulation/trainer_simulation.dart';
 import 'package:bike_control/services/sensors/sensor_hub.dart';
+import 'package:bike_control/services/sensors/sensor_quantity.dart';
 import 'package:bike_control/services/shifting_configs_controller.dart';
 import 'package:bike_control/services/workout/trainer_metrics.dart';
 import 'package:bike_control/services/workout/workout_recorder.dart';
@@ -56,6 +62,9 @@ import 'package:bike_control/utils/actions/android_hid_keys.dart';
 import 'package:bike_control/utils/actions/base_actions.dart';
 import 'package:bike_control/utils/actions/remote.dart';
 import 'package:bike_control/utils/iap/iap_manager.dart';
+import 'package:bike_control/services/app_switcher.dart';
+import 'package:bike_control/services/screen_actions/method_channel_screen_driver.dart';
+import 'package:bike_control/services/screen_actions/screen_actions.dart';
 import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/apps/supported_app.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
@@ -86,6 +95,7 @@ import 'package:bike_control/pages/onboarding/onboarding_trigger.dart';
 import 'requirements/local_network.dart';
 import 'requirements/multi.dart';
 import 'requirements/platform.dart';
+import 'package:bike_control/services/sensors/sensor_battery_alerts.dart';
 
 final core = Core();
 
@@ -155,11 +165,30 @@ class Core {
   late final obpBrowserEmulator = OpenBikeControlBrowserEmulator();
   late final bc2BluetoothEmulator = CycplusBc2BluetoothEmulator();
 
+  /// MyWhoosh's on-screen buttons (junctions, ERG, menus) on this device.
+  ScreenActions screenActions = ScreenActions(const MethodChannelScreenDriver(app: 'MyWhoosh'));
+
+  /// Switches between the trainer app and another app on this computer.
+  AppSwitcher appSwitcher = AppSwitcher();
+
   /// Streams steering devices' calibrated angle to connected OpenBikeControl
   /// apps as `0x1B`. Not final: tests swap in their own.
   late ObcSteeringAngleBroadcaster obcSteeringAngle = ObcSteeringAngleBroadcaster(
     sinks: () => logic.connectedTrainerConnections.whereType<SteeringAngleSink>(),
     isAllowed: obcSteeringAngleAllowed,
+  );
+
+  /// Sends how far the paddles assigned to Look Around are pulled to connected
+  /// OpenBikeControl apps as `0x1C`. Not final: tests swap in their own.
+  late ObcLookAroundBroadcaster obcLookAround = ObcLookAroundBroadcaster(
+    sinks: () => logic.connectedTrainerConnections.whereType<LookAroundSink>(),
+  );
+
+  /// Sends how far the paddles assigned to Brake are pulled to connected
+  /// OpenBikeControl apps as the strength of `0x1A`. Not final: tests swap in
+  /// their own.
+  late ObcBrakeBroadcaster obcBrake = ObcBrakeBroadcaster(
+    sinks: () => logic.connectedTrainerConnections.whereType<BrakeSink>(),
   );
 
   /// The bridged trainer's virtual gear, as connected OpenBikeControl apps get it.
@@ -172,21 +201,24 @@ class Core {
   );
 
   /// Keeps TrainingPeaks Virtual's gear readout in step with [obcBridgeGear].
-  /// Paused while the bridged trainer app sends no wind.
   late final obcShiftMirror = ObcShiftMirror(
     sinks: () => logic.connectedTrainerConnections.whereType<GearStateSink>(),
     position: obcBridgeGear,
-    layout: obcBridgeGear.layout,
-    mirrorsTo: (app) =>
-        app.appId == 'trainingpeaks-virtual' &&
-        !connection.proxyDevices
-            .where((p) => p.isConnected)
-            .any((p) => p.fitnessBike?.appSendsNoWind.value ?? false),
+    neutralGear: () => obcBridgeGear.neutralGear,
+    pedalling: obcBridgeGear.pedalling,
+    paused: obcBridgeGear.appShiftsPaused,
+    load: () => settings.getTpvGear(),
+    save: (gear) => unawaited(settings.setTpvGear(gear)),
+    mirrorsTo: (app) => app.appId == 'trainingpeaks-virtual',
   );
   late final remotePairing = RemotePairing();
   late final remoteKeyboardPairing = RemoteKeyboardPairing();
   late final emulation = EmulationManager();
   late final sensors = SensorHub();
+
+  /// Warns once when a power meter, strap or cadence sensor runs low.
+  /// Reassignable so tests can record instead of notifying.
+  late SensorBatteryAlerts sensorBatteryAlerts = SensorBatteryAlerts(notify: showSensorBatteryLow);
 
   /// Debug-only fake power/cadence/heart rate, started from the debug menu.
   late final pedallingSimulation = PedallingSimulation(sensors);
@@ -202,6 +234,20 @@ class Core {
       return true;
     },
     trainerAppConnected: () => logic.connectedNonLocalTrainerConnections.isNotEmpty,
+  );
+
+  /// The rider's own slope and wind for riding in SIM without a trainer app
+  /// (Ride → the terrain sheet). Paused while the debug route rides.
+  late final manualTerrain = ManualTerrain(
+    prefs: () => settings.isInitialized ? settings.prefs : null,
+    definition: () => connection.proxyDevices.map((p) => p.fitnessBike).nonNulls.firstOrNull,
+    // An app on the bridge's virtual trainer, or any other app connection:
+    // the terrain never competes with an app.
+    trainerAppConnected: () =>
+        connection.proxyDevices.any((p) => p.isConnectedListenable.value) ||
+        logic.connectedNonLocalTrainerConnections.isNotEmpty ||
+        trainerSimulation.isRunning.value,
+    bikeControlIsTarget: () => settings.getTrainerApp() is BikeControl,
   );
 
   late final mediaKeyHandler = MediaKeyHandler();
@@ -306,6 +352,24 @@ class Core {
     mainName: sensors.mainName,
   );
 
+  /// The first connected trainer BikeControl bridges, as [_rideSource] picks
+  /// it: its name and its own reading per quantity, before a picked sensor
+  /// replaces it. What the hub compares a main sensor with.
+  ({String name, int? Function(SensorQuantity quantity) reading})? bridgedTrainer() {
+    for (final device in connection.proxyDevices) {
+      if (!device.isConnected) continue;
+      final active = device.emulator.activeDefinition;
+      final definition = TrainerMetrics.fromDefinition(active) != null
+          ? active
+          : TrainerMetrics.fromDefinition(device.fitnessBike) != null
+          ? device.fitnessBike
+          : null;
+      if (definition == null) continue;
+      return (name: device.toString(), reading: (q) => TrainerMetrics.ownReading(definition, q));
+    }
+    return null;
+  }
+
   TrainerMetrics? _rideSource() {
     for (final device in connection.proxyDevices) {
       if (!device.isConnected) continue;
@@ -326,6 +390,9 @@ class Core {
   /// The server's on/off switch for the help assistant; entry points hide
   /// while it is off. Started from main.
   late final helpAssistantAvailability = HelpAssistantAvailability();
+
+  /// The screen on top, for the help assistant opened from it.
+  late final assistantScreens = AssistantScreenRegistry();
 
   late final helpAssistantOutcomes = HelpAssistantOutcomeTracker(
     prefs: settings.prefs,
@@ -379,10 +446,9 @@ class Permissions {
   /// still find their controller — every scan gate reads this, not the full
   /// list. Informational rows (a PC without a Bluetooth adapter) don't block
   /// either: Wi-Fi trainers and gamepads are found without Bluetooth.
-  static List<PlatformRequirement> blockingScan(List<PlatformRequirement> missing) =>
-      missing
-          .where((r) => r is! NotificationRequirement && r is! BluetoothAdvertiseRequirement && !r.isInformational)
-          .toList();
+  static List<PlatformRequirement> blockingScan(List<PlatformRequirement> missing) => missing
+      .where((r) => r is! NotificationRequirement && r is! BluetoothAdvertiseRequirement && !r.isInformational)
+      .toList();
 
   /// Permissions to ask for before *scanning for Bluetooth devices*.
   ///
@@ -473,6 +539,45 @@ class CoreLogic {
         (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux || HostPlatform.isAndroid);
   }
 
+  /// Whether MyWhoosh's on-screen buttons can be pressed from here at all: it
+  /// runs on this device, and the system lets BikeControl look at its window.
+  bool get showScreenActions =>
+      showLocalControl &&
+      core.screenActions.supported &&
+      core.settings.getTrainerApp() is MyWhoosh &&
+      (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isAndroid);
+
+  /// Whether a button can switch to another app: the trainer app runs on this
+  /// computer. Android has its own system buttons for it.
+  bool get showAppSwitch => showLocalControl && (HostPlatform.isMacOS || HostPlatform.isWindows);
+
+  /// Whether MyWhoosh's emotes are picked on its screen: Android has no keys
+  /// for them.
+  bool get showEmotesOnScreen => showScreenActions && HostPlatform.isAndroid;
+
+  /// Whether a button with [action] presses something on MyWhoosh's screen.
+  bool isPressedOnScreen(InGameAction? action) =>
+      screenActionsEnabled &&
+      core.screenActions.handles(action) &&
+      (action != InGameAction.emote || showEmotesOnScreen);
+
+  /// On with the Local connection. Android needs the rider's consent first.
+  bool get screenActionsEnabled =>
+      showScreenActions &&
+      core.settings.getLocalEnabled() &&
+      (!HostPlatform.isAndroid || core.settings.getScreenActionsConsent());
+
+  /// Whether MyWhoosh takes fewer actions than it could: it runs on another
+  /// device, or its on-screen buttons can't be pressed from here.
+  bool get lacksScreenActions => core.settings.getTrainerApp() is MyWhoosh && !showScreenActions;
+
+  /// Whether only Local carries the buttons. It never hears back from the
+  /// trainer app, so nothing may call the app connected then.
+  bool get onlyLocalConnected {
+    final connected = connectedTrainerConnections;
+    return connected.isNotEmpty && connected.every((c) => identical(c, core.local));
+  }
+
   bool get canRunAndroidService {
     return HostPlatform.isAndroid && core.actionHandler is AndroidActions;
   }
@@ -538,14 +643,10 @@ class CoreLogic {
 
   /// A browser trainer app (Grimpa) on this computer can't see this
   /// computer's own Bluetooth peripheral; the BikeControl browser extension
-  /// carries OpenBikeControl to it over loopback instead. Desktop only: that
-  /// is where browser extensions exist.
+  /// carries OpenBikeControl to it over loopback instead.
   bool get showObpBrowserExtension {
     final app = core.settings.getTrainerApp();
-    return app != null &&
-        app.supports(AppConnectionMethod.obpBle) &&
-        core.settings.getLastTarget() == Target.thisDevice &&
-        (HostPlatform.isMacOS || HostPlatform.isWindows || HostPlatform.isLinux);
+    return app != null && browserExtensionReaches(app);
   }
 
   /// BC2 is a Bluetooth peripheral the trainer app pairs with, so the app
@@ -860,15 +961,19 @@ class CoreLogic {
     final localNetworkOk = !hasNetworkMethodEnabled || await localNetworkRequirements().allGranted;
 
     if (isZwiftMdnsEnabled && localNetworkOk) {
-      if (core.settings.getTrainerApp() is Rouvy && !core.rouvyMdnsEmulator.isStarted.value) {
-        core.rouvyMdnsEmulator.startServer().catchError((e, s) async {
-          if (await waitForNetworkIfOffline()) return;
-          recordError(e, s, context: 'Rouvy mDNS Emulator');
-          core.settings.setZwiftMdnsEmulatorEnabled(false);
-          core.connection.signalNotification(
-            AlertNotification(LogLevel.LOGLEVEL_WARNING, 'Failed to start Rouvy mDNS Emulator: $e'),
-          );
-        });
+      if (core.settings.getTrainerApp() is Rouvy) {
+        // Never the Zwift one: it puts the Zwift controller on the trainer
+        // bridge, where Rouvy must not see it.
+        if (!core.rouvyMdnsEmulator.isStarted.value) {
+          core.rouvyMdnsEmulator.startServer().catchError((e, s) async {
+            if (await waitForNetworkIfOffline()) return;
+            recordError(e, s, context: 'Rouvy mDNS Emulator');
+            core.settings.setZwiftMdnsEmulatorEnabled(false);
+            core.connection.signalNotification(
+              AlertNotification(LogLevel.LOGLEVEL_WARNING, 'Failed to start Rouvy mDNS Emulator: $e'),
+            );
+          });
+        }
       } else if (!core.zwiftMdnsEmulator.isStarted.value) {
         core.zwiftMdnsEmulator.startServer().catchError((e, s) async {
           if (await waitForNetworkIfOffline()) return;
