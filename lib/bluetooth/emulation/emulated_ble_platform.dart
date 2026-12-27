@@ -39,6 +39,11 @@ class FakePeripheral {
   /// Canned read responses, keyed by lowercase characteristic UUID.
   final Map<String, Uint8List> readValues = {};
 
+  /// When set, answers every read instead of [readValues] (lowercase
+  /// characteristic UUID in), so a test can script a slow or colliding read.
+  /// Return null to fall back to [readValues].
+  Future<Uint8List?> Function(String characteristic)? onRead;
+
   /// Descriptor values, keyed by lowercase descriptor UUID. Reads return the
   /// stored value (empty when unset); writes replace it.
   final Map<String, Uint8List> descriptorValues = {};
@@ -262,8 +267,12 @@ class FakeUniversalBlePlatform extends UniversalBlePlatform {
   }
 
   @override
-  Future<Uint8List> readValue(String deviceId, String service, String characteristic, {Duration? timeout}) async =>
-      _require(deviceId).readValues[characteristic.toLowerCase()] ?? Uint8List(0);
+  Future<Uint8List> readValue(String deviceId, String service, String characteristic, {Duration? timeout}) async {
+    final peripheral = _require(deviceId);
+    final uuid = characteristic.toLowerCase();
+    final scripted = await peripheral.onRead?.call(uuid);
+    return scripted ?? peripheral.readValues[uuid] ?? Uint8List(0);
+  }
 
   @override
   Future<void> writeValue(
