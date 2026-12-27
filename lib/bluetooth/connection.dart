@@ -878,7 +878,7 @@ class Connection {
     try {
       final channel = MethodChannelHealthKit();
       if (!await channel.isAvailable()) return;
-      healthKitSource = HealthKitSensorSource(channel: channel);
+      healthKitSource = HealthKitSensorSource(channel: channel, log: _appendLogEntry);
       await restoreHealthKitSelection();
     } catch (e, s) {
       recordError(e, s, context: 'Connection._probeHealthKit');
