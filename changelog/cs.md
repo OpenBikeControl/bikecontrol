@@ -1,6 +1,7 @@
 ### 8.4.0 (27-12-2026)
 **Features**:
 - (Pro) Jezdi ve vlastním terénu: s BikeControlem jako tréninkovou aplikací nastavíš na kartě Ride sklon od -10 do +20 % a protivítr nebo vítr do zad.
+- (Pro) Převody „Jako moje kolo“: nastav obvod kola, až tři převodníky a až 99 zubů, i s desetinnými místy.
 - (Base) Garmin Tacx Alpine (beta): řiď s ním a nech ho sledovat sklon z tréninkové aplikace.
 - (Base) Wattbike Atom (beta): používej řadicí páčky Atomu jako ovladač.
 - (Base) Panoroad je teď podporovaná aplikace. Pádlo Zwift se umí rozhlížet doleva i doprava a pádlo nastavené na Brzdu brzdí tak silně, jak ho stiskneš.
@@ -11,6 +12,7 @@
 - (Base) KICKR CLIMB sleduje sklon, když je k BikeControlu připojený přímo.
 - (Pro) Overlay znovu ukazuje číslo převodu. Převodník × pastorek, třeba 50×17, zapneš v nastavení overlaye.
 - (Base) Samotný pravý Zwift Click V2 se pohybuje v menu MyWhoosh.
+- (Base) Na počítači už tlačítka na obrazovce MyWhoosh nevynechávají kliknutí. Ovladač teď také zavře stránku s odměnami a změní cíl výkonu nebo tepu.
 
 **Fixes**:
 - (Pro) Trenažér, který během jízdy přestane posílat data, aniž by se odpojil, se teď sám znovu připojí.
@@ -19,6 +21,7 @@
 - (Base) Zwift Click V2: MyWhoosh už každou minutu neztrácí trenažér, ROUVY připojuje Click spolehlivěji a levý Click se znovu připojí, když ho odebereš z ignorovaných zařízení.
 - (Base) Elite Rizer, Sterzo a Tacx Alpine přestanou zatáčet, jakmile se řídítka vrátí doprostřed.
 - (Base) iOS: tlačítka hlasitosti multimediálních ovladačů znovu fungují.
+- (Base) Jednotky se řídí systémem měr nastaveným na iPhonu, iPadu, Macu a ve Windows, ne zemí jazyka zařízení.
 
 ### 8.3.0 (20-12-2026)
 **Features**:

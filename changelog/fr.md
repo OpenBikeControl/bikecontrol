@@ -1,6 +1,7 @@
 ### 8.4.0 (27-12-2026)
 **Features**:
 - (Pro) Roule sur ton propre terrain : avec BikeControl comme app d'entraînement, règle dans l'onglet Ride la pente de -10 à +20 % et un vent de face ou de dos.
+- (Pro) Vitesses « Comme mon vélo » : règle la circonférence de la roue, jusqu'à trois plateaux et jusqu'à 99 dents, aussi avec des décimales.
 - (Base) Garmin Tacx Alpine (bêta) : dirige avec et laisse-le suivre l'inclinaison de ton app d'entraînement.
 - (Base) Wattbike Atom (bêta) : utilise les manettes de l'Atom comme contrôleur.
 - (Base) Panoroad est désormais pris en charge. Une palette Zwift peut regarder à gauche et à droite, et une palette réglée sur Freiner freine aussi fort que tu appuies.
@@ -11,6 +12,7 @@
 - (Base) Le KICKR CLIMB suit la pente lorsqu'il est connecté directement à BikeControl.
 - (Pro) L'overlay affiche de nouveau le numéro de vitesse. Plateau × pignon, par exemple 50×17, s'active dans les réglages de l'overlay.
 - (Base) Un Zwift Click V2 droit seul permet de naviguer dans les menus de MyWhoosh.
+- (Base) Sur ordinateur, les boutons à l'écran de MyWhoosh ne ratent plus de clics. Ton contrôleur peut aussi fermer la page des récompenses et changer un objectif de puissance ou de fréquence cardiaque.
 
 **Fixes**:
 - (Pro) Un home trainer qui n'envoie plus de données en pleine sortie sans se déconnecter se reconnecte désormais tout seul.
@@ -19,6 +21,7 @@
 - (Base) Zwift Click V2 : MyWhoosh ne perd plus le home trainer chaque minute, ROUVY connecte le Click de manière plus fiable, et le Click gauche se reconnecte quand tu le retires des appareils ignorés.
 - (Base) Elite Rizer, Sterzo et Tacx Alpine arrêtent de tourner dès que le guidon revient au centre.
 - (Base) iOS : les boutons de volume des télécommandes multimédia fonctionnent de nouveau.
+- (Base) Les unités suivent le système de mesure réglé sur iPhone, iPad, Mac et Windows, et non le pays de la langue de l'appareil.
 
 ### 8.3.0 (20-12-2026)
 **Features**:

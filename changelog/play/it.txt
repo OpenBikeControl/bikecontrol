@@ -1,9 +1,10 @@
 8.4.0
 - Imposta pendenza e vento con BikeControl come app di allenamento.
-- Garmin Tacx Alpine e comandi del cambio di Wattbike Atom (beta).
-- Panoroad: le palette Zwift guardano intorno e frenano.
+- "Come la mia bici": ruota, tre corone, denti con decimali.
+- Garmin Tacx Alpine e comandi Wattbike Atom (beta).
+- Panoroad: le palette Zwift guardano e frenano.
 - KICKR CLIMB segue la pendenza da solo.
-- L'overlay mostra di nuovo il numero della marcia; corona × pignone è un'impostazione.
+- L'overlay mostra di nuovo il numero della marcia.
 - BikeControl in ceco.
 - Un rullo che smette di inviare dati si riconnette da solo.
-- Correzioni per Zwift Click V2, deragliatore anteriore SRAM AXS e sterzo Rizer/Sterzo.
+- Correzioni per Zwift Click V2, SRAM AXS e Rizer/Sterzo.

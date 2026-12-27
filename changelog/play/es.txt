@@ -1,9 +1,10 @@
 8.4.0
-- Ajusta tu propia pendiente y viento con BikeControl como app de entrenamiento.
+- Ajusta pendiente y viento con BikeControl como app de entrenamiento.
+- "Como mi bici": rueda, tres platos, dientes con decimales.
 - Garmin Tacx Alpine y manetas de Wattbike Atom (beta).
-- Panoroad: las paletas de Zwift miran alrededor y frenan.
+- Panoroad: las paletas de Zwift miran y frenan.
 - KICKR CLIMB sigue la pendiente por sí solo.
-- El overlay vuelve a mostrar el número de marcha; plato × piñón es un ajuste.
+- El overlay vuelve a mostrar el número de marcha.
 - BikeControl en checo.
-- Un rodillo que deja de enviar datos se vuelve a conectar solo.
-- Correcciones para Zwift Click V2, cambio delantero SRAM AXS y dirección Rizer/Sterzo.
+- Un rodillo que deja de enviar datos se reconecta solo.
+- Correcciones para Zwift Click V2, SRAM AXS y Rizer/Sterzo.

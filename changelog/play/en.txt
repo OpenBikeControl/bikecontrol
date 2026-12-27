@@ -1,9 +1,10 @@
 8.4.0
 - Set your own slope and wind with BikeControl as the trainer app.
+- "Like my bike": wheel size, three chainrings, decimal teeth.
 - Garmin Tacx Alpine and Wattbike Atom shifters (beta).
-- Panoroad support: Zwift paddles look around and brake.
+- Panoroad: Zwift paddles look around and brake.
 - KICKR CLIMB follows the gradient on its own.
-- The overlay shows the gear number again; chainring × cog is a setting.
+- The overlay shows the gear number again.
 - BikeControl in Czech.
 - A trainer that goes silent mid-ride reconnects by itself.
 - Fixes for Zwift Click V2, SRAM AXS front shifting and Rizer/Sterzo steering.

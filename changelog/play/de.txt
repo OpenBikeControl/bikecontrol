@@ -1,9 +1,10 @@
 8.4.0
-- Stelle mit BikeControl als Trainer-App Steigung und Wind selbst ein.
-- Garmin Tacx Alpine und Schalthebel des Wattbike Atom (Beta).
+- Steigung und Wind selbst einstellen, mit BikeControl als Trainer-App.
+- „Wie mein Rad“: Radumfang, drei Kettenblätter, Zähne mit Komma.
+- Garmin Tacx Alpine und Wattbike-Atom-Schalthebel (Beta).
 - Panoroad: Zwift-Paddles schauen sich um und bremsen.
 - KICKR CLIMB folgt der Steigung auch allein.
-- Das Overlay zeigt wieder die Gangnummer; Kettenblatt × Ritzel ist eine Einstellung.
+- Das Overlay zeigt wieder die Gangnummer.
 - BikeControl auf Tschechisch.
-- Ein Trainer, der mitten in der Fahrt verstummt, verbindet sich selbst neu.
-- Fixes für Zwift Click V2, SRAM AXS vorne und Rizer/Sterzo-Lenkung.
+- Ein verstummter Trainer verbindet sich neu.
+- Fixes für Zwift Click V2, SRAM AXS vorne und Rizer/Sterzo.
