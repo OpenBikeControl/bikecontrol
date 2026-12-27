@@ -282,7 +282,7 @@
   "clickV2Onboarding_rightOnlyRecap": "Kein Zwift nötig · nur der rechte Controller",
   "clickV2Onboarding_connectFailed": "Dein Zwift Click V2 konnte nicht verbunden werden. Tippe darauf, um es erneut zu versuchen.",
   "clickV2Onboarding_noUnlockTitle": "Zwift-Entsperren überspringen",
-  "clickV2Onboarding_noUnlockSummary": "Der rechte Controller funktioniert sofort — Zwift hat ihn nie gesperrt.",
+  "clickV2Onboarding_noUnlockSummary": "Der rechte Controller funktioniert sofort.",
   "clickV2Onboarding_zwiftSummary": "Nutze beide Controller. BikeControl zeigt den Status des linken Controllers und die nächste Prüfung.",
   "clickV2Onboarding_leftToggleTitle": "Auch den linken Controller nutzen",
   "clickV2Onboarding_leftToggleSubtitle": "Bringt das Steuerkreuz dazu. Der linke Controller startet dann etwa einmal pro Minute neu.",

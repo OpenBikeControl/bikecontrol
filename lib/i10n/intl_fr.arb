@@ -282,7 +282,7 @@
   "clickV2Onboarding_rightOnlyRecap": "Sans Zwift · manette droite uniquement",
   "clickV2Onboarding_connectFailed": "Impossible de connecter ton Zwift Click V2. Appuie dessus pour réessayer.",
   "clickV2Onboarding_noUnlockTitle": "Sans déverrouillage Zwift",
-  "clickV2Onboarding_noUnlockSummary": "La manette droite fonctionne tout de suite — Zwift ne l'a jamais verrouillée.",
+  "clickV2Onboarding_noUnlockSummary": "La manette droite fonctionne tout de suite.",
   "clickV2Onboarding_zwiftSummary": "Utilise les deux manettes. BikeControl affiche l’état de la manette gauche et le prochain contrôle.",
   "clickV2Onboarding_leftToggleTitle": "Utiliser aussi la manette gauche",
   "clickV2Onboarding_leftToggleSubtitle": "Ajoute la croix directionnelle. La manette gauche redémarre alors environ une fois par minute.",

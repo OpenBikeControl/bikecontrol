@@ -282,7 +282,7 @@
   "clickV2Onboarding_rightOnlyRecap": "Sin Zwift · solo el mando derecho",
   "clickV2Onboarding_connectFailed": "No se pudo conectar tu Zwift Click V2. Tócalo para intentarlo de nuevo.",
   "clickV2Onboarding_noUnlockTitle": "Sin desbloqueo de Zwift",
-  "clickV2Onboarding_noUnlockSummary": "El mando derecho funciona al instante: Zwift nunca lo bloqueó.",
+  "clickV2Onboarding_noUnlockSummary": "El mando derecho funciona al instante.",
   "clickV2Onboarding_zwiftSummary": "Usa ambos mandos. BikeControl muestra el estado del mando izquierdo y la próxima comprobación.",
   "clickV2Onboarding_leftToggleTitle": "Usar también el mando izquierdo",
   "clickV2Onboarding_leftToggleSubtitle": "Añade la cruceta. El mando izquierdo se reiniciará aproximadamente una vez por minuto.",

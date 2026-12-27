@@ -282,7 +282,7 @@
   "clickV2Onboarding_rightOnlyRecap": "Bez Zwifta · tylko prawy kontroler",
   "clickV2Onboarding_connectFailed": "Nie udało się połączyć z Twoim Zwift Click V2. Dotknij go, aby spróbować ponownie.",
   "clickV2Onboarding_noUnlockTitle": "Bez odblokowania w Zwift",
-  "clickV2Onboarding_noUnlockSummary": "Prawy kontroler działa od razu — Zwift nigdy go nie zablokował.",
+  "clickV2Onboarding_noUnlockSummary": "Prawy kontroler działa od razu.",
   "clickV2Onboarding_zwiftSummary": "Korzystaj z obu kontrolerów. BikeControl pokazuje stan lewego kontrolera i czas do następnego sprawdzenia.",
   "clickV2Onboarding_leftToggleTitle": "Używaj też lewego kontrolera",
   "clickV2Onboarding_leftToggleSubtitle": "Dodaje krzyżak. Lewy kontroler będzie wtedy restartował się mniej więcej raz na minutę.",

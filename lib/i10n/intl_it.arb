@@ -282,7 +282,7 @@
   "clickV2Onboarding_rightOnlyRecap": "Niente Zwift · solo il controller destro",
   "clickV2Onboarding_connectFailed": "Impossibile collegare il tuo Zwift Click V2. Toccalo per riprovare.",
   "clickV2Onboarding_noUnlockTitle": "Salta lo sblocco Zwift",
-  "clickV2Onboarding_noUnlockSummary": "Il controller destro funziona subito: Zwift non l'ha mai bloccato.",
+  "clickV2Onboarding_noUnlockSummary": "Il controller destro funziona subito.",
   "clickV2Onboarding_zwiftSummary": "Usa entrambi i controller. BikeControl mostra lo stato del controller sinistro e la prossima verifica.",
   "clickV2Onboarding_leftToggleTitle": "Usa anche il controller sinistro",
   "clickV2Onboarding_leftToggleSubtitle": "Aggiunge il D-pad. Il controller sinistro si riavvierà circa una volta al minuto.",
