@@ -1157,6 +1157,12 @@
   },
   "overlayFieldControls": "Schalt-/Watt-Tasten",
   "overlayFieldBikeGear": "Kettenblatt × Ritzel statt Gang",
+  "overlayFieldBikeGearHint": "Nur mit Gängen aus „{preset}“.",
+  "@overlayFieldBikeGearHint": {"placeholders": {"preset": {"type": "String"}}},
+  "overlayFieldBikeGearInactive": "Braucht Gänge aus „{preset}“. Deine aktuellen Gänge sind das nicht, darum zeigt das Overlay die Gangnummer.",
+  "@overlayFieldBikeGearInactive": {"placeholders": {"preset": {"type": "String"}}},
+  "overlayFieldBikeGearSetUp": "„{preset}“ einrichten",
+  "@overlayFieldBikeGearSetUp": {"placeholders": {"preset": {"type": "String"}}},
   "connectingToDevice": "Verbinde mit: {device}",
   "@connectingToDevice": {
     "placeholders": {

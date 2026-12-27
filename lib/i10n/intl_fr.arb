@@ -1140,6 +1140,12 @@
   },
   "overlayFieldControls": "Boutons de vitesses / watts",
   "overlayFieldBikeGear": "Plateau × pignon au lieu de la vitesse",
+  "overlayFieldBikeGearHint": "Uniquement avec des vitesses réglées via « {preset} ».",
+  "@overlayFieldBikeGearHint": {"placeholders": {"preset": {"type": "String"}}},
+  "overlayFieldBikeGearInactive": "Nécessite des vitesses réglées via « {preset} ». Les tiennes ne le sont pas, donc l'Overlay affiche le numéro de vitesse.",
+  "@overlayFieldBikeGearInactive": {"placeholders": {"preset": {"type": "String"}}},
+  "overlayFieldBikeGearSetUp": "Configurer « {preset} »",
+  "@overlayFieldBikeGearSetUp": {"placeholders": {"preset": {"type": "String"}}},
   "connectingToDevice": "Connexion à : {device}",
   "@connectingToDevice": {
     "placeholders": {

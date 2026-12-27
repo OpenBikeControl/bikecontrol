@@ -1140,6 +1140,12 @@
   },
   "overlayFieldControls": "Botones de cambio / vatios",
   "overlayFieldBikeGear": "Plato × piñón en lugar de marcha",
+  "overlayFieldBikeGearHint": "Solo con marchas configuradas con «{preset}».",
+  "@overlayFieldBikeGearHint": {"placeholders": {"preset": {"type": "String"}}},
+  "overlayFieldBikeGearInactive": "Necesita marchas configuradas con «{preset}». Tus marchas actuales no lo son, así que el Overlay muestra el número de marcha.",
+  "@overlayFieldBikeGearInactive": {"placeholders": {"preset": {"type": "String"}}},
+  "overlayFieldBikeGearSetUp": "Configurar «{preset}»",
+  "@overlayFieldBikeGearSetUp": {"placeholders": {"preset": {"type": "String"}}},
   "connectingToDevice": "Conectando a: {device}",
   "@connectingToDevice": {
     "placeholders": {
