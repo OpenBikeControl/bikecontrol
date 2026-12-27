@@ -55,10 +55,7 @@ class ControllerInput {
     this.hasKnownButtons = true,
     this.requiresBluetooth = true,
     this.unlocked,
-    this.unlockedUntil,
-    this.unlockUncertain = false,
     this.unlockIsRideV2 = false,
-    this.unlockAwaitsPress = false,
     this.sramSetupDone,
     this.shimanoSetupDone,
     this.sramCanRestore = false,
@@ -95,30 +92,13 @@ class ControllerInput {
   /// otherwise be a permanently ticked line that means nothing.
   final bool requiresBluetooth;
 
-  /// Whether this controller is currently unlocked, or null when unlocking is
-  /// not a concept for it.
-  ///
-  /// Only Zwift's Click V2 and Ride V2 have this: Zwift locks them to their
-  /// own app, and they stop working unless they have been unlocked. Every
-  /// other controller — and a Click V2 running the
-  /// restart workaround instead — passes null, so its card omits the step
-  /// rather than carrying a line that can never be actioned.
+  /// True for active buttons and false for a controller needing an unlock.
+  /// Null while the status is unknown or there is no user action to take.
   final bool? unlocked;
-
-  /// When the current unlock runs out, preformatted for display. Null while the
-  /// controller is locked, or when unlocking does not apply.
-  final String? unlockedUntil;
-
-  /// Whether [unlocked] is a best guess — see [SetupStep.uncertain].
-  final bool unlockUncertain;
 
   /// Whether the controller to unlock is a Zwift Ride V2 rather than a Click
   /// V2 — the unlock step's hint names the right one.
   final bool unlockIsRideV2;
-
-  /// Whether the controller has an unlock on record that no button press has
-  /// confirmed since it connected — the unlock step then asks for a press.
-  final bool unlockAwaitsPress;
 
   /// Whether this controller's guided setup has run, or null when it has none.
   ///

@@ -20,6 +20,8 @@ import 'package:bike_control/utils/keymap/keymap.dart';
 import 'package:bike_control/utils/keymap/manager.dart';
 import 'package:bike_control/widgets/click_v2/keep_awake_warning.dart';
 import 'package:bike_control/widgets/controller/controller_layout.dart';
+import 'package:bike_control/widgets/ui/bk_grouped_section.dart';
+import 'package:bike_control/widgets/ui/bk_pill_button.dart';
 import 'package:bike_control/widgets/ui/toast.dart';
 import 'package:bike_control/widgets/unlock_toggle.dart';
 import 'package:flutter/foundation.dart';
@@ -262,17 +264,15 @@ class ZwiftClickV2RightSide extends ZwiftRide {
       // The unlock mode is one setting covering both pucks, so the way back
       // into the explainer belongs on either card — a rider looking at the
       // right side shouldn't have to find the left one to change it.
-      const UnlockToggle(onRightSide: true, children: []),
+      const UnlockToggle.rightSide(),
       if (isConnected && !screenshotMode) const ClickV2KeepAwakeWarning(),
       // Not with Zwift or Rouvy: they unlock the left side, so both work.
       if (hasLiveLeftSide && !ClickV2Onboarding.trainerAppUnlocks) ...[
-        Text(context.i18n.unlock_useRightSideOnlyDescription).xSmall.normal,
-        SizedBox(
-          width: double.infinity,
-          child: Button.outline(
-            onPressed: () => _useRightSideOnly(context),
-            child: Text(context.i18n.unlock_useRightSideOnly),
-          ),
+        const BkGroupedDivider(indent: 0),
+        Text(context.i18n.unlock_useRightSideOnlyDescription).small,
+        BkPillButton.secondary(
+          onPressed: () => _useRightSideOnly(context),
+          child: Text(context.i18n.unlock_useRightSideOnly, textAlign: TextAlign.center),
         ),
       ],
     ];

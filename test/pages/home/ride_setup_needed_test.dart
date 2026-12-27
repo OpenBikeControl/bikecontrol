@@ -5,6 +5,7 @@
 //
 // Read off [BaseDevice.setupNeed], never the device class: the same card and
 // the same prompt for every kind of controller.
+import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart' show ZwiftButtonPhase, ZwiftButtonState;
 import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/sram/sram_axs.dart';
 import 'package:bike_control/bluetooth/devices/sram/sram_setup_sheet.dart' show SramGuidedSheet;
@@ -130,6 +131,7 @@ Future<void> main() async {
       await core.settings.setClickV2OnboardingDone(true);
       await core.settings.setUnlockWithZwift(true);
       final click = _heldBackClick()..isConnected = true;
+      click.buttonState.value = const ZwiftButtonState(ZwiftButtonPhase.locked);
       core.connection.devices.add(click);
       await _pumpRide(tester);
 
@@ -190,6 +192,7 @@ Future<void> main() async {
         await core.settings.setClickV2OnboardingDone(true);
         await core.settings.setUnlockWithZwift(true);
         final click = _heldBackClick()..isConnected = true;
+        click.buttonState.value = const ZwiftButtonState(ZwiftButtonPhase.locked);
         core.connection.devices.add(click);
         await _pumpRide(tester, size: size);
 
@@ -252,6 +255,7 @@ Future<void> main() async {
       await _pumpRide(tester);
 
       final click = _heldBackClick()..isConnected = true;
+      click.buttonState.value = const ZwiftButtonState(ZwiftButtonPhase.locked);
       core.connection.devices.add(click);
       core.connection.signalChange(click);
       await _settle(tester);

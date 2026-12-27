@@ -117,9 +117,7 @@ const controllerSymptoms = <SymptomOption>[
   SymptomOption('other'),
 ];
 
-/// The Zwift Ride V2 lock: Zwift locks it to its own app and it has to be
-/// unlocked there about every 24 hours. Offered for a Zwift Ride V2 only — see
-/// [controllerSymptomsFor].
+/// Offered for a Zwift Ride V2 only. See [controllerSymptomsFor].
 const rideV2LockSymptom = SymptomOption('zwift_ride_v2_lock');
 
 /// The "What's happening?" options for the controller picked in the form.

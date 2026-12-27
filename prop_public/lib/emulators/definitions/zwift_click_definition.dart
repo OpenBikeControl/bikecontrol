@@ -8,6 +8,10 @@ import 'package:prop/emulators/definitions/proxy_bike_definition.dart';
 import 'package:prop/utils/constants.dart';
 import 'package:universal_ble/universal_ble.dart';
 
+/// A controller's reported button state and the deadlines it supports.
+/// The next check is independent of whether the buttons will lock.
+typedef ZwiftButtonReport = ({bool locked, DateTime nextCheckAt, DateTime? possibleLockAt});
+
 class ZwiftClickDefinition extends ProxyBikeDefinition {
   final DateTime connectionDate;
   Uint8List? vendorMessage;
@@ -33,6 +37,8 @@ class ZwiftClickDefinition extends ProxyBikeDefinition {
     required super.data,
     this.unlockKeyPrefix = 'clickV2',
   });
+
+  ZwiftButtonReport? observeControllerNotification(String characteristic, Uint8List bytes) => null;
 
   @override
   List<String> get serviceUUIDs => [FtmsMdnsConstants.ZWIFT_RIDE_CUSTOM_SERVICE_UUID];

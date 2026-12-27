@@ -81,6 +81,7 @@ class ZwiftClickV2LeftSide extends ZwiftClickV2 {
     ClickLogic.clearResetting(device.deviceId);
     if (leavesHandshakeToZwift) return;
     if (holdsStartForRouvy()) return;
+    markStartedForStatus();
     await sendCommandBuffer(Uint8List.fromList(startCommand));
     if (!ClickV2Onboarding.unlocksWithZwift) {
       await ClickLogic.setupHandshake(services!, device.deviceId, isRight: false);
@@ -93,6 +94,15 @@ class ZwiftClickV2LeftSide extends ZwiftClickV2 {
     // restart, and every attempt would tell the rider it is restarting.
     ClickLogic.stopRestarts(device.deviceId);
     await super.disconnect();
+  }
+
+  @override
+  Future<void> processCharacteristic(String characteristic, Uint8List bytes) async {
+    if (!ClickV2Onboarding.unlocksWithZwift &&
+        characteristic.toUpperCase() == FtmsMdnsConstants.ZWIFT_ASYNC_CHARACTERISTIC_UUID) {
+      ClickLogic.observeLockStatus(bytes, deviceId: device.deviceId);
+    }
+    await super.processCharacteristic(characteristic, bytes);
   }
 
   @override
@@ -112,7 +122,7 @@ class ZwiftClickV2LeftSide extends ZwiftClickV2 {
   @override
   List<Widget> showAdditionalInformation(BuildContext context) {
     return [
-      UnlockToggle(children: unlockWarnings(context)),
+      UnlockToggle(device: this),
     ];
   }
 }

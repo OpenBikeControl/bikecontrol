@@ -1,3 +1,5 @@
+import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart';
+import 'package:bike_control/widgets/zwift_button_status.dart';
 import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/bluetooth_device.dart';
 import 'package:bike_control/bluetooth/devices/steering_device.dart';
@@ -50,21 +52,22 @@ class RideSectionHeader extends StatelessWidget {
     final accent = bkAccentText(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 0, 0, 6),
-      child: Row(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
         children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              // Barlow Condensed caps, the brand's section voice.
-              child: Text(
-                title.toUpperCase(),
-                style: BkNumerals.display(
-                  context.typography.x2Large.fontSize ?? 24,
-                  color: Theme.of(context).colorScheme.foreground,
-                  fontWeight: FontWeight.w800,
-                  height: 1.1,
-                ).copyWith(letterSpacing: 0.2),
-              ),
+          Semantics(
+            header: true,
+            // Barlow Condensed caps, the brand's section voice.
+            child: Text(
+              title.toUpperCase(),
+              style: BkNumerals.display(
+                context.typography.x2Large.fontSize ?? 24,
+                color: Theme.of(context).colorScheme.foreground,
+                fontWeight: FontWeight.w800,
+                height: 1.1,
+              ).copyWith(letterSpacing: 0.2),
             ),
           ),
           if (linkLabel != null && onLink != null)
@@ -75,9 +78,11 @@ class RideSectionHeader extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: 2,
                 children: [
-                  Text(
-                    linkLabel!,
-                    style: context.typography.small.copyWith(color: accent, fontWeight: FontWeight.w600),
+                  Flexible(
+                    child: Text(
+                      linkLabel!,
+                      style: context.typography.small.copyWith(color: accent, fontWeight: FontWeight.w600),
+                    ),
                   ),
                   Icon(LucideIcons.chevronRight, size: 16, color: accent),
                 ],
@@ -293,6 +298,7 @@ class ControllerButtonsCard extends StatefulWidget {
     required this.onUpdate,
     required this.onEdit,
     this.showDeviceHeader = false,
+    this.statusInBanner = false,
     this.wide = false,
     this.showButtonList = false,
     this.connecting = false,
@@ -307,6 +313,7 @@ class ControllerButtonsCard extends StatefulWidget {
   final VoidCallback onUpdate;
   final VoidCallback onEdit;
   final bool showDeviceHeader;
+  final bool statusInBanner;
   final bool wide;
   final bool showButtonList;
   final bool connecting;
@@ -359,7 +366,20 @@ class ControllerButtonsCard extends StatefulWidget {
               child: connecting ? BkShimmer(child: rawPicture) : rawPicture,
             ),
           );
-    final warning = setupNeed == null
+    final zwift = device;
+    final warning = statusInBanner
+        ? null
+        : zwift is ZwiftUnlock && zwift.showsButtonState && setupNeed != DeviceSetupNeed.setup
+        ? ZwiftButtonStatus(
+            key: ValueKey(
+              setupNeed == DeviceSetupNeed.unlock
+                  ? 'ride-setup-warning-${device.uniqueId}'
+                  : 'ride-button-state-${device.uniqueId}',
+            ),
+            device: zwift,
+            compact: true,
+          )
+        : setupNeed == null
         ? null
         : _SetupWarning(
             key: ValueKey('ride-setup-warning-${device.uniqueId}'),
@@ -372,7 +392,7 @@ class ControllerButtonsCard extends StatefulWidget {
     final canEdit = keymap != null && !steering;
     final hint = steering
         ? _steeringHint(context)
-        : canEdit && picture != null
+        : !needsSetup && canEdit && picture != null
         ? _hint(context, _touchPlatform ? context.i18n.rideTapButtonHint : context.i18n.rideClickButtonHint)
         : null;
     final strip = picture != null && !steering
@@ -583,7 +603,6 @@ class _SetupWarning extends StatelessWidget {
     final (message, action) = switch (need) {
       DeviceSetupNeed.setup => (l.onboardingSetupNeeded, l.chainSetUp),
       DeviceSetupNeed.unlock => (l.rideControllerLocked, l.unlock_unlockNow),
-      DeviceSetupNeed.confirmUnlock => (l.rideControllerPressToConfirm, l.unlock_unlockNow),
     };
     return DecoratedBox(
       decoration: BoxDecoration(color: status.warningWash, borderRadius: BorderRadius.circular(10)),

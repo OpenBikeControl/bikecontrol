@@ -18,7 +18,7 @@ enum ClickV2UnlockChoice {
   /// Both pucks without Zwift; the left one restarts about once a minute.
   bothWithLeftRestarts,
 
-  /// Both pucks, unlocked through the Zwift app every 24 hours.
+  /// Both pucks, unlocked through the Zwift app when needed.
   unlockWithZwift,
 }
 
@@ -219,8 +219,7 @@ abstract final class ClickV2Onboarding {
     }
   }
 
-  /// Unlock with Zwift: both controllers work, at the cost of re-unlocking
-  /// through the Zwift app every 24 hours.
+  /// Both controllers work together. Zwift can restore input if it locks.
   ///
   /// Both controllers as ONE device: this mode also switches the split
   /// representation back off, so the rider ends up on the unified

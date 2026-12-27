@@ -9,8 +9,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 ///
 /// The right puck leads on page 0 because it is the one that option keeps:
 /// Zwift never locked it, so it needs no unlock and never restarts. The left
-/// puck — the locked one — is what page 1 adds back, at the price of the
-/// 24-hour unlock.
+/// puck on page 1 may need unlocking through Zwift.
 ///
 /// Takes a fractional [page] rather than owning a PageController so a swipe
 /// scrubs the transition continuously instead of snapping at the page
@@ -19,7 +18,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 ///
 /// When [animate] is true (the default), a small badge cross-fades with [page]
 /// to explain that option's trade-off: an open padlock on page 0 (nothing to
-/// unlock, ever) and a closed one on page 1 (Zwift's 24-hour unlock), the
+/// unlock, ever) and a closed one on page 1 (unlocking through Zwift), the
 /// latter with a sweep-ring flourish that is suppressed when the platform
 /// requests reduced motion. Pass `animate: false` to render just the two
 /// silhouettes, with no badge and no loop — the onboarding pager's decision

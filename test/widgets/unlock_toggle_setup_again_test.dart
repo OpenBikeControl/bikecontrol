@@ -11,6 +11,8 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:universal_ble/universal_ble.dart';
 
+ZwiftClickV2LeftSide _sleepingLeft() => ZwiftClickV2LeftSide(BleDevice(deviceId: 'left', name: 'Zwift Click'));
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -32,7 +34,7 @@ void main() {
       ShadcnApp(
         localizationsDelegates: const [AppLocalizations.delegate],
         supportedLocales: const [Locale('en')],
-        home: Scaffold(child: const UnlockToggle(children: [])),
+        home: Scaffold(child: UnlockToggle(device: _sleepingLeft())),
       ),
     );
     await tester.pumpAndSettle();
@@ -53,7 +55,7 @@ void main() {
       ShadcnApp(
         localizationsDelegates: const [AppLocalizations.delegate],
         supportedLocales: const [Locale('en')],
-        home: Scaffold(child: const UnlockToggle(children: [])),
+        home: Scaffold(child: UnlockToggle(device: _sleepingLeft())),
       ),
     );
     await tester.pumpAndSettle();
@@ -72,7 +74,7 @@ void main() {
         ShadcnApp(
           localizationsDelegates: const [AppLocalizations.delegate],
           supportedLocales: const [Locale('en')],
-          home: Scaffold(child: const UnlockToggle(children: [])),
+          home: Scaffold(child: UnlockToggle(device: _sleepingLeft())),
         ),
       );
       await tester.pumpAndSettle();
@@ -109,14 +111,14 @@ void main() {
         localizationsDelegates: const [AppLocalizations.delegate],
         supportedLocales: const [Locale('en')],
         home: Scaffold(
-          child: UnlockToggle(children: [Text('unlock action')]),
+          child: UnlockToggle(device: _sleepingLeft()),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text(AppLocalizations.current.unlock_zwiftNeedsLeftSide), findsOneWidget);
-    expect(find.text('unlock action'), findsNothing);
+    expect(find.text(AppLocalizations.current.unlock_unlockNow), findsNothing);
   });
 
   // Zwift and Rouvy unlock the controller themselves, so there is no mode to
@@ -130,7 +132,7 @@ void main() {
         ShadcnApp(
           localizationsDelegates: const [AppLocalizations.delegate],
           supportedLocales: const [Locale('en')],
-          home: Scaffold(child: const UnlockToggle(children: [])),
+          home: Scaffold(child: UnlockToggle(device: _sleepingLeft())),
         ),
       );
       await tester.pumpAndSettle();
@@ -176,7 +178,7 @@ void main() {
         ShadcnApp(
           localizationsDelegates: const [AppLocalizations.delegate],
           supportedLocales: const [Locale('en')],
-          home: Scaffold(child: const UnlockToggle(onRightSide: true, children: [])),
+          home: Scaffold(child: const UnlockToggle.rightSide()),
         ),
       );
       await tester.pumpAndSettle();

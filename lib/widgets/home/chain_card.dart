@@ -135,24 +135,25 @@ class ChainCardFooterRow extends StatelessWidget {
       width: double.infinity,
       child: BkTouchTarget(
         child: Button.ghost(
-          alignment: Alignment.center,
+          alignment: Alignment.centerLeft,
           style: ButtonStyle.ghost()
               .withPadding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10))
               .withBorderRadius(borderRadius: BorderRadius.zero)
               .withBackgroundColor(color: theme.colorScheme.muted.withAlpha(110), hoverColor: bkCardHover(context)),
           onPressed: onPressed,
-          child: Row(
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
-              Expanded(
-                child: Text(
-                  question,
-                  style: context.typography.xSmall.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.mutedForeground,
-                  ),
+              Text(
+                question,
+                style: context.typography.xSmall.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.mutedForeground,
                 ),
               ),
-              const Gap(8),
               Text(
                 action,
                 style: context.typography.xSmall.copyWith(

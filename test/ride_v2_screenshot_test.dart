@@ -3,7 +3,6 @@ library;
 
 import 'dart:io';
 
-import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_ride.dart';
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/main.dart' show OtherLocalizationsDelegate, navigatorKey, screenshotMode;
@@ -23,7 +22,7 @@ import 'package:flutter/material.dart' as m;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golden_screenshot/golden_screenshot.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:prop/prop.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:universal_ble/universal_ble.dart';
 
@@ -53,7 +52,8 @@ Future<void> main() async {
     ..firmwareVersion = '1.3.0'
     ..isConnected = true
     ..batteryLevel = 78
-    ..rssi = -52;
+    ..rssi = -52
+    ..buttonState.value = const ZwiftButtonState(ZwiftButtonPhase.locked);
 
   /// Renders a whole app (overlays and toasts included) at phone size.
   Future<void> shootApp(
@@ -202,11 +202,9 @@ Future<void> main() async {
     await tester.pumpWidget(const SizedBox());
     ftmsEmulator.isStarted.value = false;
 
-    // Unlocked two hours ago: "unlocked until" lands about 22 hours out.
-    propPrefs.setZwiftClickV2LastUnlock(
-      ride.scanResult.deviceId,
-      DateTime.now().subtract(const Duration(hours: 2)),
-      keyPrefix: ride.unlockKeyPrefix,
+    ride.buttonState.value = ZwiftButtonState(
+      ZwiftButtonPhase.active,
+      deadline: DateTime.now().add(const Duration(minutes: 5)),
     );
     for (final b in Brightness.values) {
       await captureWidget(

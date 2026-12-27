@@ -506,7 +506,6 @@ List<String> setupNeeds(Iterable<BaseDevice> devices) => [
       '$d: ${switch (need) {
         DeviceSetupNeed.setup => 'setup',
         DeviceSetupNeed.unlock => 'unlock',
-        DeviceSetupNeed.confirmUnlock => 'unlock to confirm',
       }}',
 ];
 

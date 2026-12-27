@@ -37,7 +37,9 @@ import 'package:bike_control/widgets/controller/controller_3d_ink.dart';
 import 'package:bike_control/widgets/controller/controller_assignment_card.dart';
 import 'package:bike_control/widgets/controller/controller_3d_model.dart';
 import 'package:bike_control/widgets/controller/controller_3d_viewport.dart';
+import 'package:bike_control/widgets/keymap/cockpit_3d_mapping.dart';
 import 'package:bike_control/widgets/status_icon.dart';
+import 'package:bike_control/widgets/unlock_toggle.dart';
 import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_page_header.dart';
 import 'package:prop/prop.dart' show ShimanoShifterSwitches, ShimanoSwitchFunction;
@@ -1020,4 +1022,37 @@ void main() {
       }
     });
   }
+
+  testWidgets('Click V2 right side shows the unlock mode card above the 3D cockpit', (tester) async {
+    tester.view.physicalSize = const Size(500, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await core.settings.setClickV2OnboardingDone(true);
+    await core.settings.setClickV2RightSideOnly(true);
+    final puck = ZwiftClickV2RightSide(BleDevice(deviceId: 'right-first', name: 'Zwift Click'))
+      ..claimButtons()
+      ..isConnected = true;
+
+    await tester.runAsync(() => Controller3DRegistry.loadFor(puck));
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: BkTheme.build(Brightness.light),
+        localizationsDelegates: [
+          ...ShadcnLocalizations.localizationsDelegates,
+          const OtherLocalizationsDelegate(),
+          AppLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.delegate.supportedLocales,
+        home: BkComponentThemes(child: ControllerSettingsPage(device: puck)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final toggle = find.byType(UnlockToggle);
+    final cockpit = find.byType(Cockpit3DMappingView);
+    expect(toggle, findsOneWidget);
+    expect(cockpit, findsOneWidget);
+    expect(tester.getRect(toggle).bottom, lessThan(tester.getRect(cockpit).top));
+  });
 }

@@ -2,6 +2,7 @@
 // something on it before its buttons work — see [BaseDevice.setupNeed]. Ride,
 // the one-time setup prompt and anything else that wants to warn about an
 // unfinished controller read that, never the device class.
+import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart' show ZwiftButtonPhase, ZwiftButtonState;
 import 'package:bike_control/bluetooth/devices/base_device.dart';
 import 'package:bike_control/bluetooth/devices/sram/sram_axs.dart';
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
@@ -47,6 +48,7 @@ void main() {
       await core.settings.setClickV2OnboardingDone(true);
       await core.settings.setUnlockWithZwift(true);
       final click = _click()..isConnected = true;
+      click.buttonState.value = const ZwiftButtonState(ZwiftButtonPhase.locked);
       expect(click.setupNeed, DeviceSetupNeed.unlock);
     });
 
@@ -90,8 +92,10 @@ void main() {
   });
 
   test('a controller without any setup reports none', () {
-    final play = ZwiftPlay(BleDevice(name: 'Zwift Play', deviceId: 'need-play'), deviceType: ZwiftDeviceType.playLeft)
-      ..isConnected = true;
+    final play = ZwiftPlay(
+      BleDevice(name: 'Zwift Play', deviceId: 'need-play'),
+      deviceType: ZwiftDeviceType.playLeft,
+    )..isConnected = true;
     expect(play.setupNeed, isNull);
   });
 }

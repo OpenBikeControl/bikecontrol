@@ -55,24 +55,29 @@ void main() {
       tester,
     ) async {
       final ride = _rideV2();
+      ride.buttonState.value = const ZwiftButtonState(ZwiftButtonPhase.locked);
       await tester.pumpWidget(_host((context) => Column(children: ride.showAdditionalInformation(context))));
       await tester.pump();
 
       expect(find.byType(ZwiftRideV2UnlockSection), findsOneWidget);
       expect(find.byType(UnlockToggle), findsNothing);
       expect(find.byKey(_supportLine), findsOneWidget);
-      expect(find.text(AppLocalizations.current.unlock_deviceIsCurrentlyLocked), findsOneWidget);
+      expect(find.text(AppLocalizations.current.rideControllerLocked), findsOneWidget);
       expect(find.text(AppLocalizations.current.unlock_modeRestart), findsNothing);
+      final unlock = find.text(AppLocalizations.current.unlock_unlockNow);
+      final guide = find.text(AppLocalizations.current.zwiftUnlockGuide);
+      expect(tester.getBottomLeft(unlock).dy, lessThan(tester.getTopLeft(guide).dy));
+      expect(find.text(AppLocalizations.current.unlock_modeZwiftDescription), findsNothing);
     });
 
-    testWidgets('a Ride V2 that was unlocked shows until when, with "Unlock again"', (tester) async {
+    testWidgets('a previous unlock gives no deadline on a new connection', (tester) async {
       final ride = _rideV2();
       propPrefs.setZwiftClickV2LastUnlock('ride-v2', DateTime.now(), keyPrefix: ride.unlockKeyPrefix);
       await tester.pumpWidget(_host((context) => Column(children: ride.showAdditionalInformation(context))));
       await tester.pump();
 
-      expect(find.textContaining('Unlocked until around'), findsOneWidget);
-      expect(find.text(AppLocalizations.current.unlockAgain), findsOneWidget);
+      expect(find.textContaining('until'), findsNothing);
+      expect(find.text(AppLocalizations.current.zwiftStatusChecking), findsOneWidget);
     });
 
     // Zwift and Rouvy unlock it themselves, so there is no unlock action —
@@ -88,6 +93,8 @@ void main() {
 
         expect(find.text(AppLocalizations.current.rideV2TrainerAppUnlocks(app.name)), findsOneWidget);
         expect(find.byType(ZwiftRideV2UnlockSection), findsNothing);
+        expect(find.text(AppLocalizations.current.zwiftStatusChecking), findsOneWidget);
+        expect(find.text(AppLocalizations.current.unlock_unlockNow), findsNothing);
       });
     }
 
@@ -102,12 +109,13 @@ void main() {
 
     testWidgets('a Click V2 keeps its unlock-mode toggle and gets no support line', (tester) async {
       final click = _clickV2();
+      click.buttonState.value = const ZwiftButtonState(ZwiftButtonPhase.locked);
       await tester.pumpWidget(_host((context) => Column(children: click.showAdditionalInformation(context))));
       await tester.pump();
 
       expect(find.byType(UnlockToggle), findsOneWidget);
       expect(find.byKey(_supportLine), findsNothing);
-      expect(find.text(AppLocalizations.current.unlock_deviceIsCurrentlyLocked), findsOneWidget);
+      expect(find.text(AppLocalizations.current.rideControllerLocked), findsOneWidget);
     });
   });
 
@@ -143,8 +151,24 @@ void main() {
       await ride.handleServices(const <BleService>[]);
       expect(ride.unlockServiceHidden, isTrue);
       await pumpUnlockPage(tester, ride);
-      expect(find.text(AppLocalizations.current.rideV2Instructions), findsOneWidget);
-      expect(find.text(AppLocalizations.current.clickV2Instructions), findsNothing);
+      expect(zwiftUnlockInProgress.value, isFalse);
+      expect(find.text(AppLocalizations.current.zwiftStatusHidden), findsOneWidget);
+      expect(find.text(AppLocalizations.current.rideControllerLocked), findsNothing);
+      expect(find.text(AppLocalizations.current.zwiftPairTrainerFirst('Zwift Ride V2')), findsOneWidget);
+      expect(find.text(AppLocalizations.current.zwiftPairTrainerFirst('Zwift Click V2')), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a Click can switch from pairing to direct connection instructions', (tester) async {
+      await pumpUnlockPage(tester, _clickV2());
+      final l = AppLocalizations.current;
+      await tester.tap(find.text(l.unlock_unlockManually));
+      await tester.pumpAndSettle();
+      expect(find.text(l.zwiftPairTrainerFirst('Zwift Click V2')), findsOneWidget);
+      expect(find.text(l.zwiftReturnToBikeControl), findsOneWidget);
+      expect(find.text(l.zwiftCheckAfterReturn), findsOneWidget);
+      expect(find.text(l.unlock_openZwift), findsNothing);
+      expect(find.byKey(_supportLine), findsNothing);
       await tester.pumpWidget(const SizedBox());
     });
 
