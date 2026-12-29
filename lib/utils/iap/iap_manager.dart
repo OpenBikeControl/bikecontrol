@@ -609,6 +609,19 @@ class IAPManager {
       _sellsBaseThroughStripeForTesting ??
       (isOutsideStoreWindowsBuild || (_windowsIapService?.storeListingIsFree ?? false));
 
+  /// Whether signing in asks the Store to record a Base bought there on the
+  /// account (`ms-store-sync`; there is no store webhook), once per account.
+  /// While the listing is paid, only a rider who owns Base needs it. Once it is
+  /// free, a buyer on a new PC or after a reinstall has nothing local that says
+  /// Base, so every sign-in asks: the backend only counts licences acquired
+  /// before the listing went free.
+  @visibleForTesting
+  static bool syncsStoreBaseOnSignIn({
+    required bool isMicrosoftStoreBuild,
+    required bool basePurchased,
+    required bool storeListingIsFree,
+  }) => isMicrosoftStoreBuild && (basePurchased || storeListingIsFree);
+
   /// Check if user is logged in (Windows Stripe requires this)
   bool get isWindowsLoggedIn => _windowsIapService?.isLoggedIn ?? false;
 
@@ -695,12 +708,11 @@ class IAPManager {
         await _revenueCatService?.setAttributes();
         await entitlements.refresh(force: true);
         await _syncPurchaseFlagFromEntitlements();
-        // A Base bought in the Microsoft Store reaches the account only
-        // through this sync (no store webhook), once per account. Also once
-        // the listing is free (channel windowsDirect): a buyer who signs in
-        // then is how the purchase survives a new PC (the backend ignores
-        // licences acquired after the listing went free).
-        if (isMicrosoftStoreBuild && isPurchased.value) {
+        if (syncsStoreBaseOnSignIn(
+          isMicrosoftStoreBuild: isMicrosoftStoreBuild,
+          basePurchased: isPurchased.value,
+          storeListingIsFree: _windowsIapService?.storeListingIsFree ?? false,
+        )) {
           unawaited(_windowsIapService?.storeCollections.syncOnce());
         }
         // A rider who tapped Buy on the Windows Stripe build while logged out was
