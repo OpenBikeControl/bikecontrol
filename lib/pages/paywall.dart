@@ -838,7 +838,7 @@ class _PaywallState extends State<Paywall> {
                   ),
                   // Only the app stores can restore; elsewhere the button
                   // would do nothing (Plan & account hides it there too).
-                  if (_iapManager.purchaseChannel.canRestore)
+                  if (_iapManager.canRestorePurchases)
                     BkTouchTarget(
                       child: Button.ghost(
                         alignment: Alignment.center,

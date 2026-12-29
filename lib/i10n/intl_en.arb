@@ -4317,5 +4317,17 @@
   "signalWeak": "Weak",
   "@signalWeak": {"description": "Device card: Bluetooth signal strength, lowest level."},
   "signalExplanation": "Bluetooth signal. Strong, Good and Fair all work fine. Only a weak signal can drop out: move the device closer.",
-  "@signalExplanation": {"description": "Device card: tooltip on the Bluetooth signal strength label."}
+  "@signalExplanation": {"description": "Device card: tooltip on the Bluetooth signal strength label."},
+  "storeRestoreSignInTitle": "Sign in to restore",
+  "@storeRestoreSignInTitle": {"description": "Toast title: Restore purchases tapped in the Microsoft Store app while signed out."},
+  "storeRestoreSignInBody": "Sign in under Settings → Plan & account. BikeControl then checks the Microsoft Store for your purchase.",
+  "@storeRestoreSignInBody": {"description": "Toast body for storeRestoreSignInTitle."},
+  "storeBaseRestoredTitle": "Base restored",
+  "@storeBaseRestoredTitle": {"description": "Toast title: the Microsoft Store purchase of Base was found and restored."},
+  "storeBaseRestoredBody": "Your Microsoft Store purchase was found, so there's no need to buy Base again.",
+  "@storeBaseRestoredBody": {"description": "Toast body for storeBaseRestoredTitle."},
+  "storeBaseNotFoundTitle": "No purchase found",
+  "@storeBaseNotFoundTitle": {"description": "Toast title: Restore purchases found no Microsoft Store purchase."},
+  "storeBaseNotFoundBody": "The Microsoft Store has no BikeControl purchase for the Windows account you're signed in with.",
+  "@storeBaseNotFoundBody": {"description": "Toast body for storeBaseNotFoundTitle."}
 }

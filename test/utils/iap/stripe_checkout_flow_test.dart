@@ -77,5 +77,19 @@ void main() {
       expect(StripeCheckoutFlow.checkoutToResume(pending: 'yearly', isLoggedIn: false, isAlreadyPro: false), isNull);
       expect(StripeCheckoutFlow.checkoutToResume(pending: null, isLoggedIn: true, isAlreadyPro: false), isNull);
     });
+
+    test('no Base checkout once signing in brought Base back (Microsoft Store purchase)', () {
+      expect(
+        StripeCheckoutFlow.checkoutToResume(pending: 'full', isLoggedIn: true, isAlreadyPro: false, hasBase: true),
+        isNull,
+      );
+    });
+
+    test('a Pro checkout goes on although the rider has Base', () {
+      expect(
+        StripeCheckoutFlow.checkoutToResume(pending: 'yearly', isLoggedIn: true, isAlreadyPro: false, hasBase: true),
+        'yearly',
+      );
+    });
   });
 }

@@ -577,7 +577,7 @@ class _PlanAccountPageState extends State<PlanAccountPage> {
           chevron: true,
           onPressed: _manage,
         ),
-      if (channel.canRestore)
+      if (channel.canRestore || _iap.isMicrosoftStoreBuild)
         BkGroupedRow(
           key: const ValueKey('plan-restore-purchases'),
           icon: LucideIcons.rotateCcw,

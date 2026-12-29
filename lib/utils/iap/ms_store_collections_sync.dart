@@ -36,10 +36,17 @@ class MsStoreCollectionsSync {
 
   static String _flagFor(String userId) => 'ms_store_base_synced_$userId';
 
-  /// After a Store purchase: always asks the Store.
-  Future<void> sync() async {
+  /// After a Store purchase or a restore: always asks the Store. Resolves to
+  /// the backend's verdict, or null when signed out or the Store could not be
+  /// asked.
+  ///
+  /// [rememberNone] also remembers a "none" for the account, so [syncOnce]
+  /// stops asking: right once the listing is free, when no Store purchase can
+  /// come later. While it is paid, a "none" is asked again (the rider may still
+  /// buy, or the purchase may not have reached the Store's records yet).
+  Future<String?> sync({bool rememberNone = false}) async {
     final userId = currentUserId();
-    if (userId == null) return;
+    if (userId == null) return null;
     try {
       final ticket = await requestTicket();
       final key = await collectionsIdKey(
@@ -50,18 +57,20 @@ class MsStoreCollectionsSync {
       // make one (e.g. an unpackaged build).
       if (key.isEmpty) throw StateError('Microsoft Store returned no collections ID key');
       final base = await submitKey(key);
-      if (base != 'none') await writeFlag(_flagFor(userId), base);
+      if (base != 'none' || rememberNone) await writeFlag(_flagFor(userId), base);
       await refreshEntitlements();
+      return base;
     } catch (e, s) {
       _onError(e, s);
+      return null;
     }
   }
 
-  /// At launch and sign-in: only until the account has the Store purchase.
-  Future<void> syncOnce() async {
+  /// At launch and sign-in: only until the account has an answer to keep.
+  Future<void> syncOnce({bool rememberNone = false}) async {
     final userId = currentUserId();
     if (userId == null) return;
     if (await readFlag(_flagFor(userId)) != null) return;
-    await sync();
+    await sync(rememberNone: rememberNone);
   }
 }

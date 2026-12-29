@@ -2640,5 +2640,11 @@
   "signalGood": "Dobrý",
   "signalFair": "Slušný, data pořád posílá",
   "signalWeak": "Slabý",
-  "signalExplanation": "Signál Bluetooth. Silný, dobrý i slušný fungují bez problémů. Vypadávat může jen slabý signál: přesuň zařízení blíž."
+  "signalExplanation": "Signál Bluetooth. Silný, dobrý i slušný fungují bez problémů. Vypadávat může jen slabý signál: přesuň zařízení blíž.",
+  "storeRestoreSignInTitle": "Přihlas se pro obnovení",
+  "storeRestoreSignInBody": "Přihlas se v Nastavení → Plán a účet. BikeControl pak v Microsoft Storu vyhledá tvůj nákup.",
+  "storeBaseRestoredTitle": "Base obnoveno",
+  "storeBaseRestoredBody": "Tvůj nákup z Microsoft Storu se našel, Base nemusíš kupovat znovu.",
+  "storeBaseNotFoundTitle": "Nákup nenalezen",
+  "storeBaseNotFoundBody": "Microsoft Store nemá žádný nákup BikeControl pro účet Windows, ke kterému jsi přihlášený."
 }

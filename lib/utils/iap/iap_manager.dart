@@ -576,6 +576,7 @@ class IAPManager {
   /// Restore previous purchases. Resolves to whether the store found a
   /// purchase (Base or Pro); throws when the store could not be asked.
   Future<bool> restorePurchases() async {
+    if (isMicrosoftStoreBuild) return _restoreMicrosoftStorePurchase();
     var restored = false;
     if (_revenueCatService != null) {
       restored = await _revenueCatService!.restorePurchases();
@@ -583,6 +584,38 @@ class IAPManager {
     await _syncPurchaseFlagFromEntitlements();
     return restored;
   }
+
+  /// The Microsoft Store build: asks the Store for a Base bought there and
+  /// records it on the signed-in account (`ms-store-sync`), which is the one
+  /// record left after a reinstall once the listing is free. Says the outcome
+  /// in a toast, like the app stores do.
+  Future<bool> _restoreMicrosoftStorePurchase() async {
+    final l10n = AppLocalizations.current;
+    if (!isWindowsLoggedIn) {
+      buildToast(title: l10n.storeRestoreSignInTitle, subtitle: l10n.storeRestoreSignInBody);
+      return false;
+    }
+    final base = await _windowsIapService!.storeCollections.sync(
+      rememberNone: _windowsIapService!.storeListingIsFree,
+    );
+    await _windowsIapService!.recheckPurchase();
+    await _syncPurchaseFlagFromEntitlements();
+    if (isPurchased.value) {
+      buildToast(title: l10n.storeBaseRestoredTitle, subtitle: l10n.storeBaseRestoredBody);
+      return true;
+    }
+    if (base == null) {
+      // The Store or the backend could not be asked; the error is recorded.
+      buildToast(title: l10n.purchaseErrorTitle, subtitle: l10n.purchaseErrorBody);
+    } else {
+      buildToast(title: l10n.storeBaseNotFoundTitle, subtitle: l10n.storeBaseNotFoundBody);
+    }
+    return false;
+  }
+
+  /// Whether "Restore purchases" has a store to ask: the app stores, and the
+  /// Microsoft Store build (whatever its listing costs).
+  bool get canRestorePurchases => purchaseChannel.canRestore || isMicrosoftStoreBuild;
 
   /// Check if RevenueCat is being used.
   bool get isUsingRevenueCat => _revenueCatService != null;
@@ -708,19 +741,31 @@ class IAPManager {
         await _revenueCatService?.setAttributes();
         await entitlements.refresh(force: true);
         await _syncPurchaseFlagFromEntitlements();
+        final listingFree = _windowsIapService?.storeListingIsFree ?? false;
         if (syncsStoreBaseOnSignIn(
           isMicrosoftStoreBuild: isMicrosoftStoreBuild,
           basePurchased: isPurchased.value,
-          storeListingIsFree: _windowsIapService?.storeListingIsFree ?? false,
+          storeListingIsFree: listingFree,
         )) {
-          unawaited(_windowsIapService?.storeCollections.syncOnce());
+          final storeSync = _windowsIapService?.storeCollections.syncOnce(rememberNone: listingFree);
+          // A fresh sign-in may resume a Base checkout below: the Store's answer
+          // comes first, so a rider who bought the app there never pays twice.
+          if (event == AuthChangeEvent.signedIn) {
+            await storeSync;
+            await _syncPurchaseFlagFromEntitlements();
+          } else {
+            unawaited(storeSync);
+          }
         }
         // A rider who tapped Buy on the Windows Stripe build while logged out was
         // sent to the login gate; a genuine `signedIn` is our cue to finish the
         // checkout they started. Skip token refreshes / the initial session,
         // which are not a fresh login and would fire on every launch.
         if (event == AuthChangeEvent.signedIn && isLoggedIn) {
-          await _windowsIapService?.resumePendingPurchaseAfterLogin(isAlreadyPro: isProEnabled);
+          await _windowsIapService?.resumePendingPurchaseAfterLogin(
+            isAlreadyPro: isProEnabled,
+            hasBase: isPurchased.value,
+          );
           await _linuxIapService?.resumePendingPurchaseAfterLogin(isAlreadyPro: isProEnabled);
         }
         return;

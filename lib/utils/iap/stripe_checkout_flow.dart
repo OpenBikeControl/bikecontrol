@@ -98,17 +98,31 @@ class StripeCheckoutFlow {
 
   /// Resume a checkout deferred by the login gate, now that login has finished.
   /// [isAlreadyPro] short-circuits the rider who logs into an account that is
-  /// already entitled, so we never open a second checkout for them.
-  Future<void> resumePendingPurchaseAfterLogin({required bool isAlreadyPro}) async {
+  /// already entitled, so we never open a second checkout for them; [hasBase]
+  /// does the same for a Base checkout (a Microsoft Store purchase that signing
+  /// in brought back), and says so.
+  Future<void> resumePendingPurchaseAfterLogin({required bool isAlreadyPro, bool hasBase = false}) async {
+    final pending = _pendingCheckoutPriceId;
     final priceId = checkoutToResume(
-      pending: _pendingCheckoutPriceId,
+      pending: pending,
       isLoggedIn: isLoggedIn,
       isAlreadyPro: isAlreadyPro,
+      hasBase: hasBase,
     );
     _pendingCheckoutPriceId = null;
-    if (priceId == null) return;
+    if (priceId == null) {
+      if (pending == _basePriceId && hasBase && !isAlreadyPro && isLoggedIn) {
+        buildToast(
+          title: AppLocalizations.current.storeBaseRestoredTitle,
+          subtitle: AppLocalizations.current.storeBaseRestoredBody,
+        );
+      }
+      return;
+    }
     await _startCheckout(priceId);
   }
+
+  static const String _basePriceId = 'full';
 
   /// Pure decision behind [resumePendingPurchaseAfterLogin]: the Stripe price id
   /// to check out after a login completes, or null to do nothing.
@@ -116,8 +130,10 @@ class StripeCheckoutFlow {
     required String? pending,
     required bool isLoggedIn,
     required bool isAlreadyPro,
+    bool hasBase = false,
   }) {
     if (pending == null || !isLoggedIn || isAlreadyPro) return null;
+    if (pending == _basePriceId && hasBase) return null;
     return pending;
   }
 

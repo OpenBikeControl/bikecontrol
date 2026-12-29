@@ -281,8 +281,8 @@ class WindowsIAPService {
   bool get isLoggedIn => _checkout.isLoggedIn;
 
   /// Resume a checkout deferred by the login gate, now that login has finished.
-  Future<void> resumePendingPurchaseAfterLogin({required bool isAlreadyPro}) =>
-      _checkout.resumePendingPurchaseAfterLogin(isAlreadyPro: isAlreadyPro);
+  Future<void> resumePendingPurchaseAfterLogin({required bool isAlreadyPro, bool hasBase = false}) =>
+      _checkout.resumePendingPurchaseAfterLogin(isAlreadyPro: isAlreadyPro, hasBase: hasBase);
 
   /// See [StripeCheckoutFlow.checkoutToResume].
   static String? checkoutToResume({

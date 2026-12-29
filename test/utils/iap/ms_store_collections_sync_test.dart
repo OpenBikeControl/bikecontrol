@@ -59,6 +59,20 @@ void main() {
     expect(calls, contains('ticket'));
   });
 
+  test('once the listing is free, a Store without a Base purchase is not asked again', () async {
+    await build(base: 'none').syncOnce(rememberNone: true);
+    calls.clear();
+    await build(base: 'none').syncOnce(rememberNone: true);
+    expect(calls, isEmpty);
+  });
+
+  test('a restore asks the Store even after a remembered "none", and says what it found', () async {
+    await build(base: 'none').syncOnce(rememberNone: true);
+    expect(await build().sync(), 'active');
+  });
+
+  test('signed out, a restore has no answer', () async => expect(await build(userId: null).sync(), isNull));
+
   test('a failing Store key is reported, not thrown', () async {
     final errors = <Object>[];
     final sync = MsStoreCollectionsSync(

@@ -4835,5 +4835,11 @@
   "openBluetoothSettings": "打开蓝牙设置",
   "couldNotEnableBluetoothWindows": "无法打开蓝牙。请在 Windows 设置中开启。",
   "bridgeBluetoothPermissionMissing": "{trainer} 无法通过蓝牙显示：BikeControl 没有使用“附近的设备”的权限。打开骑行台并选择虚拟变速来授予权限。",
-  "warningMacBridgeUnnamed": "{app} 在 Mac 上找不到 BikeControl：macOS 通过蓝牙广播骑行台时不带名称，而 {app} 会跳过没有名称的骑行台。请改为在 Android 设备或 Windows 电脑上运行 BikeControl。"
+  "warningMacBridgeUnnamed": "{app} 在 Mac 上找不到 BikeControl：macOS 通过蓝牙广播骑行台时不带名称，而 {app} 会跳过没有名称的骑行台。请改为在 Android 设备或 Windows 电脑上运行 BikeControl。",
+  "storeRestoreSignInTitle": "登录以恢复",
+  "storeRestoreSignInBody": "请在设置 → 方案与账户中登录，BikeControl 会在 Microsoft Store 中查找你的购买记录。",
+  "storeBaseRestoredTitle": "Base 已恢复",
+  "storeBaseRestoredBody": "已找到你在 Microsoft Store 的购买记录，无需再次购买 Base。",
+  "storeBaseNotFoundTitle": "未找到购买记录",
+  "storeBaseNotFoundBody": "Microsoft Store 中没有你当前登录的 Windows 账户的 BikeControl 购买记录。"
 }
