@@ -24,6 +24,8 @@ import 'package:bike_control/main.dart';
 import 'package:bike_control/pages/activity/activity_log.dart' show ActivityLogController, ActivityLogView;
 import 'package:bike_control/pages/activity/activity_preview.dart';
 import 'package:bike_control/pages/button_simulator.dart';
+import 'package:bike_control/pages/companion/companion_layout.dart';
+import 'package:bike_control/pages/onboarding/steps/step_trainer.dart' show onboardingTrainerBody;
 import 'package:bike_control/pages/configuration.dart';
 import 'package:bike_control/pages/controller_settings.dart';
 import 'package:bike_control/pages/navigation.dart';
@@ -253,7 +255,10 @@ Future<void> main() async {
   // The iPad slot is the 13" iPad in portrait at its real 2x, so the app lays
   // out as it does on the device rather than as a narrow 3x phone.
   const editorSlots = <({String name, TargetPlatform platform, Size size, double pixelRatio})>[
-    (name: 'phone', platform: TargetPlatform.android, size: Size(1100, 2390), pixelRatio: 3),
+    // 150 px short of the iPhone screen's 1100 x 2390: sync-captures.mjs adds
+    // that band on top for the Dynamic Island, and the frame letterboxes a
+    // capture of any other shape (black bars in the screen's corners).
+    (name: 'phone', platform: TargetPlatform.android, size: Size(1100, 2240), pixelRatio: 3),
     (name: 'tablet', platform: TargetPlatform.iOS, size: Size(2064, 2752), pixelRatio: 2),
     (name: 'desktop', platform: TargetPlatform.macOS, size: Size(3840, 2400), pixelRatio: 3),
   ];
@@ -654,6 +659,48 @@ Future<void> main() async {
     core.settings.setKeyMap(keymap);
     core.settings.setMyWhooshLinkEnabled(false);
     core.whooshLink.isConnected.value = false;
+    // A trainer on the bridge, so the page has a ride to read from.
+    final savedDevices = core.connection.devices.toList();
+    core.connection.devices
+      ..clear()
+      ..addAll([device, proxy]);
+    core.connection.hasDevices.value = true;
+    proxy.debugSetTrainerAppConnected(true);
+    proxy.debugAttachFitnessBike(fbd);
+    // The default screen is just − and +; the store shot shows what a rider
+    // lays out: the readings, the gears, steering, the camera and the menu.
+    CompanionTile button(String id, InGameAction action, int col, int row, int w, int h) =>
+        CompanionTile(id: id, kind: CompanionTileKind.action, action: action, col: col, row: row, w: w, h: h);
+    CompanionTile info(String id, CompanionTileKind kind, int col, int row, int w, int h) =>
+        CompanionTile(id: id, kind: kind, col: col, row: row, w: w, h: h);
+    final portrait = CompanionLayout(
+      landscape: false,
+      tiles: [
+        info('t0', CompanionTileKind.gear, 0, 0, 6, 3),
+        info('t1', CompanionTileKind.power, 6, 0, 6, 3),
+        button('t3', InGameAction.shiftDown, 0, 3, 6, 4),
+        button('t4', InGameAction.shiftUp, 6, 3, 6, 4),
+        button('t5', InGameAction.steerLeft, 0, 7, 6, 2),
+        button('t6', InGameAction.steerRight, 6, 7, 6, 2),
+        button('t7', InGameAction.cameraAngle, 0, 9, 8, 3),
+        button('t8', InGameAction.menu, 8, 9, 4, 3),
+      ],
+    );
+    final landscape = CompanionLayout(
+      landscape: true,
+      tiles: [
+        button('t3', InGameAction.shiftDown, 0, 0, 3, 12),
+        info('t0', CompanionTileKind.gear, 3, 0, 3, 4),
+        info('t1', CompanionTileKind.power, 6, 0, 3, 4),
+        button('t5', InGameAction.steerLeft, 3, 4, 3, 3),
+        button('t6', InGameAction.steerRight, 6, 4, 3, 3),
+        button('t7', InGameAction.cameraAngle, 3, 7, 4, 5),
+        button('t8', InGameAction.menu, 7, 7, 2, 5),
+        button('t4', InGameAction.shiftUp, 9, 0, 3, 12),
+      ],
+    );
+    await core.settings.setCompanionLayout(portrait.toJsonString(), landscape: false);
+    await core.settings.setCompanionLayout(landscape.toJsonString(), landscape: true);
     await connectAppOverNetwork();
     try {
       await shoot(
@@ -664,7 +711,45 @@ Future<void> main() async {
       );
     } finally {
       await disconnectAppOverNetwork();
+      await core.settings.setCompanionLayout(null, landscape: false);
+      await core.settings.setCompanionLayout(null, landscape: true);
+      proxy.debugAttachFitnessBike(null);
+      proxy.debugSetTrainerAppConnected(false);
+      core.connection.devices
+        ..clear()
+        ..addAll(savedDevices);
+      core.connection.hasDevices.value = core.connection.devices.isNotEmpty;
     }
+  });
+
+  // "Virtual shifting feels slow?": the sheet that offers BikeControl's own
+  // virtual shifting, opening on its comparison of one shift through the
+  // trainer app and one through BikeControl.
+  testGoldens('VS Compare', (WidgetTester tester) async {
+    core.settings.setTrainerApp(keymap);
+    core.settings.setKeyMap(keymap);
+    await shoot(
+      tester,
+      'vscompare',
+      () => BikeControlApp(
+        customChild: Scaffold(
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Builder(
+                    builder: (context) =>
+                        onboardingTrainerBody(context, app: keymap, trainers: const [], onPick: (_) {}),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   });
 
   // The Devices tab: the whole chain — controller, smart trainer, trainer

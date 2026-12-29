@@ -68,6 +68,30 @@
         }
       },
       {
+        "id": "bc_2_vscompare",
+        "layout": "device-bottom",
+        "label": {
+          "en": "Virtual shifting feels slow?",
+          "de": "Virtual Shifting fühlt sich träge an?",
+          "es": "¿El cambio virtual va lento?",
+          "fr": "Les vitesses virtuelles traînent ?",
+          "it": "Il cambio virtuale è lento?",
+          "pl": "Wirtualne biegi działają wolno?"
+        },
+        "headline": {
+          "en": "BikeControl\ncan fix that.",
+          "de": "BikeControl\nlöst das.",
+          "es": "BikeControl\nlo soluciona.",
+          "fr": "BikeControl\nrègle ça.",
+          "it": "BikeControl\nlo risolve.",
+          "pl": "BikeControl\nto naprawi."
+        },
+        "screenshot": "/screenshots/phone/{locale}/vscompare.png",
+        "typography": {
+          "labelScale": 1.7
+        }
+      },
+      {
         "id": "bc_3",
         "layout": "two-devices",
         "label": {
@@ -222,6 +246,40 @@
             "y": -260,
             "width": 620,
             "height": 1347.8260869565217,
+            "rotation": 0,
+            "zIndex": 3
+          }
+        }
+      },
+      {
+        "id": "bc_2_vscompare",
+        "layout": "device-bottom",
+        "label": {
+          "en": "Virtual shifting feels slow?",
+          "de": "Virtual Shifting fühlt sich träge an?",
+          "es": "¿El cambio virtual va lento?",
+          "fr": "Les vitesses virtuelles traînent ?",
+          "it": "Il cambio virtuale è lento?",
+          "pl": "Wirtualne biegi działają wolno?"
+        },
+        "headline": {
+          "en": "BikeControl\ncan fix that.",
+          "de": "BikeControl\nlöst das.",
+          "es": "BikeControl\nlo soluciona.",
+          "fr": "BikeControl\nrègle ça.",
+          "it": "BikeControl\nlo risolve.",
+          "pl": "BikeControl\nto naprawi."
+        },
+        "screenshot": "/screenshots/phone/{locale}/vscompare.png",
+        "typography": {
+          "labelScale": 1.7
+        },
+        "transforms": {
+          "device": {
+            "x": 200,
+            "y": 720,
+            "width": 680,
+            "height": 1478.2608695652173,
             "rotation": 0,
             "zIndex": 3
           }
@@ -415,6 +473,41 @@
         "typography": {
           "labelScale": 1.7,
           "headlineScale": 0.9
+        }
+      },
+      {
+        "id": "bc_ipad_2_vscompare",
+        "layout": "device-bottom",
+        "label": {
+          "en": "Virtual shifting feels slow?",
+          "de": "Virtual Shifting fühlt sich träge an?",
+          "es": "¿El cambio virtual va lento?",
+          "fr": "Les vitesses virtuelles traînent ?",
+          "it": "Il cambio virtuale è lento?",
+          "pl": "Wirtualne biegi działają wolno?"
+        },
+        "headline": {
+          "en": "BikeControl\ncan fix that.",
+          "de": "BikeControl\nlöst das.",
+          "es": "BikeControl\nlo soluciona.",
+          "fr": "BikeControl\nrègle ça.",
+          "it": "BikeControl\nlo risolve.",
+          "pl": "BikeControl\nto naprawi."
+        },
+        "screenshot": "/screenshots/tablet/{locale}/vscompare.png",
+        "typography": {
+          "labelScale": 1.7,
+          "headlineScale": 0.7
+        },
+        "transforms": {
+          "device": {
+            "x": 332,
+            "y": 1150,
+            "width": 1400,
+            "height": 1818.1818181818182,
+            "rotation": 0,
+            "zIndex": 3
+          }
         }
       },
       {
@@ -729,6 +822,31 @@
         "inverted": true
       },
       {
+        "id": "bc_2_vscompare",
+        "layout": "hero",
+        "label": {
+          "en": "Virtual shifting feels slow?",
+          "de": "Virtual Shifting fühlt sich träge an?",
+          "es": "¿El cambio virtual va lento?",
+          "fr": "Les vitesses virtuelles traînent ?",
+          "it": "Il cambio virtuale è lento?",
+          "pl": "Wirtualne biegi działają wolno?"
+        },
+        "headline": {
+          "en": "BikeControl\ncan fix that.",
+          "de": "BikeControl\nlöst das.",
+          "es": "BikeControl\nlo soluciona.",
+          "fr": "BikeControl\nrègle ça.",
+          "it": "BikeControl\nlo risolve.",
+          "pl": "BikeControl\nto naprawi."
+        },
+        "screenshot": "/screenshots/desktop/{locale}/vscompare.png",
+        "typography": {
+          "labelScale": 1.5,
+          "headlineScale": 0.85
+        }
+      },
+      {
         "id": "bc_3",
         "layout": "device-top",
         "label": {
@@ -887,6 +1005,31 @@
             "rotation": 0,
             "zIndex": 3
           }
+        }
+      },
+      {
+        "id": "bc_2_vscompare",
+        "layout": "hero",
+        "label": {
+          "en": "Virtual shifting feels slow?",
+          "de": "Virtual Shifting fühlt sich träge an?",
+          "es": "¿El cambio virtual va lento?",
+          "fr": "Les vitesses virtuelles traînent ?",
+          "it": "Il cambio virtuale è lento?",
+          "pl": "Wirtualne biegi działają wolno?"
+        },
+        "headline": {
+          "en": "BikeControl\ncan fix that.",
+          "de": "BikeControl\nlöst das.",
+          "es": "BikeControl\nlo soluciona.",
+          "fr": "BikeControl\nrègle ça.",
+          "it": "BikeControl\nlo risolve.",
+          "pl": "BikeControl\nto naprawi."
+        },
+        "screenshot": "/screenshots/desktop/{locale}/vscompare.png",
+        "typography": {
+          "labelScale": 1.5,
+          "headlineScale": 0.85
         }
       },
       {
@@ -1086,6 +1229,31 @@
             "rotation": 0,
             "zIndex": 3
           }
+        }
+      },
+      {
+        "id": "bc_2_vscompare",
+        "layout": "hero",
+        "label": {
+          "en": "Virtual shifting feels slow?",
+          "de": "Virtual Shifting fühlt sich träge an?",
+          "es": "¿El cambio virtual va lento?",
+          "fr": "Les vitesses virtuelles traînent ?",
+          "it": "Il cambio virtuale è lento?",
+          "pl": "Wirtualne biegi działają wolno?"
+        },
+        "headline": {
+          "en": "BikeControl\ncan fix that.",
+          "de": "BikeControl\nlöst das.",
+          "es": "BikeControl\nlo soluciona.",
+          "fr": "BikeControl\nrègle ça.",
+          "it": "BikeControl\nlo risolve.",
+          "pl": "BikeControl\nto naprawi."
+        },
+        "screenshot": "/screenshots/desktop/{locale}/vscompare.png",
+        "typography": {
+          "labelScale": 1.5,
+          "headlineScale": 0.85
         }
       },
       {
