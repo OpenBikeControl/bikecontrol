@@ -2,7 +2,7 @@
 #
 # Regenerates the store screenshot decks in store_screenshots/ from the
 # current app:
-#   1. test/screenshot_test.dart with EDITOR_CAPTURES=true renders the six
+#   1. test/screenshot_test.dart with EDITOR_CAPTURES=true renders the seven
 #      store scenes bare (phone 1100x2390, iPad 2064x2752, desktop 3840x2400; light + dark)
 #      into the gitignored screenshots/editor/<locale>/.
 #   2. store_screenshots/scripts/sync-captures.mjs copies them into the
@@ -50,7 +50,7 @@ if [ "$CAPTURE" = 1 ]; then
   capture() {
     (cd "$ROOT" && flutter test --run-skipped --update-goldens \
       --dart-define=EDITOR_CAPTURES=true --dart-define=STORE_LOCALES="$LOCALES" \
-      --name '^(Device|Trainer|Customization|Trainer Controls|Devices|Virtual Shifting Settings)$' \
+      --name '^(Device|Trainer|Customization|Trainer Controls|Devices|Virtual Shifting Settings|VS Compare)$' \
       test/screenshot_test.dart)
   }
   # The first scene sometimes trips over a plugin channel the test host lacks

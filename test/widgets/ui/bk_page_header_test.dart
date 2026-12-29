@@ -4,6 +4,7 @@ import 'package:bike_control/widgets/ui/app_theme.dart';
 import 'package:bike_control/widgets/ui/bk_page_column.dart';
 import 'package:bike_control/widgets/ui/bk_page_header.dart';
 import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -177,5 +178,36 @@ void main() {
       await pumpWide(tester, const BkPageHeader(title: 'Logs', columnWidth: null));
       expect(backLeft(tester), lessThan(20));
     });
+  });
+
+  // German "Trainersteuerung" beside Trainer Controls' three actions on a
+  // phone: one word too long for the line. It shrinks to fit rather than
+  // breaking as "Trainersteuerun / g".
+  testWidgets('a one-word title too long for its line shrinks, never breaks mid-word', (tester) async {
+    tester.view.physicalSize = const Size(366, 800) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await pumpPushed(
+      tester,
+      Scaffold(
+        headers: [
+          BkPageHeader(
+            title: 'Trainersteuerung',
+            actions: [
+              for (final icon in [LucideIcons.layoutDashboard, LucideIcons.smartphone, LucideIcons.maximize2])
+                IconButton.ghost(icon: Icon(icon), onPressed: () {}),
+            ],
+          ),
+        ],
+        child: const SizedBox(),
+      ),
+    );
+    final paragraph = tester.renderObject<RenderParagraph>(find.text('Trainersteuerung'));
+    final lines = paragraph
+        .getBoxesForSelection(const TextSelection(baseOffset: 0, extentOffset: 'Trainersteuerung'.length))
+        .map((box) => box.top)
+        .toSet();
+    expect(lines, hasLength(1), reason: 'the title wraps');
+    expect(paragraph.didExceedMaxLines, isFalse);
   });
 }

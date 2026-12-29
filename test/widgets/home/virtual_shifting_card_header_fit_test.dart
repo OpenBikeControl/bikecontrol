@@ -5,10 +5,14 @@
 import 'package:bike_control/gen/l10n.dart';
 import 'package:bike_control/pages/settings/virtual_shifting_settings_page.dart' show rideVirtualShiftingSummary;
 import 'package:bike_control/widgets/home/ride_overlay_notice.dart';
+import 'package:bike_control/services/zone_mode/zone_mode_controller.dart';
 import 'package:bike_control/widgets/home/virtual_shifting_card.dart';
-import 'package:flutter/widgets.dart' show EdgeInsets, KeyedSubtree, ValueKey;
+import 'package:bike_control/widgets/ui/bk_brand_band.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, debugDefaultTargetPlatformOverride;
+import 'package:flutter/widgets.dart' show EdgeInsets, KeyedSubtree, Semantics, ValueKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' show LucideIcons;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/live_trainer.dart';
 import '../../helpers/text_breaks.dart';
@@ -118,4 +122,40 @@ Future<void> main() async {
       expectReadsWhole(tester, find.byKey(const ValueKey('line')), reason: '[$locale]');
     });
   }
+
+  // A phone with Zone mode: SIM | ZONE | ERG drops to the trainer's line and
+  // is the band's last row. It keeps air under it rather than sitting on the
+  // band's edge (the 8.4 store screenshots).
+  testWidgets('phone, SIM | ZONE | ERG on the trainer line: air under the switch', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final zone = ZoneModeController(() => prefs, ftpWatts: () => 250, proEnabled: () => true);
+      final definition = attachLiveTrainer(register: false).definition;
+      await captureWidget(
+        tester,
+        name: 'vs_card_header_zone_switch_air',
+        // The card on the store capture's phone (1100 px at 3x).
+        width: 343,
+        padding: const EdgeInsets.all(12),
+        locales: const ['en'],
+        builder: (_) => VirtualShiftingCard(
+          definition: definition,
+          trainerName: 'Smart Trainer',
+          zoneMode: zone,
+          onOpenSettings: () {},
+          onOpenTrainer: () {},
+        ),
+      );
+      expect(find.byKey(const ValueKey('ride-vs-mode-zone')), findsOneWidget);
+      final band = tester.getRect(find.byType(BkBrandBand));
+      final track = tester.getRect(
+        find.ancestor(of: find.byKey(const ValueKey('ride-vs-mode-sim')), matching: find.byType(Semantics)).first,
+      );
+      expect(band.bottom - track.bottom, greaterThanOrEqualTo(8), reason: 'the switch sits on the band\'s edge');
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
 }

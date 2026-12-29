@@ -151,6 +151,14 @@ const Map<String, Map<String, String>> kSceneHeadlines = <String, Map<String, St
     'it': 'Marce vere su qualsiasi rullo smart',
     'pl': 'Prawdziwe biegi na każdym trenażerze smart',
   },
+  'vscompare': <String, String>{
+    'en': 'Virtual shifting feels slow? BikeControl can fix that',
+    'de': 'Virtuelles Schalten fühlt sich träge an? BikeControl macht das schneller',
+    'es': '¿El cambio virtual va lento? BikeControl lo arregla',
+    'fr': 'Les vitesses virtuelles traînent ? BikeControl règle ça',
+    'it': 'Il cambio virtuale è lento? BikeControl lo risolve',
+    'pl': 'Wirtualna zmiana biegów działa wolno? BikeControl to naprawi',
+  },
   'customization': <String, String>{
     'en': 'Every button does exactly what you want',
     'de': 'Jede Taste macht genau, was du willst',

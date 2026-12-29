@@ -88,9 +88,18 @@ class BkPageHeader extends StatelessWidget {
         header: true,
         // Capped: actions that leave the title no width would otherwise wrap
         // it a letter per line and fill the screen with the header.
+        // A one-word title too long for its line ("Trainersteuerung" beside
+        // three actions on a phone) shrinks to fit instead of breaking
+        // mid-word.
         child:
             titleWidget ??
-            Text(title!, style: titleStyle(context), maxLines: 2, overflow: TextOverflow.ellipsis),
+            (title!.trim().contains(RegExp(r'\s'))
+                ? Text(title!, style: titleStyle(context), maxLines: 2, overflow: TextOverflow.ellipsis)
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(title!, style: titleStyle(context), maxLines: 1),
+                  )),
       ),
       subtitle: subtitle,
       trailing: [

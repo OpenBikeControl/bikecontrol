@@ -371,6 +371,9 @@ class VirtualShiftingCard extends StatelessWidget {
                 modeSwitch,
               ],
             ),
+            // The switch is the band's last row here: on touch the band
+            // has no padding of its own, so it would sit on the band's edge.
+            SizedBox(height: _HeaderLink.touch ? 8 : 0),
           ],
         );
       },
