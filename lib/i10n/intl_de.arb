@@ -3607,5 +3607,11 @@
   "signalGood": "Gut",
   "signalFair": "Mittel, sendet weiter seine Daten",
   "signalWeak": "Schwach",
-  "signalExplanation": "Bluetooth-Signal. Stark, Gut und Mittel funktionieren alle. Nur ein schwaches Signal kann abreißen: bring das Gerät näher heran."
+  "signalExplanation": "Bluetooth-Signal. Stark, Gut und Mittel funktionieren alle. Nur ein schwaches Signal kann abreißen: bring das Gerät näher heran.",
+  "storeRestoreSignInTitle": "Zum Wiederherstellen anmelden",
+  "storeRestoreSignInBody": "Melde dich unter Einstellungen → Plan & Konto an. BikeControl sucht dann im Microsoft Store nach deinem Kauf.",
+  "storeBaseRestoredTitle": "Base wiederhergestellt",
+  "storeBaseRestoredBody": "Dein Kauf aus dem Microsoft Store wurde gefunden. Du musst Base nicht noch einmal kaufen.",
+  "storeBaseNotFoundTitle": "Kein Kauf gefunden",
+  "storeBaseNotFoundBody": "Der Microsoft Store kennt keinen BikeControl-Kauf für das Windows-Konto, mit dem du angemeldet bist."
 }
