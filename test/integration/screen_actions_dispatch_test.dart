@@ -155,6 +155,30 @@ Future<void> main() async {
     expect(screen.frame, isNotNull);
   });
 
+  test('Y opens the menu of a ride on the screen, which it never did over the network', () async {
+    app.keymap.keyPairs.add(
+      KeyPair(
+        buttons: const [ZwiftButtons.y],
+        physicalKey: null,
+        logicalKey: null,
+        inGameAction: InGameAction.menu,
+      ),
+    );
+    screen.onTap = (point) {
+      if (point.dx < 200 && point.dy > 1100) {
+        screen.paint = () {
+          final p = Painting(background: const Color(0xFFF2F3F7));
+          p.fill(const Rect.fromLTWH(340, 200, 200, 150), const Color(0xFF445ACD));
+          return p.frame();
+        };
+      }
+    };
+    final result = await press(ZwiftButtons.y);
+    expect(result, isA<Success>(), reason: result.message);
+    expect(screen.taps, hasLength(1));
+    expect(core.screenActions.menuActive, isTrue);
+  });
+
   group('the default left and right of a Zwift controller', () {
     const left = ZwiftButtons.navigationLeft, right = ZwiftButtons.navigationRight;
     Future<ActionResult> hold(ControllerButton b) =>

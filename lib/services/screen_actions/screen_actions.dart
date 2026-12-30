@@ -71,6 +71,7 @@ class ScreenActions {
     InGameAction.navigateRight,
     InGameAction.select,
     InGameAction.back,
+    InGameAction.menu,
   };
 
   /// Every action a rider can pick for pressing on the screen.
@@ -145,7 +146,9 @@ class ScreenActions {
   }
 
   bool handles(InGameAction? action) =>
-      isForRide(action) || menuActions.contains(action) && (menuActive || !steering.contains(action));
+      isForRide(action) ||
+      action == InGameAction.menu ||
+      menuActions.contains(action) && (menuActive || !steering.contains(action));
 
   DateTime? _rideSeen;
 
@@ -190,6 +193,8 @@ class ScreenActions {
     final frame = await driver.capture();
     final hud = RideHud.find(frame);
     if (hud == null) {
+      // MyWhoosh's menu is open already, or it runs elsewhere.
+      if (action == InGameAction.menu) return ScreenOutcome.notHandled;
       return menuActions.contains(action) ? _menu(action, frame) : ScreenOutcome.noRide;
     }
     _rideSeen = DateTime.now();
@@ -201,8 +206,15 @@ class ScreenActions {
       InGameAction.skipInterval => _pressExtra(hud, (hud) => _tapAt(hud, hud.skipButton)),
       InGameAction.pause => _pressExtra(hud, (hud) => _tapAt(hud, hud.pauseButton)),
       InGameAction.emote => _playEmote(hud, value),
+      InGameAction.menu => _openMenu(hud),
       _ => ScreenOutcome.notHandled,
     };
+  }
+
+  /// Presses the blue Menu button of the ride, and frames the page it opens.
+  Future<ScreenOutcome> _openMenu(RideHud hud) async {
+    final page = await _turnPage(hud.frame.toScreen(hud.menuButton.center));
+    return RideHud.find(page) == null ? ScreenOutcome.done : ScreenOutcome.noReaction;
   }
 
   /// Moves on to the next way of the junction, from left to right and round
