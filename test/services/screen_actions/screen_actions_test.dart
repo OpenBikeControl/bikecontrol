@@ -6,6 +6,7 @@ import 'package:bike_control/services/screen_actions/element_finder.dart';
 import 'package:bike_control/services/screen_actions/junction_finder.dart';
 import 'package:bike_control/services/screen_actions/screen_actions.dart';
 import 'package:bike_control/services/screen_actions/screen_driver.dart';
+import 'package:bike_control/services/screen_actions/screen_frame.dart';
 import 'package:bike_control/utils/keymap/buttons.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -361,6 +362,56 @@ void main() {
       final frame = screen.frame;
       expect(await actions.perform(InGameAction.down), ScreenOutcome.done);
       expect(screen.frame, frame);
+      expect(screen.taps, isEmpty);
+    });
+  });
+
+  group('menu button', () {
+    late FakeScreen screen;
+    late ScreenActions actions;
+    const resume = Rect.fromLTWH(340, 200, 200, 150);
+    // The blue Menu button of the ride, in window points.
+    const menuButton = Offset(93, 1151);
+
+    ScreenFrame ride() {
+      final p = Painting();
+      paintRide(p);
+      return p.frame();
+    }
+
+    ScreenFrame menuPage() {
+      final p = Painting(background: const Color(0xFFF2F3F7));
+      p.fill(resume, const Color(0xFF445ACD));
+      return p.frame();
+    }
+
+    setUp(() {
+      screen = FakeScreen(ride);
+      actions = actionsOn(screen);
+    });
+
+    tearDown(() => actions.dispose());
+
+    test('opens the menu of a ride, and frames it', () async {
+      screen.onTap = (point) {
+        if ((point - menuButton).distance < 20) screen.paint = menuPage;
+      };
+      expect(actions.handles(InGameAction.menu), isTrue);
+      expect(await actions.perform(InGameAction.menu), ScreenOutcome.done);
+      expect((screen.taps.single - menuButton).distance, lessThan(6));
+      expect(actions.menuActive, isTrue);
+      expect((screen.frame!.center - resume.center * 2).distance, lessThan(6));
+    });
+
+    test('says so when the ride stays', () async {
+      expect(await actions.perform(InGameAction.menu), ScreenOutcome.noReaction);
+      expect(screen.taps, hasLength(1));
+      expect(actions.menuActive, isFalse);
+    });
+
+    test('is left to the connection without a ride', () async {
+      screen.paint = menuPage;
+      expect(await actions.perform(InGameAction.menu), ScreenOutcome.notHandled);
       expect(screen.taps, isEmpty);
     });
   });
