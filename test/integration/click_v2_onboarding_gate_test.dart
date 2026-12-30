@@ -366,6 +366,38 @@ Future<void> main() async {
     expect(left.isConnected, isFalse);
   });
 
+  // Reported from macOS (8.3.0): "Set up again" -> "Use both controllers"
+  // picked while the legacy unified controller was CONNECTED. Only the
+  // disconnected Clicks were dropped, so the live unified one kept running
+  // without the left-side restart loop and went silent once Zwift's lock
+  // kicked in.
+  test('"Set up again" -> use both rebuilds an already-connected unified Click as split sides', () async {
+    await core.settings.setClickV2OnboardingDone(true);
+    await core.settings.setUnlockWithZwift(true);
+    await core.settings.setUseNewUnlockMethod(false);
+
+    final left = buildZwiftClickV2(sideCode: ZwiftConstants.CLICK_V2_LEFT_SIDE);
+    env.ble.addPeripheral(left);
+    await core.connection.performScanning();
+    final unified = await IntegrationEnv.waitFor(
+      () => core.connection.devices.whereType<ZwiftClickV2>().isNotEmpty,
+      description: 'the legacy unified Click V2 to appear',
+    ).then((_) => core.connection.devices.whereType<ZwiftClickV2>().first);
+    expect(unified, isNot(isA<ZwiftClickV2LeftSide>()));
+    await IntegrationEnv.waitFor(() => unified.isConnected, description: 'the unified Click V2 to connect');
+
+    await ClickV2Onboarding.chooseBothWithLeftRestarts();
+
+    expect(core.settings.getUseNewUnlockMethod(), isTrue);
+    expect(core.settings.getUnlockWithZwift(), isFalse);
+    await IntegrationEnv.waitFor(
+      () =>
+          core.connection.devices.whereType<ZwiftClickV2LeftSide>().isNotEmpty &&
+          core.connection.devices.whereType<ZwiftClickV2>().every((d) => d is ZwiftClickV2LeftSide),
+      description: 'the connected unified Click V2 to be rebuilt as the split left side',
+    );
+  });
+
   // Riders already stuck in that state on 7.3.0: right-side-only is on, but
   // their left puck never made it onto the ignored list.
   test('right-side-only never connects a left puck that is not ignored', () async {

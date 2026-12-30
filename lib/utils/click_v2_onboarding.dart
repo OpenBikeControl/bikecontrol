@@ -295,9 +295,15 @@ abstract final class ClickV2Onboarding {
     // Right-side-only may have put the left puck on the ignored list.
     await restoreLeftSides();
     if (!wasSplit) {
-      // Same rebuild as in [chooseRightSideOnly]: the unified controller has
-      // to be dropped so the scan rebuilds it as split left/right instances.
-      for (final device in pendingDevices) {
+      // The unified controller has to be dropped so the scan rebuilds it as
+      // split left/right instances. Connected or not, as in
+      // [chooseUnlockWithZwift]: "Set up again" reaches this with the unified
+      // controller LIVE, and [pendingDevices] skips connected ones — leaving it
+      // running without the restart loop, silent once Zwift's lock kicks in.
+      final clicks = core.connection.bluetoothDevices
+          .where((d) => d is ZwiftClickV2 || d is ZwiftClickV2RightSide)
+          .toList();
+      for (final device in clicks) {
         await core.connection.disconnect(device, forget: false, persistForget: false);
       }
       await core.connection.stop();
