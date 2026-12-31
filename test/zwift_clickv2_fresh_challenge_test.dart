@@ -9,7 +9,9 @@ import 'package:bike_control/utils/keymap/apps/my_whoosh.dart';
 import 'package:bike_control/utils/keymap/apps/zwift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prop/emulators/ble_definition.dart';
 import 'package:prop/prop.dart' show FtmsMdnsConstants, propPrefs;
+import 'package:universal_ble/universal_ble.dart';
 
 import 'integration/harness/test_env.dart';
 
@@ -84,6 +86,36 @@ Future<void> main() async {
     await IntegrationEnv.waitFor(() => rideOns(peripheral).isNotEmpty, description: 'RideOn after giving up');
   });
 
+  // The definition that stays on the bridge while the controller reconnects
+  // shares its service list with the link that is gone. Zwift goes on writing
+  // to it in that window (support chat 754b86c5: five uncaught "Service for
+  // Characteristic UUID 00000003 not recognized" errors), and an owner that
+  // throws keeps the write from every owner attached after it.
+  test('writes to the bridge while the controller reconnects for a challenge go nowhere', () async {
+    core.settings.setTrainerApp(MyWhoosh());
+    zwiftUnlockInProgress.value = true;
+    final (click, _) = await connect();
+    final spent = click.clickDef!;
+    final later = _SyncRxOwner();
+    ftmsEmulator.composite.attach(later);
+
+    expect(spent.onChallengeSpent!(), isTrue);
+    await IntegrationEnv.waitFor(() => !click.isConnected, description: 'controller away for a new challenge');
+    expect(ftmsEmulator.composite.children, contains(spent), reason: 'it keeps its place for the new connection');
+
+    final rideOn = [...ZwiftConstants.RIDE_ON, 0x02, 0x01];
+    expect(
+      () => ftmsEmulator.composite.onWriteRequest(FtmsMdnsConstants.ZWIFT_SYNC_RX_CHARACTERISTIC_UUID, rideOn),
+      returnsNormally,
+    );
+    expect(later.writes, [rideOn]);
+
+    await IntegrationEnv.waitFor(
+      () => click.isConnected && !identical(click.clickDef, spent),
+      description: 'controller connected again',
+    );
+  });
+
   // MyWhoosh talks the Zwift protocol to a bridged trainer, so its RideOn
   // reaches the controller's definition on the same bridge. MyWhoosh never
   // unlocks a controller: reconnecting for a fresh challenge then only hands
@@ -132,4 +164,27 @@ Future<void> main() async {
     expect(click.clickDef, isNot(same(old)));
     expect(click.clickDef!.vendorMessage, isNull);
   });
+}
+
+/// Another definition on the bridge that takes Zwift Sync writes.
+class _SyncRxOwner extends BleDefinition {
+  final List<List<int>> writes = [];
+
+  @override
+  List<String> get serviceUUIDs => [FtmsMdnsConstants.ZWIFT_RIDE_CUSTOM_SERVICE_UUID];
+
+  @override
+  List<String> get advertiseServiceUUIDs => const [];
+
+  @override
+  List<BleCharacteristic> getCharacteristics(String serviceUUID) => [
+    if (serviceUUID.toLowerCase() == serviceUUIDs.single.toLowerCase())
+      BleCharacteristic(FtmsMdnsConstants.ZWIFT_SYNC_RX_CHARACTERISTIC_UUID, const [CharacteristicProperty.write], []),
+  ];
+
+  @override
+  void onWriteRequest(String characteristicUUID, List<int> characteristicData) => writes.add(characteristicData);
+
+  @override
+  void onNotification(String characteristic, Uint8List bytes) {}
 }

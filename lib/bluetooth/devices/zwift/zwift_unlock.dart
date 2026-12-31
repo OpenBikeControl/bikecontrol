@@ -175,8 +175,9 @@ class _ParkableClickDefinition extends ZwiftClickDefinition {
     super.unlockKeyPrefix,
   });
 
-  /// Its controller's link dropped. A connection that comes back gets a new
-  /// definition, so a parked one is never woken up again.
+  /// Its controller's link dropped, or the controller is connecting again for
+  /// a new challenge. A connection that comes back gets a new definition, so a
+  /// parked one is never woken up again.
   bool parked = false;
 
   @override
@@ -927,6 +928,12 @@ mixin ZwiftUnlock on ZwiftDevice {
     _followUnlockInProgress(false);
     _followRouvyConnection(false);
     if (!_restartingForChallenge) _endHandshakeLeftToZwift();
+    // Connecting again for a new challenge: the definition keeps its place on
+    // the bridge for the new connection to take over, but the service list it
+    // shares with this link is cleared below while Zwift goes on writing to it.
+    if (_restartingForChallenge) {
+      if (_clickDef case final _ParkableClickDefinition def) def.parked = true;
+    }
     if (!_restartingForChallenge && (usesZwiftUnlock || _clickDef != null)) {
       final def = _clickDef;
       // The link dropped (a disconnect on purpose comes in while still
