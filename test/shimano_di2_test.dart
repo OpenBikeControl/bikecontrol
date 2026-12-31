@@ -523,7 +523,12 @@ Future<void> main() async {
       expect(di2.shifterAsk.value, isNull);
     });
 
-    test('restoring a single shifter asks for that one only', () async {
+    // A saved setting of one shifter doesn't mean the Di2 has one: the other
+    // can be on D-Fly channels without one. A Di2 with a single shifter goes
+    // on once the other stayed silent.
+    test('restoring one saved shifter also asks for the other, and goes on without it', () async {
+      ShimanoDi2.debugOneShifterGrace = Duration.zero;
+      addTearDown(() => ShimanoDi2.debugOneShifterGrace = null);
       final (:di2, :t) = connected('di2-channels-restore-single');
       await core.settings.setShimanoDfly('di2-channels-restore-single', true);
       await core.settings.setShimanoSwitchBackup('di2-channels-restore-single', [
@@ -538,7 +543,9 @@ Future<void> main() async {
       await restore;
 
       expect(t.switchWrites, ['0013412000011101ff0000']);
-      expect(asks.whereType<ShimanoShifterAsk>().every((a) => a.single), isTrue);
+      expect(asks.whereType<ShimanoShifterAsk>().first.single, isFalse);
+      expect(di2.switchBackup, isEmpty);
+      expect(di2.isDflyChosen, isFalse);
     });
 
     test('a setup cancelled while it waits for the shifters writes nothing', () async {
@@ -695,6 +702,81 @@ Future<void> main() async {
       expect(t.switchWrites, ['0013412000011101ff0000', '0013412001011132ff0000']);
       expect(di2.switchBackup, isEmpty);
       expect(di2.isDflyChosen, isFalse);
+    });
+
+    // Ultegra R8150 (2026-12-31): only the left shifter's setting was saved,
+    // the right one sat on D-Fly Ch3/Ch4 without one. The restore put back the
+    // left one, forgot the backup and left the right paddles on D-Fly
+    // channels, with no restore left to offer.
+    group('a shifter on D-Fly channels without a saved setting', () {
+      // The button frames of that Di2 during the restore.
+      final r8150RightOnDfly = _hex('3341180136f7e4f501ff');
+      final r8150LeftOnDfly = _hex('3341180034f5e5f601ff');
+      const r8150LeftSaved = ShimanoShifterSwitches(
+        slot: 0,
+        a: ShimanoSwitchFunction.fdUp,
+        b: ShimanoSwitchFunction.fdDown,
+        c: ShimanoSwitchFunction.rdDown,
+        s: ShimanoSwitchFunction.dflyCh1,
+      );
+
+      test('restore gives it its factory paddles back', () async {
+        final (:di2, :t) = connected('di2-restore-unsaved');
+        await core.settings.setShimanoDfly('di2-restore-unsaved', true);
+        await core.settings.setShimanoSwitchBackup('di2-restore-unsaved', [r8150LeftSaved]);
+
+        final restore = di2.restoreSwitches(passkey: '000000');
+        await untilWaitingForShifters(di2);
+        t.press(r8150RightOnDfly);
+        t.press(r8150LeftOnDfly);
+        await restore;
+
+        expect(t.switchWrites, [
+          '00134120000111013a0000', // the saved left setting
+          '00134120010111322b0000', // right: rdDown, rdUp; satellite and hood kept
+        ]);
+        expect(di2.switchBackup, isEmpty);
+        expect(di2.isDflyChosen, isFalse);
+        expect(di2.canRestore, isFalse);
+      });
+
+      test('a shifter that already shifts is left alone', () async {
+        final (:di2, :t) = connected('di2-restore-unsaved-shifting');
+        await core.settings.setShimanoDfly('di2-restore-unsaved-shifting', true);
+        await core.settings.setShimanoSwitchBackup('di2-restore-unsaved-shifting', [r8150LeftSaved]);
+
+        final restore = di2.restoreSwitches(passkey: '000000');
+        await untilWaitingForShifters(di2);
+        t.press(rightFactory);
+        t.press(r8150LeftOnDfly);
+        await restore;
+
+        expect(t.switchWrites, ['00134120000111013a0000']);
+      });
+
+      test('presses on the right paddles\' channels offer the restore, which puts them back', () async {
+        final (:di2, :t) = connected('di2-restore-unsaved-offer');
+        final app = core.actionHandler.supportedApp;
+        core.actionHandler.supportedApp = null;
+        addTearDown(() => core.actionHandler.supportedApp = app);
+        expect(di2.canRestore, isFalse);
+
+        // A hood button on D-Fly Ch1 is common and tells nothing.
+        await di2.processCharacteristic(ShimanoDi2Constants.D_FLY_CHANNEL_UUID, _hex('2011f0f0f0'));
+        expect(di2.canRestore, isFalse);
+        // Ch3 is where BikeControl puts the right paddles.
+        await di2.processCharacteristic(ShimanoDi2Constants.D_FLY_CHANNEL_UUID, _hex('2111f011f0'));
+        expect(di2.canRestore, isTrue);
+
+        final restore = di2.restoreSwitches(passkey: '000000');
+        await untilWaitingForShifters(di2);
+        t.press(r8150RightOnDfly);
+        t.press(leftFactory);
+        await restore;
+
+        expect(t.switchWrites, ['00134120010111322b0000']);
+        expect(di2.canRestore, isFalse);
+      });
     });
 
     test('channel buttons BikeControl assigned get the actions of their paddles', () async {

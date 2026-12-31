@@ -205,6 +205,7 @@ class ShimanoDi2 extends BluetoothDevice {
               _lastButtons[index] = (value: value, type: _Di2State.shortPress);
               actualChange = true;
               Logger.info('Button $readableIndex short pressed');
+              _notePaddleChannelPress(readableIndex);
             }
           } else if ((value & 0x20) != 0) {
             _lastButtons[index] = (value: value, type: _Di2State.longPress);
@@ -504,6 +505,14 @@ class ShimanoDi2 extends BluetoothDevice {
   /// channels; empty when BikeControl changed nothing.
   List<ShimanoShifterSwitches> get switchBackup => core.settings.getShimanoSwitchBackup(_serialKey);
 
+  /// Whether the device panel offers to put the shifting back: a saved
+  /// setting to restore, or presses on the channels BikeControl puts the right
+  /// paddles on (Ch3/Ch4) while none is saved. A shifter can be left there
+  /// without one; a hood button on Ch1 or Ch2 is common and tells nothing.
+  bool get canRestore => switchBackup.isNotEmpty || _paddleChannelsPressed;
+
+  bool _paddleChannelsPressed = false;
+
   /// Which shifter is on which slot: what the paddles shift tells, from the
   /// saved setting and every button frame (the slot alone doesn't).
   late final ShimanoShifterSides _sides = ShimanoShifterSides()..learnAll(switchBackup);
@@ -580,23 +589,41 @@ class ShimanoDi2 extends BluetoothDevice {
     }
   }
 
+  void _notePaddleChannelPress(int channel) {
+    if (_paddleChannelsPressed || (channel != 3 && channel != 4) || switchBackup.isNotEmpty) return;
+    _paddleChannelsPressed = true;
+    core.connection.signalChange(this);
+  }
+
   /// Put back what the shifters did before [setupChannels], so the Di2 shifts
-  /// with its paddles again.
+  /// with its paddles again. A shifter whose paddles are on D-Fly channels
+  /// without a saved setting gets the factory paddles of its side.
   Future<void> restoreSwitches({required String passkey}) async {
     final backup = switchBackup;
     final restored = <int>{};
     try {
-      await _onLiveInstance(
-        (target) => target._writeShifters(
+      await _onLiveInstance((target) async {
+        await target._writeShifters(
           passkey,
           (seen) async {
-            final writes = [for (final s in backup) if (seen.any((e) => e.slot == s.slot)) s];
+            final writes = [
+              for (final s in seen)
+                if (backup.firstOrNullWhere((b) => b.slot == s.slot) case final saved?)
+                  saved
+                else if (_dflyChannels.contains(s.a) || _dflyChannels.contains(s.b))
+                  s.withShiftPaddles(side: target._sides.of(s.slot)),
+            ];
             restored.addAll(writes.map((s) => s.slot));
             return writes;
           },
-          slots: {for (final s in backup) s.slot},
-        ),
-      );
+          // Both shifters of each pair: a saved setting of one doesn't mean the
+          // other shifts. A Di2 with a single shifter goes on once the other
+          // stayed silent.
+          slots: backup.isEmpty ? const {0, 1} : {for (final s in backup) ...{s.slot, s.slot ^ 1}},
+        );
+        target._paddleChannelsPressed = false;
+      });
+      _paddleChannelsPressed = false;
       // Only the shifters that answered were written back: keep the others'
       // setting, so a later restore can still put it back.
       final remaining = [for (final s in backup) if (!restored.contains(s.slot)) s];
@@ -758,6 +785,13 @@ class ShimanoDi2 extends BluetoothDevice {
       }
     }
   }
+
+  static const _dflyChannels = {
+    ShimanoSwitchFunction.dflyCh1,
+    ShimanoSwitchFunction.dflyCh2,
+    ShimanoSwitchFunction.dflyCh3,
+    ShimanoSwitchFunction.dflyCh4,
+  };
 
   void _expectLinkDrop() {
     _linkResetTimeout?.cancel();
@@ -1057,7 +1091,7 @@ class ShimanoDi2 extends BluetoothDevice {
           context,
           buttonMode: isButtonModeEnabled,
           channels: isDflyChosen,
-          canRestore: switchBackup.isNotEmpty,
+          canRestore: canRestore,
           showButtonModeWarning: showButtonModeWarning,
           onSetup: () => unawaited(_showSetup(context)),
           onRestore: () => unawaited(_showRestore(context)),
