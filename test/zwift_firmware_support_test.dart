@@ -16,9 +16,9 @@ import 'package:universal_ble/universal_ble.dart';
 /// version. Nothing here touches BLE: the no-custom-service branch of
 /// [ZwiftDevice.handleServices] returns before the first UniversalBle call.
 class _FakeZwiftDevice extends ZwiftRide {
-  _FakeZwiftDevice({String? firmware, String? latest = '1.2.0'})
+  _FakeZwiftDevice({String? firmware, String? latest = '1.2.0', String deviceId = 'fake-zwift'})
     : _latest = latest,
-      super(BleDevice(deviceId: 'fake-zwift', name: 'Zwift Ride')) {
+      super(BleDevice(deviceId: deviceId, name: 'Zwift Ride')) {
     firmwareVersion = firmware;
   }
 
@@ -35,6 +35,16 @@ Future<List<AlertNotification>> _alertsFromServiceless(ZwiftDevice device) async
   final alerts = <AlertNotification>[];
   final sub = device.actionStream.where((n) => n is AlertNotification).cast<AlertNotification>().listen(alerts.add);
   await expectLater(device.handleServices(const <BleService>[]), throwsA(isA<Exception>()));
+  await pumpEventQueue();
+  await sub.cancel();
+  return alerts;
+}
+
+/// The "new firmware available" alerts [device] emits for one connect.
+Future<List<AlertNotification>> _firmwareAlertsOnConnect(ZwiftDevice device) async {
+  final alerts = <AlertNotification>[];
+  final sub = device.actionStream.where((n) => n is AlertNotification).cast<AlertNotification>().listen(alerts.add);
+  device.announceAvailableFirmwareUpdate();
   await pumpEventQueue();
   await sub.cancel();
   return alerts;
@@ -107,6 +117,53 @@ void main() {
       expect(alerts, hasLength(1));
       expect(alerts.single.alertMessage, AppLocalizations.current.firmwareUpdateRequired(device.name));
       expect(alerts.single.buttonTitle, AppLocalizations.current.zwiftCompanionApp);
+    });
+  });
+
+  group('ZwiftDevice.announceAvailableFirmwareUpdate', () {
+    setUpAll(() async {
+      await AppLocalizations.load(const Locale('en'));
+    });
+
+    setUp(ZwiftDevice.debugResetFirmwareUpdateAnnouncements);
+
+    test('outdated firmware is announced on the first connect', () async {
+      final alerts = await _firmwareAlertsOnConnect(_FakeZwiftDevice(firmware: '1.1.0', latest: '1.2.0'));
+
+      expect(alerts, hasLength(1));
+      expect(
+        alerts.single.alertMessage,
+        AppLocalizations.current.firmwareUpdateAvailable('Zwift Ride', '1.2.0', '1.1.0'),
+      );
+    });
+
+    test('a reconnect of the same controller does not announce it again', () async {
+      // "Use both controllers" restarts the left Click V2 about once a minute;
+      // every restart builds a new device object for the same controller.
+      final first = await _firmwareAlertsOnConnect(
+        _FakeZwiftDevice(firmware: '1.1.0', latest: '1.2.0', deviceId: 'left'),
+      );
+      final again = await _firmwareAlertsOnConnect(
+        _FakeZwiftDevice(firmware: '1.1.0', latest: '1.2.0', deviceId: 'left'),
+      );
+
+      expect(first, hasLength(1));
+      expect(again, isEmpty);
+    });
+
+    test('another controller still gets its own announcement', () async {
+      await _firmwareAlertsOnConnect(_FakeZwiftDevice(firmware: '1.1.0', latest: '1.2.0', deviceId: 'left'));
+      final right = await _firmwareAlertsOnConnect(
+        _FakeZwiftDevice(firmware: '1.1.0', latest: '1.2.0', deviceId: 'right'),
+      );
+
+      expect(right, hasLength(1));
+    });
+
+    test('up-to-date firmware is never announced', () async {
+      final alerts = await _firmwareAlertsOnConnect(_FakeZwiftDevice(firmware: '1.2.0', latest: '1.2.0'));
+
+      expect(alerts, isEmpty);
     });
   });
 
