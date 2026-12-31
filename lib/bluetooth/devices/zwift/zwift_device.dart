@@ -96,20 +96,38 @@ abstract class ZwiftDevice extends BluetoothDevice implements HapticTarget {
 
     await setupHandshake();
 
-    if (hasNewerFirmwareVersion) {
-      actionStreamInternal.add(
-        AlertNotification(
-          LogLevel.LOGLEVEL_WARNING,
-          AppLocalizations.current.firmwareUpdateAvailable(
-            name,
-            latestFirmwareVersion!,
-            firmwareVersion!,
-          ),
-          buttonTitle: AppLocalizations.current.zwiftCompanionApp,
-          onTap: () => launchUrlString(ZwiftConstants.ZWIFT_COMPANION_URL, mode: LaunchMode.externalApplication),
+    announceAvailableFirmwareUpdate();
+  }
+
+  /// Controllers (`deviceId|firmware`) already told about newer firmware in
+  /// this app session. Kept outside the instance: a reconnect builds a new
+  /// device object, and "use both controllers" restarts the left Click V2
+  /// about once a minute, which re-raised the same alert every minute. Not
+  /// persisted, so an outdated controller is still announced once per launch;
+  /// its card keeps showing the update in between.
+  static final _announcedFirmwareUpdates = <String>{};
+
+  @visibleForTesting
+  static void debugResetFirmwareUpdateAnnouncements() => _announcedFirmwareUpdates.clear();
+
+  /// Tells the rider that newer firmware exists for this controller, once per
+  /// controller and firmware version per app session.
+  @visibleForTesting
+  void announceAvailableFirmwareUpdate() {
+    if (!hasNewerFirmwareVersion) return;
+    if (!_announcedFirmwareUpdates.add('${device.deviceId}|$firmwareVersion')) return;
+    actionStreamInternal.add(
+      AlertNotification(
+        LogLevel.LOGLEVEL_WARNING,
+        AppLocalizations.current.firmwareUpdateAvailable(
+          name,
+          latestFirmwareVersion!,
+          firmwareVersion!,
         ),
-      );
-    }
+        buttonTitle: AppLocalizations.current.zwiftCompanionApp,
+        onTap: () => launchUrlString(ZwiftConstants.ZWIFT_COMPANION_URL, mode: LaunchMode.externalApplication),
+      ),
+    );
   }
 
   /// True when [latestFirmwareVersion] is strictly newer than the firmware we
