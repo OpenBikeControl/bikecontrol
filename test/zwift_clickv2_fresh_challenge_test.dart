@@ -1,5 +1,6 @@
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_clickv2_left_side.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_haptics.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_unlock.dart';
 import 'package:bike_control/bluetooth/emulation/emulated_ble_platform.dart';
 import 'package:bike_control/bluetooth/emulation/profiles/zwift_profiles.dart';
@@ -170,7 +171,7 @@ Future<void> main() async {
 
       spent.onWriteRequest(sync, rideOn);
       spent.onWriteRequest(sync, [0x00, 0x08, 0x00]);
-      spent.onWriteRequest(sync, [0x12, 0x12, 0x08, 0x0a, 0x06, 0x08, 0x02, 0x10, 0x00, 0x18, 0x48]);
+      spent.onWriteRequest(sync, ZwiftHaptics.pattern(0x48));
 
       expect(spent.onChallengeSpent!(), isFalse);
       await Future<void>.delayed(zwiftReconnectPause + const Duration(milliseconds: 400));
@@ -188,10 +189,46 @@ Future<void> main() async {
 
       // A client that was not Zwift came first; Zwift connects after it.
       spent.onWriteRequest(sync, rideOn);
-      spent.onWriteRequest(sync, [0x12, 0x12, 0x08, 0x0a, 0x06, 0x08, 0x02, 0x10, 0x00, 0x18, 0x48]);
+      spent.onWriteRequest(sync, ZwiftHaptics.pattern(0x48));
       spent.onWriteRequest(sync, rideOn);
       spent.onWriteRequest(sync, [0x00, 0x08, 0x00]);
       spent.onWriteRequest(sync, [0x3f, 0x08, 0x00, 0x10, 0x30, 0x22, 0x02, 0x28, 0x0d]);
+
+      expect(spent.onChallengeSpent!(), isTrue);
+      await IntegrationEnv.waitFor(
+        () => click.isConnected && !identical(click.clickDef, spent),
+        description: 'controller connected again',
+      );
+    });
+
+    // The bridge serves several clients at once and does not say which one
+    // wrote: MyWhoosh's vibration may come after Zwift's RideOn.
+    test('a Zwift RideOn between MyWhoosh RideOn and its vibration still connects it again', () async {
+      core.settings.setTrainerApp(MyWhoosh());
+      zwiftUnlockInProgress.value = true;
+      final (click, _) = await connect();
+      final spent = click.clickDef!;
+
+      spent.onWriteRequest(sync, rideOn);
+      spent.onWriteRequest(sync, rideOn);
+      spent.onWriteRequest(sync, ZwiftHaptics.pattern(0x48));
+
+      expect(spent.onChallengeSpent!(), isTrue);
+      await IntegrationEnv.waitFor(
+        () => click.isConnected && !identical(click.clickDef, spent),
+        description: 'controller connected again',
+      );
+    });
+
+    test("Zwift's own vibrations do not make its RideOn another app's", () async {
+      core.settings.setTrainerApp(MyWhoosh());
+      zwiftUnlockInProgress.value = true;
+      final (click, _) = await connect();
+      final spent = click.clickDef!;
+
+      spent.onWriteRequest(sync, rideOn);
+      spent.onWriteRequest(sync, ZwiftHaptics.pattern(ZwiftHaptics.limitPattern));
+      spent.onWriteRequest(sync, ZwiftHaptics.wave(ZwiftHaptics.rideShiftWave));
 
       expect(spent.onChallengeSpent!(), isTrue);
       await IntegrationEnv.waitFor(
