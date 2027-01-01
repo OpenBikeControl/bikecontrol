@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bike_control/bluetooth/devices/base_device.dart' show DeviceSetupNeed;
 import 'package:bike_control/bluetooth/devices/zwift/constants.dart';
 import 'package:bike_control/bluetooth/devices/zwift/zwift_device.dart';
+import 'package:bike_control/bluetooth/devices/zwift/zwift_haptics.dart';
 import 'package:bike_control/bluetooth/messages/notification.dart';
 import 'package:bike_control/main.dart';
 import 'package:bike_control/pages/unlock.dart';
@@ -180,11 +181,38 @@ class _ParkableClickDefinition extends ZwiftClickDefinition {
   /// parked one is never woken up again.
   bool parked = false;
 
+  /// The vibration MyWhoosh plays right after its RideOn: stored pattern 0x48
+  /// on both sides. Of every vibration seen written to the bridge in support
+  /// bundles, this is the only one, and Zwift never sent it (support chat
+  /// 8371e96c).
+  static final _otherAppStartHaptic = ZwiftHaptics.pattern(0x48);
+
+  int _rideOns = 0;
+  int _otherAppStarts = 0;
+
+  /// Whether every RideOn on this connection came from an app that is not
+  /// Zwift: each was matched by MyWhoosh's start vibration. Counted, not
+  /// flagged: the bridge serves several clients at once and does not say
+  /// which one wrote, so a Zwift RideOn in between, in any order, leaves one
+  /// RideOn unmatched.
+  bool get rideOnsFromOtherApps => _rideOns > 0 && _otherAppStarts >= _rideOns;
+
   @override
   void onWriteRequest(String characteristicUUID, List<int> characteristicData) {
     if (parked) return;
+    if (characteristicUUID.toUpperCase() == FtmsMdnsConstants.ZWIFT_SYNC_RX_CHARACTERISTIC_UUID.toUpperCase()) {
+      if (_isRideOn(characteristicData)) {
+        _rideOns++;
+      } else if (listEquals(characteristicData, _otherAppStartHaptic)) {
+        _otherAppStarts++;
+      }
+    }
     super.onWriteRequest(characteristicUUID, characteristicData);
   }
+
+  static bool _isRideOn(List<int> data) =>
+      data.length >= ZwiftConstants.RIDE_ON.length &&
+      listEquals(data.sublist(0, ZwiftConstants.RIDE_ON.length), ZwiftConstants.RIDE_ON);
 
   @override
   Future<Uint8List>? onReadRequest(String characteristicUUID) {
@@ -810,7 +838,9 @@ mixin ZwiftUnlock on ZwiftDevice {
       connectionDate: connectionDate ?? DateTime.now(),
       unlockKeyPrefix: unlockKeyPrefix,
     );
-    def.onChallengeSpent = () => identical(_clickDef, def) && _onChallengeSpent();
+    // Only RideOns from another app (MyWhoosh) while an unlock page waits for
+    // Zwift: reconnecting would restart the bridge and drop that app.
+    def.onChallengeSpent = () => identical(_clickDef, def) && !def.rideOnsFromOtherApps && _onChallengeSpent();
     _clickDef = def;
 
     // Attach the definition to the shared emulator. If a trainer is already
