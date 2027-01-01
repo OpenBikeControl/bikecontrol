@@ -335,6 +335,8 @@ class ProxyDevice extends BluetoothDevice {
     // first connect already added it in the constructor).
     _retrofitModeN.removeListener(_bindToActiveEmulator);
     _retrofitModeN.addListener(_bindToActiveEmulator);
+    IAPManager.instance.proChanges.removeListener(_onProChanged);
+    IAPManager.instance.proChanges.addListener(_onProChanged);
     _bindToActiveEmulator();
   }
 
@@ -459,8 +461,19 @@ class ProxyDevice extends BluetoothDevice {
   void _mirrorIsConnected() => _isConnectedN.value = emulator.isConnected.value;
   void _mirrorLocalAddress() => _localAddressN.value = emulator.localAddress.value;
 
+  bool get _isBridgeSession => _isConnectedN.value && _retrofitModeN.value != RetrofitMode.proxy;
+
+  /// Pro started (or ended) while the trainer app stays connected: the
+  /// connection never changes, so without this a session that began before a
+  /// purchase kept counting down the daily trial and ended virtual shifting
+  /// mid-ride despite Pro. Only a bridging trainer reacts: the tracker is
+  /// shared, and an idle one would stop another trainer's session.
+  void _onProChanged() {
+    if (_isBridgeSession) _syncBridgeTracking();
+  }
+
   void _syncBridgeTracking() {
-    final isBridgeSession = _isConnectedN.value && _retrofitModeN.value != RetrofitMode.proxy;
+    final isBridgeSession = _isBridgeSession;
     final isPro = IAPManager.instance.isProEnabledForCurrentDevice;
     if (isBridgeSession && !isPro) {
       if (core.bridgeUsageTracker.isExhausted) {
@@ -471,6 +484,7 @@ class ProxyDevice extends BluetoothDevice {
       }
       core.bridgeUsageTracker.startSession(isActive: _isTrainerActive);
       _bridgeBudgetSub ??= core.bridgeUsageTracker.onBudgetExhausted.listen((_) {
+        if (IAPManager.instance.isProEnabledForCurrentDevice) return;
         scheduleMicrotask(() => unawaited(emulator.pauseAdvertising()));
         _announceBridgeTrialOver(midRide: true);
       });
@@ -2110,6 +2124,7 @@ class ProxyDevice extends BluetoothDevice {
     transport.onDisconnected = null;
     // Remove listeners from the active emulator before teardown.
     _retrofitModeN.removeListener(_bindToActiveEmulator);
+    IAPManager.instance.proChanges.removeListener(_onProChanged);
     final active = _currentlyListening;
     if (active != null) {
       active.isStarted.removeListener(_mirrorIsStarted);

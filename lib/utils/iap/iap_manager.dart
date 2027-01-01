@@ -113,6 +113,14 @@ class IAPManager {
   );
   ValueNotifier<bool> isLocalPro = ValueNotifier<bool>(false);
 
+  /// Fires whenever [isProEnabledForCurrentDevice] may have changed: the
+  /// account's entitlements (incl. device registration) or the store's local
+  /// Pro flag. Lets long-running sessions react to a purchase made mid-ride.
+  /// Its own notifier, so listening never creates [entitlements] (and with it
+  /// the Supabase client) before [initialize].
+  Listenable get proChanges => _proChanges;
+  final _ProChanges _proChanges = _ProChanges();
+
   /// The store's own record of the Pro subscription on this device (iOS,
   /// Android, macOS): whether it renews, a billing issue, a trial. Null where
   /// the store has none, e.g. Pro bought on another platform.
@@ -134,7 +142,9 @@ class IAPManager {
   @visibleForTesting
   Future<bool> Function(BuildContext context)? stripePortalForTesting;
 
-  IAPManager._();
+  IAPManager._() {
+    isLocalPro.addListener(_proChanges.ping);
+  }
 
   /// Signed into a real account. The anonymous session the support chat
   /// creates on demand doesn't count, so a store-bought Pro user who never
@@ -790,6 +800,7 @@ class IAPManager {
   }
 
   void _onEntitlementsChanged() {
+    _proChanges.ping();
     unawaited(_syncPurchaseFlagFromEntitlements());
   }
 
@@ -841,4 +852,8 @@ class IAPManager {
   void setWinBoughtBefore50() {
     _windowsIapService?.setBoughtBefore50();
   }
+}
+
+class _ProChanges extends ChangeNotifier {
+  void ping() => notifyListeners();
 }
