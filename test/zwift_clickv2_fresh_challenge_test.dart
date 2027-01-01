@@ -151,6 +151,56 @@ Future<void> main() async {
     expect(peripheral.connectAttempts, greaterThan(attempts));
   });
 
+  // While an unlock page waits for Zwift, MyWhoosh, the selected app, connects
+  // to the same bridge and its RideOn reaches the controller's definition as
+  // well. Reconnecting the controller for it restarts the bridge, which drops
+  // MyWhoosh, and leaves the controller to a Zwift that is not coming
+  // (support chat 8371e96c). MyWhoosh follows its RideOn with a 0x12 write,
+  // which Zwift never sends.
+  group('while an unlock page waits for Zwift', () {
+    final sync = FtmsMdnsConstants.ZWIFT_SYNC_RX_CHARACTERISTIC_UUID;
+    final rideOn = [...ZwiftConstants.RIDE_ON, 0x02, 0x04];
+
+    test('no reconnect for the RideOn of a client that is not Zwift', () async {
+      core.settings.setTrainerApp(MyWhoosh());
+      zwiftUnlockInProgress.value = true;
+      final (click, peripheral) = await connect();
+      final spent = click.clickDef!;
+      final attempts = peripheral.connectAttempts;
+
+      spent.onWriteRequest(sync, rideOn);
+      spent.onWriteRequest(sync, [0x00, 0x08, 0x00]);
+      spent.onWriteRequest(sync, [0x12, 0x12, 0x08, 0x0a, 0x06, 0x08, 0x02, 0x10, 0x00, 0x18, 0x48]);
+
+      expect(spent.onChallengeSpent!(), isFalse);
+      await Future<void>.delayed(zwiftReconnectPause + const Duration(milliseconds: 400));
+      expect(peripheral.connectAttempts, attempts);
+      expect(click.isConnected, isTrue);
+      expect(click.clickDef, same(spent));
+      expect(click.leavesHandshakeToZwift, isFalse);
+    });
+
+    test("Zwift's RideOn still connects the controller again", () async {
+      core.settings.setTrainerApp(MyWhoosh());
+      zwiftUnlockInProgress.value = true;
+      final (click, _) = await connect();
+      final spent = click.clickDef!;
+
+      // A client that was not Zwift came first; Zwift connects after it.
+      spent.onWriteRequest(sync, rideOn);
+      spent.onWriteRequest(sync, [0x12, 0x12, 0x08, 0x0a, 0x06, 0x08, 0x02, 0x10, 0x00, 0x18, 0x48]);
+      spent.onWriteRequest(sync, rideOn);
+      spent.onWriteRequest(sync, [0x00, 0x08, 0x00]);
+      spent.onWriteRequest(sync, [0x3f, 0x08, 0x00, 0x10, 0x30, 0x22, 0x02, 0x28, 0x0d]);
+
+      expect(spent.onChallengeSpent!(), isTrue);
+      await IntegrationEnv.waitFor(
+        () => click.isConnected && !identical(click.clickDef, spent),
+        description: 'controller connected again',
+      );
+    });
+  });
+
   test('a challenge does not outlive the connection it came on', () async {
     core.settings.setTrainerApp(MyWhoosh());
     zwiftUnlockInProgress.value = true;

@@ -180,11 +180,29 @@ class _ParkableClickDefinition extends ZwiftClickDefinition {
   /// parked one is never woken up again.
   bool parked = false;
 
+  /// Whether the client that sent the last RideOn on the bridge is not Zwift.
+  /// MyWhoosh follows its RideOn with a 0x12 write that Zwift never sends
+  /// (support chat 8371e96c). Only that marks a client: a RideOn without it
+  /// may still be Zwift's.
+  bool rideOnFromOtherApp = false;
+
   @override
   void onWriteRequest(String characteristicUUID, List<int> characteristicData) {
     if (parked) return;
+    if (characteristicUUID.toUpperCase() == FtmsMdnsConstants.ZWIFT_SYNC_RX_CHARACTERISTIC_UUID.toUpperCase() &&
+        characteristicData.isNotEmpty) {
+      if (_isRideOn(characteristicData)) {
+        rideOnFromOtherApp = false;
+      } else if (characteristicData.first == 0x12) {
+        rideOnFromOtherApp = true;
+      }
+    }
     super.onWriteRequest(characteristicUUID, characteristicData);
   }
+
+  static bool _isRideOn(List<int> data) =>
+      data.length >= ZwiftConstants.RIDE_ON.length &&
+      listEquals(data.sublist(0, ZwiftConstants.RIDE_ON.length), ZwiftConstants.RIDE_ON);
 
   @override
   Future<Uint8List>? onReadRequest(String characteristicUUID) {
@@ -810,7 +828,9 @@ mixin ZwiftUnlock on ZwiftDevice {
       connectionDate: connectionDate ?? DateTime.now(),
       unlockKeyPrefix: unlockKeyPrefix,
     );
-    def.onChallengeSpent = () => identical(_clickDef, def) && _onChallengeSpent();
+    // A RideOn from the selected app (MyWhoosh) while an unlock page waits
+    // for Zwift: reconnecting would restart the bridge and drop that app.
+    def.onChallengeSpent = () => identical(_clickDef, def) && !def.rideOnFromOtherApp && _onChallengeSpent();
     _clickDef = def;
 
     // Attach the definition to the shared emulator. If a trainer is already
