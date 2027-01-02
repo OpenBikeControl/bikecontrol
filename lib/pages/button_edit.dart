@@ -2053,6 +2053,9 @@ class _ButtonEditPageState extends State<ButtonEditPage> {
                   _keyPair.command = keyPairAction.command;
                   _keyPair.screenshotPath = keyPairAction.screenshotPath;
                   setState(() {});
+                  // Saves it: the picker beside the list (wide screens) has
+                  // no close that would.
+                  widget.onUpdate();
                 },
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
