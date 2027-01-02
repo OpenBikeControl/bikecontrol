@@ -109,6 +109,7 @@ class CompanionInfoTile extends StatelessWidget {
       child: child,
     );
   }
+
   final FitnessBikeDefinition? definition;
 
   /// Where time, distance and average power come from; the app's ride
@@ -131,7 +132,10 @@ class CompanionInfoTile extends StatelessWidget {
     if (def == null) return _frame(context, _label(context, null), '--');
     if (kind == CompanionTileKind.power || kind == CompanionTileKind.heartRate) {
       return ListenableBuilder(
-        listenable: Listenable.merge([core.rides.prefs, kind == CompanionTileKind.power ? def.powerW : def.heartRateBpm]),
+        listenable: Listenable.merge([
+          core.rides.prefs,
+          kind == CompanionTileKind.power ? def.powerW : def.heartRateBpm,
+        ]),
         builder: (context, _) => _frame(context, _label(context, def), _value(context, def), zone: _zone(def)),
       );
     }
@@ -476,19 +480,23 @@ class _RideCardState extends State<_RideCard> {
     super.dispose();
   }
 
-  TrainerOverlayState _read() => TrainerOverlayState(
-    gear: _def.currentGear.value,
-    maxGear: _def.maxGear,
-    gearRatio: _def.gearRatio.value,
-    mode: _def.trainerMode.value,
-    powerW: _def.powerW.value,
-    cadenceRpm: _def.cadenceRpm.value,
-    ergTargetW: _def.ergTargetPower.value,
-    ergTargetPct: _def.ergTargetPercent,
-    fields: {...core.settings.getOverlayFields()}..remove(OverlayField.controls),
-    frontShiftEnabled: _def.frontShiftEnabled,
-    frontPosition: _def.frontPosition,
-  );
+  TrainerOverlayState _read() {
+    final fields = {...core.settings.getOverlayFields()}..remove(OverlayField.controls);
+    return TrainerOverlayState(
+      gear: _def.currentGear.value,
+      maxGear: _def.maxGear,
+      gearRatio: _def.gearRatio.value,
+      mode: _def.trainerMode.value,
+      powerW: _def.powerW.value,
+      cadenceRpm: _def.cadenceRpm.value,
+      ergTargetW: _def.ergTargetPower.value,
+      ergTargetPct: _def.ergTargetPercent,
+      fields: fields,
+      frontShiftEnabled: _def.frontShiftEnabled,
+      frontPosition: _def.frontPosition,
+      wattsPerKg: wattsPerKgFor(powerW: _def.powerW.value, riderWeightKg: _def.riderWeightKg.value, fields: fields),
+    );
+  }
 
   void _refresh() => _state.value = _read();
 

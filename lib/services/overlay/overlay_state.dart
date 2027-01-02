@@ -12,7 +12,10 @@ enum OverlayField {
   controls,
   // With gears set up "Like my bike": chainring × cog (`50×17`) in place of
   // the gear number. Default off — most riders go by the number.
-  bikeGear;
+  bikeGear,
+  // The power over the rider weight from the virtual shifting settings,
+  // next to the watts. Default off.
+  wattsPerKg;
 
   static OverlayField? fromName(String name) {
     for (final f in values) {
@@ -56,6 +59,10 @@ class TrainerOverlayState {
   /// otherwise. Shown in place of the gear number.
   final String? bikeGear;
 
+  /// The power over the rider's weight, to one decimal ([wattsPerKgFor]),
+  /// while [OverlayField.wattsPerKg] is on and there is power; null otherwise.
+  final double? wattsPerKg;
+
   const TrainerOverlayState({
     required this.gear,
     required this.maxGear,
@@ -71,6 +78,7 @@ class TrainerOverlayState {
     this.zone = const ZoneModeStatus.off(),
     this.trainerGear,
     this.bikeGear,
+    this.wattsPerKg,
   });
 
   Map<String, dynamic> toJson() => {
@@ -88,6 +96,7 @@ class TrainerOverlayState {
     'zone': zone.toJson(),
     if (trainerGear != null) 'trainerGear': trainerGear,
     if (bikeGear != null) 'bikeGear': bikeGear,
+    if (wattsPerKg != null) 'wattsPerKg': wattsPerKg,
   };
 
   /// Permissive parse — silently fills missing/wrong-typed fields with sane
@@ -118,6 +127,7 @@ class TrainerOverlayState {
       zone: ZoneModeStatus.fromJson(json['zone']),
       trainerGear: json['trainerGear'] is String ? json['trainerGear'] as String : null,
       bikeGear: json['bikeGear'] is String ? json['bikeGear'] as String : null,
+      wattsPerKg: (json['wattsPerKg'] as num?)?.toDouble(),
     );
   }
 
@@ -138,6 +148,7 @@ class TrainerOverlayState {
         other.zone == zone &&
         other.trainerGear == trainerGear &&
         other.bikeGear == bikeGear &&
+        other.wattsPerKg == wattsPerKg &&
         _setEquals(other.fields, fields);
   }
 
@@ -157,6 +168,7 @@ class TrainerOverlayState {
     zone,
     trainerGear,
     bikeGear,
+    wattsPerKg,
   );
 
   static bool _setEquals(Set<OverlayField> a, Set<OverlayField> b) {
@@ -194,6 +206,14 @@ String? bikeGearLabel(FitnessBikeDefinition def, BikeDrivetrain? drivetrain, {re
   return drivetrain.gearLabel(gear: def.currentGear.value, frontPosition: def.frontPosition);
 }
 
+/// [TrainerOverlayState.wattsPerKg]: [powerW] over [riderWeightKg], rounded
+/// to one decimal, while [OverlayField.wattsPerKg] is in [fields]; null while
+/// it is off, without power or without a weight.
+double? wattsPerKgFor({required int? powerW, required double riderWeightKg, required Set<OverlayField> fields}) {
+  if (!fields.contains(OverlayField.wattsPerKg) || powerW == null || riderWeightKg <= 0) return null;
+  return (powerW / riderWeightKg * 10).round() / 10;
+}
+
 /// Serialize overlay state to the map shape consumed by the iOS Live Activity
 /// (via the live_activities plugin's App Group UserDefaults) AND by the PiP
 /// channel. Omits null optional metrics: the Live Activity path routes through
@@ -218,6 +238,7 @@ Map<String, dynamic> overlayStateToActivityMap(
     'showErgTarget': s.fields.contains(OverlayField.ergTarget),
     'showGearRatio': s.fields.contains(OverlayField.gearRatio),
     'showControls': s.fields.contains(OverlayField.controls),
+    'showWattsPerKg': s.fields.contains(OverlayField.wattsPerKg),
     'gearRatio': s.gearRatio,
     'frontShiftEnabled': s.frontShiftEnabled,
     'frontPosition': s.frontPosition,
@@ -237,5 +258,7 @@ Map<String, dynamic> overlayStateToActivityMap(
   m['zoneBackLabel'] = zoneBackLabel;
   // Always written ('' = none), for the same reason.
   m['bikeGear'] = s.bikeGear ?? '';
+  // Always written (-1 = none), for the same reason.
+  m['wattsPerKg'] = s.wattsPerKg ?? -1.0;
   return m;
 }

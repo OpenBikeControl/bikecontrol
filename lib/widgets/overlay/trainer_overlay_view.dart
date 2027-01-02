@@ -176,6 +176,7 @@ class TrainerOverlayView extends StatelessWidget {
   /// digit sat as empty padding at the pill's right edge (Android).
   static const (String, String) _widestPower = ('888', 'W');
   static const (String, String) _widestCadence = ('88', 'rpm');
+  static const (String, String) _widestWattsPerKg = ('8.8', 'W/kg');
   static const (String, String) _widestRatio = ('×8.88', '');
 
   /// What the gear numeral keeps room for in [mode]: two digits, with the
@@ -258,6 +259,7 @@ class TrainerOverlayView extends StatelessWidget {
     final pill = Size(pillText.width + (zone ? _pillIconSlot : 0), pillText.height);
     final readings = [
       if (state.fields.contains(OverlayField.power)) _widestPower,
+      if (state.fields.contains(OverlayField.wattsPerKg)) _widestWattsPerKg,
       if (state.fields.contains(OverlayField.cadence)) _widestCadence,
       if (!isErg && state.fields.contains(OverlayField.gearRatio)) _widestRatio,
     ];
@@ -484,6 +486,7 @@ class TrainerOverlayView extends StatelessWidget {
     // In the order they give way: the first is the last to go.
     final readings = <(String, String)>[
       if (s.fields.contains(OverlayField.power)) ('${s.powerW ?? '--'}', 'W'),
+      if (s.fields.contains(OverlayField.wattsPerKg)) (s.wattsPerKg?.toStringAsFixed(1) ?? '--', 'W/kg'),
       if (s.fields.contains(OverlayField.cadence)) ('${s.cadenceRpm ?? '--'}', 'rpm'),
       // Gear ratio is meaningless in ERG mode; only show it in SIM.
       if (!isErg && s.fields.contains(OverlayField.gearRatio)) (formatGearRatio(s.gearRatio), ''),

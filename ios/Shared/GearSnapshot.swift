@@ -33,6 +33,16 @@ struct GearSnapshot {
     /// The gear as on the rider's bike, chainring × cog ("50×17"), while the
     /// gears are the ones "Like my bike" made; empty otherwise.
     var bikeGear: String = ""
+    /// W/kg on the overlay: the rider switched it on.
+    var showWattsPerKg: Bool = false
+    /// The power over the rider weight, to one decimal; nil without power.
+    var wattsPerKg: Double? = nil
+
+    /// "2.8 W/kg", while W/kg is on and there is power.
+    var wattsPerKgText: String? {
+        guard showWattsPerKg, let v = wattsPerKg else { return nil }
+        return String(format: "%.1f W/kg", v)
+    }
 
     var isErg: Bool { mode == "erg" }
 
@@ -95,8 +105,14 @@ struct GearSnapshot {
         h.combine(frontShiftEnabled); h.combine(frontPosition)
         h.combine(zonePhase); h.combine(zoneEdge); h.combine(zoneRemainingS)
         h.combine(bikeGear)
+        h.combine(showWattsPerKg); h.combine(wattsPerKg)
         return h.finalize()
     }
+}
+
+extension Double {
+    /// Self unless negative (the Dart side's "none").
+    var flatMapNonNegative: Double? { self >= 0 ? self : nil }
 }
 
 extension GearSnapshot {
@@ -128,6 +144,9 @@ extension GearSnapshot {
         snapshot.zoneBackLabel = m["zoneBackLabel"] as? String ?? "Back to SIM"
         snapshot.ergTargetPct = optInt("ergTargetPct").flatMap { $0 >= 0 ? $0 : nil }
         snapshot.bikeGear = m["bikeGear"] as? String ?? ""
+        snapshot.showWattsPerKg = m["showWattsPerKg"] as? Bool ?? false
+        // -1 = no power yet.
+        snapshot.wattsPerKg = (m["wattsPerKg"] as? NSNumber)?.doubleValue.flatMapNonNegative
         return snapshot
     }
 }

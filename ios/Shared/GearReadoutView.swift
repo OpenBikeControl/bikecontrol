@@ -19,6 +19,7 @@ struct GearReadoutView: View {
                 Self.modePill(snapshot)
                 if snapshot.zoneEnforcing { Self.metric(snapshot.zoneCountdownText) }
                 if snapshot.showPower, let w = snapshot.powerW { Self.metric("\(w) W") }
+                if let wkg = snapshot.wattsPerKgText { Self.metric(wkg) }
                 if snapshot.showCadence, let rpm = snapshot.cadenceRpm { Self.metric("\(rpm) rpm") }
                 if !snapshot.isErg && snapshot.showGearRatio {
                     Self.metric(String(format: "×%.2f", snapshot.gearRatio))
