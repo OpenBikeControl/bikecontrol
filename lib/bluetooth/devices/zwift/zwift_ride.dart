@@ -91,6 +91,11 @@ class ZwiftRide extends ZwiftDevice with ZwiftUnlock {
   @override
   String toString() => isRideV2 ? rideV2Label : super.toString();
 
+  /// One Ride per bike. Not its subclasses: two right Click V2 pucks can run
+  /// side by side.
+  @override
+  bool get isOneAtATime => runtimeType == ZwiftRide;
+
   /// A missing service prevents a live reading. Offer the direct connection steps.
   @override
   bool handleHiddenUnlockService() {

@@ -42,6 +42,10 @@ class ZwiftPlay extends ZwiftDevice {
   @override
   bool get canVibrate => true;
 
+  /// One of each side; [name] carries the side, so left and right stay apart.
+  @override
+  bool get isOneAtATime => true;
+
   @override
   String get name => '${super.name} (${deviceType.name.splitByUpperCase().split(' ').last})';
 

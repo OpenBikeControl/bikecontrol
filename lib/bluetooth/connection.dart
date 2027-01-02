@@ -533,9 +533,24 @@ class Connection {
   /// Remembered controllers that no live device has taken over yet. Once the
   /// real device is discovered and enters [devices], its offline stand-in drops
   /// out of this list so the rider never sees the same controller twice.
+  ///
+  /// The same goes for a stand-in remembered under an older Bluetooth id of a
+  /// controller that is connected now under a new one: for a controller the
+  /// rider only uses one of at a time ([BaseDevice.isOneAtATime]), a connected
+  /// one of the same class and name is that device. Otherwise it sat beside
+  /// the live card as "Zwift Ride: Wake it up". Only a connected one counts:
+  /// one merely found may be the neighbour's.
   List<BaseDevice> get offlineControllers {
     final liveIds = devices.map((d) => d.uniqueId).toSet();
-    return _offlineControllers.values.where((d) => !liveIds.contains(d.uniqueId)).toList();
+    final connectedOneAtATime = devices.where((d) => d.isConnected && d.isOneAtATime).toList();
+    return _offlineControllers.values
+        .where((d) => !liveIds.contains(d.uniqueId))
+        .where(
+          (d) =>
+              !d.isOneAtATime ||
+              !connectedOneAtATime.any((live) => live.runtimeType == d.runtimeType && live.name == d.name),
+        )
+        .toList();
   }
 
   /// Remembers [device] as an offline controller, as [loadRememberedDevices]
