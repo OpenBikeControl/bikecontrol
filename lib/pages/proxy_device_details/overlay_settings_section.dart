@@ -296,6 +296,11 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
             // The fields only matter while there is an overlay to show them.
             if (_enabled) ...[
               _fieldRow(OverlayField.power, l10n.overlayFieldPower),
+              _fieldRow(
+                OverlayField.wattsPerKg,
+                l10n.overlayFieldWattsPerKg,
+                subtitle: l10n.overlayFieldWattsPerKgHint(_formatKg(widget.definition.riderWeightKg.value)),
+              ),
               _fieldRow(OverlayField.cadence, l10n.overlayFieldCadence),
               _fieldRow(OverlayField.ergTarget, l10n.overlayFieldErgTarget),
               _fieldRow(OverlayField.gearRatio, l10n.overlayFieldGearRatio),
@@ -335,6 +340,9 @@ class _OverlaySettingsSectionState extends State<OverlaySettingsSection> {
         ),
     ];
   }
+
+  /// The rider weight as the Virtual Shifting settings show it: `75`, `72.5`.
+  static String _formatKg(double kg) => kg == kg.roundToDouble() ? kg.toStringAsFixed(0) : kg.toStringAsFixed(1);
 
   /// One field of the overlay, indented under the switch it belongs to.
   Widget _fieldRow(OverlayField f, String label, {String? subtitle}) {

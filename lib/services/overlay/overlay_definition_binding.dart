@@ -73,6 +73,8 @@ class OverlayDefinitionBinding {
       def.trainerMode,
       def.powerW,
       def.cadenceRpm,
+      // W/kg follows a new rider weight.
+      def.riderWeightKg,
       def.ergTargetPower,
       def.trainerOwnGear,
       def.trainerGearsInEffect,

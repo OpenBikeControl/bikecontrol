@@ -398,6 +398,7 @@ class DesktopOverlayController implements TrainerOverlayController {
       zone: core.zoneMode.config.enabled ? core.zoneMode.status.value : const ZoneModeStatus.off(),
       trainerGear: trainerGearLabel(def),
       bikeGear: overlayBikeGear(def, _fields),
+      wattsPerKg: wattsPerKgFor(powerW: def.powerW.value, riderWeightKg: def.riderWeightKg.value, fields: _fields),
     );
     if (!force && s == _lastPushed) return;
     _lastPushed = s;

@@ -166,6 +166,9 @@ struct TrainerActivity: Widget {
             if s.showPower, let w = s.powerW {
                 metric("\(w) W")
             }
+            if let wkg = s.wattsPerKgText {
+                metric(wkg)
+            }
             if s.showCadence, let rpm = s.cadenceRpm {
                 metric("\(rpm) rpm")
             }

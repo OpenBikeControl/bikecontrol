@@ -34,6 +34,8 @@ extension GearSnapshot {
         snapshot.zoneBackLabel = defaults.string(forKey: k("zoneBackLabel")) ?? "Back to SIM"
         snapshot.ergTargetPct = optInt(k("ergTargetPct")).flatMap { $0 >= 0 ? $0 : nil }
         snapshot.bikeGear = defaults.string(forKey: k("bikeGear")) ?? ""
+        snapshot.showWattsPerKg = defaults.bool(forKey: k("showWattsPerKg"))
+        snapshot.wattsPerKg = (defaults.object(forKey: k("wattsPerKg")) as? NSNumber)?.doubleValue.flatMapNonNegative
         return snapshot
     }
 }
