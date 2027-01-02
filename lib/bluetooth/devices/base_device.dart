@@ -115,6 +115,17 @@ abstract class BaseDevice {
 
   String get name => _name ?? runtimeType.toString();
 
+  /// Whether a rider only ever uses one of this controller at a time, so a
+  /// second one of the same class and [name] can only be this same device
+  /// under another Bluetooth id (iOS hands out a new one after a phone
+  /// restore or a Bluetooth reset). While such a device is connected, the
+  /// entry remembered under its old id is not shown as a second, sleeping
+  /// controller — see `Connection.offlineControllers`.
+  ///
+  /// False by default: two identical media remotes, or two right Click V2
+  /// pucks, are real setups, and hiding the absent one would lose it.
+  bool get isOneAtATime => false;
+
   /// Shown under Button Mapping while no button of this device is known yet.
   /// Some controllers (SRAM AXS) only reveal their buttons with the first
   /// press, so a connected one must ask for a press, not read "Connecting...".
